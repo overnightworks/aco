@@ -1,8 +1,0 @@
-claim_id = "eb3140c2553149a6a073c313d409df86"
-agent = "Claude ee9570fe-d595-4d6a-9b06-5eb24b0bfc7e"
-role = "builder"
-base = "a07c8ac67bd3764e2347fa2b00ec66b7ca8d2315"
-branch = "claude/issue-1132-attempt-table"
-scope = ["pyproject.toml", "quality/baseline.toml", "specs/body-block.spec.md", "src/aco/body.py", "src/aco/body_outside.py", "src/aco/card_rules.py", "src/aco/expectation_grammar.py", "src/aco/item_attempt.py", "src/aco/item_handover.py", "src/aco/item_step.py", "src/aco/item_wait.py", "tests/support/attempt_tables.py", "tests/support/block_rewrites.py", "tests/test_body_attempt.py", "tests/test_body_outside_tables.py", "tests/test_body_step.py", "tests/test_cmd_check_attempt.py", "tests/test_item_attempt.py", "tests/test_item_wait.py"]
-opened_commit = "2b0441ac419b7b909a25cbffb706a26a695b7ba8"
-whole_reason = "One new block key needs its owner module, the extracted outside-header check, body.py's wiring, the layer row, the spec and their tests together; split, no part proves the key."
