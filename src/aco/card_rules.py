@@ -8,6 +8,7 @@ grammar, which wraps them in its own defect type.
 
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from typing import TypeGuard
 
 from .protocol import has_line_control
 
@@ -87,14 +88,14 @@ def is_one_line(text: str) -> bool:
     return text == "".join(text.splitlines())
 
 
-def is_non_blank_text(value: object) -> bool:
+def is_non_blank_text(value: object) -> TypeGuard[str]:
     """Whether `value` is a string with something other than whitespace in it."""
     return isinstance(value, str) and bool(value.strip())
 
 
 def is_one_line_text(value: object) -> bool:
     """Whether `value` is a non-blank string that `has_line_control` accepts."""
-    return isinstance(value, str) and bool(value.strip()) and not has_line_control(value)
+    return is_non_blank_text(value) and not has_line_control(value)
 
 
 def _length_reasons(key: str, text: str) -> Iterator[str]:
