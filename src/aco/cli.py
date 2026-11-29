@@ -27,6 +27,7 @@ from . import (
     cmd_lane_record,
     cmd_mcp,
     cmd_next,
+    cmd_recording,
     cmd_release,
     cmd_rescope,
     cmd_reset,
@@ -152,12 +153,6 @@ def _add_status_parser(commands: usage.Subcommands, name: str) -> None:
 
 def _add_board_parser(commands: usage.Subcommands, name: str) -> None:
     cmd_board.add_arguments(commands.add_parser(name, help="project the open work board"))
-
-
-def _add_rulings_parser(commands: usage.Subcommands, name: str) -> None:
-    cmd_rulings.add_arguments(
-        commands.add_parser(name, help="list expectation lines, open and ruled, without writes")
-    )
 
 
 def _add_next_parser(commands: usage.Subcommands, name: str) -> None:
@@ -642,7 +637,7 @@ _COMMANDS: dict[str, _RepositoryCommand] = {
     "board": _RepositoryCommand(_add_board_parser, cmd_board.run),
     "serve": _RepositoryCommand(cmd_serve.add_parser, cmd_serve.run),
     "mcp": _RepositoryCommand(cmd_mcp.add_parser, cmd_mcp.run),
-    "rulings": _RepositoryCommand(_add_rulings_parser, cmd_rulings.run),
+    "rulings": _RepositoryCommand(cmd_rulings.add_parser, cmd_rulings.run),
     "fleet-plans": _RepositoryCommand(cmd_fleet_plans.add_parser, cmd_fleet_plans.run),
     "stats": _RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
     "next": _RepositoryCommand(_add_next_parser, cmd_next.run),
@@ -661,6 +656,7 @@ _COMMANDS: dict[str, _RepositoryCommand] = {
     "check": _RepositoryCommand(_add_check_parser, cmd_check.run),
     "brief": _RepositoryCommand(_add_brief_parser, cmd_brief.run),
     "item": _RepositoryCommand(_add_item_parser, cmd_item.run),
+    "recording": _RepositoryCommand(cmd_recording.add_parser, cmd_recording.run),
 }
 
 
