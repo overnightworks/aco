@@ -126,6 +126,18 @@ def test_a_file_over_the_size_cap_is_refused_and_nothing_is_written(tmp_path: Pa
     )
 
 
+def test_a_file_of_exactly_the_size_cap_is_stored(tmp_path: Path) -> None:
+    """Spec: RECORDING-03."""
+    state = tmp_path / "state"
+    source = _file(tmp_path, "limit.webm", WEBM)
+    with source.open("r+b") as handle:
+        handle.truncate(recordings.MAX_RECORDING_BYTES)
+
+    digest = recordings.add(state, source)
+
+    assert _stored_names(state) == [digest.removeprefix("sha256:")]
+
+
 @pytest.mark.parametrize(
     ("reason", "relative"),
     [
