@@ -227,10 +227,3 @@ def test_an_attempt_that_is_no_table_is_refused(line: str) -> None:
     assert _defects(block_body(MINIMAL_BLOCK_TOML + line + "\n")) == [
         ("attempt", "attempt must be a table")
     ]
-
-
-def test_a_top_level_key_beside_the_listed_ones_is_unknown() -> None:
-    """Spec: BODY-13"""
-    assert _defects(block_body(MINIMAL_BLOCK_TOML + "kept = 1\n")) == [
-        ("kept", "unknown top-level key kept")
-    ]

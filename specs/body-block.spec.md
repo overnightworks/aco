@@ -79,7 +79,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-10: A block missing `now`, `next` or `done_when` prints one `body malformed: <key>: <key> is required` line per missing key on stderr, exit `2`.
 - BODY-11: A block whose `now`, `next` or `done_when` is not a string prints `body malformed: <key>: <key> must be a string` on stderr, exit `2`.
 - BODY-12: A block whose projection keys are present but not all filled is valid but unfilled: `aco check -` prints `body incomplete: <keys>` on stderr, exit `2` (see E-BODY-02).
-- BODY-13: A key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `attempt`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit `2`.
+- BODY-13: A top key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `attempt`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit 2.
 - BODY-14: A block whose three projection keys are all non-empty and whose optional tables are valid prints `body ok` on stdout, exit `0`, with nothing on stderr (see E-BODY-01).
 
 ## `[record]`, the state-ref item identity
