@@ -1,6 +1,8 @@
 """The per-item turn's card writer (`specs/mcp.spec.md`) on a fake forge, on both
 storage pins."""
 
+import hashlib
+import os
 from datetime import date
 from pathlib import Path
 
@@ -8,9 +10,20 @@ import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, searchless
 from cli_fixtures import track_board_config
 from github_fixtures import FakeForge
-from option_cards import SECOND_CARD, ask_card, card, other_card, returned_card, ruled_card
+from option_cards import (
+    RECORDING_BYTES,
+    RECORDING_DIGEST,
+    ROLLBACK_TEXT,
+    SECOND_CARD,
+    ask_card,
+    card,
+    other_card,
+    recorded_card,
+    returned_card,
+    ruled_card,
+)
 
-from aco import body, body_fence, decide, expectations, forge, protocol
+from aco import body, body_fence, decide, expectations, forge, protocol, recordings, repositories
 from aco.session import RunContext
 
 TODAY = date(2026, 11, 8)
@@ -42,9 +55,14 @@ def world(
     return searchless(None, build_forge=lambda _context: served, today=lambda: TODAY), served
 
 
+def state_directory() -> Path:
+    return repositories.state_directory(os.environ, Path.home())
+
+
 def ask(context: RunContext, card_to_ask: dict[str, object] | None = None) -> decide.Asked:
     fresh = decide.fresh_item(context, NUMBER, command="ask")
-    return decide.ask(context, fresh, ask_card() if card_to_ask is None else card_to_ask)
+    card_asked = ask_card() if card_to_ask is None else card_to_ask
+    return decide.ask(context, fresh, card_asked, state=state_directory())
 
 
 def option_lines(raw: str, storage: body.Storage = body.Storage.GITHUB) -> list[object]:
@@ -237,3 +255,62 @@ def test_the_body_write_checks_answer_passes_through_and_a_repeat_after_it_write
 
     assert refused.value is answer
     assert (asked_again.written, asked_again.line.index, after.body_writes) == (False, 2, [])
+
+
+def recorded_ask() -> dict[str, object]:
+    return ask_card(recording=RECORDING_DIGEST, rollback=ROLLBACK_TEXT)
+
+
+def stored_recording(tmp_path: Path) -> Path:
+    """The recording store of this test's state directory holds `RECORDING_BYTES`; the path
+    of its file, named by the SHA-256 hex of the bytes."""
+    source = tmp_path / "demo.webm"
+    source.write_bytes(RECORDING_BYTES)
+    recordings.add(state_directory(), source)
+    return (
+        state_directory() / recordings.STORE_DIRECTORY / hashlib.sha256(RECORDING_BYTES).hexdigest()
+    )
+
+
+@pytest.mark.parametrize("storage", STORAGE_PINS)
+def test_a_card_naming_a_stored_recording_is_written_and_answers_both_keys(
+    storage: body.Storage, clone: Path, tmp_path: Path
+) -> None:
+    """Spec: MCP-100 -- the stored line carries `recording` and `rollback`."""
+    stored_recording(tmp_path)
+    context, client = world(clone, item_with(card()), storage=storage)
+
+    asked = ask(context, recorded_ask())
+
+    assert (asked.written, len(client.body_writes)) == (True, 1)
+    assert (asked.line.recording, asked.line.rollback) == (RECORDING_DIGEST, ROLLBACK_TEXT)
+
+
+@pytest.mark.parametrize("storage", STORAGE_PINS)
+@pytest.mark.parametrize("damaged", [False, True], ids=["absent", "damaged"])
+def test_a_card_naming_a_recording_the_store_lacks_is_refused_and_writes_nothing(
+    storage: body.Storage, damaged: bool, clone: Path, tmp_path: Path
+) -> None:
+    """Spec: MCP-101 -- a missing or damaged file is not a stored recording."""
+    if damaged:
+        stored_recording(tmp_path).write_bytes(RECORDING_BYTES + b"changed")
+    context, client = world(clone, item_with(card()), storage=storage)
+
+    with pytest.raises(protocol.ClaimError, match="is not in the recording store"):
+        ask(context, recorded_ask())
+
+    assert client.body_writes == []
+
+
+@pytest.mark.parametrize("storage", STORAGE_PINS)
+def test_the_same_recorded_card_asked_again_after_its_file_vanished_is_refused(
+    storage: body.Storage, clone: Path, tmp_path: Path
+) -> None:
+    """Spec: MCP-101 -- the store is checked before the standing line answers."""
+    context, client = world(clone, item_with(recorded_card()), storage=storage)
+    stored_recording(tmp_path).unlink()
+
+    with pytest.raises(protocol.ClaimError, match="is not in the recording store"):
+        ask(context, recorded_ask())
+
+    assert client.body_writes == []

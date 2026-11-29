@@ -40,6 +40,8 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a card or step answered, with a configured board | — | — | MCP-79 |
 | a card or step answered, with no configured board | — | — | MCP-80 |
 | the same card asked again | — | — | MCP-22, MCP-61 |
+| a card naming a recording the store holds | — | — | MCP-100 |
+| a card naming a recording the store lacks or holds damaged, also when the card stands | — | — | MCP-101 |
 | a card asked, and rulings of its area elsewhere or on closed items | — | — | MCP-57, MCP-58, MCP-59, MCP-60 |
 | a card asked and the search for earlier rulings cannot answer completely | — | — | MCP-62, MCP-65 |
 | a ruling of the last minutes, a word form, a synonym | — | — | MCP-63, MCP-64 |
@@ -123,9 +125,11 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 The card is the option line `specs/body-block.spec.md` owns (BODY-84..BODY-99): `text`, the line keys and `options`, with no state key.
 
 - MCP-21: `ask` appends one option line, dated today in UTC, to the open item, and answers `repository`, `item`, `written` true, the line as RUL-10 prints it (see E-MCP-04).
-- MCP-22: The same card asked again writes nothing: `ask` answers `written` false and the line already there, the first when several match, with its ruling or return (see E-MCP-05).
+- MCP-22: The same card asked again writes nothing, its recording still stored (MCP-101): `ask` answers `written` false and the line there, the first when several match, with its ruling or return (see E-MCP-05).
 - MCP-23: A withdrawn line never matches a card: asking after its withdrawal appends a new line.
 - MCP-24: A repository not found, an item missing, a pull request, malformed, closed or written by a non-member is a tool error with the refusal's sentence; nothing is written (see E-MCP-06).
+- MCP-100: A card whose `recording` the recording store (`specs/recording.spec.md`) holds whole is written like any card (MCP-21), and the line it answers carries `recording` and `rollback` (RUL-27).
+- MCP-101: A card whose `recording` the store lacks or holds damaged (RECORDING-09) is a tool error naming it and `aco recording add`, nothing written, also for a standing card (see E-MCP-24).
 - MCP-25: A card value the grammar refuses, a card breaking BODY-96..BODY-99 or an item whose body is incomplete is a tool error naming every defect; nothing is written (see E-MCP-07).
 - MCP-26: A card whose picture holds a code-fence line is stored: the body keeps its one `aco` block and the picture reads back unchanged.
 - MCP-27: An unknown argument, a state key (`asked_on`, `ruling`, `card_hash`, ...), a `repository` that is no string or an `item` that is no integer is a tool error naming each; nothing is written.
@@ -223,6 +227,7 @@ A head that asks a card is shown what the operator already ruled in the card's a
 - The process the host starts never answers a tool itself: every answer but a failure's (MCP-82) is a fresh process's (MCP-81).
 - `read_inbox` never lists a line that is with its head or already decided (MCP-12); `ask` answers a line that stands whatever its state (MCP-22).
 - `ask` never applies an earlier ruling and never fails for its search (MCP-61, MCP-62); `earlier` is no proof that no ruling exists (MCP-63, MCP-64).
+- `ask` reads the recording store to check a card's `recording` and never writes it (MCP-101); `aco check`, `aco item new` and `aco item edit` read only the form of the digest (BODY-140).
 
 ## Examples
 
@@ -471,3 +476,14 @@ Setup: `owner/a` holds a ready item `#7` of size `M` and a container `#9` whose 
 ```
 
 Each `startable` item is one of its board's `ready_now`. Nothing is written.
+
+### E-MCP-24 -- a card naming a recording the store lacks
+
+Setup: `owner/a` holds the open item `#7`, written by a member; the store of the state directory holds no file named by the `recording` of the card, `sha256:<64 hex>`
+
+```text
+> {"jsonrpc":"2.0","id":27,"method":"tools/call","params":{"name":"ask","arguments":{"repository":"owner/a","item":7,"text":"<text>","recording":"sha256:<64 hex>","rollback":"<rollback>","...":"the other line keys"}}}
+< {"jsonrpc":"2.0","id":27,"result":{"content":[{"type":"text","text":"recording sha256:<64 hex> is not in the recording store; add the file with aco recording add"}],"isError":true}}
+```
+
+The item's body is unchanged. After `aco recording add` stored the file, the same call writes the card (MCP-100); once the stored file is gone or its bytes changed, the same call is refused again, even though the card already stands.

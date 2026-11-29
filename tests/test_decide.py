@@ -13,7 +13,16 @@ from board_forge import item_signals
 from cli_fixtures import run_context_over, track_board_config
 from github_fixtures import FakeForge
 from item_lock_witness import LockWitnessForge
-from option_cards import GOLDEN_CARD_HASH, SECOND_CARD, ask_card, card, card_head, ruled_card
+from option_cards import (
+    GOLDEN_CARD_HASH,
+    RECORDED_CARD_HASH,
+    SECOND_CARD,
+    ask_card,
+    card,
+    card_head,
+    recorded_card,
+    ruled_card,
+)
 
 from aco import body, body_fence, decide, expectations, forge, protocol, repositories
 from aco.session import RunContext
@@ -98,6 +107,33 @@ class TestCommitted:
             context, decide.fresh_item(context, 90, command="rule"), [choose(2)]
         )
         assert committed.open_remaining == 2
+
+    def test_a_default_ruling_of_a_recorded_card_is_refused_and_writes_nothing(
+        self, storage: body.Storage, github_clone: Path
+    ) -> None:
+        """Spec: RULE-45 -- the operator rules a card that presents a recording."""
+        context, client = world(storage, item_with(recorded_card()), github_clone)
+        choice = expectations.OptionChoice("A", expectations.RulingVia.DEFAULT, RECORDED_CARD_HASH)
+        fresh = decide.fresh_item(context, 90, command="rule")
+        ruling = [decide.LineOutcome(1, choice)]
+
+        with pytest.raises(expectations.ExpectationOptionChoiceError, match="presents a recording"):
+            write_ruling(context, fresh, ruling)
+
+        assert client.body_writes == []
+
+    @pytest.mark.parametrize("via", [expectations.RulingVia.BOARD, expectations.RulingVia.CHAT])
+    def test_the_operators_own_ways_rule_a_recorded_card(
+        self, storage: body.Storage, via: expectations.RulingVia, github_clone: Path
+    ) -> None:
+        """Spec: RULE-45 -- the board and the chat answer (`record_answer`) rule it."""
+        context, _ = world(storage, item_with(recorded_card()), github_clone)
+        fresh = decide.fresh_item(context, 90, command="rule")
+        choice = expectations.OptionChoice("A", via, RECORDED_CARD_HASH)
+
+        committed = write_ruling(context, fresh, [decide.LineOutcome(1, choice)])
+
+        assert option_rulings(committed.lines) == ["A"]
 
     def test_two_named_lines_land_in_one_write(
         self, storage: body.Storage, github_clone: Path
@@ -452,7 +488,7 @@ class TestSignal:
         write_in_a_turn(
             context,
             tmp_path,
-            lambda context, fresh, _state: decide.ask(context, fresh, ask_card()),
+            lambda context, fresh, state: decide.ask(context, fresh, ask_card(), state=state),
         )
         assert (client.body_writes != [], item_signals(tmp_path)) == (True, [])
 

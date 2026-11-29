@@ -1,17 +1,22 @@
-"""The recording store (`specs/recording.spec.md`, RECORDING-01 to RECORDING-07), written to a
+"""The recording store (`specs/recording.spec.md`, RECORDING-01 to RECORDING-09), written to a
 temporary state directory with tiny made-up files that carry the right leading bytes."""
 
+import hashlib
 import os
 import stat
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from aco import recordings
-from aco.expectation_grammar import content_hash
 
 WEBM = b"\x1a\x45\xdf\xa3 made-up webm bytes"
 MP4 = b"\x00\x00\x00\x18ftypmp42 made-up mp4 bytes"
+
+
+def _stored_name(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
 
 
 def _stored_names(state: Path) -> list[str]:
@@ -35,8 +40,8 @@ def test_a_recording_is_stored_under_the_digest_of_its_bytes(
 
     digest = recordings.add(state, source)
 
-    stored = state / recordings.STORE_DIRECTORY / digest.removeprefix("sha256:")
-    assert (digest, stored.read_bytes()) == (content_hash(content), content)
+    stored = state / recordings.STORE_DIRECTORY / _stored_name(content)
+    assert (digest, stored.read_bytes()) == (f"sha256:{_stored_name(content)}", content)
     assert _stored_names(state) == [stored.name]
 
 
@@ -45,10 +50,10 @@ def test_the_store_is_private_to_its_owner(tmp_path: Path) -> None:
     state = tmp_path / "state"
     source = _file(tmp_path, "demo.webm", WEBM)
 
-    digest = recordings.add(state, source)
+    recordings.add(state, source)
 
     store = state / recordings.STORE_DIRECTORY
-    stored = store / digest.removeprefix("sha256:")
+    stored = store / _stored_name(WEBM)
     assert (stat.S_IMODE(store.stat().st_mode), stat.S_IMODE(stored.stat().st_mode)) == (
         0o700,
         0o600,
@@ -61,7 +66,7 @@ def test_the_same_bytes_again_store_nothing_new(tmp_path: Path) -> None:
     first = _file(tmp_path, "first.webm", WEBM)
     second = _file(tmp_path, "second.webm", WEBM)
     digest = recordings.add(state, first)
-    stored = state / recordings.STORE_DIRECTORY / digest.removeprefix("sha256:")
+    stored = state / recordings.STORE_DIRECTORY / _stored_name(WEBM)
     os.utime(stored, ns=(0, 0))
 
     again = recordings.add(state, second)
@@ -78,7 +83,7 @@ def test_a_damaged_stored_file_is_restored(tmp_path: Path) -> None:
     state = tmp_path / "state"
     source = _file(tmp_path, "demo.webm", WEBM)
     digest = recordings.add(state, source)
-    stored = state / recordings.STORE_DIRECTORY / digest.removeprefix("sha256:")
+    stored = state / recordings.STORE_DIRECTORY / _stored_name(WEBM)
     stored.write_bytes(b"damaged")
 
     again = recordings.add(state, source)
@@ -133,9 +138,9 @@ def test_a_file_of_exactly_the_size_cap_is_stored(tmp_path: Path) -> None:
     with source.open("r+b") as handle:
         handle.truncate(recordings.MAX_RECORDING_BYTES)
 
-    digest = recordings.add(state, source)
+    recordings.add(state, source)
 
-    assert _stored_names(state) == [digest.removeprefix("sha256:")]
+    assert _stored_names(state) == [_stored_name(source.read_bytes())]
 
 
 @pytest.mark.parametrize(
@@ -183,7 +188,7 @@ def test_a_write_that_fails_after_the_temporary_file_leaves_none_behind(
     """Spec: RECORDING-03, the never-leave-a-part rule."""
     state = tmp_path / "state"
     source = _file(tmp_path, "demo.webm", WEBM)
-    stored = state / recordings.STORE_DIRECTORY / content_hash(WEBM).removeprefix("sha256:")
+    stored = state / recordings.STORE_DIRECTORY / _stored_name(WEBM)
     stored.mkdir(parents=True)
 
     with pytest.raises(recordings.RecordingRefusedError) as refusal:
@@ -193,3 +198,36 @@ def test_a_write_that_fails_after_the_temporary_file_leaves_none_behind(
         recordings.RefusalReason.STORE_UNWRITABLE,
         [stored.name],
     )
+
+
+def test_a_stored_recording_is_reported_present(tmp_path: Path) -> None:
+    """Spec: RECORDING-08."""
+    state = tmp_path / "state"
+    digest = recordings.add(state, _file(tmp_path, "demo.webm", WEBM))
+
+    assert recordings.is_stored(state, digest) is True
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        pytest.param(lambda stored: stored.unlink(), id="missing"),
+        pytest.param(lambda stored: stored.write_bytes(WEBM + b"changed"), id="damaged"),
+        pytest.param(lambda stored: stored.write_bytes(b""), id="emptied"),
+        pytest.param(lambda stored: stored.chmod(0), id="unreadable"),
+    ],
+)
+def test_a_missing_or_damaged_file_is_reported_absent(
+    tmp_path: Path, damage: Callable[[Path], object]
+) -> None:
+    """Spec: RECORDING-09 -- a file whose bytes no longer hash to its name is not present."""
+    state = tmp_path / "state"
+    digest = recordings.add(state, _file(tmp_path, "demo.webm", WEBM))
+    damage(state / recordings.STORE_DIRECTORY / _stored_name(WEBM))
+
+    assert recordings.is_stored(state, digest) is False
+
+
+def test_a_store_that_does_not_exist_holds_no_recording(tmp_path: Path) -> None:
+    """Spec: RECORDING-09."""
+    assert recordings.is_stored(tmp_path / "state", "sha256:" + _stored_name(WEBM)) is False

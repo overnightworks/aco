@@ -53,7 +53,7 @@ withdrawn one.
 | line `N` was withdrawn by its head | RULE-37 | RULE-09 | — |
 | `--option` names a letter not on the card | RULE-18 | RULE-09 | — |
 | `--via default` names another letter than the recommended one | RULE-19 | RULE-09 | — |
-| `--via default`, the recommended option final or the line `money`, `access` or `data_risk` | RULE-45 | RULE-09 | — |
+| `--via default`, the recommended option final, the line `money`, `access` or `data_risk`, or the line presenting a recording | RULE-45 | RULE-09 | — |
 | `--option` or `--other` on a line asked after today's UTC date | RULE-38 | RULE-09 | — |
 | item does not exist | RULE-07 | RULE-09 | — |
 | item is a pull request | RULE-08 | RULE-09 | — |
@@ -105,7 +105,7 @@ withdrawn one.
 - RULE-17: A `--card-hash` other than the card's current hash refuses `line <k> changed since its card was shown; show it again and rule what it shows now`, exit `2`, before any write, after RULE-04.
 - RULE-18: A letter not on the card refuses `line <k> has no option <X>; its options are <L>`, exit `2`, before any write, after RULE-17 (see E-RULE-10).
 - RULE-19: `--via default` with a letter other than the card's `recommended` refuses `--via default keeps only the recommended option <R>, not <X>`, exit `2`, before any write, after RULE-18.
-- RULE-45: `--via default` on a final option or a money, access or data-risk line refuses `line <k> cannot be ruled --via default: <reason>; the operator rules it`, exit `2`, before any write, after RULE-19.
+- RULE-45: `--via default` on a final option, a money, access or data-risk line or a line that presents a recording refuses `line <k> cannot be ruled --via default: <reason>; the operator rules it`, exit `2`, before any write, after RULE-19; `<reason>` is `its recommended option <L> is final`, `its decision kind is <kind>` or `it presents a recording` (see E-RULE-20).
 - RULE-21: A blank or all-whitespace `--other` refuses `--other needs a non-empty answer`, exit `2`, before any forge call, after RULE-15 (see E-RULE-11).
 - RULE-38: `--option` or `--other` on a line asked after today's UTC date refuses, naming line `<k>`, its `asked_on` and today (see E-RULE-16), exit `2`, before any write, after RULE-19.
 - RULE-24: `--unclear` on a line already with its head refuses `line <k> is already with its head; it comes back once revised`, exit `2`, before any write, after RULE-04, before RULE-17.
@@ -137,7 +137,7 @@ withdrawn one.
 | RULE-04 (already ruled) | `already_ruled` |
 | RULE-05 (out of range) | `line_out_of_range` |
 | RULE-07 (missing item), RULE-08 (pull-request target), RULE-28 (malformed body) | `invalid_item` |
-| RULE-10 (`--repo` under `storage = state-ref`, cites PIN-04), RULE-15 (a flag combination), RULE-16 (a yes/no line), RULE-21 (a blank answer), RULE-26 (a blank note), RULE-18 (a letter not on the card), RULE-19 (not the recommended letter), RULE-45 (a default on a final or money, access or data-risk line), RULE-38 (asked after today's UTC date), RULE-33 (a line named twice), RULE-34 (a misplaced `--option` or `--card-hash`), RULE-35 (a flag given twice), RULE-39 (`--via board`), the parser's own refusals | `invalid_usage` |
+| RULE-10 (`--repo` under `storage = state-ref`, cites PIN-04), RULE-15 (a flag combination), RULE-16 (a yes/no line), RULE-21 (a blank answer), RULE-26 (a blank note), RULE-18 (a letter not on the card), RULE-19 (not the recommended letter), RULE-45 (a default on a final, money, access, data-risk or recording line), RULE-38 (asked after today's UTC date), RULE-33 (a line named twice), RULE-34 (a misplaced `--option` or `--card-hash`), RULE-35 (a flag given twice), RULE-39 (`--via board`), the parser's own refusals | `invalid_usage` |
 | RULE-17 (the card changed), RULE-37 (the line was withdrawn) | `card_changed` |
 | RULE-24 (already with its head), RULE-27 (`--via default` on such a line) | `with_head` |
 | RULE-11 (the write itself fails), RULE-41 (the item's lock) | `unavailable` |
@@ -148,7 +148,7 @@ withdrawn one.
 - `aco rule` never accepts two kinds of outcome, or none: `--option`/`--other`/`--unclear` are one mutually exclusive, required group, and `--option`, `--other`, `--unclear`, `--via` and `--card-hash` appear in `--help` with a help line each.
 - `aco rule --unclear` never stores `via` or `card_hash`: it decides nothing.
 - `aco rule` never checks who typed `--via`: it records what the writer was told. It is a tripwire for cooperative agents; an agent of the operator's own user that types `--via chat` for a word the operator never spoke is not stopped, and the forge's edit history is the record after the fact.
-- `aco rule --via default` never rules a final option or a money, access or data-risk line: a default ruling stands in only for a choice the operator can take back and that is not his by kind; its `<reason>` is `its recommended option <L> is final` or `its decision kind is <kind>`.
+- `aco rule --via default` never rules a final option, a money, access or data-risk line or a line that presents a recording: a default ruling stands in only for a choice the operator can take back, that is not his by kind and that he has not been shown as a recording; its `<reason>` is `its recommended option <L> is final`, `its decision kind is <kind>` or `it presents a recording`.
 - `aco rule` never changes a ruled line's own `ruling`: RULE-04 refuses before any write reaches it.
 - `aco rule` never rewrites a byte outside the ruled entries: the body's surrounding bytes stay exactly as written.
 - `aco rule` reaches the same checkout-less refusal `specs/check.spec.md` owns (CHECK-10) before it ever resolves the forge or the item.
@@ -474,3 +474,18 @@ $ aco rule <item-id> --line 1 --option A --via chat --card-hash <hash>
 2> ERROR: line 1 has asked_on <tomorrow>, after today's UTC date <today>; asked_on must be today's UTC date or earlier
 exit 2
 ```
+
+### E-RULE-20 — a default ruling never rules a line that presents a recording
+
+Setup: E-RULE-10's setup, but line 2 also carries `recording = "sha256:<64 hex>"` and `rollback = "The jump goes back."`; its recommended option A is reversible and its decision kind is `product`
+
+```console
+$ aco rule 7 --line 2 --option A --via default --card-hash <hash>
+2> ERROR: line 2 cannot be ruled --via default: it presents a recording; the operator rules it
+exit 2
+$ aco rule 7 --line 2 --option A --via board --card-hash <hash>
+RULED #7 line 2 A; 0 line(s) still open
+exit 0
+```
+
+The body is unchanged after the refusal; the same card without both keys is ruled `--via default`.

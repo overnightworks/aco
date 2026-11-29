@@ -27,6 +27,7 @@ from . import (
     item_step,
     item_wait,
     protocol,
+    recordings,
     repositories,
     workboard,
 )
@@ -325,20 +326,30 @@ def _refuse_an_item_the_inbox_omits(fresh: FreshItem, noun: str) -> None:
     )
 
 
-def ask(context: RunContext, fresh: FreshItem, card: Mapping[str, object]) -> Asked:
+def _refuse_a_recording_the_store_lacks(state: Path, line: expectations.OptionLine) -> None:
+    if line.recording is not None and not recordings.is_stored(state, line.recording):
+        raise protocol.ClaimError(
+            f"recording {line.recording} is not in the recording store; "
+            "add the file with aco recording add"
+        )
+
+
+def ask(context: RunContext, fresh: FreshItem, card: Mapping[str, object], *, state: Path) -> Asked:
     """Puts the option line `card` on the fresh item, dated by the run's clock
     and written once. It refuses a closed item and one a non-member wrote (the
-    inbox and the board list neither), a card the grammar refuses, and a body
-    that would not read back; the same card already on the item answers that
-    line, the first by index, and writes nothing; only then an incomplete
-    body refuses. Raises `protocol.ClaimError` by name for every refusal,
-    before the write."""
+    inbox and the board list neither), a card the grammar refuses, a body
+    that would not read back, and a `recording` that the store in `state` does
+    not hold whole, also when the same card already stands; the same card already
+    on the item then answers that line, the first by index, and writes nothing;
+    only then an incomplete body refuses. Raises `protocol.ClaimError` by name for
+    every refusal, before the write."""
     _refuse_an_item_the_inbox_omits(fresh, "card")
     new_body = expectations.ask_line(fresh.body, card, context.today())
     shape = body.body_shape_check(new_body, storage=fresh.storage)
     _refuse_a_shape_verdict(shape, body.BodyShapeVerdict.MALFORMED)
     *standing, asked = expectations.expectation_lines(new_body, storage=fresh.storage)
     asked = cast(expectations.OptionLine, asked)
+    _refuse_a_recording_the_store_lacks(state, asked)
     for line in standing:
         if isinstance(line, expectations.OptionLine) and line.card_hash == asked.card_hash:
             return Asked(line, written=False)

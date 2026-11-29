@@ -8,7 +8,7 @@ from contextlib import suppress
 from enum import StrEnum
 from pathlib import Path
 
-from .expectation_grammar import content_hash
+from .expectation_grammar import content_hash, hash_hex
 from .protocol import ClaimError, terminal_text
 
 STORE_DIRECTORY = "recordings"
@@ -20,7 +20,6 @@ _DIRECTORY_MODE = 0o700
 _WEBM_SIGNATURE = b"\x1a\x45\xdf\xa3"
 _MP4_BOX_TYPE = b"ftyp"
 _MP4_BOX_TYPE_OFFSET = 4
-_DIGEST_PREFIX = "sha256:"
 
 
 class RefusalReason(StrEnum):
@@ -117,7 +116,7 @@ def add(state: Path, source: Path) -> str:
     digest = content_hash(content)
     directory = state / STORE_DIRECTORY
     try:
-        _store(directory, digest.removeprefix(_DIGEST_PREFIX), content)
+        _store(directory, hash_hex(digest), content)
     except OSError as error:
         raise RecordingRefusedError(
             RefusalReason.STORE_UNWRITABLE,
@@ -125,3 +124,15 @@ def add(state: Path, source: Path) -> str:
             f"{error.strerror}",
         ) from error
     return digest
+
+
+def is_stored(state: Path, digest: str) -> bool:
+    """Whether `state`'s store holds the recording `digest` names: the file is read and hashed
+    again, so a missing, unreadable or damaged file is reported as absent, never as present.
+    `digest` is a `content_hash` the grammar already accepted."""
+    try:
+        with (state / STORE_DIRECTORY / hash_hex(digest)).open("rb") as handle:
+            content = handle.read(MAX_RECORDING_BYTES + 1)
+    except OSError:
+        return False
+    return content_hash(content) == digest
