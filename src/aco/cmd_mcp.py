@@ -102,7 +102,7 @@ def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object
     with decide.turn(
         context, number, command="ask", environment=os.environ, home=Path.home()
     ) as fresh:
-        asked = decide.ask(context, fresh, card)
+        asked = decide.ask(context, fresh, card, state=fresh.state_directory)
     tracked = tuple(repository.label for repository in discovery.repositories)
     key = earlier_rulings.LineKey(label, number, asked.line.index)
     return {

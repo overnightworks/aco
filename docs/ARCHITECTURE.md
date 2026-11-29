@@ -47,6 +47,7 @@ flowchart LR
     Plans --> Repos
     Plans --> Inbox
     Recording["aco recording add<br/>cmd_recording.py, recordings.py"] --> Recordings[("recording store<br/>state directory")]
+    Mcp -->|"ask: checks the recording a card names"| Recordings
     Stats["aco stats<br/>cmd_stats.py, lane_measure.py"] --> Store
     Mcp -->|"ask, record_answer, step, answer_step: one write per call"| Dec
     Board --> Repos["repositories<br/>(the checkouts under one root)"]
@@ -181,7 +182,9 @@ one warning and nothing else (`specs/github-calls.spec.md`).
 named by the SHA-256 digest of its bytes (`content_hash`), and prints the digest. `recordings.py`
 owns the store: it checks the leading bytes and a size cap, writes to a temporary name and renames
 into place, and replaces a stored file whose bytes no longer match its name. The store belongs to
-the machine and is the same under both storages; no card reads it yet
+the machine and is the same under both storages. A card names a stored recording in its
+`recording` key, and the MCP `ask` is the one reader: it hashes the file again and refuses a card
+whose recording is missing or damaged, before it writes
 (`specs/recording.spec.md`).
 
 ### The per-item turn

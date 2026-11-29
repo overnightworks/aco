@@ -13,7 +13,16 @@ from board_forge import item_signals
 from cli_fixtures import run_context_over, track_board_config
 from github_fixtures import FakeForge
 from item_lock_witness import LockWitnessForge
-from option_cards import GOLDEN_CARD_HASH, SECOND_CARD, ask_card, card, card_head, ruled_card
+from option_cards import (
+    GOLDEN_CARD_HASH,
+    RECORDED_CARD_HASH,
+    SECOND_CARD,
+    ask_card,
+    card,
+    card_head,
+    recorded_card,
+    ruled_card,
+)
 
 from aco import body, body_fence, decide, expectations, forge, protocol, repositories
 from aco.session import RunContext
@@ -98,6 +107,18 @@ class TestCommitted:
             context, decide.fresh_item(context, 90, command="rule"), [choose(2)]
         )
         assert committed.open_remaining == 2
+
+    def test_the_board_rules_a_recorded_card(
+        self, storage: body.Storage, github_clone: Path
+    ) -> None:
+        """Spec: RULE-46 -- the board, which `aco rule` cannot name, rules it."""
+        context, _ = world(storage, item_with(recorded_card()), github_clone)
+        fresh = decide.fresh_item(context, 90, command="rule")
+        choice = expectations.OptionChoice("A", expectations.RulingVia.BOARD, RECORDED_CARD_HASH)
+
+        committed = write_ruling(context, fresh, [decide.LineOutcome(1, choice)])
+
+        assert option_rulings(committed.lines) == ["A"]
 
     def test_two_named_lines_land_in_one_write(
         self, storage: body.Storage, github_clone: Path
@@ -452,7 +473,7 @@ class TestSignal:
         write_in_a_turn(
             context,
             tmp_path,
-            lambda context, fresh, _state: decide.ask(context, fresh, ask_card()),
+            lambda context, fresh, state: decide.ask(context, fresh, ask_card(), state=state),
         )
         assert (client.body_writes != [], item_signals(tmp_path)) == (True, [])
 

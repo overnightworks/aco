@@ -1,5 +1,5 @@
 """Line 14's rules for the words of an open option card: no issue numbers, paths,
-file names, code names or flags outside `contract`; a short `problem`; option
+file names, code names or flags outside `contract`; a short `problem` and `rollback`; option
 names of two to five words; one-line `area`, `topic` and option names. It also holds
 the text predicates every typed table of the block shares. Pure; it
 returns `(field, message)` pairs and imports nothing from the expectation
@@ -26,12 +26,13 @@ FILE_EXTENSIONS = (
     "css",
     "sh",
 )
-LINE_TEXT_KEYS = ("question", "problem", "caption", "area", "topic", "reason")
+LINE_TEXT_KEYS = ("question", "problem", "caption", "area", "topic", "reason", "rollback")
 OPTION_TEXT_KEYS = ("name", "effect", "caption", "notice", "cost", "undo_how")
 PROBLEM_MAXIMUM_WORDS = 20
 STEP_MAXIMUM_WORDS = 15
 OPTION_NAME_MINIMUM_WORDS = 2
 OPTION_NAME_MAXIMUM_WORDS = 5
+_SHORT_STATEMENT_KEYS = frozenset({"problem", "rollback"})
 _ONE_LINE_KEYS = frozenset({"area", "topic", "name"})
 _OPENING_PUNCTUATION = "„“”\"'»«([{"
 _CLOSING_PUNCTUATION = "„“”\"'»«)]},;:!?."
@@ -100,7 +101,7 @@ def is_one_line_text(value: object) -> bool:
 
 def _length_reasons(key: str, text: str) -> Iterator[str]:
     words = word_count(text)
-    if key == "problem" and words > PROBLEM_MAXIMUM_WORDS:
+    if key in _SHORT_STATEMENT_KEYS and words > PROBLEM_MAXIMUM_WORDS:
         yield f"must be at most {PROBLEM_MAXIMUM_WORDS} words"
     if key == "name" and not OPTION_NAME_MINIMUM_WORDS <= words <= OPTION_NAME_MAXIMUM_WORDS:
         yield f"must be {OPTION_NAME_MINIMUM_WORDS} to {OPTION_NAME_MAXIMUM_WORDS} words"
