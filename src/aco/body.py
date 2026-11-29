@@ -21,8 +21,10 @@ from typing import TypeGuard, cast
 
 from . import expectation_grammar, protocol
 from .body_fence import walk_fences
+from .body_outside import outside_headers
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY, planned_defects, render_planned
 from .expectation_grammar import block_expectation_defects, render_expectations
+from .item_attempt import ATTEMPT_KEY, attempt_defects, render_attempt
 from .item_handover import handover_defects, render_handover
 from .item_step import STEP_KEY, render_step, step_defects
 from .item_wait import ItemWait, parse_wait, render_wait, wait_defects
@@ -48,6 +50,7 @@ BLOCK_TOP_LEVEL_KEYS = frozenset(
         "wait",
         "handover",
         STEP_KEY,
+        ATTEMPT_KEY,
         "scope",
         "size",
         "whole",
@@ -526,7 +529,7 @@ def _block_schema_defects(data: dict[str, object], storage: Storage) -> tuple[Co
     if version_defect is not None:
         defects.append(version_defect)
     defects.extend(_block_projection_defects(data))
-    for table_defects in (wait_defects, handover_defects, step_defects):
+    for table_defects in (wait_defects, handover_defects, step_defects, attempt_defects):
         defects.extend(ContractDefect(*defect) for defect in table_defects(data))
     defects.extend(_block_scope_defects(data))
     defects.extend(ContractDefect(*defect) for defect in planned_defects(data))
@@ -670,29 +673,15 @@ def _valid_block_parsed_body(data: dict[str, object], storage: Storage) -> Parse
     )
 
 
-# A table header of the block's own tables on a line outside every fence: 0 to
-# 3 spaces of indent (four make an indented code block), blanks (spaces or tabs)
-# inside the brackets and around the dot, trailing blanks and a trailing `#` comment.
-_OUTSIDE_HEADER_PATTERN = re.compile(
-    r"^ {0,3}(?P<header>\[\[[ \t]*(?:expectation|expectation[ \t]*\.[ \t]*option|slice)[ \t]*\]\]"
-    rf"|\[[ \t]*{RECORD_KEY}[ \t]*\])[ \t]*(?:#.*)?$"
-)
-
-
 def _outside_header_defects(body: str) -> tuple[ContractDefect, ...]:
     """One defect per block table header that stands outside every fence, in
     body order: the block never reads it, so the board would not show it."""
-    matches = (
-        (index, _OUTSIDE_HEADER_PATTERN.match(text))
-        for index, text in walk_fences(body).outside_lines
-    )
     return tuple(
         ContractDefect(
             BLOCK_FENCE_INFO,
-            f"{match.group('header')} on line {index + 1} is outside the {BLOCK_FENCE_INFO} block",
+            f"{found.header} on line {found.line} is outside the {BLOCK_FENCE_INFO} block",
         )
-        for index, match in matches
-        if match is not None
+        for found in outside_headers(body, (RECORD_KEY,))
     )
 
 
@@ -953,6 +942,7 @@ def render_block(data: Mapping[str, object], newline: str = "\n") -> str:
     lines.extend(render_planned(data))
     lines.extend(_render_empty_slice_table(data))
     lines.extend(render_step(data))
+    lines.extend(render_attempt(data))
     lines.extend(render_expectations(data))
     lines.extend(_render_slices(data))
     lines.extend(_render_record(data))

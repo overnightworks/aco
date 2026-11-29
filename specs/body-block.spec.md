@@ -34,6 +34,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `attempt` valid or defective | BODY-129..BODY-137 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
@@ -69,7 +70,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-06: Prose beside the block — headings, a `Blocked by: nichts` line, another tool's section — carries no contract: prose plus one complete block prints `body ok`, exit `0`, except BODY-109.
 - BODY-07: A block whose lines end in CRLF is read like any other: a complete CRLF body prints `body ok`, exit `0`; a rewrite keeps CRLF but re-renders the block's fields canonically, not byte-for-byte.
 - BODY-109: A header line (BODY-110) outside every fence prints `body malformed: aco: <header> on line <line> is outside the aco block` per line in body order, exit `2`, after BODY-01..04, alone (see E-BODY-20).
-- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]` or `[record]`, 0 to 3 leading spaces, blanks inside brackets or around the dot, trailing blanks, a `#` comment.
+- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]`, `[record]` or `[attempt]`, 0 to 3 leading spaces, blanks inside brackets or around the dot, trailing blanks, a `#` comment.
 
 ## Projection keys
 
@@ -78,7 +79,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-10: A block missing `now`, `next` or `done_when` prints one `body malformed: <key>: <key> is required` line per missing key on stderr, exit `2`.
 - BODY-11: A block whose `now`, `next` or `done_when` is not a string prints `body malformed: <key>: <key> must be a string` on stderr, exit `2`.
 - BODY-12: A block whose projection keys are present but not all filled is valid but unfilled: `aco check -` prints `body incomplete: <keys>` on stderr, exit `2` (see E-BODY-02).
-- BODY-13: A top-level key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit `2`.
+- BODY-13: A top-level key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `attempt`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit `2`.
 - BODY-14: A block whose three projection keys are all non-empty and whose optional tables are valid prints `body ok` on stdout, exit `0`, with nothing on stderr (see E-BODY-01).
 
 ## `[record]`, the state-ref item identity
