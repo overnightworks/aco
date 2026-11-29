@@ -17,10 +17,6 @@ ENDED_TABLE: dict[str, object] = {
 ENDING_KEYS = ("outcome", "ended_on", "why", "evidence", "reopens_when")
 
 
-def without(table: dict[str, object], key: str) -> dict[str, object]:
-    return {name: value for name, value in table.items() if name != key}
-
-
 def _toml_value(value: object) -> str:
     return value.isoformat() if isinstance(value, date) else json.dumps(value)
 

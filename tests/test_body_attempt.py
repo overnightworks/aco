@@ -130,6 +130,6 @@ def test_an_item_edit_under_state_ref_refuses_a_wrong_outcome_and_keeps_the_stor
     assert (edited.status, edited.stderr) == (
         2,
         "ERROR: body malformed: attempt.outcome: "
-        "attempt.outcome must be taken_back, dropped or replaced\n",
+        "attempt.outcome must be taken_back, dropped, or replaced\n",
     )
     assert _stored_attempt(capsys) == OPEN_TABLE

@@ -3,12 +3,12 @@ before it and, once the attempt ended, its outcome with the day, the why, the ev
 and what would reopen it. The ending keys come all together or not at all. The grammar
 reads no clock: a date in the future passes here."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from datetime import date
 from typing import cast
 
 from .card_rules import is_non_blank_text, is_one_line_text
-from .expectation_grammar import NOT_A_LOCAL_DATE
+from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
 from .toml_text import toml_string
 
 ATTEMPT_KEY = "attempt"
@@ -27,12 +27,7 @@ _KNOWN_KEYS = frozenset((*_OPEN_KEYS, *_ENDING_KEYS))
 OUTCOMES = ("taken_back", "dropped", "replaced")
 
 
-def _listed(names: Sequence[str], word: str) -> str:
-    """`names` as a sentence list: `a, b word c`."""
-    return f"{', '.join(names[:-1])} {word} {names[-1]}"
-
-
-_OUTCOME_NAMES = _listed(OUTCOMES, "or")
+_OUTCOME_NAMES = one_of(OUTCOMES)
 
 
 def _is_evidence(value: object) -> bool:
@@ -75,7 +70,7 @@ def _partial_ending_defects(table: Mapping[str, object]) -> list[tuple[str, str]
         (
             ATTEMPT_KEY,
             f"{ATTEMPT_KEY} lacks {', '.join(missing)}: the ending keys "
-            f"{_listed(_ENDING_KEYS, 'and')} come all together or none",
+            f"{one_of(_ENDING_KEYS, 'and')} come all together or none",
         )
     ]
 

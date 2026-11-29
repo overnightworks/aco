@@ -4,14 +4,15 @@
 from datetime import date
 
 import pytest
-from attempt_tables import ENDED_TABLE, ENDING_KEYS, OPEN_TABLE, hand_written, without
+from attempt_tables import ENDED_TABLE, ENDING_KEYS, OPEN_TABLE, hand_written
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli
+from mcp_echoes import without
 
 pytestmark = pytest.mark.usefixtures("clone")
 
 WRONG_OUTCOME = (
-    "body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped or replaced\n"
+    "body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced\n"
 )
 
 
@@ -43,7 +44,7 @@ WRONG_OUTCOME = (
             2,
             "",
             "body malformed: attempt: attempt lacks why: the ending keys outcome, ended_on, why, "
-            "evidence and reopens_when come all together or none\n",
+            "evidence, and reopens_when come all together or none\n",
             id="partial",
         ),
         pytest.param(

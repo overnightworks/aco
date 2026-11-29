@@ -327,7 +327,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the seven below, `kept` included, prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
 - BODY-131: `tried` and `before` (`none` if nothing came before) are required one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid.
 - BODY-132: The ending keys `outcome`, `ended_on`, `why`, `evidence`, `reopens_when` come all together or none; some prints `body malformed: attempt: attempt lacks <missing keys>: ...`, exit `2`.
-- BODY-133: `outcome` is `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped or replaced`, exit `2` (see E-BODY-23).
+- BODY-133: `outcome` is `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced`, exit `2` (see E-BODY-23).
 - BODY-134: `ended_on` is a TOML local date; a string, datetime or number prints `body malformed: attempt.ended_on: ...`, exit `2`. The grammar reads no clock: a date in the future is valid.
 - BODY-135: A blank or non-string `why`, or a blank or multi-line `reopens_when`, prints `body malformed: attempt.<key>: attempt.<key> must be a non-empty string` (`one-line string` for `reopens_when`), exit `2`.
 - BODY-136: `evidence` is an array of one or more non-blank one-line strings; anything else prints `body malformed: attempt.evidence: attempt.evidence must be an array of one or more ...`, exit `2`.
@@ -1233,6 +1233,6 @@ evidence = ["The open count over four weeks was zero."]
 reopens_when = "A reader asks for it."
 ```
 BODY
-2> body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped or replaced
+2> body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced
 exit 2
 ````

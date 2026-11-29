@@ -4,8 +4,9 @@ codec reads and how each wrong or partial one is refused."""
 from datetime import date, datetime
 
 import pytest
-from attempt_tables import ENDED_TABLE, ENDING_KEYS, OPEN_TABLE, hand_written, without
+from attempt_tables import ENDED_TABLE, ENDING_KEYS, OPEN_TABLE, hand_written
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from mcp_echoes import without
 
 from aco import body
 
@@ -15,7 +16,7 @@ ONE_LINE = "must be a non-empty one-line string"
 def _lacks(missing: str) -> tuple[str, str]:
     return (
         "attempt",
-        f"attempt lacks {missing}: the ending keys outcome, ended_on, why, evidence "
+        f"attempt lacks {missing}: the ending keys outcome, ended_on, why, evidence, "
         "and reopens_when come all together or none",
     )
 
@@ -124,7 +125,7 @@ def test_an_outcome_beside_the_three_is_refused_naming_them(outcome: object) -> 
     table = {**ENDED_TABLE, "outcome": outcome}
 
     assert _defects(hand_written(table)) == [
-        ("attempt.outcome", "attempt.outcome must be taken_back, dropped or replaced")
+        ("attempt.outcome", "attempt.outcome must be taken_back, dropped, or replaced")
     ]
 
 

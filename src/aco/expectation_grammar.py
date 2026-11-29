@@ -14,7 +14,7 @@ import hashlib
 import hmac
 import json
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from datetime import date
 from enum import StrEnum
 from typing import NamedTuple, cast
@@ -136,9 +136,9 @@ OPTION_REQUIRED_KEYS = tuple(
 )
 
 
-def _one_of(values: tuple[str, ...]) -> str:
+def one_of(values: Sequence[str], word: str = "or") -> str:
     """`a, b, or c` -- the house wording of a list of accepted values."""
-    return f"{', '.join(values[:-1])}, or {values[-1]}"
+    return f"{', '.join(values[:-1])}, {word} {values[-1]}"
 
 
 def _yes_no_ruling_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect]:
@@ -172,7 +172,7 @@ def _member_defect(members: tuple[str, ...]) -> Callable[[object], str | None]:
     """The check that a value is one of an enumeration's `members`."""
 
     def defect(value: object) -> str | None:
-        return None if value in members else f"must be {_one_of(members)}"
+        return None if value in members else f"must be {one_of(members)}"
 
     return defect
 
@@ -408,7 +408,7 @@ def _ruling_defect(letters: tuple[str, ...]) -> Callable[[object], str | None]:
     def defect(value: object) -> str | None:
         if not letters or value == OTHER or value in letters:
             return None
-        return f"must be one of {_one_of((*letters, OTHER))}"
+        return f"must be one of {one_of((*letters, OTHER))}"
 
     return defect
 
