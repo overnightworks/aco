@@ -7,7 +7,7 @@ import re
 import tomllib
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
 from cli_fixtures import FROZEN_CLI_NOW, run_cli
 from github_fixtures import FakeForge, serve_forge
 
@@ -286,3 +286,12 @@ def ruled_recorded_card(*edits: tuple[str, str]) -> str:
     """The recorded card ruled `A` with the hash of the card shown, `edits` applied to its head."""
     decision = RULED_KEYS.replace(GOLDEN_CARD_HASH, RECORDED_CARD_HASH)
     return recorded_card(("question = ", decision + "question = "), *edits)
+
+
+def rulings_line_json(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], line: str
+) -> dict[str, object]:
+    """The one line of issue 7's body `line`, as `aco rulings --json` prints it."""
+    issue = board_issue(7, "Karte", card_body(line))
+    serve_forge(monkeypatch, FakeForge(board_issues=(issue,)))
+    return json.loads(run_cli(["rulings", "--json"], capsys).stdout)["rulings"][0]["lines"][0]

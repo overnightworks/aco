@@ -2,16 +2,14 @@
 the line is open or returned, a TOML local date, outside the card hash, read by
 `rulings`, and kept when `rule` rewrites the body."""
 
-import json
 import os
 import tomllib
 from datetime import date
 from pathlib import Path
 
 import pytest
-from board_fixtures import board_issue
 from cli_fixtures import run_cli, run_context_over, track_board_config
-from github_fixtures import FakeForge, serve_forge
+from github_fixtures import FakeForge
 from option_cards import (
     GOLDEN_CARD_HASH,
     RETURNED_NOTE,
@@ -25,6 +23,7 @@ from option_cards import (
     malformed,
     returned_card,
     ruled_card,
+    rulings_line_json,
     serve_item,
 )
 
@@ -96,19 +95,11 @@ class TestAskedOnCheck:
 
 @pytest.mark.usefixtures("github_world")
 class TestAskedOnRulings:
-    def line_json(
-        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], line: str
-    ) -> dict[str, object]:
-        serve_forge(
-            monkeypatch, FakeForge(board_issues=(board_issue(7, "Karte", card_body(line)),))
-        )
-        return json.loads(run_cli(["rulings", "--json"], capsys).stdout)["rulings"][0]["lines"][0]
-
     def test_the_date_follows_text_in_the_json(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: RUL-19."""
-        listed = self.line_json(monkeypatch, capsys, card())
+        listed = rulings_line_json(monkeypatch, capsys, card())
         keys = list(listed)
         assert listed["asked_on"] == "2026-08-20"
         assert keys[keys.index("text") + 1] == "asked_on"
@@ -117,7 +108,7 @@ class TestAskedOnRulings:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: RUL-19, BODY-103."""
-        listed = self.line_json(monkeypatch, capsys, without_asked_on(ruled_card()))
+        listed = rulings_line_json(monkeypatch, capsys, without_asked_on(ruled_card()))
         assert listed["asked_on"] is None
 
 
