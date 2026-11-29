@@ -91,6 +91,13 @@ def test_a_text_is_refused_by_exactly_the_rules_it_breaks(
         pytest.param(
             "problem", " ".join(["Wort"] * 21), "must be at most 20 words", id="twenty-one-words"
         ),
+        pytest.param("rollback", " ".join(["Wort"] * 20), None, id="rollback-twenty-words"),
+        pytest.param(
+            "rollback",
+            " ".join(["Wort"] * 21),
+            "must be at most 20 words",
+            id="rollback-twenty-one-words",
+        ),
         pytest.param("name", "Ein", "must be 2 to 5 words", id="one-word-name"),
         pytest.param("name", "Zwei Wörter", None, id="two-word-name"),
         pytest.param("name", "Ein Name mit fünf Wörtern", None, id="five-word-name"),
@@ -121,7 +128,8 @@ def test_a_text_is_refused_by_exactly_the_rules_it_breaks(
 def test_a_length_or_line_rule_judges_its_own_field(
     key: str, text: str, reason: str | None
 ) -> None:
-    """Spec: BODY-97, BODY-98, BODY-99 -- problem length, option name length, one-line fields."""
+    """Spec: BODY-97, BODY-98, BODY-99 -- problem and rollback length, option name length,
+    one-line fields."""
     options = [("option[0]", {key: text})] if key == "name" else []
     line = {} if key == "name" else {key: text}
     path = f"{E}.option[0].{key}" if key == "name" else f"{E}.{key}"
