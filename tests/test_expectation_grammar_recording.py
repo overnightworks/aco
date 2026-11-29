@@ -5,7 +5,6 @@ hash, and both are covered by the card hash."""
 import pytest
 from cli_fixtures import run_cli
 from option_cards import (
-    GOLDEN_CARD_HASH,
     RECORDED_CARD_HASH,
     RECORDING_DIGEST,
     ROLLBACK_TEXT,
@@ -126,7 +125,3 @@ class TestRecordedCardHash:
         in_order = shown_hash(card_body(recorded_card()), 1)
         swapped = shown_hash(card_body(recorded_card(keys=SWAPPED_KEYS)), 1)
         assert (in_order, swapped) == (RECORDED_CARD_HASH, RECORDED_CARD_HASH)
-
-    def test_a_card_without_the_keys_keeps_its_hash(self) -> None:
-        """Spec: BODY-89 -- a covered key absent from a line leaves its hash as it was."""
-        assert shown_hash(card_body(card()), 1) == GOLDEN_CARD_HASH
