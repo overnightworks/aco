@@ -1,0 +1,7 @@
+claim_id = "56b92d8345204eeda2eff3675ee1334a"
+agent = "Claude ee9570fe-d595-4d6a-9b06-5eb24b0bfc7e"
+role = "builder"
+base = "82b2aa3f7b50f4d8bb0f2b06668bad9f02dcc303"
+branch = "claude/issue-1135-the-centre-s-layout-as-one-clickable-pic"
+scope = ["docs/centre/mockup.html"]
+opened_commit = "01e1d771cb8616707f16e74d479f49c98b82ccb2"
