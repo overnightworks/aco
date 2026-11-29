@@ -115,6 +115,7 @@ layers = [
     "item_wait | item_handover | item_step | body_planned",
     "recordings",
     "expectation_grammar | body_fence | trunk_message",
+    "card_picture",
     "card_rules",
     "usage",
     "lineage_stamp",
