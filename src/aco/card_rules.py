@@ -1,12 +1,15 @@
 """Line 14's rules for the words of an open option card: no issue numbers, paths,
 file names, code names or flags outside `contract`; a short `problem`; option
-names of two to five words; one-line `area`, `topic` and option names. Pure; it
+names of two to five words; one-line `area`, `topic` and option names. It also holds
+the text predicates every typed table of the block shares. Pure; it
 returns `(field, message)` pairs and imports nothing from the expectation
 grammar, which wraps them in its own defect type.
 """
 
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
+
+from .protocol import has_line_control
 
 FILE_EXTENSIONS = (
     "py",
@@ -82,6 +85,16 @@ def word_count(text: str) -> int:
 def is_one_line(text: str) -> bool:
     """Whether `text` holds no line break at all, a trailing one included."""
     return text == "".join(text.splitlines())
+
+
+def is_non_blank_text(value: object) -> bool:
+    """Whether `value` is a string with something other than whitespace in it."""
+    return isinstance(value, str) and bool(value.strip())
+
+
+def is_one_line_text(value: object) -> bool:
+    """Whether `value` is a non-blank string that `has_line_control` accepts."""
+    return isinstance(value, str) and bool(value.strip()) and not has_line_control(value)
 
 
 def _length_reasons(key: str, text: str) -> Iterator[str]:

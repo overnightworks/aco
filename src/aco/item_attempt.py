@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from typing import cast
 
-from . import protocol
+from .card_rules import is_non_blank_text, is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE
 from .toml_text import toml_string
 
@@ -35,16 +35,8 @@ def _listed(names: Sequence[str], word: str) -> str:
 _OUTCOME_NAMES = _listed(OUTCOMES, "or")
 
 
-def _is_one_line_text(value: object) -> bool:
-    return isinstance(value, str) and bool(value.strip()) and not protocol.has_line_control(value)
-
-
-def _is_non_blank_text(value: object) -> bool:
-    return isinstance(value, str) and bool(value.strip())
-
-
 def _is_evidence(value: object) -> bool:
-    return isinstance(value, list) and bool(value) and all(map(_is_one_line_text, value))
+    return isinstance(value, list) and bool(value) and all(map(is_one_line_text, value))
 
 
 def _is_outcome(value: object) -> bool:
@@ -61,17 +53,17 @@ def _one_line_reason(key: str) -> str:
 
 # Each key beside the check its value passes and the sentence that refuses it.
 _VALUE_RULES = (
-    (TRIED_KEY, _is_one_line_text, _one_line_reason(TRIED_KEY)),
-    (BEFORE_KEY, _is_one_line_text, _one_line_reason(BEFORE_KEY)),
+    (TRIED_KEY, is_one_line_text, _one_line_reason(TRIED_KEY)),
+    (BEFORE_KEY, is_one_line_text, _one_line_reason(BEFORE_KEY)),
     (OUTCOME_KEY, _is_outcome, f"{ATTEMPT_KEY}.{OUTCOME_KEY} must be {_OUTCOME_NAMES}"),
     (ENDED_ON_KEY, _is_local_date, f"{ATTEMPT_KEY}.{ENDED_ON_KEY} {NOT_A_LOCAL_DATE}"),
-    (WHY_KEY, _is_non_blank_text, f"{ATTEMPT_KEY}.{WHY_KEY} must be a non-empty string"),
+    (WHY_KEY, is_non_blank_text, f"{ATTEMPT_KEY}.{WHY_KEY} must be a non-empty string"),
     (
         EVIDENCE_KEY,
         _is_evidence,
         f"{ATTEMPT_KEY}.{EVIDENCE_KEY} must be an array of one or more non-empty one-line strings",
     ),
-    (REOPENS_WHEN_KEY, _is_one_line_text, _one_line_reason(REOPENS_WHEN_KEY)),
+    (REOPENS_WHEN_KEY, is_one_line_text, _one_line_reason(REOPENS_WHEN_KEY)),
 )
 
 

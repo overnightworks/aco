@@ -9,6 +9,7 @@ from datetime import date
 from typing import cast
 
 from . import protocol
+from .card_rules import is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE
 from .toml_text import toml_string
 
@@ -32,10 +33,6 @@ class ItemHandover:
     on: date
 
 
-def _is_one_line_text(value: object) -> bool:
-    return isinstance(value, str) and bool(value.strip()) and not protocol.has_line_control(value)
-
-
 def handover_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `handover`, none when it is absent."""
     if HANDOVER_KEY not in data:
@@ -47,7 +44,7 @@ def handover_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     defects = [
         (f"{HANDOVER_KEY}.{key}", f"{HANDOVER_KEY}.{key} must be a non-empty one-line string")
         for key in _TEXT_KEYS
-        if not _is_one_line_text(table.get(key))
+        if not is_one_line_text(table.get(key))
     ]
     if type(table.get(ON_KEY)) is not date:
         defects.append((f"{HANDOVER_KEY}.{ON_KEY}", f"{HANDOVER_KEY}.{ON_KEY} {NOT_A_LOCAL_DATE}"))

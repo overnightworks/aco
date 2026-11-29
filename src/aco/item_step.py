@@ -10,7 +10,13 @@ from datetime import date
 from enum import StrEnum
 from typing import cast
 
-from .card_rules import PROBLEM_MAXIMUM_WORDS, STEP_MAXIMUM_WORDS, is_one_line, word_count
+from .card_rules import (
+    PROBLEM_MAXIMUM_WORDS,
+    STEP_MAXIMUM_WORDS,
+    is_non_blank_text,
+    is_one_line,
+    word_count,
+)
 from .toml_text import toml_multiline_string, toml_string
 
 STEP_KEY = "step"
@@ -59,10 +65,6 @@ class PasteKind(StrEnum):
     LINK = "link"
 
 
-def _is_text(value: object) -> bool:
-    return isinstance(value, str) and bool(value.strip())
-
-
 def _is_old_table(table: Mapping[str, object]) -> bool:
     return PASTE_KEY not in table and ACTIONS_KEY in table
 
@@ -82,9 +84,9 @@ def step_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     defects = [
         (f"{STEP_KEY}.{key}", f"{STEP_KEY}.{key} must be a non-empty string")
         for key in required
-        if not _is_text(table.get(key))
+        if not is_non_blank_text(table.get(key))
     ]
-    if ANSWER_KEY in table and old and not _is_text(table[ANSWER_KEY]):
+    if ANSWER_KEY in table and old and not is_non_blank_text(table[ANSWER_KEY]):
         defects.append(
             (f"{STEP_KEY}.{ANSWER_KEY}", f"{STEP_KEY}.{ANSWER_KEY} must be a non-empty string")
         )
