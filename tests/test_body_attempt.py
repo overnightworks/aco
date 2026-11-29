@@ -7,15 +7,14 @@ from pathlib import Path
 
 import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE
+from block_rewrites import data_after_codec_rewrite, data_after_item_edit_write
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
 from cli_fixtures import run_cli, set_git_identity
-from github_fixtures import FakeForge
 from item_base import edit_item
 from option_cards import open_option_entry
 from store_fixtures import item_record, seed_state_ref_checkout
 
-from aco import body, cmd_item_edit, forge
-from aco.decide import FreshItem
+from aco import body
 
 ITEM_ID = "aco-000001"
 TABLES = [pytest.param(OPEN_TABLE, id="open"), pytest.param(ENDED_TABLE, id="ended")]
@@ -41,12 +40,9 @@ def test_rewriting_the_block_keeps_the_attempt_table_key_for_key(
     attempt: dict[str, object], newline: str
 ) -> None:
     """Spec: BODY-137"""
-    held = complete_contract("Next.", attempt=attempt).replace("\n", newline)
-    located = body.locate_block(held)
+    held = _with_every_table(attempt).replace("\n", newline)
 
-    rewritten = body.replace_block(held, located, {**located.data, "next": "Other."})
-
-    assert body.locate_block(rewritten).data["attempt"] == attempt
+    assert data_after_codec_rewrite(held)["attempt"] == attempt
 
 
 @pytest.mark.parametrize("attempt", TABLES)
@@ -73,14 +69,7 @@ def test_an_item_edit_write_to_a_github_item_keeps_the_attempt_table(
     attempt: dict[str, object],
 ) -> None:
     """Spec: BODY-137"""
-    held = _with_every_table(attempt)
-    located = body.locate_block(held)
-    client = FakeForge()
-    fresh = FreshItem(7, "", held, body.Storage.GITHUB, forge.ItemState.OPEN, located, True)
-
-    cmd_item_edit.write_block_data(client, fresh, {**located.data, "next": "Weiter."})
-
-    assert body.locate_block(client.item_bodies[7]).data["attempt"] == attempt
+    assert data_after_item_edit_write(_with_every_table(attempt))["attempt"] == attempt
 
 
 def _state_ref_item(attempt: dict[str, object]) -> str:

@@ -5,7 +5,6 @@ reads no clock: a date in the future passes here."""
 
 from collections.abc import Mapping, Sequence
 from datetime import date
-from enum import StrEnum
 from typing import cast
 
 from . import protocol
@@ -25,15 +24,7 @@ _ENDING_KEYS = (OUTCOME_KEY, ENDED_ON_KEY, WHY_KEY, EVIDENCE_KEY, REOPENS_WHEN_K
 _KNOWN_KEYS = frozenset((*_OPEN_KEYS, *_ENDING_KEYS))
 
 
-class AttemptOutcome(StrEnum):
-    """How an attempt ended."""
-
-    TAKEN_BACK = "taken_back"
-    DROPPED = "dropped"
-    REPLACED = "replaced"
-
-
-_OUTCOMES = frozenset(AttemptOutcome)
+OUTCOMES = ("taken_back", "dropped", "replaced")
 
 
 def _listed(names: Sequence[str], word: str) -> str:
@@ -41,7 +32,7 @@ def _listed(names: Sequence[str], word: str) -> str:
     return f"{', '.join(names[:-1])} {word} {names[-1]}"
 
 
-_OUTCOME_NAMES = _listed(list(AttemptOutcome), "or")
+_OUTCOME_NAMES = _listed(OUTCOMES, "or")
 
 
 def _is_one_line_text(value: object) -> bool:
@@ -57,7 +48,7 @@ def _is_evidence(value: object) -> bool:
 
 
 def _is_outcome(value: object) -> bool:
-    return isinstance(value, str) and value in _OUTCOMES
+    return isinstance(value, str) and value in OUTCOMES
 
 
 def _is_local_date(value: object) -> bool:

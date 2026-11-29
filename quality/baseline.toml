@@ -13,7 +13,7 @@
 "check_status.check" = 19
 
 [file_lines]
-"src/aco/body.py" = 1152
+"src/aco/body.py" = 1142
 "src/aco/checkout.py" = 2019
 "src/aco/cli.py" = 820
 "src/aco/cmd_claim.py" = 1132
@@ -176,7 +176,6 @@ uncited = [
     "BODY-115",
     "BODY-116",
     "BODY-117",
-    "BODY-13",
     "BODY-17",
     "BODY-18",
     "BODY-19",
