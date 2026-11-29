@@ -125,7 +125,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 The card is the option line `specs/body-block.spec.md` owns (BODY-84..BODY-99): `text`, the line keys and `options`, with no state key.
 
 - MCP-21: `ask` appends one option line, dated today in UTC, to the open item, and answers `repository`, `item`, `written` true, the line as RUL-10 prints it (see E-MCP-04).
-- MCP-22: The same card asked again writes nothing, its recording still stored (MCP-101): `ask` answers `written` false and the line there, the first when several match, with its ruling or return (see E-MCP-05).
+- MCP-22: The same card asked again writes nothing, its recording still stored (MCP-101): `ask` answers `written` false and the line there, the first of several, with its ruling or return (see E-MCP-05).
 - MCP-23: A withdrawn line never matches a card: asking after its withdrawal appends a new line.
 - MCP-24: A repository not found, an item missing, a pull request, malformed, closed or written by a non-member is a tool error with the refusal's sentence; nothing is written (see E-MCP-06).
 - MCP-100: A card whose `recording` the recording store (`specs/recording.spec.md`) holds whole is written like any card (MCP-21), and the line it answers carries `recording` and `rollback` (RUL-27).

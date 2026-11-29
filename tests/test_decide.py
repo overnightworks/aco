@@ -111,7 +111,7 @@ class TestCommitted:
     def test_the_board_rules_a_recorded_card(
         self, storage: body.Storage, github_clone: Path
     ) -> None:
-        """Spec: RULE-45 -- the board, which `aco rule` cannot name, rules it."""
+        """Spec: RULE-46 -- the board, which `aco rule` cannot name, rules it."""
         context, _ = world(storage, item_with(recorded_card()), github_clone)
         fresh = decide.fresh_item(context, 90, command="rule")
         choice = expectations.OptionChoice("A", expectations.RulingVia.BOARD, RECORDED_CARD_HASH)

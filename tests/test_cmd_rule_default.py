@@ -1,6 +1,6 @@
 """`aco rule --via default` through the real CLI: it keeps the recommended
 option only while that option can be taken back and the line is not a money,
-access or data-risk decision (RULE-45)."""
+access, data-risk or recording decision (RULE-45, RULE-46)."""
 
 import pytest
 from cli_fixtures import run_cli
@@ -48,7 +48,7 @@ class TestRuleDefaultStandsInOnlyForAReversibleChoice:
         card_text: str,
         reason: str,
     ) -> None:
-        """Spec: RULE-45 -- one sentence naming the line and the reason."""
+        """Spec: RULE-45, RULE-46 -- one sentence naming the line and the reason."""
         client = serve_item(monkeypatch, item_body(card_text))
         message = f"line 2 cannot be ruled --via default: {reason}; the operator rules it"
         assert_refusal_writes_nothing(
@@ -73,7 +73,7 @@ class TestRuleDefaultStandsInOnlyForAReversibleChoice:
         card_text: str,
         via: str,
     ) -> None:
-        """Spec: RULE-45 -- the operator's own ways rule a recorded card; a card without
+        """Spec: RULE-46 -- the operator's own ways rule a recorded card; a card without
         a recording keeps its default ruling."""
         client = serve_item(monkeypatch, item_body(card_text))
         arguments = decide("A", via, shown_hash(item_body(card_text), 2))

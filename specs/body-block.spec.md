@@ -193,7 +193,7 @@ other refusal fired.
   - `ruling`, `ruled_on` and `card_hash`: `body malformed: expectation[0].via: expectation[0] is ruled without via`
   - `via` alone: `body malformed: expectation[0].ruling: expectation[0] carries via without ruling`
 - BODY-87: A ruled card edited later prints `body malformed: expectation[0].card_hash: expectation[0] was edited after its ruling; a changed ruling is a new line` until reverted (see E-BODY-13).
-- BODY-88: A rewrite writes each present key in the order above, `withdrawn_on` right after `text`, `recording` and `rollback` after `reason`, line keys before option tables; it re-reads alike, a second rewrite changes no byte, LF or CRLF.
+- BODY-88: A rewrite writes each present key in the order above, `withdrawn_on` right after `text`, line keys before option tables; it re-reads alike, a second rewrite changes no byte, LF or CRLF.
 - BODY-89: `card_hash` is `sha256:` and the SHA-256 hex of the shown card's present keys as compact, key-sorted UTF-8 JSON, the option tables under `options` (see E-BODY-10).
 - BODY-90: A `via` other than `board`, `chat` or `default` prints `body malformed: expectation[0].via: expectation[0].via must be board, chat, or default`, exit `2` (see E-BODY-12).
 - BODY-91: An `other` breaking one rule prints that rule's sentence below, exit `2`; it is checked after the rest of the decided state (see E-BODY-14):
@@ -211,7 +211,7 @@ other refusal fired.
 
   Each is prefixed `body malformed: expectation[0].<key>: `.
 - BODY-94: An open option line with a `returned_on` date and an optional non-empty `returned_note` prints `body ok`, exit `0`; neither key enters `card_hash`, so editing the card stays legal (see E-BODY-15).
-- BODY-95: An open or returned option line has these words judged: `question`, `problem`, `caption`, `area`, `topic`, `reason`, `rollback`, option `name`, `effect`, `caption`, `notice`, `cost`, `undo_how` (see E-BODY-16).
+- BODY-95: Judged on an open or returned option line: `question`, `problem`, `caption`, `area`, `topic`, `reason`, `rollback`, option `name`, `effect`, `caption`, `notice`, `cost`, `undo_how` (see E-BODY-16).
 - BODY-96: A judged field holding one of the following prints `body malformed: <field>: <field> must not contain <what>`, exit `2` (see E-BODY-16):
   - `an issue number`: `#` and digits, as in `#13`
   - `a path`: a word starting `./`, `~/` or `/` and a letter, holding `://`, or with a `/` and a file name after it
@@ -229,7 +229,7 @@ other refusal fired.
 - BODY-103: A ruled option line may lack `asked_on`: `body ok`, exit `0`; its card hash is the same with and without the key, so BODY-87 never fires on it (see E-BODY-17).
 - BODY-108: A ruled line whose `ruled_on` is before its `asked_on` prints `body malformed: expectation[0].ruled_on: expectation[0].ruled_on <date> is before asked_on <date>`, exit `2` (see E-BODY-17).
 - BODY-138: A line carrying `recording` and `rollback`, open, returned or ruled, prints `body ok`, exit `0`; both keys are in the card hash (see E-BODY-24).
-- BODY-139: `recording` without `rollback` prints `body malformed: expectation[0].rollback: expectation[0].rollback is required beside recording`, exit `2`; `rollback` alone likewise, a ruled line too (see E-BODY-24).
+- BODY-139: `recording` without `rollback` prints `body malformed: expectation[0].rollback: expectation[0].rollback is required beside recording`, exit `2`; so does `rollback` alone, ruled or not (see E-BODY-24).
 - BODY-140: A `recording` that is no content hash prints `body malformed: expectation[0].recording: expectation[0].recording must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-24).
 
 The card hash belongs to option lines and covers every key listed above except
