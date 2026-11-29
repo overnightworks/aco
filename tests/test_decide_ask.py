@@ -296,8 +296,10 @@ def test_a_card_naming_a_recording_the_store_lacks_is_refused_and_writes_nothing
         stored_recording(tmp_path).write_bytes(RECORDING_BYTES + b"changed")
     context, client = world(clone, item_with(card()), storage=storage)
 
+    card_to_ask = recorded_ask()
+
     with pytest.raises(protocol.ClaimError, match="is not in the recording store"):
-        ask(context, recorded_ask())
+        ask(context, card_to_ask)
 
     assert client.body_writes == []
 
@@ -310,7 +312,9 @@ def test_the_same_recorded_card_asked_again_after_its_file_vanished_is_refused(
     context, client = world(clone, item_with(recorded_card()), storage=storage)
     stored_recording(tmp_path).unlink()
 
+    card_to_ask = recorded_ask()
+
     with pytest.raises(protocol.ClaimError, match="is not in the recording store"):
-        ask(context, recorded_ask())
+        ask(context, card_to_ask)
 
     assert client.body_writes == []
