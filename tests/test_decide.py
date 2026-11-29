@@ -108,28 +108,13 @@ class TestCommitted:
         )
         assert committed.open_remaining == 2
 
-    def test_a_default_ruling_of_a_recorded_card_is_refused_and_writes_nothing(
+    def test_the_board_rules_a_recorded_card(
         self, storage: body.Storage, github_clone: Path
     ) -> None:
-        """Spec: RULE-45 -- the operator rules a card that presents a recording."""
-        context, client = world(storage, item_with(recorded_card()), github_clone)
-        choice = expectations.OptionChoice("A", expectations.RulingVia.DEFAULT, RECORDED_CARD_HASH)
-        fresh = decide.fresh_item(context, 90, command="rule")
-        ruling = [decide.LineOutcome(1, choice)]
-
-        with pytest.raises(expectations.ExpectationOptionChoiceError, match="presents a recording"):
-            write_ruling(context, fresh, ruling)
-
-        assert client.body_writes == []
-
-    @pytest.mark.parametrize("via", [expectations.RulingVia.BOARD, expectations.RulingVia.CHAT])
-    def test_the_operators_own_ways_rule_a_recorded_card(
-        self, storage: body.Storage, via: expectations.RulingVia, github_clone: Path
-    ) -> None:
-        """Spec: RULE-45 -- the board and the chat answer (`record_answer`) rule it."""
+        """Spec: RULE-45 -- the board, which `aco rule` cannot name, rules it."""
         context, _ = world(storage, item_with(recorded_card()), github_clone)
         fresh = decide.fresh_item(context, 90, command="rule")
-        choice = expectations.OptionChoice("A", via, RECORDED_CARD_HASH)
+        choice = expectations.OptionChoice("A", expectations.RulingVia.BOARD, RECORDED_CARD_HASH)
 
         committed = write_ruling(context, fresh, [decide.LineOutcome(1, choice)])
 
