@@ -483,7 +483,7 @@ Setup: E-RULE-10's setup, but line 2 also carries `recording = "sha256:<64 hex>"
 $ aco rule 7 --line 2 --option A --via default --card-hash <hash>
 2> ERROR: line 2 cannot be ruled --via default: it presents a recording; the operator rules it
 exit 2
-$ aco rule 7 --line 2 --option A --via board --card-hash <hash>
+$ aco rule 7 --line 2 --option A --via chat --card-hash <hash>
 RULED #7 line 2 A; 0 line(s) still open
 exit 0
 ```
