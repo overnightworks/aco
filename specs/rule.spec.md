@@ -107,14 +107,14 @@ withdrawn one.
 - RULE-18: A letter not on the card refuses `line <k> has no option <X>; its options are <L>`, exit `2`, before any write, after RULE-17 (see E-RULE-10).
 - RULE-19: `--via default` with a letter other than the card's `recommended` refuses `--via default keeps only the recommended option <R>, not <X>`, exit `2`, before any write, after RULE-18.
 - RULE-45: `--via default` on a final option or a money, access or data-risk line refuses `line <k> cannot be ruled --via default: <reason>; the operator rules it`, exit `2`, before any write, after RULE-19.
-- RULE-46: `--via default` on a line that presents a recording refuses `line <k> cannot be ruled --via default: it presents a recording; the operator rules it`, exit `2`, before any write, after RULE-19.
+- RULE-46: `--via default` on a line that presents a recording refuses as RULE-45 does, with the reason `it presents a recording` (see E-RULE-20).
 - RULE-21: A blank or all-whitespace `--other` refuses `--other needs a non-empty answer`, exit `2`, before any forge call, after RULE-15 (see E-RULE-11).
 - RULE-38: `--option` or `--other` on a line asked after today's UTC date refuses, naming line `<k>`, its `asked_on` and today (see E-RULE-16), exit `2`, before any write, after RULE-19.
 - RULE-24: `--unclear` on a line already with its head refuses `line <k> is already with its head; it comes back once revised`, exit `2`, before any write, after RULE-04, before RULE-17.
 - RULE-26: A blank or all-whitespace `--note` beside `--unclear` refuses `a blank --note says nothing; leave it out`, exit `2`, before any forge call, after RULE-15 (see E-RULE-12).
 - RULE-27: `--via default` on a line with its head refuses `line <k> was answered Unclear; --via default records no answer`, exit `2`, before any write, after RULE-04, before RULE-17.
 - RULE-28: A MALFORMED item body refuses `#<n> <body defect sentence>; rule needs a valid aco block`, exit `2`, before any write; PIN-14/PIN-15's sentence replaces it under `state-ref` (see E-OUT-02).
-- RULE-09: `--json` on a refusal (RULE-04/05/07/08, 10, 15..19, 21, 38, 45, 24, 26..28, 33..35, 37) prints the envelope with the table's `reason` and the sentence as `message`, exit `2` (see E-RULE-05).
+- RULE-09: `--json` on a refusal (RULE-04/05/07/08, 10, 15..19, 21, 38, 45, 46, 24, 26..28, 33..35, 37) prints the envelope with the table's `reason` and the sentence as `message`, exit `2` (see E-RULE-05).
 - RULE-10: Under `storage = "state-ref"`, `aco rule` resolves the state-ref forge like `brief`; `--repo` there refuses the same as PIN-04 (see E-RULE-06).
 - RULE-33: A `--line` naming a line an earlier `--line` named refuses `line <k> is named twice`, exit `2`, before any forge call, after RULE-35 (see E-RULE-13).
 - RULE-34: A misplaced `--option` or `--card-hash` refuses its sentence below, exit `2`, before any forge call, after RULE-35; it and RULE-33 judge the flags in the order written (see E-RULE-13):
