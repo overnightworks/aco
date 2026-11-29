@@ -26,8 +26,10 @@ from .expectation_grammar import (
     OPTION_LETTERS,
     OPTIONS,
     OTHER,
+    RECORDING,
     RETURNED_NOTE,
     RETURNED_ON,
+    ROLLBACK,
     WITHDRAWN_ON,
     DecisionKind,
     RulingVia,
@@ -158,6 +160,8 @@ class OptionLine:
     topic: str
     recommended: str
     reason: str
+    recording: str | None
+    rollback: str | None
     options: tuple[CardOption, ...]
     decision: OptionRuling | None
     returned: ReturnedToHead | None
@@ -269,6 +273,8 @@ def _option_line(index: int, entry: dict[str, object]) -> OptionLine:
         topic=cast(str, entry["topic"]),
         recommended=cast(str, entry["recommended"]),
         reason=cast(str, entry["reason"]),
+        recording=cast(str | None, entry.get(RECORDING)),
+        rollback=cast(str | None, entry.get(ROLLBACK)),
         options=tuple(_card_option(position, option) for position, option in enumerate(options)),
         decision=decision,
         returned=_returned_to_head(entry),
@@ -576,14 +582,16 @@ def _refuse_a_wrong_choice(index: int, entry: dict[str, object], choice: OptionC
 
 
 def _refuse_a_default_on_an_operator_decision(index: int, entry: dict[str, object]) -> None:
-    """A default ruling never decides a final option or a money, access or
-    data-risk line: the operator rules it."""
+    """A default ruling never decides a final option, a money, access or
+    data-risk line or a line that presents a recording: the operator rules it."""
     line = _option_line(index, entry)
     recommended = next(option for option in line.options if option.letter == line.recommended)
     if recommended.undo is Undo.FINAL:
         reason = f"its recommended option {recommended.letter} is final"
     elif line.decision_kind in _OPERATOR_ONLY_DECISION_KINDS:
         reason = f"its decision kind is {line.decision_kind.value}"
+    elif line.recording is not None:
+        reason = "it presents a recording"
     else:
         return
     raise ExpectationOptionChoiceError(

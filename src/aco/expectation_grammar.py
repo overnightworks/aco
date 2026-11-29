@@ -53,7 +53,8 @@ RETURNED_NOTE = "returned_note"
 # The day a head withdrew a line nobody had ruled; beside `text` the line's only key.
 WITHDRAWN_ON = "withdrawn_on"
 OPTION_COUNT_MINIMUM = 2
-_CONTENT_HASH_PATTERN = re.compile(r"sha256:[0-9a-f]{64}")
+_CONTENT_HASH_PREFIX = "sha256:"
+_CONTENT_HASH_PATTERN = re.compile(rf"{_CONTENT_HASH_PREFIX}[0-9a-f]{{64}}")
 _NOT_A_CONTENT_HASH = "must be sha256: followed by 64 lowercase hex digits"
 _CAPTION_NEEDS_PICTURE = "needs a picture beside it"
 _PICTURE = "picture"
@@ -92,13 +93,16 @@ class RulingVia(StrEnum):
 
 
 # The card keys of an option line in rendering order after `text` and the
-# decided state; all are required except `picture` and `caption`, and
-# `caption` needs a picture beside it. `question` and `picture` are shared
+# decided state; all are required except `picture`, `caption`, `recording` and
+# `rollback`; `caption` needs a picture beside it, and `recording` and
+# `rollback` stand only together. `question` and `picture` are shared
 # with the yes/no line, the others belong to the option line alone.
 DECISION_KIND = "decision_kind"
 RECOMMENDED = "recommended"
 UNDO = "undo"
 OPTIONS = "options"
+RECORDING = "recording"
+ROLLBACK = "rollback"
 OPTION_LINE_KEYS = (
     "question",
     "problem",
@@ -109,11 +113,13 @@ OPTION_LINE_KEYS = (
     "topic",
     RECOMMENDED,
     "reason",
+    RECORDING,
+    ROLLBACK,
 )
 # The keys of a card as the MCP `ask` takes it: the line's own keys, then its options.
 CARD_LINE_KEYS = ("text", *OPTION_LINE_KEYS)
 CARD_KEYS = (*CARD_LINE_KEYS, OPTIONS)
-OPTION_LINE_OPTIONAL_KEYS = frozenset({_PICTURE, _CAPTION})
+OPTION_LINE_OPTIONAL_KEYS = frozenset({_PICTURE, _CAPTION, RECORDING, ROLLBACK})
 _OPTION_LINE_ONLY_KEYS = frozenset(OPTION_LINE_KEYS) - {"question", _PICTURE}
 _OPTION_LINE_REFUSED_KEYS = ("example",)
 # Every key of one `[[expectation.option]]` table, in rendering order; an
@@ -287,7 +293,7 @@ def _partial_decision_defect(prefix: str, entry: dict[str, object]) -> FieldDefe
     return FieldDefect(f"{prefix}.{missing}", f"{prefix} is ruled without {missing}")
 
 
-def _card_hash_defect(value: object) -> str | None:
+def _content_hash_defect(value: object) -> str | None:
     if isinstance(value, str) and _CONTENT_HASH_PATTERN.fullmatch(value):
         return None
     return _NOT_A_CONTENT_HASH
@@ -367,7 +373,7 @@ def _option_line_decision_defects(
     return [
         *_field_defect(f"{prefix}.ruling", _ruling_defect(letters)(entry["ruling"])),
         *_field_defect(f"{prefix}.ruled_on", ruled_on_reason or _ruled_before_asked(entry)),
-        *_field_defect(f"{prefix}.card_hash", _card_hash_defect(entry["card_hash"])),
+        *_field_defect(f"{prefix}.card_hash", _content_hash_defect(entry["card_hash"])),
         *_field_defect(f"{prefix}.via", _member_defect(tuple(RulingVia))(entry["via"])),
         *_other_defects(prefix, entry),
         *_returned_defects(prefix, entry, open_line=False),
@@ -381,6 +387,7 @@ def _option_line_key_defects(
         "question": _expectation_question_defect,
         DECISION_KIND: _member_defect(tuple(DecisionKind)),
         RECOMMENDED: _letter_defect(letters),
+        RECORDING: _content_hash_defect,
     }
     defects: list[FieldDefect] = []
     for key in OPTION_LINE_KEYS:
@@ -394,6 +401,9 @@ def _option_line_key_defects(
             )
     if _CAPTION in entry and _PICTURE not in entry:
         defects.extend(_field_defect(f"{prefix}.{_CAPTION}", _CAPTION_NEEDS_PICTURE))
+    for key, partner in ((RECORDING, ROLLBACK), (ROLLBACK, RECORDING)):
+        if partner in entry and key not in entry:
+            defects.extend(_field_defect(f"{prefix}.{key}", f"is required beside {partner}"))
     defects.extend(
         FieldDefect(f"{prefix}.{key}", f"{prefix}.{key} does not belong on an option line")
         for key in _OPTION_LINE_REFUSED_KEYS
@@ -640,7 +650,13 @@ def shows_card(entry: Mapping[str, object], shown_hash: str) -> bool:
 def content_hash(content: bytes) -> str:
     """`content` hashed with SHA-256 and written `sha256:<64 lowercase hex>`, the
     one format of a card hash and of an item body's hash (ITEM-70)."""
-    return f"sha256:{hashlib.sha256(content).hexdigest()}"
+    return f"{_CONTENT_HASH_PREFIX}{hashlib.sha256(content).hexdigest()}"
+
+
+def hash_hex(digest: str) -> str:
+    """The 64 lowercase hex digits of a `content_hash`: the name a stored file of that content
+    carries."""
+    return digest.removeprefix(_CONTENT_HASH_PREFIX)
 
 
 def hash_argument(text: str) -> str:

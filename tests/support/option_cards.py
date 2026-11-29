@@ -1,6 +1,7 @@
 """Option-card arrangement shared by the option-line, rewrite and `rule` test
 modules: card bodies, rule arguments and the rewrite invariant."""
 
+import hashlib
 import json
 import re
 import tomllib
@@ -263,3 +264,25 @@ def ask_card(**changes: object) -> dict[str, object]:
     entry = open_option_entry()
     shown = {key: value for key, value in entry.items() if key not in ("asked_on", "option")}
     return {**shown, "options": entry["option"], **changes}
+
+
+RECORDING_BYTES = b"\x1a\x45\xdf\xa3 a made-up recording"
+RECORDING_DIGEST = f"sha256:{hashlib.sha256(RECORDING_BYTES).hexdigest()}"
+ROLLBACK_TEXT = "Der Sprung geht zurück auf den Browser-Sprung von heute."
+RECORDED_CARD_HASH = "sha256:61b59236256801f0e96a0c74589f359b40cf8af11ec027e60f70bfeffa7f2292"
+
+
+def recorded_keys(digest: str = RECORDING_DIGEST, rollback: str = ROLLBACK_TEXT) -> str:
+    """The two line keys that make a card a presentation."""
+    return f'recording = "{digest}"\nrollback = "{rollback}"\n'
+
+
+def recorded_card(*edits: tuple[str, str], keys: str | None = None) -> str:
+    """The open card presenting a recording: its head, `edits` applied, then `keys`."""
+    return card(card_head(*edits) + (recorded_keys() if keys is None else keys))
+
+
+def ruled_recorded_card(*edits: tuple[str, str]) -> str:
+    """The recorded card ruled `A` with the hash of the card shown, `edits` applied to its head."""
+    decision = RULED_KEYS.replace(GOLDEN_CARD_HASH, RECORDED_CARD_HASH)
+    return recorded_card(("question = ", decision + "question = "), *edits)

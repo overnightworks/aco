@@ -92,6 +92,10 @@ def _option_line_card_json(line: expectations.OptionLine) -> dict[str, object]:
         "topic": line.topic,
         "recommended": line.recommended,
         "reason": line.reason,
+        **_present_pairs(
+            (expectation_grammar.RECORDING, line.recording),
+            (expectation_grammar.ROLLBACK, line.rollback),
+        ),
         "options": [_option_json(option) for option in line.options],
     }
 

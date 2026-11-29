@@ -19,6 +19,7 @@ from option_cards import (
     card_option_b,
     check_defects,
     malformed,
+    recorded_keys,
     returned_card,
 )
 
@@ -138,13 +139,13 @@ def with_value(piece: str, key: str, value: str) -> str:
 
 def broken_card(key: str, value: str, *, where: str = "line", head_keys: str = "") -> str:
     """The open card with the line key or the first option's `key` set to `value`."""
-    head = card_head(("question = ", head_keys + "question = "))
+    head = card_head(("question = ", head_keys + "question = ")) + recorded_keys()
     if where == "line":
         return card(with_value(head, key, value))
     return card(head, with_value(card_option_a(), key, value), card_option_b())
 
 
-LINE_FIELDS = ("question", "problem", "caption", "area", "topic", "reason")
+LINE_FIELDS = ("question", "problem", "caption", "area", "topic", "reason", "rollback")
 OPTION_FIELDS = ("name", "effect", "caption", "notice", "cost", "undo_how")
 BREACH = "wie in #13"
 
