@@ -79,7 +79,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-10: A block missing `now`, `next` or `done_when` prints one `body malformed: <key>: <key> is required` line per missing key on stderr, exit `2`.
 - BODY-11: A block whose `now`, `next` or `done_when` is not a string prints `body malformed: <key>: <key> must be a string` on stderr, exit `2`.
 - BODY-12: A block whose projection keys are present but not all filled is valid but unfilled: `aco check -` prints `body incomplete: <keys>` on stderr, exit `2` (see E-BODY-02).
-- BODY-13: A top-level key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `attempt`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit `2`.
+- BODY-13: A key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `attempt`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit `2`.
 - BODY-14: A block whose three projection keys are all non-empty and whose optional tables are valid prints `body ok` on stdout, exit `0`, with nothing on stderr (see E-BODY-01).
 
 ## `[record]`, the state-ref item identity
@@ -320,6 +320,18 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-126: `[step]` with `purpose`, `paste` and `expected`, each a non-empty string, is valid even when `paste` spans lines: `aco check -` prints `body ok`, exit `0`.
 - BODY-127: A `[step]` that holds `paste` and also `actions` or `answer` prints `body malformed: step.<key>: unknown key step.<key>`, exit `2` (see E-BODY-22).
 - BODY-128: Any write of the block that neither answers nor takes back the step keeps its `[step]` table of either form key for key and value for value, so a rewrite never drops a key.
+
+## `attempt`, a trial item's what was tried and how it ended
+
+- BODY-129: A block with no `[attempt]` table is valid and no attempt: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
+- BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the seven below, `kept` included, prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
+- BODY-131: `tried` and `before` (`none` if nothing came before) are required one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid.
+- BODY-132: The ending keys `outcome`, `ended_on`, `why`, `evidence`, `reopens_when` come all together or none; some prints `body malformed: attempt: attempt lacks <missing keys>: ...`, exit `2`.
+- BODY-133: `outcome` is `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped or replaced`, exit `2` (see E-BODY-23).
+- BODY-134: `ended_on` is a TOML local date; a string, datetime or number prints `body malformed: attempt.ended_on: ...`, exit `2`. The grammar reads no clock: a date in the future is valid.
+- BODY-135: A blank or non-string `why`, or a blank or multi-line `reopens_when`, prints `body malformed: attempt.<key>: attempt.<key> must be a non-empty string` (`one-line string` for `reopens_when`), exit `2`.
+- BODY-136: `evidence` is an array of one or more non-blank one-line strings; anything else prints `body malformed: attempt.evidence: attempt.evidence must be an array of one or more ...`, exit `2`.
+- BODY-137: Any write of the block keeps the `[attempt]` table key for key and value for value, after `[step]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
 
 ## Never
 
@@ -1177,5 +1189,50 @@ actions = "Open the link."
 ```
 BODY
 2> body malformed: step.actions: unknown key step.actions
+exit 2
+````
+
+### E-BODY-23 — an attempt that ended, and one with an outcome beside the three
+
+Setup: bare-remote, `storage = "github"`.
+
+````console
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Ended."
+next = "Nothing."
+done_when = "The record is kept."
+
+[attempt]
+tried = "A weekly digest by mail."
+before = "none"
+outcome = "dropped"
+ended_on = 2026-11-20
+why = "Nobody opened it."
+evidence = ["The open count over four weeks was zero."]
+reopens_when = "A reader asks for it."
+```
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Ended."
+next = "Nothing."
+done_when = "The record is kept."
+
+[attempt]
+tried = "A weekly digest by mail."
+before = "none"
+outcome = "kept"
+ended_on = 2026-11-20
+why = "Nobody opened it."
+evidence = ["The open count over four weeks was zero."]
+reopens_when = "A reader asks for it."
+```
+BODY
+2> body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped or replaced
 exit 2
 ````
