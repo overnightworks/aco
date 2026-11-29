@@ -1,6 +1,7 @@
 """The recording store (`specs/recording.spec.md`, RECORDING-01 to RECORDING-07), written to a
 temporary state directory with tiny made-up files that carry the right leading bytes."""
 
+import os
 import stat
 from pathlib import Path
 
@@ -11,7 +12,6 @@ from aco.expectation_grammar import content_hash
 
 WEBM = b"\x1a\x45\xdf\xa3 made-up webm bytes"
 MP4 = b"\x00\x00\x00\x18ftypmp42 made-up mp4 bytes"
-CAP = 64
 
 
 def _stored_names(state: Path) -> list[str]:
@@ -62,13 +62,13 @@ def test_the_same_bytes_again_store_nothing_new(tmp_path: Path) -> None:
     second = _file(tmp_path, "second.webm", WEBM)
     digest = recordings.add(state, first)
     stored = state / recordings.STORE_DIRECTORY / digest.removeprefix("sha256:")
-    before = stored.stat().st_mtime_ns
+    os.utime(stored, ns=(0, 0))
 
     again = recordings.add(state, second)
 
     assert (again, stored.stat().st_mtime_ns, _stored_names(state)) == (
         digest,
-        before,
+        0,
         [stored.name],
     )
 
@@ -94,17 +94,12 @@ def test_a_damaged_stored_file_is_restored(tmp_path: Path) -> None:
         pytest.param(
             recordings.RefusalReason.UNSUPPORTED_TYPE, b"\x1a\x45", id="shorter-than-a-signature"
         ),
-        pytest.param(recordings.RefusalReason.TOO_LARGE, WEBM + bytes(CAP), id="over-the-cap"),
     ],
 )
 def test_a_file_that_is_not_a_recording_within_the_cap_is_refused_and_nothing_is_written(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    reason: recordings.RefusalReason,
-    content: bytes,
+    tmp_path: Path, reason: recordings.RefusalReason, content: bytes
 ) -> None:
     """Spec: RECORDING-03."""
-    monkeypatch.setattr(recordings, "MAX_RECORDING_BYTES", CAP)
     state = tmp_path / "state"
     source = _file(tmp_path, "candidate", content)
 
@@ -112,6 +107,23 @@ def test_a_file_that_is_not_a_recording_within_the_cap_is_refused_and_nothing_is
         recordings.add(state, source)
 
     assert (refusal.value.reason, _stored_names(state)) == (reason, [])
+
+
+def test_a_file_over_the_size_cap_is_refused_and_nothing_is_written(tmp_path: Path) -> None:
+    """Spec: RECORDING-03."""
+    state = tmp_path / "state"
+    source = _file(tmp_path, "huge.webm", WEBM)
+    with source.open("r+b") as handle:
+        handle.seek(recordings.MAX_RECORDING_BYTES)
+        handle.write(b"\0")
+
+    with pytest.raises(recordings.RecordingRefusedError) as refusal:
+        recordings.add(state, source)
+
+    assert (refusal.value.reason, _stored_names(state)) == (
+        recordings.RefusalReason.TOO_LARGE,
+        [],
+    )
 
 
 @pytest.mark.parametrize(
@@ -154,21 +166,18 @@ def test_a_store_that_cannot_be_written_refuses_and_leaves_no_file(tmp_path: Pat
 
 
 def test_a_write_that_fails_after_the_temporary_file_leaves_none_behind(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     """Spec: RECORDING-03, the never-leave-a-part rule."""
     state = tmp_path / "state"
     source = _file(tmp_path, "demo.webm", WEBM)
-
-    def refuse_rename(_source: object, _target: object) -> None:
-        raise PermissionError(13, "Permission denied")
-
-    monkeypatch.setattr(recordings.os, "replace", refuse_rename)
+    stored = state / recordings.STORE_DIRECTORY / content_hash(WEBM).removeprefix("sha256:")
+    stored.mkdir(parents=True)
 
     with pytest.raises(recordings.RecordingRefusedError) as refusal:
         recordings.add(state, source)
 
     assert (refusal.value.reason, _stored_names(state)) == (
         recordings.RefusalReason.STORE_UNWRITABLE,
-        [],
+        [stored.name],
     )
