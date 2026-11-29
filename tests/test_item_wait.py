@@ -104,6 +104,7 @@ def test_a_malformed_wait_is_a_body_defect(wait_line: str, printed: str) -> None
 
 
 def test_the_removed_freeze_key_is_an_unknown_top_level_key() -> None:
+    """Spec: BODY-13"""
     printed = _printed_defects('frozen_until = { trigger = "T", ruled_on = 2026-11-01 }')
 
     assert printed == ["body malformed: frozen_until: unknown top-level key frozen_until"]

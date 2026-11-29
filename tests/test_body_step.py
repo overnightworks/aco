@@ -5,13 +5,13 @@ either shape key for key."""
 import json
 
 import pytest
+from block_rewrites import data_after_codec_rewrite, data_after_item_edit_write
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from option_cards import card, decide, ruled_card
 
-from aco import body, cmd_item_edit, forge
-from aco.decide import FreshItem
+from aco import body, forge
 
 _PASTE_TABLE = {"purpose": "Why.", "paste": "cd repo\n./rotate && done", "expected": "See that."}
 _OLD_TABLE = {"purpose": "Why.", "actions": "Do\nthis.", "expected": "See that."}
@@ -95,11 +95,8 @@ def test_rewriting_the_block_keeps_the_step_table_key_for_key(
 ) -> None:
     """Spec: BODY-125, BODY-128"""
     held = complete_contract("Next.", step=step).replace("\n", newline)
-    located = body.locate_block(held)
 
-    rewritten = body.replace_block(held, located, {**located.data, "next": "Other."})
-
-    assert body.locate_block(rewritten).data["step"] == step
+    assert data_after_codec_rewrite(held)["step"] == step
 
 
 @pytest.mark.parametrize("step", _TABLES)
@@ -136,14 +133,7 @@ def test_a_ruling_keeps_the_step_table_key_for_key(
 @pytest.mark.parametrize("step", _TABLES)
 def test_an_item_edit_write_keeps_the_step_table_key_for_key(step: dict[str, object]) -> None:
     """Spec: BODY-128"""
-    held = _with_expectations(step)
-    located = body.locate_block(held)
-    client = FakeForge()
-    fresh = FreshItem(7, "", held, body.Storage.GITHUB, forge.ItemState.OPEN, located, True)
-
-    cmd_item_edit.write_block_data(client, fresh, {**located.data, "next": "Weiter."})
-
-    assert body.locate_block(client.item_bodies[7]).data["step"] == step
+    assert data_after_item_edit_write(_with_expectations(step))["step"] == step
 
 
 @pytest.mark.usefixtures("clone")

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TypeIs, cast
 
+from .card_rules import is_non_blank_text
 from .expectation_grammar import NOT_A_LOCAL_DATE
 from .toml_text import toml_string
 
@@ -77,7 +78,7 @@ def wait_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
 def _is_valid(key: str, value: object) -> bool:
     if key == UNTIL_KEY:
         return type(value) is date
-    return isinstance(value, str) and bool(value.strip())
+    return is_non_blank_text(value)
 
 
 def parse_wait(data: Mapping[str, object]) -> ItemWait | None:

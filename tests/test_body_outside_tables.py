@@ -32,6 +32,12 @@ class TestBlockTableHeaderOutsideTheBlock:
             ),
             pytest.param(block("\n[[slice]]\n"), refusal("[[slice]]", 8), id="slice"),
             pytest.param(block("\n[record]\n"), refusal("[record]", 8), id="record"),
+            pytest.param(block("\n[attempt]\n"), refusal("[attempt]", 8), id="attempt"),
+            pytest.param(
+                block("\n[ attempt ]\t# lost\n"),
+                refusal("[ attempt ]", 8),
+                id="attempt-with-blanks-and-comment",
+            ),
             pytest.param(block("\n [[slice]]\n"), refusal("[[slice]]", 8), id="one-leading-space"),
             pytest.param(
                 block("\n   [[slice]]\n"), refusal("[[slice]]", 8), id="three-leading-spaces"
