@@ -2,11 +2,11 @@
 accepted values, the card-field rules (the picture rules are `card_picture`'s),
 the defects a stored entry can carry, its card hash, and the canonical rendering
 of the entries. An entry carrying `withdrawn_on` is a withdrawn line, a question
-its head took back before it was ruled; one carrying `option` tables is an option line; any other
-is a ruled yes/no line, read-only history that no writer adds and no entry may
-hold open. Pure;
-it never imports `body`, which calls it while parsing and rendering a block and
-reports its `FieldDefect` pairs as `ContractDefect`s.
+its head took back before it was ruled; one carrying `option` tables is an
+option line; any other is a ruled yes/no line, read-only history that no writer
+adds and no entry may hold open. Pure; it never imports `body`, which calls it
+while parsing and rendering a block and reports its `FieldDefect` pairs as
+`ContractDefect`s.
 """
 
 import argparse
