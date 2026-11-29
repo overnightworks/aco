@@ -45,6 +45,9 @@ scope, `aco brief <n>` prints what a builder starts from, and
 merges a green pull request pinned to the head the reviewers saw, once the lane's
 record names its risk class and an approving review of that head, and releases the claim (`specs/start.spec.md`,
 `specs/brief.spec.md`, `specs/land.spec.md`).
+`aco recording add FILE` stores a WebM or MP4 recording of a real surface on this machine
+under its digest and prints it (`specs/recording.spec.md`).
+
 A head with nothing to do runs `aco wait` in the background; it ends when `aco next`
 names something to do, a recurring audit is due or a card is ruled (`specs/wait.spec.md`).
 

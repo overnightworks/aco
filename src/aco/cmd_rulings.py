@@ -6,7 +6,7 @@ import sys
 from collections.abc import Iterable
 from enum import StrEnum
 
-from . import board_read, body, forge, protocol, report, rulings, workboard
+from . import board_read, body, forge, protocol, report, rulings, usage, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -78,13 +78,20 @@ def _refuse_named_item(
     )
 
 
-def add_arguments(parser: argparse.ArgumentParser) -> None:
+def _add_item_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "item",
         nargs="?",
         type=workboard.parse_item_reference,
         help="list this one item, open or closed, instead of every open item",
     )
+
+
+def add_parser(commands: usage.Subcommands, name: str) -> None:
+    parser = commands.add_parser(
+        name, help="list expectation lines, open and ruled, without writes"
+    )
+    _add_item_argument(parser)
     report.add_json_flag(parser)
 
 

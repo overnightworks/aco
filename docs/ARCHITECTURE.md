@@ -46,6 +46,7 @@ flowchart LR
     Plans["aco fleet-plans<br/>cmd_fleet_plans.py"]
     Plans --> Repos
     Plans --> Inbox
+    Recording["aco recording add<br/>cmd_recording.py, recordings.py"] --> Recordings[("recording store<br/>state directory")]
     Stats["aco stats<br/>cmd_stats.py, lane_measure.py"] --> Store
     Mcp -->|"ask, record_answer, step, answer_step: one write per call"| Dec
     Board --> Repos["repositories<br/>(the checkouts under one root)"]
@@ -118,7 +119,8 @@ sequenceDiagram
 
 aco is a CLI installed per machine (the README owns installation); every
 machine reaches the same state ref on the canonical remote, which is the
-only shared state besides the forge. The board is a local process the
+only shared state besides the forge.
+The recording store `aco recording add` fills lives in the machine's state directory. The board is a local process the
 operator starts with `aco serve`, by hand or by a unit; it keeps no
 coordination state of its own, only its access token file and the call record; the
 root it scans comes from aco's config file (`specs/serve.spec.md`). `aco mcp` is the same
@@ -172,6 +174,15 @@ refusal names. The record is always on and needs no setting, because the session
 measuring run for hours: one append is cheap against a `gh` process, and a past window can be
 read after the fact. Two files of at most 32 MiB each bound it. A failed write costs the command
 one warning and nothing else (`specs/github-calls.spec.md`).
+
+### The recording store
+
+`aco recording add FILE` copies a WebM or MP4 file into `recordings/` under the state directory,
+named by the SHA-256 digest of its bytes (`content_hash`), and prints the digest. `recordings.py`
+owns the store: it checks the leading bytes and a size cap, writes to a temporary name and renames
+into place, and replaces a stored file whose bytes no longer match its name. The store belongs to
+the machine and is the same under both storages; no card reads it yet
+(`specs/recording.spec.md`).
 
 ### The per-item turn
 
