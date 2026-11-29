@@ -1,7 +1,0 @@
-claim_id = "fff89191f6804fd2a0b80e428ffb1541"
-agent = "Claude ee9570fe-d595-4d6a-9b06-5eb24b0bfc7e"
-role = "builder"
-base = "d75df1c8a90b0a37dbd40a00eb84772555286ce9"
-branch = "dependabot/npm_and_yarn/frontend/sveltejs/vite-plugin-svelte-7.3.2"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
-opened_commit = "8af3a3ed8c187d0b0aad3934dc68ee875058e0a9"
