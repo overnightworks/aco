@@ -123,7 +123,7 @@ def test_a_refused_file_prints_one_sentence_exits_two_and_writes_nothing(
 def test_a_parser_refusal_names_the_missing_file_argument(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: RECORDING-03."""
+    """A missing FILE argument is a usage error."""
     result = run_cli(["recording", "add", "--json"], capsys)
 
     assert (result.status, json.loads(result.stdout)["reason"]) == (2, "invalid_usage")
