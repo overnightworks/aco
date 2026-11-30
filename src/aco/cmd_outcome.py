@@ -9,11 +9,7 @@ from functools import partial
 from pathlib import Path
 
 from . import body, decide, item_attempt, protocol, report, usage, workboard
-from .cmd_item_common import (
-    AttemptLabelNotSetError,
-    label_as_an_attempt,
-    refuse_attempt_label_not_set,
-)
+from .cmd_item_common import PartialWriteError, label_as_an_attempt, refuse_partial_write
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -159,9 +155,8 @@ def _end_the_attempt(parsed: argparse.Namespace, context: RunContext) -> int:
             new_body = body.replace_block(fresh.body, fresh.located, _ended_data(fresh, ending))
             decide.write_item_body(context.forge_writer, number, new_body, replacing=fresh.body)
             label_as_an_attempt(context, number, new_body)
-    except AttemptLabelNotSetError as error:
-        reason = _OutcomeReason.PARTIAL_WRITE
-        return refuse_attempt_label_not_set(error, reason, as_json=parsed.json)
+    except PartialWriteError as error:
+        return refuse_partial_write(error, _OutcomeReason.PARTIAL_WRITE, as_json=parsed.json)
     _emit_ended(number, ending, fresh.storage, as_json=parsed.json)
     return 0
 

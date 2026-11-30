@@ -13,6 +13,7 @@ from typing import cast
 
 from . import board_read, body, decide, forge, protocol, report, workboard
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY
+from .cmd_item_common import PartialWriteError, refuse_partial_write
 from .session import RunContext
 
 _CONTAINER_KINDS = frozenset({body.ItemKind.CONTAINER})
@@ -177,19 +178,6 @@ def _print_cut_result(outcome: _CutOutcome, storage: body.Storage, *, as_json: b
     verb = "ADOPTED" if outcome.adopted else "CUT"
     container_label = workboard.item_label(outcome.container, storage)
     print(f"{verb} {container_label}{suffix} -> {workboard.item_label(outcome.child, storage)}")
-
-
-class PartialWriteError(protocol.ClaimError):
-    """Wraps `forge.ForgePartialCreationError` so `cut` and `item new`
-    can choose `partial_write`'s own structured `--json` shape (`written`,
-    `failed`) without parsing the wrapped error's prose (mirrors `ask`/
-    `rule`'s own `decide.InvalidTargetError`);
-    `recovery` is the caller's own way to finish the write."""
-
-    def __init__(self, error: forge.ForgePartialCreationError, *, recovery: str) -> None:
-        self.written = error.created
-        self.failed = error.step
-        super().__init__(f"{error}; {recovery}")
 
 
 def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:
@@ -515,9 +503,9 @@ def _cut_slice(
             )
             _link_created_child(client, removal, child, storage)
     except forge.ForgeIssueTypeNotSetError as error:
-        raise PartialWriteError(error, recovery=_CUT_TYPE_RECOVERY) from error
+        raise PartialWriteError.after_forge(error, recovery=_CUT_TYPE_RECOVERY) from error
     except forge.ForgePartialChildCreationError as error:
-        raise PartialWriteError(error, recovery=_CUT_RERUN_RECOVERY) from error
+        raise PartialWriteError.after_forge(error, recovery=_CUT_RERUN_RECOVERY) from error
     outcome = _CutOutcome(
         container=number,
         row_index=None if link is None else link.index,
@@ -526,10 +514,6 @@ def _cut_slice(
     )
     _print_cut_result(outcome, storage, as_json=parsed.json)
     return 0
-
-
-def refuse_partial_write(error: PartialWriteError, reason: StrEnum, *, as_json: bool) -> int:
-    return report.refuse(reason, error, as_json=as_json, written=error.written, failed=error.failed)
 
 
 def _cut_container(parsed: argparse.Namespace, context: RunContext, number: int) -> int:

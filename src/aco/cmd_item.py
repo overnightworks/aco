@@ -20,13 +20,13 @@ from . import (
     workboard,
 )
 from .cmd_item_common import (
-    AttemptLabelNotSetError,
     ItemReason,
+    PartialWriteError,
     body_shape_defects,
     label_as_an_attempt,
     refuse_an_unreadable_relative,
-    refuse_attempt_label_not_set,
     refuse_item_body_invalid,
+    refuse_partial_write,
     state_ref_board,
 )
 from .session import RunContext
@@ -67,10 +67,8 @@ def _cmd_item_new(parsed: argparse.Namespace, context: RunContext) -> int:
         return _item_new_on_state_ref(parsed, context)
     except _ItemBodyInvalidError as error:
         return refuse_item_body_invalid(error.defects, as_json=as_json)
-    except cmd_cut.PartialWriteError as error:
-        return cmd_cut.refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
-    except AttemptLabelNotSetError as error:
-        return refuse_attempt_label_not_set(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
+    except PartialWriteError as error:
+        return refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
 
@@ -185,11 +183,11 @@ def _create_github_item(
         )
     except forge.ForgeIssueTypeNotSetError as error:
         relation = "" if parsed.parent is None else f" and record it under #{parsed.parent}"
-        raise cmd_cut.PartialWriteError(
+        raise PartialWriteError.after_forge(
             error, recovery=f"set that type{relation} on the forge by hand"
         ) from error
     except forge.ForgePartialChildCreationError as error:
-        raise cmd_cut.PartialWriteError(
+        raise PartialWriteError.after_forge(
             error, recovery="record that sub-issue relation on the forge by hand"
         ) from error
 

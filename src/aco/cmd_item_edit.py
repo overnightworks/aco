@@ -10,13 +10,13 @@ from pathlib import Path
 
 from . import board_read, body, decide, forge, protocol, report, state_board, workboard
 from .cmd_item_common import (
-    AttemptLabelNotSetError,
     ItemReason,
+    PartialWriteError,
     body_shape_defects,
     label_as_an_attempt,
     refuse_an_unreadable_relative,
-    refuse_attempt_label_not_set,
     refuse_item_body_invalid,
+    refuse_partial_write,
     state_ref_board,
 )
 from .session import RunContext
@@ -71,8 +71,8 @@ def _cmd_item_edit_body(parsed: argparse.Namespace, context: RunContext) -> int:
         return report.refuse(ItemReason.STALE, error, as_json=as_json)
     except forge.ForgeBodyWrittenError as error:
         return report.refuse_checked_write(error, as_json=as_json)
-    except AttemptLabelNotSetError as error:
-        return refuse_attempt_label_not_set(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
+    except PartialWriteError as error:
+        return refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
 
