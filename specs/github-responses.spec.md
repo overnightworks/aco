@@ -31,7 +31,7 @@ unmeasured.
   - Methods, fields, `--input`, every other `-H`, GraphQL and search are such calls.
 - RESPONSES-07: A store that cannot be used leaves every command running as without it and prints `warning: GitHub answers not kept: <reason>` once; the process keeps nothing more (see E-RESPONSES-02).
 - RESPONSES-08: An entry is written whole and renamed into place, so that a reader sees an old entry or a new one; two processes that read the same path leave one whole entry.
-- RESPONSES-09: `<cache>/github` is `0700` and an entry `0600`. An entry holds the path, the filter, the ETag and the printed answer, and never a token.
+- RESPONSES-09: aco creates `<cache>/github` as `0700` and every entry as `0600`, and leaves the mode of an existing directory as it is. An entry holds the path, the filter, the ETag and the printed answer, and never a token.
 - RESPONSES-10: A read renews its entry's modification time. At most once a day the first read removes entries unread for 7 days and temporary files older than an hour.
 - RESPONSES-11: An entry that a concurrent prune removed before its renewal counts as cold: the answer stands and nothing is printed.
 - RESPONSES-12: A conditional read that GitHub refuses, by a rate limit, a 404 or a 5xx, fails as the same read fails without the store; the kept entry stays.

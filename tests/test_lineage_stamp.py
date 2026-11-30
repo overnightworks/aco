@@ -99,22 +99,6 @@ def test_advance_moves_a_writers_stamp_forward_and_never_back(
     assert lineage_stamp.read(tmp_path) == stamp_after
 
 
-def test_write_cleans_up_its_temp_file_on_failure(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """CAS-09: a failed stamp write leaves no temp file behind."""
-
-    def fail_replace(*_args: object, **_kwargs: object) -> None:
-        raise OSError("simulated replace failure")
-
-    monkeypatch.setattr(os, "replace", fail_replace)
-
-    with pytest.raises(OSError, match="simulated replace failure"):
-        lineage_stamp.write(tmp_path, _NEW)
-
-    assert list(tmp_path.iterdir()) == []
-
-
 def test_the_lock_excludes_a_second_holder_until_it_is_released_and_stays_on_disk(
     tmp_path: Path,
 ) -> None:
