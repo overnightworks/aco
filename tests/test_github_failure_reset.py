@@ -2,7 +2,6 @@
 that limit. The GitHub CLI is the only fake: a `gh` on `PATH` that refuses every call and
 answers the reset reads as the test chose."""
 
-import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
@@ -21,8 +20,8 @@ def refusing_gh(gh: FakeGh, refusal: str, reset: str | None = None) -> None:
     GraphQL's `rateLimit` query) when `reset` is their answer."""
     gh.serve("", Resource(failure=("", refusal)))
     if reset is not None:
-        gh.serve("rate_limit", Resource(json.dumps({"resources": {"core": {"reset": reset}}})))
-        gh.serve("rateLimit", Resource(json.dumps({"data": {"rateLimit": {"resetAt": reset}}})))
+        gh.serve_reset(reset)
+        gh.serve_graphql_reset(reset)
 
 
 def reset_in(delta: timedelta) -> datetime:

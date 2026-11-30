@@ -20,7 +20,6 @@ JQ = ".[]"
 ROW = "row"
 FIRST_SUB_ISSUES = "sub_issues?per_page=100"
 SECOND_SUB_ISSUES = "sub_issues?per_page=100&page=2"
-RATE_LIMIT = "rate_limit"
 
 FAILED_PAGE_HEADERS = (
     "Content-Type: application/json; charset=utf-8",
@@ -219,8 +218,7 @@ def test_a_rate_limit_on_the_second_page_is_transient_and_names_its_reset(
     reset = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=30)
     first_sub_issue_page(gh_server)
     gh_server.serve(SECOND_SUB_ISSUES, refused_page("403 Forbidden", REST_REFUSAL))
-    reset_answer = {"resources": {"core": {"reset": int(reset.timestamp())}}}
-    gh_server.serve(RATE_LIMIT, Resource(json.dumps(reset_answer)))
+    gh_server.serve_reset(int(reset.timestamp()))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as refusal:

@@ -77,7 +77,7 @@ sys.exit(answer["exit_status"])
 
 @dataclass(frozen=True)
 class Resource:
-    """What the forge answers for one path: a body behind an ETag, the next page when it is a
+    """What the forge answers for one key: a body behind an ETag, the next page when it is a
     listing page, or the head and the closing text of a refused call. `output` is printed as it is
     and `sleep_seconds` delays every answer; an answer that is neither a refusal nor a 304 exits
     with `exit_status`."""
@@ -110,6 +110,15 @@ class FakeGh:
     def refuse(self, path: str, status: str, text: str) -> None:
         """`path` answered with `status` and the closing `text` of `gh`'s message."""
         self.serve(path, Resource(failure=(head_block(status), text)))
+
+    def serve_reset(self, reset: str | int) -> None:
+        """REST's `rate_limit` read answered with `reset` as the core limit's reset."""
+        self.serve("rate_limit", Resource(json.dumps({"resources": {"core": {"reset": reset}}})))
+
+    def serve_graphql_reset(self, reset: str) -> None:
+        """GraphQL's `rateLimit` query answered with `reset` as its `resetAt`."""
+        answer = {"data": {"rateLimit": {"resetAt": reset}}}
+        self.serve("rateLimit", Resource(json.dumps(answer)))
 
     def calls(self) -> list[list[str]]:
         log = self.directory / "calls.log"
