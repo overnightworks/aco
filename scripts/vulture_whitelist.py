@@ -155,6 +155,7 @@ _referenced_only_for_vulture = (
     argparse.Action.const,
     argparse.Action.default,
     argparse.Action.metavar,
+    argparse.ArgumentParser.formatter_class,
     GitHubForge.merge_queue_state,
     GitHubForge.enqueue_pull_request,
     UnqueuedPullRequest.removal_reason,

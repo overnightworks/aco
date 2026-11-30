@@ -143,3 +143,17 @@ def test_an_add_operand_off_the_grammar_is_a_refusal_and_writes_nothing(
     assert refused.status == 2
     assert stderr_part in refused.stderr
     assert world.state_tip() == tip
+
+
+def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-58."""
+    helped = world.run(capsys, "lane-record", "add", "--help")
+
+    usage_line = " ".join(helped.stdout.split("\n\n")[0].split())
+    assert helped.status == 0
+    assert usage_line.endswith(
+        "[-h] [--branch BRANCH] --run RUN [--agent AGENT] [--json] --end-tip END_TIP"
+        " --ran STAGE [STAGE ...] [ITEM] FILE"
+    )
