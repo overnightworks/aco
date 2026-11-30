@@ -39,7 +39,7 @@ def parent_closable_number(
     (never a container by kind) is answered `None` rather than
     refusing a close that already stood."""
     parent = client.parent_issue(closed_child)
-    if parent is None or not parent.sits_in(client.repository.path):
+    if parent is None or parent.reference.repository != client.repository.path:
         return None
     children = client.list_children(parent.reference.number)
     closable = workboard.closable_container_number(parent, children, storage)

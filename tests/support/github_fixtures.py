@@ -481,7 +481,7 @@ class FakeForge:
         return {
             parent.reference.number
             for parent in self.parents.values()
-            if not parent.sits_in(self.repository.path)
+            if parent.reference.repository != self.repository.path
         } - self.children.keys()
 
     def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:

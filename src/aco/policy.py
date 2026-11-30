@@ -350,7 +350,7 @@ def _parent_requirement(
     another repository sets no requirement: its own repository closes it.
     """
     parent = context.client.parent_issue(item.number)
-    if parent is None or not parent.sits_in(context.repository):
+    if parent is None or parent.reference.repository != context.repository:
         return None
     reference_defect = _parent_reference_defect(parent)
     if reference_defect is not None:
