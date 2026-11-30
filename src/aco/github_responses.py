@@ -72,10 +72,8 @@ def _shape(command: list[str]) -> _Shape | None:
     for argument in arguments:
         if argument == _HEAD_OPTION and not asks_head:
             asks_head = True
-        elif argument == _JQ_OPTION and jq is None:
-            jq = next(arguments, None)
-            if jq is None:
-                return None
+        elif argument == _JQ_OPTION and jq is None and (jq := next(arguments, None)) is not None:
+            continue
         elif (
             argument == _HEADER_OPTION
             and not unconditional
