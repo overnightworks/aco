@@ -480,7 +480,7 @@ def sub_issues(numbers: range) -> str:
     return json.dumps(rows)
 
 
-def test_a_full_last_page_that_gained_a_row_after_it_is_found_although_its_answer_is_unchanged(
+def test_a_full_last_page_that_gained_a_row_is_found_and_its_re_read_answer_is_kept(
     gh_server: FakeGh, store: Path
 ) -> None:
     """Spec: RESPONSES-14 -- the matrix row "a full last page gains a row, and the walk returns
