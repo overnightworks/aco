@@ -1,0 +1,8 @@
+claim_id = "2d02511340134062bbc1b3166d9d129c"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "7acc5dad75fff9f1ef72fde3eee916dd43de0315"
+branch = "claude/issue-1120-one-fake-gh-builder-for-six-test-modules"
+scope = ["quality/baseline.toml", "tests/support/fake_gh.py", "tests/support/rate_limit_fixtures.py", "tests/test_board_read_graphql_exhausted.py", "tests/test_cmd_next_ahead_of_caller.py", "tests/test_cmd_wait_truncated_answer.py", "tests/test_github_calls.py", "tests/test_github_failure_reset.py", "tests/test_github_paging.py", "tests/test_github_unreachable.py"]
+opened_commit = "c92a826deb3694a8e8f5b0c1c81f9b4b9a73163e"
+whole_reason = "The four modules move onto one builder that grows for them; moving them one by one would grow the builder in pieces, and the three modules already on it must keep passing."
