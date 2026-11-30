@@ -272,6 +272,22 @@ def test_the_state_directory_is_under_an_absolute_xdg_state_home_else_under_home
     assert repositories.state_directory(environment, Path("/home/me")) == expected
 
 
+@pytest.mark.parametrize(
+    ("environment", "expected"),
+    [
+        pytest.param({"XDG_CACHE_HOME": "/xdg"}, Path("/xdg/aco"), id="absolute-xdg"),
+        pytest.param(
+            {"XDG_CACHE_HOME": "relative"}, Path("/home/me/.cache/aco"), id="relative-xdg"
+        ),
+        pytest.param({}, Path("/home/me/.cache/aco"), id="no-xdg"),
+    ],
+)
+def test_the_cache_directory_is_under_an_absolute_xdg_cache_home_else_under_home(
+    environment: dict[str, str], expected: Path
+) -> None:
+    assert repositories.cache_directory(environment, Path("/home/me")) == expected
+
+
 def test_a_config_file_names_its_root(tmp_path: Path) -> None:
     config = tmp_path / "config.toml"
     config.write_text(f'root = "{tmp_path}"\n', encoding="utf-8")

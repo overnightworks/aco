@@ -35,6 +35,7 @@ flowchart LR
     CLI --> Body["item body block<br/>body.py"]
     CLI --> Port["forge port<br/>forge.py"]
     Port --> GitHub["GitHub adapter<br/>github.py"]
+    GitHub -->|"plain reads: ETag, 304"| Responses[("response store<br/>cache directory")]
     Port --> StateBoard["state-ref item store<br/>state_board.py"]
     Mcp -->|"ask: earlier rulings"| Search["ruling search port<br/>forge.py, github_search.py"]
     Board["board (aco serve)<br/>board/, frontend/"]
@@ -93,6 +94,8 @@ flowchart LR
   issue, or a repository's newest one, changed since an opaque token. Its GitHub
   adapter (`github_probe.py`) reads the status line itself, because `gh` exits
   non-zero on the 304 that means unchanged. `aco wait` without an item asks it.
+- The **response store** (`github_responses.py`) sits under every plain `gh api` read of the GitHub
+  adapter and keeps no result of its own: it only lets a 304 answer with the body kept before.
 
 ## Runtime View
 
@@ -121,12 +124,12 @@ sequenceDiagram
 aco is a CLI installed per machine (the README owns installation); every
 machine reaches the same state ref on the canonical remote, which is the
 only shared state besides the forge.
-The recording store `aco recording add` fills lives in the machine's state directory. The board is a local process the
+The recording store `aco recording add` fills lives in the machine's state directory; the response store lives in its cache directory. The board is a local process the
 operator starts with `aco serve`, by hand or by a unit; it keeps no
-coordination state of its own, only its access token file and the call record; the
+coordination state of its own, only its access token file, the call record and the machine's response store; the
 root it scans comes from aco's config file (`specs/serve.spec.md`). `aco mcp` is the same
 kind of process: an agent host starts it over stdio for one session and it ends
-when the host closes stdin; it keeps no state but the call record and scans the same root
+when the host closes stdin; it keeps no state but the call record and the machine's response store and scans the same root
 (`specs/mcp.spec.md`). The process the host starts holds no tool code: each message runs
 in a fresh `aco mcp --direct` from the installed package, so a reinstall reaches running
 sessions without a reconnect, which an interactive host would never repeat after the
@@ -153,13 +156,19 @@ issue carrying a card. `inbox.py` owns that per-repository read; `aco rulings`
 and `aco next` stay unfiltered, and so is `read_startable` of `aco mcp`, which
 projects the board `aco board --json` builds in each repository's checkout. It
 and `aco fleet-plans` share the discovery and the concurrent read and keep no
-state. The write tools of `aco mcp` and the
+state of their own; their GitHub reads pass the response store. The write tools of `aco mcp` and the
 board's step answer each write one line or wait in the item's turn
 (`specs/mcp.spec.md`, `specs/serve.spec.md`); `record_answer` refuses neither a
 closed item nor a non-member's, because the card's hash binds the answer to what
 the agent read. The ruling search of `ask` shows earlier rulings and applies
 none; a line from a private repository can reach a head working in a public one,
 as the inbox already allows.
+
+The response store holds the text of private issues, as readable as the user's home directory is
+(`0700`, files `0600`, no token). It is one store per machine while every agent runs under the
+operator's one OS user, and one per user once agents run under their own (platform#885). A copy
+outlives a deletion on the forge, or a lost access to it, for at most the prune age of 7 days, and a
+backup of the cache directory holds it.
 
 `aco stats` compares two groups of lanes by the records on the state ref's
 release commits; it writes nothing and asks no forge
@@ -175,6 +184,20 @@ refusal names. The record is always on and needs no setting, because the session
 measuring run for hours: one append is cheap against a `gh` process, and a past window can be
 read after the fact. Two files of at most 32 MiB each bound it. A failed write costs the command
 one warning and nothing else (`specs/github-calls.spec.md`).
+
+### The GitHub response store
+
+GitHub's REST API answers a conditional GET with 304 when nothing changed, and a 304 costs no
+primary rate limit, while one `gh` login's 5000 calls an hour are shared by every session on the
+machine. `github_responses.py` keeps the answer of each plain `gh api <path>` read, with its ETag,
+under the cache directory (`XDG_CACHE_HOME`), and `github.py`'s one `gh` chokepoint asks again with
+`If-None-Match`; the kept answer stands in for a 304's missing body. Only a 200 is kept, and only a
+call of exactly one path, perhaps `-i` and a `--jq` filter; writes, GraphQL, search and any call with
+a header of its own pass through. The store never answers without asking, so deleting it changes no
+result, and it has no setting. A 304 carries no `Link` header, so a listing page that holds a full
+`per_page` and names no next page is read once more without a condition (`github_paging.py`); the
+parser that counts its rows lives there for that reason. `whole_file.py` is the one owner of a write
+readers see whole, shared with the recording store and the lineage stamp (`specs/github-responses.spec.md`).
 
 ### The recording store
 

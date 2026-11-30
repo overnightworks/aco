@@ -2,12 +2,10 @@
 the digest of its bytes (`specs/recording.spec.md`). The name of a stored file is always the
 digest this module computed over the bytes, never text a caller gave."""
 
-import os
-import tempfile
-from contextlib import suppress
 from enum import StrEnum
 from pathlib import Path
 
+from . import whole_file
 from .expectation_grammar import content_hash, hash_hex
 from .protocol import ClaimError, terminal_text
 
@@ -16,7 +14,6 @@ STORE_DIRECTORY = "recordings"
 # artifact, and the store keeps every file whole in memory while it checks and hashes it.
 MAX_RECORDING_BYTES = 64 * 1024 * 1024
 
-_DIRECTORY_MODE = 0o700
 _WEBM_SIGNATURE = b"\x1a\x45\xdf\xa3"
 _MP4_BOX_TYPE = b"ftyp"
 _MP4_BOX_TYPE_OFFSET = 4
@@ -89,23 +86,10 @@ def _holds(stored: Path, content: bytes) -> bool:
 
 
 def _store(directory: Path, name: str, content: bytes) -> None:
-    """`content` in `directory` as `name`: written whole to a temporary name (`mkstemp` makes it
-    `0600`), then renamed into place, so that a reader never sees a part of it and a damaged
-    file is replaced."""
-    directory.parent.mkdir(mode=_DIRECTORY_MODE, parents=True, exist_ok=True)
-    directory.mkdir(mode=_DIRECTORY_MODE, exist_ok=True)
-    stored = directory / name
-    if _holds(stored, content):
-        return
-    descriptor, temporary_name = tempfile.mkstemp(dir=directory, prefix=".incoming-")
-    try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(content)
-        os.replace(temporary_name, stored)
-    except BaseException:
-        with suppress(OSError):
-            os.remove(temporary_name)
-        raise
+    """`content` in `directory` as `name`, unless the file holds it already; a damaged file is
+    replaced."""
+    if not _holds(directory / name, content):
+        whole_file.write(directory, name, content)
 
 
 def add(state: Path, source: Path) -> str:

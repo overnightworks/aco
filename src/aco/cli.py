@@ -42,6 +42,7 @@ from . import (
     expectation_grammar,
     github,
     github_calls,
+    github_responses,
     items,
     protocol,
     report,
@@ -803,11 +804,10 @@ def main(arguments: list[str] | None = None) -> int:
         return report.refuse(
             PreDispatchReason.INVALID_USAGE, error, as_json=_asked_for_json(parser, given)
         )
-    calls = repositories.state_directory(os.environ, Path.home())
+    calls, answers = repositories.run_directories(os.environ, Path.home())
     try:
-        command = _COMMANDS[parsed.command]
-        with github_calls.recording(calls, parsed.command):
-            return _run_repository_command(command, parser, given, parsed)
+        with github_calls.recording(calls, parsed.command), github_responses.keeping(answers):
+            return _run_repository_command(_COMMANDS[parsed.command], parser, given, parsed)
     except protocol.ClaimError as error:
         return report.render_error(error)
 

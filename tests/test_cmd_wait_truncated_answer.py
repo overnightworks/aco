@@ -2,15 +2,10 @@
 WAIT-29, WAIT-30), through the real entry and the real GitHub probe over a fake `gh` on `PATH`,
 with only the forge, the pause and the clock injected."""
 
-import json
-import os
-import sys
-from dataclasses import asdict, dataclass
-from pathlib import Path
-
 import pytest
 from board_fixtures import block_dependency, blocked_issue
 from cli_fixtures import FROZEN_CLI_NOW, run_cli
+from fake_gh import CUT_SHORT, FakeGh, Resource
 from github_fixtures import FakeForge, serve_forge
 from wait_fixtures import ITEM, OTHER_ITEM, free_item, install, open_reference, waiting_card
 
@@ -21,7 +16,6 @@ FOREIGN_BLOCKER = 3
 PAUSES_PER_PROBE = int(board_wait.PROBE_SECONDS / cmd_wait.SIGNAL_POLL_SECONDS)
 FIRST_PAUSE_AFTER_THE_READ = 5
 STILL_WAITING = "WARNING: the board could not be read, still waiting: "
-CUT_SHORT = "unexpected end of JSON input"
 BAD_GATEWAY_HEAD = (
     "HTTP/2.0 502 Bad Gateway\r\n"
     "Content-Type: application/json; charset=utf-8\r\n"
@@ -29,72 +23,21 @@ BAD_GATEWAY_HEAD = (
     "X-Xss-Protection: 0\r\n"
     "\r\n"
 )
-NOT_MODIFIED = "HTTP/2.0 304 Not Modified\r\n\r\n"
 HEAD_LINES = ("X-Xss-Protection", "HTTP/2.0", "Content-Type")
 
 pytestmark = pytest.mark.usefixtures("frozen_wait_world")
 
 
-@dataclass
-class Resource:
-    """What the forge answers for one probed path: its tag and body, or the head and the text
-    of a failed call."""
-
-    etag: str
-    body: str = "[]"
-    failure: tuple[str, str] | None = None
-
-
-# Reads the answer for the repository's newest issue or the foreign blocker from the file the
-# test last wrote, as `gh api -i` prints it: the head on stdout, a failure's text on stderr.
-FAKE_GH = """#!{python}
-import json, os, sys
-
-arguments = sys.argv[1:]
-name = "blocker" if arguments[-1].endswith("issues/{blocker}") else "repository"
-with open(os.path.join(os.environ["FAKE_GH_ANSWERS"], name)) as answer_file:
-    answer = json.load(answer_file)
-if answer["failure"] is not None:
-    head, text = answer["failure"]
-    sys.stdout.write(head)
-    sys.stdout.flush()
-    print(text, file=sys.stderr)
-    sys.exit(1)
-if "If-None-Match: " + answer["etag"] in arguments:
-    sys.stdout.write({not_modified!r})
-    sys.exit(1)
-sys.stdout.write("HTTP/2.0 200 OK\\r\\nEtag: " + answer["etag"] + "\\r\\n\\r\\n" + answer["body"])
-"""
-
-
-@dataclass
-class FakeGh:
-    """A `gh` on `PATH` over two resources, the repository's newest issue and the foreign
-    blocker; it answers a 304 to a request that sends the current tag."""
-
-    answers: Path
-
-    def answer(self, name: str, resource: Resource) -> None:
-        (self.answers / name).write_text(json.dumps(asdict(resource)))
+REPOSITORY_NEWEST = "per_page=1"
+BLOCKER = f"issues/{FOREIGN_BLOCKER}"
 
 
 @pytest.fixture
-def gh(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeGh:
-    shims = tmp_path / "gh-bin"
-    shims.mkdir()
-    fake_gh = shims / "gh"
-    fake_gh.write_text(
-        FAKE_GH.format(python=sys.executable, blocker=FOREIGN_BLOCKER, not_modified=NOT_MODIFIED)
-    )
-    fake_gh.chmod(0o755)
-    answers = tmp_path / "gh-answers"
-    answers.mkdir()
-    monkeypatch.setenv("PATH", f"{shims}:{os.environ['PATH']}")
-    monkeypatch.setenv("FAKE_GH_ANSWERS", str(answers))
-    runner = FakeGh(answers)
-    runner.answer("repository", Resource("A"))
-    runner.answer("blocker", Resource("B", '{"state": "open"}'))
-    return runner
+def gh(gh_server: FakeGh) -> FakeGh:
+    """The forge's two probed resources: the repository's newest issue and the foreign blocker."""
+    gh_server.serve(REPOSITORY_NEWEST, Resource(etag="A"))
+    gh_server.serve(BLOCKER, Resource('{"state": "open"}', etag="B"))
+    return gh_server
 
 
 def assert_one_warning_without_a_header_line(stderr: str) -> None:
@@ -122,10 +65,10 @@ def test_a_probe_answered_cut_short_is_one_warning_and_the_wait_goes_on(
     ticks = install(monkeypatch, lambda: 0)
 
     def fail() -> None:
-        gh.answer("repository", Resource("A", failure=(BAD_GATEWAY_HEAD, CUT_SHORT)))
+        gh.serve(REPOSITORY_NEWEST, Resource(etag="A", failure=(BAD_GATEWAY_HEAD, CUT_SHORT)))
 
     def answer_with_a_new_card() -> None:
-        gh.answer("repository", Resource("A+"))
+        gh.serve(REPOSITORY_NEWEST, Resource(etag="A+"))
         client.board_issues = (waiting_card(), free_item())
 
     ticks.afterwards[FIRST_PAUSE_AFTER_THE_READ] = fail
@@ -155,10 +98,10 @@ def test_a_blocker_answered_with_a_cut_body_is_one_warning_and_the_wait_goes_on(
     ticks = install(monkeypatch, lambda: 0)
 
     def cut_the_answer() -> None:
-        gh.answer("blocker", Resource("B+", '{"sta'))
+        gh.serve(BLOCKER, Resource('{"sta', etag="B+"))
 
     def close_the_blocker() -> None:
-        gh.answer("blocker", Resource("B++", '{"state": "closed"}'))
+        gh.serve(BLOCKER, Resource('{"state": "closed"}', etag="B++"))
         client.board_dependencies = {
             OTHER_ITEM: (
                 block_dependency(

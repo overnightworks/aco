@@ -15,6 +15,7 @@ MALFORMED_PULL_REQUEST = "GitHub returned a malformed pull request"
 _MALFORMED_BOARD_PULL_REQUEST = "GitHub returned a malformed board pull request"
 _MALFORMED_MERGED_BOARD_PULL_REQUEST = "GitHub returned a malformed merged board pull request"
 _MALFORMED_EVENT = "GitHub returned a malformed issue event"
+_MALFORMED_CLOSED_ISSUE = "GitHub returned a malformed closed issue"
 _BOT_TYPE = "Bot"
 _BOT_LOGIN_SUFFIX = "[bot]"
 # `gh` prints a list's array as one row per line under this filter; no key is mapped by it.
@@ -221,3 +222,23 @@ def reopened_at(events: Iterable[object]) -> datetime | None:
                 datetime.fromisoformat(_timestamp(event.get("created_at"), _MALFORMED_EVENT))
             )
     return max(reopened, default=None)
+
+
+def closed_issue(value: object) -> tuple[forge.ClosedIssue, str] | None:
+    """`value` and its own `closed_at`, or `None` for a pull request."""
+    row = _object(value, _MALFORMED_CLOSED_ISSUE)
+    number = row.get("number")
+    title = row.get("title")
+    closed_at = row.get("closedAt")
+    is_pull_request = row.get("isPullRequest")
+    if (
+        isinstance(number, bool)
+        or not isinstance(number, int)
+        or number < 1
+        or not isinstance(title, str)
+        or not isinstance(closed_at, str)
+        or protocol.RFC3339_TIMESTAMP_PATTERN.fullmatch(closed_at) is None
+        or not isinstance(is_pull_request, bool)
+    ):
+        raise _malformed(_MALFORMED_CLOSED_ISSUE)
+    return None if is_pull_request else (forge.ClosedIssue(number, title), closed_at)

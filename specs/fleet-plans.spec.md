@@ -3,7 +3,7 @@
 `aco fleet-plans [--json]` lists, read-only, the open items of every repository on this machine that carry the label `fleet-plan`: a plan that binds repositories other than its own (a rename, a
 publication order, a migration every repository joins). A head sets the label on the forge (`gh issue edit <n> --add-label fleet-plan`, under `storage = "state-ref"` through the item's record labels) and
 removes it when the plan is done; aco never sets it. The command starts from any working directory, takes no `--repo`, finds its repositories as `aco mcp` does (`specs/serve.spec.md`, ABRD-14,
-ABRD-108..ABRD-111) and reads each one's open items in parallel, as the inbox does. It keeps no cache and sets no deadline: a caller that must answer fast caps the run itself. Only items a member of the repository
+ABRD-108..ABRD-111) and reads each one's open items in parallel, as the inbox does. It keeps nothing of its own; its reads pass aco's response store (`specs/github-responses.spec.md`). It sets no deadline: a caller that must answer fast caps the run itself. Only items a member of the repository
 wrote are listed, the boundary `specs/mcp.spec.md` draws for the inbox; under `storage = "state-ref"` every item counts as a member's. Every listed plan answers every action: a plan names no kinds of action.
 `specs/output.spec.md` owns the `--json` envelope (OUT-nn).
 
