@@ -1,5 +1,5 @@
 """The board serves a card's stored recording by digest and takes no answer on a card whose
-recording the store does not hold whole (ABRD-200, ABRD-201, ABRD-202; examples E-ABRD-28, E-ABRD-29)."""
+recording the store does not hold whole (ABRD-200, ABRD-201, ABRD-202; E-ABRD-28, E-ABRD-29)."""
 
 from collections.abc import Callable
 from pathlib import Path

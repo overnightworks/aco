@@ -333,7 +333,7 @@ def test_an_asked_card_shows_in_the_inbox_read_and_is_stored_once(
 
 def _ask_recorded_card(
     root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, stored: bool
-) -> tuple[dict[str, Any], list[int]]:
+) -> tuple[dict[str, Any], list[int | None]]:
     """The answer of `ask` for a card naming `RECORDING_DIGEST`, and the items it wrote."""
     here = repository_with_card(root / "here", 1, "Here")
     if stored:
