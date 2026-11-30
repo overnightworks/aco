@@ -3,26 +3,18 @@
 row of the list's scenario matrix."""
 
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY, board_issue, complete_contract
 from cli_fixtures import CliRun, freeze_cli_now, real_git, run_cli
+from fake_gh import FakeGh, Resource
 from github_fixtures import FakeForge
 
 from aco import forge, github
 
 LIST_PATH = ".aco/ahead-of-caller.toml"
-# `gh api <endpoint> ...` answers with the file named after the endpoint, else HTTP 404.
-FAKE_GH = (
-    "#!/bin/sh\n"
-    'answer="$FAKE_GH_ANSWERS/$(printf %s "$2" | tr / _)"\n'
-    '[ -f "$answer" ] && exec cat "$answer"\n'
-    'echo "gh: Not Found (HTTP 404)" >&2\n'
-    "exit 1\n"
-)
 TOP_WORK_LINES = (
     "#11 score -10: Top work\nNext: Claim #11.\n"
     "Run: aco start 11 --slug=top-work --scope <paths>\nscope unknown\n"
@@ -42,7 +34,7 @@ class World:
 
     clone: Path
     monkeypatch: pytest.MonkeyPatch
-    answers: Path
+    gh: FakeGh
     own: FakeForge = field(
         default_factory=lambda: FakeForge(
             board_issues=(board_issue(11, "Top work", complete_contract("Claim #11.")),)
@@ -64,8 +56,7 @@ class World:
 
     def foreign_issue(self, repository: str, number: int, *, state: str) -> None:
         answer = f'{{"state":"{state}","title":"Other","body":"","labels":[],"is_landing":false}}'
-        endpoint = f"repos/{repository}/issues/{number}".replace("/", "_")
-        (self.answers / endpoint).write_text(answer)
+        self.gh.serve(f"repos/{repository}/issues/{number}", Resource(answer))
 
     def serve(self) -> None:
         adapter = github.GitHubForge
@@ -78,19 +69,10 @@ class World:
 
 @pytest.fixture
 def world(
-    monkeypatch: pytest.MonkeyPatch, github_clone: Path, github_world: Path, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, github_clone: Path, github_world: Path, gh_server: FakeGh
 ) -> World:
     freeze_cli_now(monkeypatch)
-    shims = tmp_path / "gh-bin"
-    answers = tmp_path / "gh-answers"
-    shims.mkdir()
-    answers.mkdir()
-    fake_gh = shims / "gh"
-    fake_gh.write_text(FAKE_GH)
-    fake_gh.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{shims}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setenv("FAKE_GH_ANSWERS", str(answers))
-    return World(github_clone, monkeypatch, answers)
+    return World(github_clone, monkeypatch, gh_server)
 
 
 def next_both(

@@ -28,6 +28,7 @@ STALE_TEMPORARY_SECONDS = 3600
 PRUNE_INTERVAL_SECONDS = 24 * 3600
 _OK = 200
 _NOT_MODIFIED = 304
+_API_COMMAND = "api"
 _HEAD_OPTION = "-i"
 _JQ_OPTION = "--jq"
 _CONDITION_HEADER = "If-None-Match"
@@ -55,7 +56,7 @@ class _Entry:
 def _shape(command: list[str]) -> _Shape | None:
     """The shape of `command` when it is exactly `gh api` with one path, `-i` and `--jq <filter>`
     in any order and nothing else, and spends REST's core quota; any other call is not kept."""
-    if command[:2] != ["gh", "api"] or github_failure.quota_of(command) is not (
+    if command[1:2] != [_API_COMMAND] or github_failure.quota_of(command) is not (
         github_failure.Quota.CORE
     ):
         return None
@@ -287,5 +288,5 @@ def begin(command: list[str]) -> Exchange:
         return Exchange(command)
     condition = [] if entry is None else ["-H", f"{_CONDITION_HEADER}: {entry.etag}"]
     filter_ = [] if shape.jq is None else [_JQ_OPTION, shape.jq]
-    sent = ["gh", "api", shape.path, _HEAD_OPTION, *condition, *filter_]
+    sent = [command[0], _API_COMMAND, shape.path, _HEAD_OPTION, *condition, *filter_]
     return _KeptExchange(sent, store, shape, entry)

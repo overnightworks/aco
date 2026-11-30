@@ -107,12 +107,12 @@ def test_write_cleans_up_its_temp_file_on_failure(
     def fail_replace(*_args: object, **_kwargs: object) -> None:
         raise OSError("simulated replace failure")
 
-    monkeypatch.setattr(lineage_stamp.os, "replace", fail_replace)
+    monkeypatch.setattr(os, "replace", fail_replace)
 
     with pytest.raises(OSError, match="simulated replace failure"):
         lineage_stamp.write(tmp_path, _NEW)
 
-    assert list(tmp_path.glob(".last-oid-*")) == []
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_the_lock_excludes_a_second_holder_until_it_is_released_and_stays_on_disk(

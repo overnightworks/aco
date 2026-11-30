@@ -3,14 +3,11 @@ answer names, and a page that fails is classified from `gh`'s own closing messag
 head block `-i` prints."""
 
 import json
-import math
-import os
-import sys
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
+from fake_gh import FakeGh, Resource
 from github_pages import head_block, listing_answer, paged_listing
 from rate_limit_fixtures import REST_REFUSAL
 
@@ -18,53 +15,12 @@ from aco import forge, github, github_paging
 
 REPOSITORY = github.repository_id("example/agent-coordination")
 LISTING = f"repos/{REPOSITORY}/issues?per_page=100"
+SUB_ISSUES_PAGE_TWO = f"repos/{REPOSITORY}/issues/79/sub_issues?per_page=100&page=2"
 JQ = ".[]"
-
-# Answers the n-th call with the n-th step `FAKE_GH_STEPS` lists (its output, then its exit
-# status) and logs every call's arguments in `FAKE_GH_LOG`; a read of REST's `rate_limit` is
-# answered with `FAKE_GH_RESET` and counts as no step.
-FAKE_GH = """#!{python}
-import json, os, sys
-
-arguments = sys.argv[1:]
-log = os.environ["FAKE_GH_LOG"]
-with open(log, "a") as handle:
-    handle.write(json.dumps(arguments) + "\\n")
-if "rate_limit" in arguments:
-    print(os.environ["FAKE_GH_RESET"])
-    sys.exit(0)
-with open(log) as handle:
-    calls = [line for line in handle if "rate_limit" not in line]
-output, status = json.loads(os.environ["FAKE_GH_STEPS"])[len(calls) - 1]
-sys.stdout.write(output)
-sys.exit(status)
-"""
-
-
-def gh_listing(
-    steps: list[tuple[str, int]], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, reset: str = ""
-) -> Path:
-    """A `gh` on `PATH` answering as `FAKE_GH`; returns the file logging its calls."""
-    shims = tmp_path / "gh-bin"
-    shims.mkdir()
-    fake_gh = shims / "gh"
-    fake_gh.write_text(FAKE_GH.format(python=sys.executable))
-    fake_gh.chmod(0o755)
-    log = tmp_path / "gh-calls.log"
-    monkeypatch.setenv("PATH", f"{shims}:{os.environ['PATH']}")
-    monkeypatch.setenv("FAKE_GH_LOG", str(log))
-    monkeypatch.setenv("FAKE_GH_STEPS", json.dumps(steps))
-    monkeypatch.setenv("FAKE_GH_RESET", reset)
-    return log
-
-
-def calls_of(log: Path) -> list[list[str]]:
-    return [json.loads(line) for line in log.read_text().splitlines()]
-
-
-def paths_of(log: Path) -> list[str]:
-    return [call[1] for call in calls_of(log) if "rate_limit" not in call]
-
+ROW = "row"
+FIRST_SUB_ISSUES = "sub_issues?per_page=100"
+SECOND_SUB_ISSUES = "sub_issues?per_page=100&page=2"
+RATE_LIMIT = "rate_limit"
 
 FAILED_PAGE_HEADERS = (
     "Content-Type: application/json; charset=utf-8",
@@ -73,24 +29,29 @@ FAILED_PAGE_HEADERS = (
     "X-Ratelimit-Remaining: 3499",
 )
 REFUSED_BODY = '{"message":"x"}'
-
-
-def failed_page(status: str, body: str, closing: str) -> str:
-    """What `gh api -i` prints for a refused page: the head, the body, then its own message."""
-    return head_block(status, *FAILED_PAGE_HEADERS) + body + "\n" + closing
-
-
-SUB_ISSUE = json.dumps(
-    {
-        "number": 5,
-        "repository": f"https://api.github.com/repos/{REPOSITORY}",
-        "state": "open",
-        "title": "T",
-    }
+SUB_ISSUES = json.dumps(
+    [
+        {
+            "number": 5,
+            "repository_url": f"https://api.github.com/repos/{REPOSITORY}",
+            "state": "open",
+            "title": "T",
+        }
+    ]
 )
-NEXT_PAGE_LINK = 'Link: <https://api.github.com/repositories/1/issues?page=2>; rel="next"'
-FIRST_PAGE = head_block("200 OK", NEXT_PAGE_LINK) + SUB_ISSUE
-LAST_PAGE = head_block("200 OK") + SUB_ISSUE
+
+
+def refused_page(status: str, closing: str) -> Resource:
+    """A page `gh api -i` refuses: the head and the body on stdout, then its own message."""
+    return Resource(
+        failure=(head_block(status, *FAILED_PAGE_HEADERS), f"{REFUSED_BODY}\n{closing}")
+    )
+
+
+def first_sub_issue_page(gh: FakeGh) -> None:
+    """The first of two pages of sub-issues, each with one."""
+    gh.serve(FIRST_SUB_ISSUES, Resource(SUB_ISSUES, next_path=SUB_ISSUES_PAGE_TWO))
+    gh.serve(SECOND_SUB_ISSUES, Resource(SUB_ISSUES))
 
 
 def run_of(answers: list[str], calls: list[list[str]]) -> Callable[[list[str]], str]:
@@ -107,36 +68,72 @@ def test_a_listing_follows_the_next_link_and_stops_at_the_answer_naming_none() -
     calls: list[list[str]] = []
     run = run_of(
         [
-            listing_answer(["-i"], "1\n2", next_path="repositories/1/issues?page=2"),
-            listing_answer(["-i"], "3", next_path="repositories/1/issues?page=3"),
+            listing_answer(["-i"], "1\n2", next_path=f"{LISTING}&page=2"),
+            listing_answer(["-i"], "3", next_path=f"{LISTING}&page=3"),
             listing_answer(["-i"], "4"),
         ],
         calls,
     )
 
-    text = github_paging.read_pages(run, LISTING, JQ)
+    values = github_paging.read_pages(run, LISTING, JQ, ROW)
 
-    assert text.split() == ["1", "2", "3", "4"]
+    assert values == (1, 2, 3, 4)
     assert calls == [
         ["api", LISTING, "-i", "--jq", JQ],
-        ["api", "repositories/1/issues?page=2", "-i", "--jq", JQ],
-        ["api", "repositories/1/issues?page=3", "-i", "--jq", JQ],
+        ["api", f"{LISTING}&page=2", "-i", "--jq", JQ],
+        ["api", f"{LISTING}&page=3", "-i", "--jq", JQ],
     ]
 
 
-@pytest.mark.parametrize("rows", [0, 1, 99, 100, 101, 250])
-def test_a_listing_of_n_rows_costs_one_call_per_hundred_rows(rows: int) -> None:
-    calls: list[list[str]] = []
+@pytest.mark.parametrize(
+    ("rows", "calls"),
+    [
+        pytest.param(0, 1, id="empty"),
+        pytest.param(1, 1, id="one-row"),
+        pytest.param(99, 1, id="a-page-short-of-full"),
+        pytest.param(100, 2, id="a-full-last-page-is-read-once-more"),
+        pytest.param(101, 2, id="a-page-and-a-row"),
+        pytest.param(250, 3, id="two-full-pages-and-a-short-last-page"),
+    ],
+)
+def test_a_listing_costs_one_call_per_hundred_rows_and_one_more_when_its_last_page_is_full(
+    rows: int, calls: int
+) -> None:
+    arguments_seen: list[list[str]] = []
     body = [{"number": number} for number in range(rows)]
 
     def run(arguments: list[str]) -> str:
-        calls.append(arguments)
+        arguments_seen.append(arguments)
         return paged_listing(arguments, body)
 
-    text = github_paging.read_pages(run, LISTING, JQ)
+    values = github_paging.read_pages(run, LISTING, JQ, ROW)
 
-    assert len(text.splitlines()) == rows
-    assert len(calls) == max(1, math.ceil(rows / 100))
+    assert (len(values), len(arguments_seen)) == (rows, calls)
+
+
+def test_a_full_last_page_that_gained_a_row_after_it_is_read_again_and_the_walk_goes_on() -> None:
+    kept_page = [str(number) for number in range(100)]
+    calls: list[list[str]] = []
+    run = run_of(
+        [
+            listing_answer(["-i"], "\n".join(kept_page)),
+            listing_answer(["-i"], "\n".join(kept_page), next_path=f"{LISTING}&page=2"),
+            listing_answer(["-i"], "100"),
+        ],
+        calls,
+    )
+
+    values = github_paging.read_pages(run, LISTING, JQ, ROW)
+
+    assert values == tuple(range(101))
+    assert [github_paging.UNCACHED_HEADER in call for call in calls] == [False, True, False]
+
+
+def test_a_listing_page_naming_no_per_page_is_refused_before_it_is_trusted() -> None:
+    run = run_of([listing_answer(["-i"], "1")], [])
+
+    with pytest.raises(forge.ForgeMalformedResponseError, match="per_page"):
+        github_paging.read_pages(run, f"repos/{REPOSITORY}/issues", JQ, ROW)
 
 
 @pytest.mark.parametrize(
@@ -181,7 +178,7 @@ def test_a_listing_fails_loud_on_a_foreign_or_malformed_link_or_a_missing_or_mal
     run = run_of([answer], [])
 
     with pytest.raises(forge.ForgeMalformedResponseError, match=message):
-        github_paging.read_pages(run, LISTING, JQ)
+        github_paging.read_pages(run, LISTING, JQ, ROW)
 
 
 def test_a_listing_with_a_link_naming_no_next_page_ends_there() -> None:
@@ -190,9 +187,9 @@ def test_a_listing_with_a_link_naming_no_next_page_ends_there() -> None:
     )
     calls: list[list[str]] = []
 
-    text = github_paging.read_pages(run_of([last + "7"], calls), LISTING, JQ)
+    values = github_paging.read_pages(run_of([last + "7"], calls), LISTING, JQ, ROW)
 
-    assert (text, len(calls)) == ("7", 1)
+    assert (values, len(calls)) == ((7,), 1)
 
 
 def sub_issues_of(client: github.GitHubForge) -> object:
@@ -220,17 +217,10 @@ def sub_issues_of(client: github.GitHubForge) -> object:
     ],
 )
 def test_a_failed_page_is_refused_in_the_message_gh_prints_without_the_head_block(
-    closing: str,
-    status: str,
-    error: type[forge.ForgeError],
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
+    closing: str, status: str, error: type[forge.ForgeError], gh_server: FakeGh
 ) -> None:
-    gh_listing(
-        [(FIRST_PAGE, 0), (failed_page(status, REFUSED_BODY, closing), 1)],
-        monkeypatch,
-        tmp_path,
-    )
+    first_sub_issue_page(gh_server)
+    gh_server.serve(SECOND_SUB_ISSUES, refused_page(status, closing))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(error) as refusal:
@@ -240,50 +230,53 @@ def test_a_failed_page_is_refused_in_the_message_gh_prints_without_the_head_bloc
 
 
 def test_a_rate_limit_on_the_second_page_is_transient_and_names_its_reset(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    gh_server: FakeGh,
 ) -> None:
     reset = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=30)
-    refused = head_block("403 Forbidden", "Content-Type: application/json") + REST_REFUSAL
-    log = gh_listing(
-        [(FIRST_PAGE, 0), (refused, 1)], monkeypatch, tmp_path, str(int(reset.timestamp()))
-    )
+    first_sub_issue_page(gh_server)
+    gh_server.serve(SECOND_SUB_ISSUES, refused_page("403 Forbidden", REST_REFUSAL))
+    reset_answer = {"resources": {"core": {"reset": int(reset.timestamp())}}}
+    gh_server.serve(RATE_LIMIT, Resource(json.dumps(reset_answer)))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as refusal:
         sub_issues_of(client)
 
     assert refusal.value.resets_at == reset
-    assert (len(paths_of(log)), client.requests) == (2, 3)
+    assert (len(gh_server.calls_to("sub_issues?per_page=100&page=2")), client.requests) == (1, 3)
 
 
-def test_an_empty_listing_costs_one_call(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    log = gh_listing([(head_block("200 OK"), 0)], monkeypatch, tmp_path)
+def test_an_empty_listing_costs_one_call(gh_server: FakeGh) -> None:
+    gh_server.serve(FIRST_SUB_ISSUES, Resource())
     client = github.GitHubForge(REPOSITORY)
 
     children = client.list_children(79)
 
-    assert (children, len(calls_of(log))) == ((), 1)
+    assert (children, len(gh_server.calls())) == ((), 1)
 
 
-def test_every_page_of_a_listing_counts_as_one_request(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    log = gh_listing([(FIRST_PAGE, 0), (LAST_PAGE, 0)], monkeypatch, tmp_path)
+def test_every_page_of_a_listing_counts_as_one_request(gh_server: FakeGh) -> None:
+    first_sub_issue_page(gh_server)
     client = github.GitHubForge(REPOSITORY)
 
     children = client.list_children(79)
 
-    assert (len(children), client.requests, len(calls_of(log))) == (2, 2, 2)
+    assert (len(children), client.requests, len(gh_server.calls())) == (2, 2, 2)
 
 
 def test_the_branch_rules_read_still_reads_a_plan_without_rulesets_as_no_rule(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    gh_server: FakeGh,
 ) -> None:
     message = "Upgrade to GitHub Pro or make this repository public to enable this feature."
-    refusal = failed_page(
-        "403 Forbidden", json.dumps({"message": message}), f"gh: {message} (HTTP 403)"
+    gh_server.serve(
+        "rules/branches/main?per_page=100",
+        Resource(
+            failure=(
+                head_block("403 Forbidden", *FAILED_PAGE_HEADERS),
+                f"{json.dumps({'message': message})}\ngh: {message} (HTTP 403)",
+            )
+        ),
     )
-    gh_listing([(refusal, 1)], monkeypatch, tmp_path)
     client = github.GitHubForge(REPOSITORY)
 
     rules = client.merge_rules("main")
