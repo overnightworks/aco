@@ -18,6 +18,7 @@ _GIT_DIRECTORY = ".git"
 _CONFIG_FILE = Path("aco") / "config.toml"
 _CONFIG_HOME_VARIABLE = "XDG_CONFIG_HOME"
 _STATE_HOME_VARIABLE = "XDG_STATE_HOME"
+_CACHE_HOME_VARIABLE = "XDG_CACHE_HOME"
 _ROOT_KEY = "root"
 _BOARD_PORT_KEY = "board_port"
 _HIGHEST_PORT = 65535
@@ -70,6 +71,18 @@ def state_directory(environment: Mapping[str, str], home: Path) -> Path:
     """aco's own state directory: `$XDG_STATE_HOME/aco` when that is absolute, else
     `~/.local/state/aco`. The item locks and the board token live under it."""
     return _xdg_directory(environment, _STATE_HOME_VARIABLE, home, ".local", "state") / "aco"
+
+
+def cache_directory(environment: Mapping[str, str], home: Path) -> Path:
+    """aco's own cache directory: `$XDG_CACHE_HOME/aco` when that is absolute, else
+    `~/.cache/aco`. Whatever lives under it can be deleted without changing a result."""
+    return _xdg_directory(environment, _CACHE_HOME_VARIABLE, home, ".cache") / "aco"
+
+
+def run_directories(environment: Mapping[str, str], home: Path) -> tuple[Path, Path]:
+    """The state directory and the cache directory a run opens its call record and its response
+    store in."""
+    return state_directory(environment, home), cache_directory(environment, home)
 
 
 def config_path(environment: Mapping[str, str], home: Path) -> Path:

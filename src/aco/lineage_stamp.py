@@ -6,15 +6,13 @@ Every read-modify-write of the stamp happens under `locked`, an exclusive
 callers pass the stamp directory and an ancestry predicate.
 """
 
-import os
-import tempfile
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from . import file_lock
+from . import file_lock, whole_file
 from .protocol import ObjectId
 
 _STAMP_FILENAME = "last-oid"
@@ -56,17 +54,8 @@ def read(stamp_directory: Path) -> ObjectId | None:
 
 
 def write(stamp_directory: Path, commit: ObjectId) -> None:
-    """Record `commit` via temp file + `os.replace`."""
-    stamp_directory.mkdir(parents=True, exist_ok=True)
-    descriptor, temp_name = tempfile.mkstemp(dir=stamp_directory, prefix=".last-oid-")
-    try:
-        with os.fdopen(descriptor, "w") as handle:
-            handle.write(f"{commit}\n")
-        os.replace(temp_name, stamp_directory / _STAMP_FILENAME)
-    except BaseException:
-        with suppress(OSError):
-            os.remove(temp_name)
-        raise
+    """Record `commit` whole, as a reader sees the old stamp or this one."""
+    whole_file.write(stamp_directory, _STAMP_FILENAME, f"{commit}\n".encode())
 
 
 def check_and_stamp(

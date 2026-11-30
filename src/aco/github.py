@@ -20,6 +20,7 @@ from . import (
     github_merge_queue,
     github_paging,
     github_pull_requests,
+    github_responses,
     process,
     protocol,
     workboard,
@@ -28,8 +29,6 @@ from .body import ItemKind
 from .github_body_check import write_body_checked
 from .protocol import REPOSITORY_PATTERN, ClaimError
 
-# gh 2.45 colorizes --jq output when it believes stdout is a TTY.
-ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 # The candidate items' reopen reads are independent fetches. This bounds how many `gh` subprocesses
 # run at once, comfortably under GitHub's secondary rate limit for concurrent requests.
 PARALLEL_FETCH_CONCURRENCY = 20
@@ -54,7 +53,6 @@ _READINESS_JQ = "{state,draft:.draft,headSha:.head.sha,mergeableState:.mergeable
 MALFORMED_PULL_REQUEST = github_pull_requests.MALFORMED_PULL_REQUEST
 MALFORMED_FILE_CONTENTS = "GitHub returned malformed file contents"
 MALFORMED_MERGE_SETTINGS = "GitHub returned malformed repository merge settings"
-MALFORMED_CLOSED_ISSUE = "GitHub returned a malformed closed issue"
 # The combined-status endpoint's own aggregate `state` can be `pending`,
 # `failure`, or `error` with a `statuses` page that, this instant, names no
 # context at all -- a status posted after this read, say.
@@ -150,19 +148,15 @@ def discover_repository(*, remote_url: str, directory: Path | None = None) -> fo
     github_calls.record(None, command, result.exit_status)
     # `gh repo view`'s stdout alone -- a separate-stream result, so a stderr
     # warning can neither corrupt a good answer nor mask a real failure.
-    cleaned = strip_ansi(result.stdout.decode("utf-8")).strip()
+    cleaned = github_paging.strip_ansi(result.stdout.decode("utf-8")).strip()
     if result.exit_status == 0 and cleaned:
         return repository_id(cleaned)
     raise ClaimError("cannot resolve GitHub repository; pass --repo OWNER/REPO")
 
 
-def strip_ansi(text: str) -> str:
-    return ANSI_ESCAPE.sub("", text)
-
-
-def _decoded(result: process.BoundedResult, purpose: str) -> str:
+def _decoded(output: bytes, purpose: str) -> str:
     try:
-        return strip_ansi(result.output.decode("utf-8")).strip()
+        return github_paging.strip_ansi(output.decode("utf-8")).strip()
     except UnicodeDecodeError as error:
         raise forge.ForgeMalformedResponseError(f"{purpose} returned non-UTF-8 output") from error
 
@@ -191,10 +185,13 @@ def response_command(
     input_data: bytes | None = None,
     repository: str | None = None,
 ) -> tuple[str, int]:
-    """`repository`, the `OWNER/REPO` the call works on, is what its call record names."""
+    """`repository`, the `OWNER/REPO` the call works on, is what its call record names. A plain
+    REST read goes through the response store: GitHub is asked each time, and its 304 answers
+    with the kept body."""
+    exchange = github_responses.begin(command)
     try:
         result = process.run_bounded(
-            command,
+            exchange.command,
             input_data=input_data,
             env=command_environment(),
             timeout=GH_TIMEOUT_SECONDS,
@@ -207,7 +204,8 @@ def response_command(
         github_calls.record(repository, command, None)
         raise _forge_failure(error, purpose) from error
     github_calls.record(repository, command, result.exit_status, result.output)
-    return _decoded(result, purpose), result.exit_status
+    exit_status, output = exchange.finish(result.exit_status, result.output)
+    return _decoded(output, purpose), exit_status
 
 
 def bounded_command(
@@ -311,7 +309,7 @@ class GitHubForge:
             )
         except forge.ForgeNotFoundError:
             return forge.ItemReference(forge.ItemState.MISSING)
-        values = self._json_lines(raw, "issue reference")
+        values = github_paging.json_values(raw, "issue reference")
         if len(values) != 1:
             raise forge.ForgeMalformedResponseError("GitHub returned a malformed issue reference")
         return github_issue_payload.item_reference(values[0])
@@ -323,7 +321,7 @@ class GitHubForge:
         arguments = ["api", "graphql", "-f", f"query={query}"]
         for name, value in variables.items():
             arguments += ["-f", f"{name}={value}"]
-        return self._json_lines(self._run([*arguments, "--jq", jq]), description)
+        return github_paging.json_values(self._run([*arguments, "--jq", jq]), description)
 
     def _graphql_block(self, query: str, description: str) -> tuple[object, ...]:
         """One GraphQL round trip: the `repository` object `query` answers."""
@@ -332,7 +330,7 @@ class GitHubForge:
 
     def _listing(self, path: str, jq: str, description: str) -> tuple[object, ...]:
         """Every row `jq` selects from the REST listing at `path`, one counted call per page."""
-        return self._json_lines(github_paging.read_pages(self._run, path, jq), description)
+        return github_paging.read_pages(self._run, path, jq, description)
 
     def _reopened_at(self, number: int) -> datetime | None:
         events = self._listing(
@@ -350,32 +348,12 @@ class GitHubForge:
             reopened = list(pool.map(self._reopened_at, ordered))
         return dict(zip(ordered, reopened, strict=True))
 
-    def _json_lines(self, raw: str, description: str) -> tuple[object, ...]:
-        """Parse compact NDJSON, pretty JSON, or a concatenated JSON sequence."""
-        text = strip_ansi(raw).strip()
-        decoder = json.JSONDecoder()
-        values: list[object] = []
-        offset = 0
-        length = len(text)
-        try:
-            while offset < length:
-                # `text` is stripped, so this skip always lands on a value to decode.
-                while offset < length and text[offset].isspace():
-                    offset += 1
-                value, offset = decoder.raw_decode(text, offset)
-                values.append(value)
-        except json.JSONDecodeError as error:
-            raise forge.ForgeMalformedResponseError(
-                f"GitHub returned invalid {description} JSON"
-            ) from error
-        return tuple(values)
-
     def landing(self, number: int) -> forge.Landing:
         try:
             raw = self._run(github_pull_requests.landing_request(self.repository, number))
         except forge.ForgeNotFoundError as error:
             raise forge.ForgeError(str(error)) from error
-        values = self._json_lines(raw, "pull request")
+        values = github_paging.json_values(raw, "pull request")
         if len(values) != 1:
             raise forge.ForgeMalformedResponseError(MALFORMED_PULL_REQUEST)
         landing = github_pull_requests.landing(values[0], self._source_repository)
@@ -392,7 +370,7 @@ class GitHubForge:
                 "{headSha:.head.sha,changedFiles:.changed_files}",
             ]
         )
-        values = self._json_lines(raw, "pull request listing reading")
+        values = github_paging.json_values(raw, "pull request listing reading")
         if len(values) != 1 or not isinstance(values[0], dict):
             raise forge.ForgeMalformedResponseError("GitHub returned a malformed listing reading")
         head = values[0].get("headSha")
@@ -478,7 +456,7 @@ class GitHubForge:
                 "{state:.state,total:.total_count}",
             ]
         )
-        values = self._json_lines(raw, "commit status summary")
+        values = github_paging.json_values(raw, "commit status summary")
         value = values[0] if len(values) == 1 and isinstance(values[0], dict) else {}
         state = value.get("state")
         total = value.get("total")
@@ -549,7 +527,7 @@ class GitHubForge:
         draft flag, head sha, mergeable state) and `commit_checks` of that same head sha --
         a merge is safe only once they all agree."""
         raw = self._run(["api", f"repos/{self.repository}/pulls/{number}", "--jq", _READINESS_JQ])
-        values = self._json_lines(raw, "pull request readiness")
+        values = github_paging.json_values(raw, "pull request readiness")
         if len(values) != 1 or not isinstance(values[0], dict):
             raise forge.ForgeMalformedResponseError(MALFORMED_PULL_REQUEST)
         value = values[0]
@@ -584,7 +562,7 @@ class GitHubForge:
                 "{merge:.allow_merge_commit,squash:.allow_squash_merge,rebase:.allow_rebase_merge}",
             ]
         )
-        values = self._json_lines(raw, "repository merge settings")
+        values = github_paging.json_values(raw, "repository merge settings")
         if len(values) != 1 or not isinstance(values[0], dict):
             raise forge.ForgeMalformedResponseError(MALFORMED_MERGE_SETTINGS)
         settings = {method: values[0].get(method.value) for method in workboard.MergeMethod}
@@ -681,7 +659,7 @@ class GitHubForge:
             if github_failure.HTTP_SERVER_ERROR_PATTERN.search(text):
                 raise forge.ForgeMergeUnansweredError(text) from error
             raise
-        values = self._json_lines(raw, "merge result")
+        values = github_paging.json_values(raw, "merge result")
         result = values[0] if len(values) == 1 and isinstance(values[0], dict) else {}
         sha = result.get("sha")
         if (
@@ -710,7 +688,7 @@ class GitHubForge:
             )
         except forge.ForgeNotFoundError:
             return None
-        values = self._json_lines(raw, "file contents")
+        values = github_paging.json_values(raw, "file contents")
         value = values[0] if len(values) == 1 and isinstance(values[0], dict) else {}
         content = value.get("content")
         if value.get("encoding") != "base64" or not isinstance(content, str):
@@ -786,7 +764,7 @@ class GitHubForge:
             # which the nonzero-exit classification reports as
             # `ForgeNotFoundError` -- that is an answer, not a failure.
             return None
-        values = self._json_lines(raw, "parent issue")
+        values = github_paging.json_values(raw, "parent issue")
         if len(values) != 1 or not isinstance(values[0], dict):
             raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue")
         value = values[0]
@@ -842,7 +820,7 @@ class GitHubForge:
     def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
         path = self._issues_path(state="all", label=label)
         raw = self._run(["api", path, "--jq", github_issue_payload.BOARD_ISSUE_JQ])
-        return github_issue_payload.board_issues(self._json_lines(raw, "board issue"))
+        return github_issue_payload.board_issues(github_paging.json_values(raw, "board issue"))
 
     MALFORMED_BOARD_DEPENDENCY = "GitHub returned a malformed board blocked-by dependency"
 
@@ -915,26 +893,6 @@ class GitHubForge:
         )
         return github_pull_requests.merged_pull_requests(rows, floor)
 
-    def _closed_issue(self, value: object) -> tuple[forge.ClosedIssue, str] | None:
-        """`value` and its own `closed_at`, or `None` for a pull request."""
-        if not isinstance(value, dict):
-            raise forge.ForgeMalformedResponseError(MALFORMED_CLOSED_ISSUE)
-        number = value.get("number")
-        title = value.get("title")
-        closed_at = value.get("closedAt")
-        is_pull_request = value.get("isPullRequest")
-        if (
-            isinstance(number, bool)
-            or not isinstance(number, int)
-            or number < 1
-            or not isinstance(title, str)
-            or not isinstance(closed_at, str)
-            or protocol.RFC3339_TIMESTAMP_PATTERN.fullmatch(closed_at) is None
-            or not isinstance(is_pull_request, bool)
-        ):
-            raise forge.ForgeMalformedResponseError(MALFORMED_CLOSED_ISSUE)
-        return None if is_pull_request else (forge.ClosedIssue(number, title), closed_at)
-
     def list_recently_closed_issues(self, since: datetime) -> tuple[forge.ClosedIssue, ...]:
         cutoff = since.astimezone(UTC).strftime(protocol.RFC3339_TIMESTAMP_FORMAT)
         values = self._listing(
@@ -945,7 +903,7 @@ class GitHubForge:
         # Both sides share RFC 3339's fixed UTC `Z` form, so string order is time order.
         return tuple(
             issue
-            for issue, closed_at in filter(None, map(self._closed_issue, values))
+            for issue, closed_at in filter(None, map(github_pull_requests.closed_issue, values))
             if closed_at >= cutoff
         )
 
@@ -1005,7 +963,7 @@ class GitHubForge:
         issue-number-only port surface never otherwise carries."""
         raw = self._run(["api", f"repos/{self.repository}/issues/{number}", "--jq", ".id"])
         try:
-            identifier = int(strip_ansi(raw).strip())
+            identifier = int(github_paging.strip_ansi(raw).strip())
         except ValueError as error:
             raise forge.ForgeMalformedResponseError(
                 "GitHub returned a malformed issue id"
@@ -1080,7 +1038,7 @@ class GitHubForge:
             ],
             input_data=json.dumps({"type": type_name}).encode("utf-8"),
         )
-        if github_issue_payload.issue_kind(strip_ansi(raw).strip()) is not kind:
+        if github_issue_payload.issue_kind(github_paging.strip_ansi(raw).strip()) is not kind:
             raise forge.ForgeError(
                 f"GitHub did not set #{number}'s type {type_name}; "
                 "set that type on the forge by hand"
