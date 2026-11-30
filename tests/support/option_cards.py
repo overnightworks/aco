@@ -3,15 +3,17 @@ modules: card bodies, rule arguments and the rewrite invariant."""
 
 import hashlib
 import json
+import os
 import re
 import tomllib
+from pathlib import Path
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
 from cli_fixtures import FROZEN_CLI_NOW, run_cli
 from github_fixtures import FakeForge, serve_forge
 
-from aco import body, forge
+from aco import body, forge, recordings, repositories
 from aco.expectations import OptionLine, expectation_lines
 
 GOLDEN_CARD_HASH = "sha256:f7f1db4c507733e34c58d64de61fd482ad3d308db7ce3bf14bc503179c26519d"
@@ -295,3 +297,13 @@ def rulings_line_json(
     issue = board_issue(7, "Karte", card_body(line))
     serve_forge(monkeypatch, FakeForge(board_issues=(issue,)))
     return json.loads(run_cli(["rulings", "--json"], capsys).stdout)["rulings"][0]["lines"][0]
+
+
+def stored_recording(tmp_path: Path, content: bytes = RECORDING_BYTES) -> Path:
+    """The recording store of this test's state directory holds `content`; the path of its
+    file, named by the SHA-256 hex of the bytes."""
+    source = tmp_path / "demo.webm"
+    source.write_bytes(content)
+    state = repositories.state_directory(os.environ, Path.home())
+    recordings.add(state, source)
+    return state / recordings.STORE_DIRECTORY / hashlib.sha256(content).hexdigest()

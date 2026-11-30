@@ -41,3 +41,60 @@ test('a Today picture without a caption still shows, labelled Today', () => {
 
 	expect(screen.getByRole('img', { name: 'Today' })).toBeInTheDocument();
 });
+
+test('ABRD-203: a recorded line shows its rollback under Problem and its player above the Options', () => {
+	const line = picturelessOptionLine({
+		recording: 'sha256:abc',
+		rollback: 'Back to the browser jump.'
+	});
+	render(OptionRows, {
+		repo: 'songmaker',
+		item: 1843,
+		line: { ...line, options: picturelessCard().options },
+		recording: { kind: 'ready', url: 'blob:played' }
+	});
+
+	const labels = screen.getAllByRole('term').map((term) => term.textContent);
+	expect(labels).toEqual(['Problem', 'Rollback', 'Recording', 'Options', 'Recommendation']);
+	expect(screen.getByText('Back to the browser jump.')).toBeInTheDocument();
+});
+
+test('ABRD-203: the player is muted, never autoplays and plays from the blob URL', () => {
+	const line = picturelessOptionLine({ recording: 'sha256:abc', rollback: 'Back.' });
+	const { container } = render(OptionRows, {
+		repo: 'songmaker',
+		item: 1843,
+		line,
+		recording: { kind: 'ready', url: 'blob:played' }
+	});
+
+	const player = container.querySelector('video');
+	expect(player?.muted).toBe(true);
+	expect(player?.autoplay).toBe(false);
+	expect(player?.getAttribute('src')).toBe('blob:played');
+});
+
+test.each([
+	['loading', { kind: 'loading' } as const, 'Loading the recording…'],
+	[
+		'missing',
+		{ kind: 'missing' } as const,
+		'The recording is missing or changed, so this card takes no answer until it is stored again.'
+	]
+])(
+	'ABRD-205: a %s recording is one sentence in place of the player',
+	(_name, recording, sentence) => {
+		const line = picturelessOptionLine({ recording: 'sha256:abc', rollback: 'Back.' });
+		const { container } = render(OptionRows, { repo: 'songmaker', item: 1843, line, recording });
+
+		expect(screen.getByText(sentence)).toBeInTheDocument();
+		expect(container.querySelector('video')).toBeNull();
+	}
+);
+
+test('ABRD-203: a line without a recording shows neither rollback nor player', () => {
+	render(OptionRows, { repo: 'songmaker', item: 1843, line: picturelessCard() });
+
+	const labels = screen.getAllByRole('term').map((term) => term.textContent);
+	expect(labels).toEqual(['Problem', 'Options', 'Recommendation']);
+});

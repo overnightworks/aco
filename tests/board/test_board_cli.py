@@ -26,6 +26,7 @@ from aco_board_fixtures import (
 )
 from discovery_fixtures import isolated_xdg_file, repository_with_card, write_config
 from logline.testing import configured
+from option_cards import RECORDING_DIGEST
 
 import aco
 from aco import cli
@@ -319,6 +320,22 @@ def test_serve_answers_a_read_once_nothing_is_found_with_a_refusal_naming_the_ro
         answers.append((answer.status, answer.json()))
 
     assert _serve_until_done(monkeypatch, read_after_the_repository_is_gone) == 0
+    assert answers == [(502, {"error": f"no repository tracking .aco/board.toml under {root}"})]
+
+
+def test_serve_answers_a_recording_request_once_nothing_is_found_with_a_refusal_naming_the_root(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ABRD-109, ABRD-200."""
+    only = repository_with_card(root / "only", 1, "Only")
+    answers: list[tuple[int, dict[str, object]]] = []
+
+    def request_after_the_repository_is_gone(board: BoardClient) -> None:
+        shutil.rmtree(only.directory)
+        answer = board.call_api("GET", f"/api/recording/{RECORDING_DIGEST}", presented=board.token)
+        answers.append((answer.status, answer.json()))
+
+    assert _serve_until_done(monkeypatch, request_after_the_repository_is_gone) == 0
     assert answers == [(502, {"error": f"no repository tracking .aco/board.toml under {root}"})]
 
 

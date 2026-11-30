@@ -83,6 +83,7 @@ class PortOperation(StrEnum):
     READING = "reading"
     RULE_CARD = "rule_card"
     ANSWER_STEP = "answer_step"
+    RECORDING = "recording"
 
 
 class CallPhase(StrEnum):
@@ -161,6 +162,13 @@ class RecordedPort:
             return self._port.answer_step(item, result, check)
         finally:
             self._record(PortCall(PortOperation.ANSWER_STEP, CallPhase.COMPLETED, item))
+
+    def recording(self, digest: str) -> bytes | None:
+        self._record(PortCall(PortOperation.RECORDING, CallPhase.ENTERED))
+        try:
+            return self._port.recording(digest)
+        finally:
+            self._record(PortCall(PortOperation.RECORDING, CallPhase.COMPLETED))
 
     def _record(self, call: PortCall) -> HeldRuling | None:
         """Logs `call`; an entering `rule_card` takes the hold set for it."""

@@ -2,11 +2,12 @@
 the digest of its bytes (`specs/recording.spec.md`). The name of a stored file is always the
 digest this module computed over the bytes, never text a caller gave."""
 
+import argparse
 from enum import StrEnum
 from pathlib import Path
 
 from . import whole_file
-from .expectation_grammar import content_hash, hash_hex
+from .expectation_grammar import content_hash, hash_argument, hash_hex
 from .protocol import ClaimError, terminal_text
 
 STORE_DIRECTORY = "recordings"
@@ -46,13 +47,18 @@ def _is_a_recording(content: bytes) -> bool:
     return is_webm or box_type == _MP4_BOX_TYPE
 
 
+def _read_capped(path: Path) -> bytes:
+    """The bytes of `path`, at most one past the cap so that an oversized file is told without
+    being read whole."""
+    with path.open("rb") as handle:
+        return handle.read(MAX_RECORDING_BYTES + 1)
+
+
 def _read_candidate(source: Path) -> bytes:
-    """The bytes of `source`, at most one past the cap so that an oversized file is told
-    without being read whole."""
+    """The bytes of `source`, as `_read_capped` reads them, or why the store does not take them."""
     shown = terminal_text(str(source))
     try:
-        with source.open("rb") as handle:
-            content = handle.read(MAX_RECORDING_BYTES + 1)
+        content = _read_capped(source)
     except FileNotFoundError:
         raise RecordingRefusedError(RefusalReason.MISSING, f"{shown} does not exist") from None
     except IsADirectoryError:
@@ -80,7 +86,7 @@ def _read_candidate(source: Path) -> bytes:
 
 def _holds(stored: Path, content: bytes) -> bool:
     try:
-        return stored.read_bytes() == content
+        return _read_capped(stored) == content
     except OSError:
         return False
 
@@ -110,13 +116,19 @@ def add(state: Path, source: Path) -> str:
     return digest
 
 
-def is_stored(state: Path, digest: str) -> bool:
-    """Whether `state`'s store holds the recording `digest` names: the file is read and hashed
-    again, so a missing, unreadable or damaged file is reported as absent, never as present.
-    `digest` is a `content_hash` the grammar already accepted."""
+def read_stored(state: Path, digest: str) -> bytes | None:
+    """The bytes of the recording `digest` names in `state`'s store: the file is read and hashed
+    again, so a missing, unreadable or damaged file is reported as absent, never as present, and
+    so is any text that is no digest. Only a digest names a path, which keeps a caller from
+    pointing the read at a device or a pipe. Changes nothing."""
     try:
-        with (state / STORE_DIRECTORY / hash_hex(digest)).open("rb") as handle:
-            content = handle.read(MAX_RECORDING_BYTES + 1)
-    except OSError:
-        return False
-    return content_hash(content) == digest
+        name = hash_hex(hash_argument(digest))
+        content = _read_capped(state / STORE_DIRECTORY / name)
+    except argparse.ArgumentTypeError, OSError:
+        return None
+    return content if content_hash(content) == digest else None
+
+
+def is_stored(state: Path, digest: str) -> bool:
+    """Whether `state`'s store holds the recording `digest` names, as `read_stored` reads it."""
+    return read_stored(state, digest) is not None

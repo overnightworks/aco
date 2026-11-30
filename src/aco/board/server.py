@@ -6,7 +6,8 @@ loopback interface, carrying no decision data, so they need no token; the
 JSON API under `/api/` takes the board token in exactly one
 `X-Board-Token` header and checks it before any other work, whatever the
 method: `GET /api/board` answers every line from a fresh read of the
-decision source, `POST /api/rule` submits one decision or one whole option card,
+decision source, `GET /api/recording/<digest>` the bytes of one stored recording,
+`POST /api/rule` submits one decision or one whole option card,
 `POST /api/step` the answer to one step, and every other method is refused. A malformed or
 stalled request gets a fixed 4xx answer, never a traceback; every answer, the HTTP layer's own
 refusals included, carries the same guard headers, and none carries a cross-origin header, so a
@@ -43,6 +44,7 @@ API_PREFIX = "/api/"
 API_BOARD_PATH = "/api/board"
 API_RULE_PATH = "/api/rule"
 API_STEP_PATH = "/api/step"
+API_RECORDING_PREFIX = "/api/recording/"
 _FORBIDDEN = "forbidden: missing or wrong token"
 _NOT_FOUND = "not found"
 _BAD_CONTENT_LENGTH = "bad request: Content-Length"
@@ -65,18 +67,25 @@ under a method the board serves at all, so it advertises every method
 (`_DEFAULT_ALLOW`)."""
 _LOGGER = logging.getLogger(__name__)
 _TEXT_CONTENT_TYPE = "text/plain; charset=utf-8"
+_RECORDING_CONTENT_TYPE = "application/octet-stream"
 CONTENT_SECURITY_POLICY = (
     "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
-    "img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "img-src data:; media-src blob:; connect-src 'self'; base-uri 'none'; "
+    "form-action 'none'; frame-ancestors 'none'"
 )
 """The shell's one script loads from `/assets/index.js`, never inline, and a
 line's picture is only ever an `<img>` data URI -- neither needs a nonce. The
 house fonts load from the board's own origin (`/assets/fonts/`), never from
-another host."""
+another host. A card's recording plays from a `blob:` URL the page makes of the
+bytes it fetched with the token, so the policy names no other media source."""
 
 
 def _allowed_methods(path: str) -> str:
-    if path == PAGE_PATH or path.startswith(static.ASSETS_PREFIX):
+    if (
+        path == PAGE_PATH
+        or path.startswith(static.ASSETS_PREFIX)
+        or path.startswith(API_RECORDING_PREFIX)
+    ):
         return "GET"
     return _ALLOWED_METHODS_BY_PATH.get(path, _DEFAULT_ALLOW)
 
@@ -84,8 +93,9 @@ def _allowed_methods(path: str) -> str:
 def _route_template(path: str) -> str | None:
     """The request line's route: a literal from the closed set of the board's
     routes, never the path itself; None for any other path."""
-    if path.startswith(static.ASSETS_PREFIX):
-        return static.ASSETS_PREFIX
+    for prefix in (static.ASSETS_PREFIX, API_RECORDING_PREFIX):
+        if path.startswith(prefix):
+            return prefix
     return path if path in _ALLOWED_METHODS_BY_PATH else None
 
 
@@ -329,7 +339,7 @@ class _BoardRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         split = urlsplit(self.path)
         if split.path.startswith(API_PREFIX):
-            self._answer_api(self._get_board if split.path == API_BOARD_PATH else None)
+            self._answer_api(self._api_get_route(split.path))
             return
         if split.path == PAGE_PATH:
             served = static.shell()
@@ -376,6 +386,26 @@ class _BoardRequestHandler(BaseHTTPRequestHandler):
 
     def _refuse_method(self, allow: str) -> None:
         self._refuse_as_json(HTTPStatus.METHOD_NOT_ALLOWED, _METHOD_NOT_ALLOWED, allow=allow)
+
+    def _api_get_route(self, path: str) -> Callable[[], None] | None:
+        if path == API_BOARD_PATH:
+            return self._get_board
+        if path.startswith(API_RECORDING_PREFIX):
+            return partial(self._get_recording, path.removeprefix(API_RECORDING_PREFIX))
+        return None
+
+    def _get_recording(self, digest: str) -> None:
+        """The stored recording the path's digest names, whole; the store answers only a file
+        whose bytes still hash to that digest, and any other path is not found."""
+        try:
+            content = self._server().boards.recording(digest)
+        except RepositoriesUnavailableError as refusal:
+            self._refuse_as_json(HTTPStatus.BAD_GATEWAY, str(refusal))
+            return
+        if content is None:
+            self._refuse_as_json(HTTPStatus.NOT_FOUND, _NOT_FOUND)
+            return
+        self._respond(HTTPStatus.OK, content, _RECORDING_CONTENT_TYPE)
 
     def _get_board(self) -> None:
         try:

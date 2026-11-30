@@ -284,3 +284,13 @@ export function contractTexts(line: OptionLine, option: CardOption): string[] {
 export function isStuck(containerBottom: number, viewBottom: number): boolean {
 	return containerBottom > viewBottom + 1;
 }
+
+/** The words of a card's recording: its row labels and what shows while it is not playable. */
+export const RECORDING_LABEL = {
+	row: 'Recording',
+	rollback: 'Rollback',
+	player: 'Recording of this card',
+	loading: 'Loading the recording…',
+	unavailable:
+		'The recording is missing or changed, so this card takes no answer until it is stored again.'
+} as const;

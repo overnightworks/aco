@@ -13,7 +13,7 @@
  */
 
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { postDecision, postStep } from '../../client';
+import { fetchRecording, postDecision, postStep } from '../../client';
 import type { BoardItem, DecisionRequest, OptionLine, StepRead, StepRequest } from '../../types';
 import type { StripState } from '../model/boardSummary';
 import { cardName, openPoints, pickedText, recommendedPicks, type Pick } from '../model/card';
@@ -59,6 +59,11 @@ export interface UnseenFailure {
 	name: string;
 	message: string;
 }
+
+/** A card's recording as the board answered the page's fetch: still on its way, the `blob:` URL
+ * it plays from, or missing or changed. */
+export type RecordingState =
+	{ kind: 'loading' } | { kind: 'ready'; url: string } | { kind: 'missing' };
 
 export interface PendingDecision {
 	key: string;
@@ -123,14 +128,46 @@ export class DecisionStore {
 	/** The cards whose refused or failed post came while another card was shown,
 	 * until the card is shown or its banner goes. */
 	readonly #unseen = new SvelteMap<string, UnseenFailure>();
+	/** The `blob:` URL of each recording the board served, by digest; null when it did not. */
+	readonly #recordings = new SvelteMap<string, string | null>();
+	/** The digests whose fetch started, so a card asks for its recording once. */
+	readonly #requestedRecordings = new SvelteSet<string>();
 
 	constructor(
 		private readonly token: string,
 		private readonly board: DecisionBoard,
 		private readonly send: typeof postDecision = postDecision,
 		private readonly undoSeconds: number = UNDO_SECONDS,
-		private readonly sendStep: typeof postStep = postStep
+		private readonly sendStep: typeof postStep = postStep,
+		private readonly fetchBytes: typeof fetchRecording = fetchRecording
 	) {}
+
+	/** The recording `digest` names as the page's fetch left it; loading until it answers. */
+	recording(digest: string): RecordingState {
+		const url = this.#recordings.get(digest);
+		if (url === undefined) return { kind: 'loading' };
+		return url === null ? { kind: 'missing' } : { kind: 'ready', url };
+	}
+
+	/** Starts the one fetch of the recording `digest` names; a failed fetch reads as missing. */
+	loadRecording(digest: string): void {
+		if (this.#requestedRecordings.has(digest)) return;
+		this.#requestedRecordings.add(digest);
+		void this.#fetchRecording(digest);
+	}
+
+	async #fetchRecording(digest: string): Promise<void> {
+		try {
+			this.#recordings.set(digest, await this.fetchBytes(this.token, digest));
+		} catch {
+			this.#recordings.set(digest, null);
+		}
+	}
+
+	/** Whether the point takes no answer yet: it presents a recording that is not ready. */
+	withholds(point: OptionLine): boolean {
+		return point.recording !== undefined && this.recording(point.recording).kind !== 'ready';
+	}
 
 	/** The option answers in their window; a step answer shows in its own card (`pendingStep`). */
 	get pendingEntries(): PendingDecision[] {

@@ -225,6 +225,8 @@ _METHOD_NOT_ALLOWED = (405, {"error": "method not allowed"})
         ("PUT", "/api/step", _METHOD_NOT_ALLOWED, "POST"),
         ("DELETE", "/api/board", _METHOD_NOT_ALLOWED, "GET"),
         ("OPTIONS", "/api/elsewhere", _METHOD_NOT_ALLOWED, "GET, POST"),
+        ("POST", "/api/recording/sha256:x", _NOT_FOUND, None),
+        ("DELETE", "/api/recording/sha256:x", _METHOD_NOT_ALLOWED, "GET"),
     ],
     ids=[
         "unknown",
@@ -235,6 +237,8 @@ _METHOD_NOT_ALLOWED = (405, {"error": "method not allowed"})
         "step-put",
         "delete",
         "options",
+        "recording-by-post",
+        "recording-delete",
     ],
 )
 def test_an_api_request_outside_its_routes_answers_why_as_json(
@@ -375,6 +379,7 @@ def test_the_board_answers_502_only_once_every_configured_repo_has_failed(
         ("POST", "/api/rule", "not json", True, 400, "application/json", None),
         ("POST", "/api/step", "not json", True, 400, "application/json", None),
         ("GET", "/api/elsewhere", None, True, 404, "application/json", None),
+        ("GET", "/api/recording/sha256:none", None, True, 404, "application/json", None),
         ("OPTIONS", "/api/rule", None, False, 403, "application/json", None),
         ("OPTIONS", "/api/step", None, False, 403, "application/json", None),
         ("OPTIONS", "/api/step", None, True, 405, "application/json", "POST"),
@@ -393,6 +398,7 @@ def test_the_board_answers_502_only_once_every_configured_repo_has_failed(
         "api-bad-request",
         "api-step-bad-request",
         "api-not-found",
+        "api-recording-not-found",
         "api-options-forbidden",
         "api-step-options-forbidden",
         "api-step-options-not-allowed",

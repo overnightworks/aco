@@ -23,6 +23,14 @@
 
 	const selected = $derived(findSelection(repos, selectedKey));
 
+	// A card asks for the recordings of its points once it is shown (ABRD-204).
+	$effect(() => {
+		if (selected === null || selected.kind === 'decided') return;
+		for (const point of selected.points) {
+			if (point.recording !== undefined) decisions.loadRecording(point.recording);
+		}
+	});
+
 	/** The points whose controls are disabled: those waiting, all while the card reads again. */
 	function blockedPoints(card: string, points: readonly OptionLine[]): ReadonlySet<number> {
 		return decisions.isReading(card)
@@ -40,11 +48,15 @@
 	) {
 		const card = cardKey(repo, item);
 		const [answered] = shown;
+		// Other answers the point it stands at, so it waits for that point's recording (ABRD-205).
+		const offered = kinds.filter(
+			(kind) => kind !== 'other' || !shown.some((point) => decisions.withholds(point))
+		);
 		const keyOf = (kind: EscapeKind) =>
 			kind === 'other' && answered !== undefined ? pointKey(repo, item, answered.index) : card;
 		const panel = kinds.map((kind) => decisions.panel(keyOf(kind))).find((open) => open !== null);
 		return {
-			kinds,
+			kinds: offered,
 			panel: panel ?? null,
 			draft: panel === undefined ? '' : decisions.draft(keyOf(panel.kind), panel.kind),
 			onOpen: (kind: EscapeKind, snapshot: readonly OptionLine[]) => {
@@ -93,12 +105,18 @@
 		{@const held = decisions.held(optionKey) ?? []}
 		{@const blocked = blockedPoints(optionKey, points)}
 		{@const saving = decisions.isSaving(optionKey)}
+		{@const withheld = new Set(
+			points.filter((point) => decisions.withholds(point)).map((point) => point.index)
+		)}
+		{@const recordingOf = (point: OptionLine) =>
+			point.recording === undefined ? undefined : decisions.recording(point.recording)}
 		{#snippet decide()}
 			<DecideRow
 				bind:this={decideRow}
 				{points}
 				{held}
 				{blocked}
+				{withheld}
 				{saving}
 				{banner}
 				onPick={(shown, pick) => decisions.choose(repoName, itemNumber, shown, pick)}
@@ -117,6 +135,8 @@
 					{held}
 					locked={locksCard(banner)}
 					{blocked}
+					{withheld}
+					{recordingOf}
 					{saving}
 					escapes={(point) => escapesFor(repoName, itemNumber, [point], ['other'])}
 					onToggle={(index) => decisions.togglePoint(optionKey, index)}
@@ -126,7 +146,13 @@
 				</GroupCard>
 			{:else}
 				{#each points as only (only.index)}
-					<OptionCard repo={repoName} item={itemNumber} line={only} {saving}>
+					<OptionCard
+						repo={repoName}
+						item={itemNumber}
+						line={only}
+						recording={recordingOf(only)}
+						{saving}
+					>
 						{@render decide()}
 					</OptionCard>
 				{/each}

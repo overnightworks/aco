@@ -46,6 +46,8 @@ line's 1-based index, `<repo>` a found repository's label, its forge name `owner
 | a step answer written over a change aco had not read, lost or not verified | — | — | ABRD-170 |
 | a card post naming one or more open option lines of its item | — | ABRD-77, ABRD-78, ABRD-80 | — |
 | a card post naming a changed or non-option line | — | ABRD-79 | — |
+| an open option line with a `recording` | ABRD-203, ABRD-204, ABRD-205 | ABRD-202 | — |
+| a request for a stored recording by digest | ABRD-200, ABRD-201 | — | — |
 | a card post naming a line already ruled | — | ABRD-80 | — |
 | a malformed card post | — | ABRD-81 | — |
 | a second decision while one is being written, in any configured repo | — | ABRD-03, ABRD-17, ABRD-113 | ABRD-03, ABRD-17, ABRD-113 |
@@ -87,6 +89,7 @@ line's 1-based index, `<repo>` a found repository's label, its forge name `owner
 - ABRD-78: It reads item `<n>` once and writes its body once through aco's writer: every posted line, `via board` for an option or `other`, each with that read's card hash, or every line back to its head.
 - ABRD-79: A card post is refused as ABRD-02 on the fresh read, nothing written, unless each posted line reads as an option line, each open one with its posted fingerprint; an open line not posted stays open.
 - ABRD-80: A posted line already ruled is left to aco's writer: RULE-04 refuses the whole card `already_ruled`, the answer maps once as ABRD-41 and ABRD-71 say, and aco stores all lines or none (RULE-29).
+- ABRD-202: A card post answering an open line whose `recording` the store does not hold whole (RECORDING-08) with options or `other` is `failed`, nothing written; `unclear` is no answer (E-ABRD-29).
 - ABRD-81: A card post that breaks the card key rules (no line, a line named twice, a misplaced or unknown key, not exactly one answer kind) answers 400 `bad request: decision`, no forge request.
 
 The card key rules: `lines` is a non-empty list of objects, each with a positive `line` named once and a string `fingerprint`. An entry holds only `line`, `fingerprint` and an optional `option`; any other key in an entry refuses, and an entry's `option`, when present, is `A`-`D`; `null` refuses. Either every entry carries an `option` `A`-`D` and the post names no `other`, `unclear` or `note`, or no entry does and the post names exactly one of `other` (ABRD-05, no `note`) or `unclear` (literally `true`, an optional note, a blank one none). Beside `lines`, a top-level `line`, `fingerprint`, `option` or `outcome` refuses, even when `null`; for `other`, `unclear` and `note` an absent key and `null` name nothing.
@@ -106,6 +109,9 @@ The card key rules: `lines` is a non-empty list of objects, each with a positive
 - ABRD-32: Opening Decided selects its first row: its card on desktop, the list on phones. Returning to Open keeps its selection, list position and phone view; a background decision displaces neither view.
 - ABRD-33: During undo a question stays open; only its stored answer, applied in place without a read, moves it to Decided.
 - ABRD-36: A one-point card has: repository, area, kind, `with head` (ABRD-61), `reversible` or `final`, `Asked` (ABRD-106), question, Problem, Today (ABRD-43), options A-D, Recommendation and Decide (ABRD-44).
+- ABRD-203: An option line with a `recording` shows a muted, never autoplaying player above its options and its `rollback` under Problem, on a one-point card and on a group card's point (ABRD-85).
+- ABRD-204: The page fetches the recording from `GET /api/recording/<digest>` with the token header (ABRD-10) and plays it from a `blob:` URL; a line without `recording` fetches nothing.
+- ABRD-205: While the recording loads, and when it is missing or changed, the point shows no picks, no `Other…` and no Accept all; a failed load replaces the player with one sentence; `Unclear` stays.
 - ABRD-37: A selected ruled line shows the decided card: meta, question, Decided (`A — name`, `Ja`, `Nein`, `Später` or ABRD-57), How (ABRD-54) and Contract behind `Show` with its binding sentences and source.
 - ABRD-54: How reads `Board`, `From chat` or `Recommendation kept – no answer` for an option line's `via` (ABRD-53), `not recorded` for a yes/no line; then ` · ` and the ruling date as `DD.MM.YYYY`.
 - ABRD-57: A line ruled `other` shows Decided as `Other: „<answer>“` and binds that answer alone behind Contract's `Show`; How reads as ABRD-54; Open never lists it, Decided does (ABRD-30).
@@ -204,6 +210,8 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 - ABRD-11: On `/api/rule` and `/api/step`, a body not complete 10 seconds after its headers or ending before its declared Content-Length answers 408 `{"error": "request timeout: body incomplete"}`.
 - ABRD-20: Once every found repo's read fails or times out, `GET /api/board` answers 502 with the same `repos[]` envelope as ABRD-08, each entry its own reason (E-ABRD-06); the page shows it per ABRD-128.
 - ABRD-12: Every answer, HTTP-layer refusals included, carries `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, and a CSP with `base-uri`, `form-action`, and `frame-ancestors` set to `'none'`.
+- ABRD-200: `GET /api/recording/<digest>`, with the token (ABRD-10), answers 200 `application/octet-stream` with the bytes of the stored recording `<digest>` names (RECORDING-08), the whole file (see E-ABRD-28).
+- ABRD-201: A `<digest>` that is no `sha256:<64 hex>`, and a file the store lacks or holds changed (RECORDING-09), answer 404 `{"error": "not found"}`; no card is read (E-ABRD-28).
 - ABRD-13: With the token, an `/api/` method other than `GET` or `POST` answers 405 `{"error": "method not allowed"}` with `Allow` naming the route; elsewhere it answers 405 as text with the same header.
 - ABRD-34: A line with `"form": "options"` is listed as an option line (E-ABRD-11); a line without `form` is a ruled yes/no line, with no `default` and no fingerprint (E-ABRD-03). No line offers an outcome.
 - ABRD-35: An option line's fingerprint is the SHA-256 of `[repo, item, index, card_hash]` (ABRD-21); `ruling`, `via`, `returned_on`, `returned_note` and `stored_card_hash` leave it be.
@@ -288,7 +296,8 @@ Proofs: `tests/board/test_board_api_steps.py`, `tests/board/test_board_api_step_
 
 - ABRD-22: `GET /` answers the committed shell and `GET /assets/**` its committed built files, no token needed; each refuses a method other than `GET` with 405 and `Allow: GET` (see E-ABRD-08).
 - ABRD-23: `GET /assets/**` answers only a regular file under the committed `static/` directory: a `..` segment, encoded or not, or an in-between symlink answers `not found`, like a missing file.
-- ABRD-24: Shell/assets CSP adds `script-src 'self'`, `style-src 'self'`, `font-src 'self'`, `img-src data:` to ABRD-12, no nonce, inline or external source; built CSS is `text/css; charset=utf-8` (E-ABRD-08).
+- ABRD-24: Shell/assets CSP adds `script-src 'self'`, `style-src 'self'`, `font-src 'self'`, `img-src data:`, `media-src blob:` to ABRD-12, no nonce, inline or external source (E-ABRD-08).
+- ABRD-206: Built CSS is served as `text/css; charset=utf-8` (E-ABRD-08).
 - ABRD-25: `aco serve` refuses to start with `ERROR: <path> is missing; build the frontend first (...)` once the committed shell is absent, never binding a board that could only answer its API.
 - ABRD-26: `aco serve --json` is refused by the argument parser as plain text, never in the envelope: `aco: error: unrecognized arguments: --json`, exit `2` (see E-ABRD-09).
 - ABRD-186: `aco serve` without `--port` listens on `board_port` of the config file when that is set, else on a free port; `--port` overrides it.
@@ -319,6 +328,7 @@ Proofs: `tests/board/test_board_server_request_line.py` and `tests/board/test_bo
 - An option's stored card hash is the hash the board just read from the line whose fingerprint was posted, and aco's writer compares it again on that same read (RULE-17).
 - The board never splits a post: each post is one write of its item naming every posted line, which stores all or none (RULE-29), Accept all included.
 - The board never writes `via chat` or `via default`. Its `via board` is the cooperative record of `specs/rule.spec.md`'s Never, not proof that a person clicked.
+- The board never builds a path from a request: a recording is read only through the store's digest check (ABRD-201), and the route writes nothing. A `via board` answer on a recorded card does not prove the recording was played (ABRD-202).
 - The board never runs two writes at once across any configured repo, and never starts one after stopping began (ABRD-03, ABRD-04, ABRD-17, ABRD-18).
 - The board never writes an item through a second path: every ruling goes through the writer `aco rule` uses.
 - The board answers a step only on the item's fresh read of that step (ABRD-166) and removes its label only after a write that stands (ABRD-170); it never closes the item (ABRD-171).
@@ -687,3 +697,31 @@ exit 2
 ```
 
 Nothing is bound and standard output stays empty; the logger's sentence is its own wording.
+
+### E-ABRD-28 -- a stored recording is served by its digest
+
+Setup: `<state>/recordings/<64 hex>` holds a recording; the board token is `<board token>`
+
+```text
+request: GET /api/recording/sha256:<64 hex>, header X-Board-Token: <board token>
+answer 200, Content-Type application/octet-stream: the stored bytes
+request: GET /api/recording/sha256:<64 hex>, no X-Board-Token header
+answer 403: {"error": "forbidden: missing or wrong token"}
+request: GET /api/recording/../x, header X-Board-Token: <board token>
+answer 404: {"error": "not found"}
+```
+
+The same 404 answers a digest whose file is missing or whose bytes no longer hash to it.
+
+### E-ABRD-29 -- an answer on a card whose recording is missing
+
+Setup: test-forge, item `#12` with an open option line whose `recording` names a file the store lacks
+
+```text
+request: POST /api/rule, header X-Board-Token: <board token>
+body: {"repo": "<repo>", "item": 12, "lines": [{"line": 1, "fingerprint": "<as listed>", "option": "A"}]}
+forge requests: read #12, no write
+answer 200: {"status": "failed", "message": "The recording of this card is missing or changed; it takes no answer."}
+```
+
+The same body with `"unclear": true` instead of `"option"` is written as any other Unclear.

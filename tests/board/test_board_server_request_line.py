@@ -74,6 +74,12 @@ def _a_forge_that_cannot_list(repository: BoardForge) -> None:
         pytest.param(
             _with_token(b"/api/elsewhere"), ("GET", None, 404, "ok"), None, id="unknown-api-path"
         ),
+        pytest.param(
+            _with_token(b"/api/recording/sha256:unstored"),
+            ("GET", "/api/recording/", 404, "ok"),
+            None,
+            id="recording-not-stored",
+        ),
         pytest.param(_without_token(b"/elsewhere"), ("GET", None, 404, "ok"), None, id="unknown"),
         pytest.param(
             _with_token(b"/api/rule", b"PUT"),
@@ -202,6 +208,9 @@ class _FailingSource:
     ) -> DecisionResult | CardChanged:
         raise AssertionError("the board must not write after a failed read")
 
+    def recording(self, digest: str) -> bytes | None:
+        raise AssertionError("the board must not read a recording after a failed read")
+
 
 @pytest.mark.parametrize(
     "error",
@@ -251,6 +260,9 @@ def test_a_browser_leaving_mid_answer_reads_ok_with_the_status_sent_and_writes_n
             self, item: int, result: item_step.StepResult, check: StepCheck
         ) -> DecisionResult | CardChanged:
             return port.answer_step(item, result, check)
+
+        def recording(self, digest: str) -> bytes | None:
+            return port.recording(digest)
 
     with serving(ReadAfterTheBrowserLeft()) as board:
         board.send_and_reset(_with_token(b"/api/board").replace(b"{token}", board.token.encode()))

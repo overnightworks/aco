@@ -1,11 +1,24 @@
 <script lang="ts">
-	import { nextOpen, type OpenOption, ROW_LABEL } from '../app/model/optionCard';
+	import { nextOpen, type OpenOption, RECORDING_LABEL, ROW_LABEL } from '../app/model/optionCard';
+	import type { RecordingState } from '../app/state/decision.svelte';
 	import type { OptionLine } from '../types';
 	import CardRow from './CardRow.svelte';
 	import EnlargeablePicture from './EnlargeablePicture.svelte';
 	import OptionDetails from './OptionDetails.svelte';
+	import RecordingPlayer from './RecordingPlayer.svelte';
 
-	let { repo, item, line }: { repo: string; item: number; line: OptionLine } = $props();
+	let {
+		repo,
+		item,
+		line,
+		recording
+	}: {
+		repo: string;
+		item: number;
+		line: OptionLine;
+		/** How the line's recording stands (ABRD-203); absent on a line without one. */
+		recording?: RecordingState;
+	} = $props();
 
 	let openOption: OpenOption = $state(null);
 </script>
@@ -13,6 +26,11 @@
 <CardRow label={ROW_LABEL.problem}>
 	<p>{line.problem}</p>
 </CardRow>
+{#if line.rollback !== undefined}
+	<CardRow label={RECORDING_LABEL.rollback}>
+		<p>{line.rollback}</p>
+	</CardRow>
+{/if}
 {#if line.picture !== undefined}
 	<CardRow label={ROW_LABEL.today}>
 		<EnlargeablePicture
@@ -21,6 +39,11 @@
 			caption={line.caption}
 			thumbnail
 		/>
+	</CardRow>
+{/if}
+{#if recording !== undefined}
+	<CardRow label={RECORDING_LABEL.row}>
+		<RecordingPlayer {recording} />
 	</CardRow>
 {/if}
 <CardRow label={ROW_LABEL.options}>

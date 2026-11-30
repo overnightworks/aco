@@ -258,6 +258,9 @@ class _HugeLineSource:
     ) -> DecisionResult | CardChanged:
         raise AssertionError("listing the board must not write")
 
+    def recording(self, digest: str) -> bytes | None:
+        raise AssertionError("listing the board must not read a recording")
+
 
 def test_a_browser_that_stops_reading_is_dropped_without_a_traceback(
     repository: BoardForge, logged: LoggedLines
