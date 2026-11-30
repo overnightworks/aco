@@ -179,9 +179,13 @@ def _add_run_arguments(command: argparse.ArgumentParser) -> None:
     report.add_json_flag(command)
 
 
+_UNWRAPPED_WIDTH = 10_000
+
+
 class _AddHelpFormatter(argparse.HelpFormatter):
     """Renders `add`'s usage line as its grammar reads: the two operands as `[ITEM] FILE` and the
-    stages as `STAGE [STAGE ...]`; the help sections keep each argument's own metavar."""
+    stages as `STAGE [STAGE ...]`, in three fixed lines whatever the terminal width; the help
+    sections keep each argument's own metavar."""
 
     def _format_usage(
         self,
@@ -190,7 +194,12 @@ class _AddHelpFormatter(argparse.HelpFormatter):
         groups: Iterable[argparse._MutuallyExclusiveGroup],
         prefix: str | None,
     ) -> str:
-        return super()._format_usage(usage, map(_usage_action, actions), groups, prefix)
+        self._width = _UNWRAPPED_WIDTH
+        one_line = super()._format_usage(usage, map(_usage_action, actions), groups, prefix)
+        margin = "\n" + " " * (len("usage: ") + len(self._prog) + 1)
+        return one_line.replace(" --end-tip ", margin + "--end-tip ").replace(
+            " [ITEM] ", margin + "[ITEM] "
+        )
 
 
 def _usage_action(action: argparse.Action) -> argparse.Action:
