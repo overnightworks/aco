@@ -77,6 +77,11 @@ def _partial_ending_defects(table: Mapping[str, object]) -> list[tuple[str, str]
     ]
 
 
+def _as_table(value: object) -> dict[str, object]:
+    """A TOML table, whose keys are strings by the grammar of TOML."""
+    return cast("dict[str, object]", value)
+
+
 def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `attempt`, none when it is absent."""
     if ATTEMPT_KEY not in data:
@@ -84,7 +89,7 @@ def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     value = data[ATTEMPT_KEY]
     if not isinstance(value, dict):
         return [(ATTEMPT_KEY, f"{ATTEMPT_KEY} must be a table")]
-    table = cast("dict[str, object]", value)
+    table = _as_table(value)
     defects = [
         (f"{ATTEMPT_KEY}.{key}", reason)
         for key, is_valid, reason in _VALUE_RULES
@@ -111,7 +116,7 @@ def render_attempt(data: Mapping[str, object]) -> list[str]:
     valid, none when absent."""
     if ATTEMPT_KEY not in data:
         return []
-    table = cast("dict[str, object]", data[ATTEMPT_KEY])
+    table = _as_table(data[ATTEMPT_KEY])
     return [
         "",
         f"[{ATTEMPT_KEY}]",
@@ -125,7 +130,7 @@ def render_attempt(data: Mapping[str, object]) -> list[str]:
 
 def attempt_table(data: Mapping[str, object]) -> dict[str, object] | None:
     """The `attempt` table of a block `attempt_defects` has found valid, none when absent."""
-    return None if ATTEMPT_KEY not in data else cast("dict[str, object]", data[ATTEMPT_KEY])
+    return None if ATTEMPT_KEY not in data else _as_table(data[ATTEMPT_KEY])
 
 
 def has_ended(table: Mapping[str, object]) -> bool:
