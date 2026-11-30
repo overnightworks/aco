@@ -1,0 +1,8 @@
+claim_id = "e1f123e70a6541859e5570f04c651658"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "0ec62fd59742346f69a555746380440835b4cca8"
+branch = "claude/issue-1125-aco-pins-quality-v0-28-0"
+scope = [".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml", "frontend/vite.config.ts", "quality/config.toml"]
+opened_commit = "9e6afbd2cdcf7d74aa1f7f8db01895326923157a"
+whole_reason = "one quality version take: its four pins, the config entries the version judges and the coverage floor it asks for move together, because a pin without its fixes turns five areas red"
