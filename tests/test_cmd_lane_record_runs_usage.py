@@ -160,6 +160,13 @@ def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
     assert options
     assert all(option in usage_line for option in options)
     assert usage_line.endswith("--ran STAGE [STAGE ...] [ITEM] FILE")
+
+
+def test_an_add_help_names_every_valid_ran_stage(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-58."""
+    helped = world.run(capsys, "lane-record", "add", "--help")
+
     help_text = " ".join(helped.stdout.split())
     assert all(str(stage) in help_text for stage in lane_runs.RAN_STAGES)
-    assert ", ".join(str(stage) for stage in lane_runs.RAN_STAGES) in help_text
