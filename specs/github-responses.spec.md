@@ -26,7 +26,7 @@ unmeasured.
 - RESPONSES-04: A caller gets the output and exit status it would get without the store; one that did not ask for `-i` gets the body alone. Every round trip counts as a request and as one line of the call record.
   - A 304 is recorded as `not_modified`.
 - RESPONSES-05: An entry that is damaged, made for another read or written in another format is read again without a condition and replaced; `warning: a kept GitHub answer is damaged and is read again` prints once.
-- RESPONSES-06: Only `gh api` with one path, optionally `-i`, optionally `--jq <filter>` and optionally the header `Cache-Control: no-cache` (RESPONSES-14), in any order and nothing else, is kept; every other call runs as given and keeps nothing.
+- RESPONSES-06: Only `gh api` with one path and, in any order, `-i`, `--jq <filter>` and the header `Cache-Control: no-cache` (RESPONSES-14) is kept; every other call runs as given and keeps nothing.
   - Methods, fields, `--input`, every other `-H`, GraphQL and search are such calls.
 - RESPONSES-07: A store that cannot be used leaves every command running as without it and prints `warning: GitHub answers not kept: <reason>` once; the process keeps nothing more (see E-RESPONSES-02).
 - RESPONSES-08: An entry is written whole and renamed into place, so that a reader sees an old entry or a new one; two processes that read the same path leave one whole entry.
@@ -35,7 +35,8 @@ unmeasured.
 - RESPONSES-11: An entry that a concurrent prune removed before its renewal counts as cold: the answer stands and nothing is printed.
 - RESPONSES-12: A conditional read that GitHub refuses, by a rate limit, a 404 or a 5xx, fails as the same read fails without the store; the kept entry stays.
 - RESPONSES-13: An answer to a read that asked for `-i` and has no status line fails loud as `GitHub returned an answer without a header`.
-- RESPONSES-14: A listing page that names no next page and holds exactly as many rows as its `per_page` is read once more with `Cache-Control: no-cache` and without a condition; the read is the page, and its 200 replaces the kept answer whole, so the next walk follows the page's `Link` after a 304 (see E-RESPONSES-03).
+- RESPONSES-14: A listing page that names no next page and holds exactly `per_page` rows is read once more with `Cache-Control: no-cache` and no condition; its 200 replaces the kept answer whole (see E-RESPONSES-03).
+  - The next walk then follows the page's `Link` after a 304.
 - RESPONSES-15: A listing page whose path names no `per_page` fails loud, and the filter of every listing yields exactly one value per row.
 
 ## Never
