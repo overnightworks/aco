@@ -79,8 +79,8 @@ sys.exit(answer["exit_status"])
 class Resource:
     """What the forge answers for one path: a body behind an ETag, the next page when it is a
     listing page, or the head and the closing text of a refused call. `output` is printed as it is
-    and any answer that is not a refusal or a 304 exits with `exit_status` and waits
-    `sleep_seconds` first."""
+    and `sleep_seconds` delays every answer; an answer that is neither a refusal nor a 304 exits
+    with `exit_status`."""
 
     body: str = "[]"
     etag: str = ""
