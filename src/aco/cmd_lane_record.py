@@ -2,10 +2,9 @@
 # ruff: noqa: T201 - the lane-record command writes its result line to stdout
 
 import argparse
-import copy
 import json
 import uuid
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import partial
@@ -179,46 +178,6 @@ def _add_run_arguments(command: argparse.ArgumentParser) -> None:
     report.add_json_flag(command)
 
 
-_UNWRAPPED_WIDTH = 10_000
-
-
-class _AddHelpFormatter(argparse.HelpFormatter):
-    """Renders `add`'s usage line as its grammar reads: the two operands as `[ITEM] FILE` and the
-    stages as `STAGE [STAGE ...]`, in three fixed lines whatever the terminal width; the help
-    sections keep each argument's own metavar and wrap at the terminal width."""
-
-    def _format_usage(
-        self,
-        usage: str | None,
-        actions: Iterable[argparse.Action],
-        groups: Iterable[argparse._MutuallyExclusiveGroup],
-        prefix: str | None,
-    ) -> str:
-        terminal_width = self._width
-        self._width = _UNWRAPPED_WIDTH
-        try:
-            one_line = super()._format_usage(usage, map(_usage_action, actions), groups, prefix)
-        finally:
-            self._width = terminal_width
-        margin = "\n" + " " * (len("usage: ") + len(self._prog) + 1)
-        return one_line.replace(" --end-tip ", margin + "--end-tip ").replace(
-            " [ITEM] ", margin + "[ITEM] "
-        )
-
-
-def _usage_action(action: argparse.Action) -> argparse.Action:
-    spelled = copy.copy(action)
-    if action.dest == "first_operand":
-        spelled.metavar = "[ITEM]"
-    elif action.dest == "item":
-        spelled.nargs = None
-        spelled.help = None
-    elif action.dest == "ran":
-        spelled.choices = None
-        spelled.metavar = "STAGE"
-    return spelled
-
-
 def add_parser(commands: usage.Subcommands, name: str) -> None:
     command = commands.add_parser(
         name,
@@ -240,7 +199,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
     )
     add.add_argument(
         "first_operand",
-        metavar="ITEM_OR_FILE",
+        metavar="[ITEM] FILE",
         help="the claimed item then the lane record file; the file alone with --branch",
     )
     add.add_argument(
@@ -258,10 +217,10 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         required=True,
         nargs="+",
         action=_StagesAction,
+        metavar="STAGE",
         choices=[str(stage) for stage in lane_runs.RAN_STAGES],
         help="each stage the run ran, once",
     )
-    add.formatter_class = _AddHelpFormatter
     show = command.subcommands.add_parser(
         "show", help="print the runs stored with a claim and the lane figures computed from them"
     )
