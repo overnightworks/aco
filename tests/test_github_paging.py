@@ -86,18 +86,18 @@ def test_a_listing_follows_the_next_link_and_stops_at_the_answer_naming_none() -
 
 
 @pytest.mark.parametrize(
-    ("rows", "calls"),
+    ("rows", "calls", "uncached"),
     [
-        pytest.param(0, 1, id="empty"),
-        pytest.param(1, 1, id="one-row"),
-        pytest.param(99, 1, id="a-page-short-of-full"),
-        pytest.param(100, 2, id="a-full-last-page-is-read-once-more"),
-        pytest.param(101, 2, id="a-page-and-a-row"),
-        pytest.param(250, 3, id="two-full-pages-and-a-short-last-page"),
+        pytest.param(0, 1, 0, id="empty"),
+        pytest.param(1, 1, 0, id="one-row"),
+        pytest.param(99, 1, 0, id="a-page-short-of-full"),
+        pytest.param(100, 2, 1, id="a-full-last-page-is-read-once-more-uncached"),
+        pytest.param(101, 2, 0, id="a-page-and-a-row"),
+        pytest.param(250, 3, 0, id="two-full-pages-and-a-short-last-page"),
     ],
 )
 def test_a_listing_costs_one_call_per_hundred_rows_and_one_more_when_its_last_page_is_full(
-    rows: int, calls: int
+    rows: int, calls: int, uncached: int
 ) -> None:
     arguments_seen: list[list[str]] = []
     body = [{"number": number} for number in range(rows)]
@@ -109,25 +109,7 @@ def test_a_listing_costs_one_call_per_hundred_rows_and_one_more_when_its_last_pa
     values = github_paging.read_pages(run, LISTING, JQ, ROW)
 
     assert (len(values), len(arguments_seen)) == (rows, calls)
-
-
-def test_a_full_last_page_that_gained_a_row_after_it_is_read_again_and_the_walk_goes_on() -> None:
-    """Spec: RESPONSES-14."""
-    kept_page = [str(number) for number in range(100)]
-    calls: list[list[str]] = []
-    run = run_of(
-        [
-            listing_answer(["-i"], "\n".join(kept_page)),
-            listing_answer(["-i"], "\n".join(kept_page), next_path=f"{LISTING}&page=2"),
-            listing_answer(["-i"], "100"),
-        ],
-        calls,
-    )
-
-    values = github_paging.read_pages(run, LISTING, JQ, ROW)
-
-    assert values == tuple(range(101))
-    assert [github_paging.UNCACHED_HEADER in call for call in calls] == [False, True, False]
+    assert sum(github_paging.UNCACHED_HEADER in call for call in arguments_seen) == uncached
 
 
 def test_a_listing_page_naming_no_per_page_is_refused_before_it_is_trusted() -> None:

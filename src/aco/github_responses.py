@@ -14,6 +14,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from http import HTTPStatus
 from pathlib import Path
 from typing import ClassVar
 
@@ -31,8 +32,6 @@ _HEAD_OPTION = "-i"
 _HEADER_OPTION = "-H"
 _JQ_OPTION = "--jq"
 _CONDITION_HEADER = "If-None-Match"
-_OK = 200
-_NOT_MODIFIED = 304
 
 
 @dataclass(frozen=True)
@@ -263,7 +262,7 @@ class _KeptExchange(Exchange):
             return exit_status, output
         head, _body = github_paging.split_answer(text)
         code = github_paging.status(head)
-        if code == _NOT_MODIFIED and self.entry is not None:
+        if code == HTTPStatus.NOT_MODIFIED and self.entry is not None:
             self.store.renew(self.shape.key)
             return 0, self._answer(self.entry.output)
         if exit_status != 0:
@@ -271,7 +270,7 @@ class _KeptExchange(Exchange):
         if code is None:
             raise forge.ForgeMalformedResponseError("GitHub returned an answer without a header")
         etag = github_paging.header(head, "etag")
-        if code == _OK and etag is not None:
+        if code == HTTPStatus.OK and etag is not None:
             self.store.keep(self.shape.key, _Entry(etag, text))
         return 0, self._answer(text)
 
