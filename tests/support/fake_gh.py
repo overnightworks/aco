@@ -1,5 +1,5 @@
 """The one fake `gh`: a script on `PATH` that serves `gh api <path>` from answers a test sets, as
-the GitHub CLI prints them; the answer of a path is the one whose key the path ends with, the
+the GitHub CLI prints them; the answer of a path is the one whose key the path contains, the
 longest first. A resource with an ETag answers a request that sends it with a 304,
 which `gh` prints as a status line and exits 1 on; a resource that names a next page is a listing
 page. Every call's arguments are logged for the test to read."""
@@ -9,7 +9,7 @@ import os
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 import pytest
 from github_pages import head_block
@@ -33,8 +33,9 @@ option_values = {{arguments[i + 1] for i, a in enumerate(arguments) if a in ("-H
 path = next(a for a in arguments[1:] if not a.startswith("-") and a not in option_values)
 asks_head = "-i" in arguments
 jq = arguments[arguments.index("--jq") + 1] if "--jq" in arguments else None
-conditions = [a.removeprefix("If-None-Match: ") for a in arguments if a.startswith("If-None-Match: ")]
-served = [file for file in (directory / "answers").glob("*") if path.endswith(unquote(file.name))]
+prefix = "If-None-Match: "
+conditions = [a.removeprefix(prefix) for a in arguments if a.startswith(prefix)]
+served = [file for file in (directory / "answers").glob("*") if unquote(file.name) in path]
 answer_file = max(served, key=lambda file: len(file.name), default=None)
 if answer_file is None:
     if asks_head:
