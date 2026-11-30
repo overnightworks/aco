@@ -1,0 +1,8 @@
+claim_id = "bb6bdebedb7049b3b4e80cb9931a46cf"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "e3814691eac2c3b57af68b8dcbc48451db0e370a"
+branch = "claude/issue-1123-lane-record-add-usage-from-argparse"
+scope = ["specs/lane-record.spec.md", "src/aco/cmd_lane_record.py", "tests/test_cmd_lane_record_runs_usage.py", "tests/test_cmd_lane_record_show.py"]
+opened_commit = "65f44ae4dfc9d07804c3668120d2adce42392cde"
+whole_reason = "One parser's usage line and the spec line beside it, with the two test modules that pin their texts."
