@@ -1,0 +1,376 @@
+"""`aco land` where only the quality gate's own checks are red: the merge goes through
+`quality merge`, whose rows reach the terminal whole and whose ending the pull request, read
+once, decides (`specs/land.spec.md`, LANDCMD-79 to LANDCMD-89), against a fake `quality`."""
+
+import shutil
+import signal
+from dataclasses import dataclass, replace
+from enum import Enum
+from pathlib import Path
+
+import pytest
+from board_fixtures import REPOSITORY
+from cli_fixtures import CliRun, real_git, run_cli, track_board_config
+from fake_quality import Door, FakeQuality, OnInterrupt, install
+from github_fixtures import FakeForge, LandedWorld, landed_world, landing_readiness, serve_forge
+from queue_forge import QueueForge
+
+from aco import cmd_land_door, forge, store
+from aco.workboard import MergeMethod
+
+NUMBER = 12
+GATE = '[gate]\nmandatory_jobs = ["checks"]\n'
+VERDICT_RED = forge.CheckRun("quality / verdict", "failure")
+SONAR_RED = forge.CheckRun("quality / sonar", "failure")
+RELEASED = "RELEASED issue #72: landing\n"
+ROWS = Door(
+    stdout="= head  at the reviewed head\n! verdict  red\n",
+    stderr="next: nothing else\n",
+    message="Closes #72\n\nWork-Item: #72\n",
+)
+SQUASH_ONLY = frozenset({MergeMethod.SQUASH})
+NOT_ALLOWED_PIN = 'merge_method = "merge"\n'
+HEAD = "<head>"
+KILL_LINE = (
+    f"quality merge was killed after 1 s; quality_gate may still be off on {REPOSITORY}; "
+    "switch it on as quality's docs/runbooks/merge.md, Rollback, says\n"
+)
+REAL_GIT = shutil.which("git") or "git"
+
+
+def not_merged(code: int) -> str:
+    return (
+        f"ERROR: pull request #{NUMBER} was not merged: quality merge exited {code}; "
+        "do what its next: lines say, quality_gate first, "
+        f"then re-run aco land {NUMBER} --head <sha>, not quality merge\n"
+    )
+
+
+def merged_through_the_door(code: int) -> str:
+    return (
+        f"ERROR: pull request #{NUMBER} merged through quality merge, which exited {code}; "
+        "do what its next: lines say, quality_gate first\n"
+    )
+
+
+def may_still_be_merging(detail: str) -> str:
+    return (
+        f"ERROR: pull request #{NUMBER} may still be merging ({detail}); "
+        f"re-run aco land {NUMBER} --head <sha>\n"
+    )
+
+
+def could_not_start(reason: str) -> str:
+    return (
+        f"ERROR: pull request #{NUMBER} was not merged: quality merge could not start ({reason}); "
+        f"install quality, then re-run aco land {NUMBER} --head <sha>\n"
+    )
+
+
+class Binary(Enum):
+    INSTALLED = "installed"
+    MISSING = "missing"
+    NOT_EXECUTABLE = "not executable"
+
+
+@dataclass(frozen=True)
+class DoorCase:
+    """What the pull request, the forge and the fake `quality` are, and what `land` makes of it.
+    The defaults are a landing through the door that merges and exits 0."""
+
+    door: Door = ROWS
+    checks: tuple[forge.CheckRun, ...] = (VERDICT_RED,)
+    binary: Binary = Binary.INSTALLED
+    queue_rule: bool = False
+    stored_run: bool = True
+    pin: str = ""
+    read_back_error: forge.ForgeError | None = None
+    status: int = 0
+    refusal: str = ""
+    released: bool = True
+    door_runs: int = 1
+    interrupts: int = 0
+    cap: tuple[float, float] | None = None
+
+
+@dataclass
+class DoorWorld:
+    case: DoorCase
+    landed: LandedWorld
+    quality: FakeQuality | None
+
+
+def path_without_quality(directory: Path, binary: Binary) -> Path:
+    """A `PATH` of git alone, where `quality` is missing or is a file that cannot run."""
+    directory.mkdir()
+    (directory / "git").symlink_to(REAL_GIT)
+    if binary is Binary.NOT_EXECUTABLE:
+        (directory / "quality").write_text("not a program\n")
+    return directory
+
+
+@pytest.fixture
+def world(
+    request: pytest.FixtureRequest,
+    github_clone: Path,
+    bare_remote: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> DoorWorld:
+    case: DoorCase = request.param
+    if case.cap is not None:
+        monkeypatch.setattr(cmd_land_door, "INTERRUPT_AFTER_SECONDS", case.cap[0])
+        monkeypatch.setattr(cmd_land_door, "KILL_GRACE_SECONDS", case.cap[1])
+    quality = install(monkeypatch, tmp_path, case.door) if case.binary is Binary.INSTALLED else None
+    if case.pin:
+        track_board_config(github_clone, case.pin)
+        real_git(github_clone, "push", "-q", "origin", "main")
+
+    def arrange(client: FakeForge, head: str) -> None:
+        client.quality_config = GATE
+        client.closes_on_merge = True
+        client.quality_door = quality
+        client.read_back_error = case.read_back_error
+        client.allowed_methods = SQUASH_ONLY
+        client.readiness_by_number[NUMBER] = landing_readiness(
+            head_sha=head, mergeable_state="blocked", checks=case.checks
+        )
+
+    landed = landed_world(
+        github_clone, bare_remote, monkeypatch, stored_run=case.stored_run, extra_arrange=arrange
+    )
+    if case.queue_rule:
+        queue = QueueForge.over(landed.landing.forge)
+        queue.queue_branches = {"main"}
+        serve_forge(monkeypatch, queue)
+        landed.landing.forge = queue
+    if case.binary is not Binary.INSTALLED:
+        directory = path_without_quality(tmp_path / "path-without-quality", case.binary)
+        monkeypatch.setenv("PATH", str(directory))
+    return DoorWorld(case, landed, quality)
+
+
+def observations(world: DoorWorld, result: CliRun) -> tuple[dict[str, object], dict[str, object]]:
+    case, landing = world.case, world.landed.landing
+    claims = store.peek_state(worktree=landing.clone, remote=str(landing.remote)).claims
+    door = case.door
+    ran = case.door_runs > 0
+    calls = world.quality.calls() if world.quality is not None else []
+    prefix = (door.stdout if ran else "") + (RELEASED if case.released else "")
+    observed: dict[str, object] = {
+        "exit": result.status,
+        "stdout start": result.stdout[: len(prefix)],
+        "stdout past the release": bool(result.stdout.removeprefix(prefix)),
+        "stderr": result.stderr,
+        "door calls": calls,
+        "direct merges": len(landing.forge.merge_calls),
+        "claim kept": bool(claims),
+        "branch deleted": bool(landing.forge.deleted_branches),
+        "interrupts": world.quality.interrupts() if world.quality is not None else 0,
+    }
+    expected: dict[str, object] = {
+        "exit": case.status,
+        "stdout start": prefix,
+        "stdout past the release": case.released,
+        "stderr": (door.stderr if ran else "") + case.refusal.replace(HEAD, landing.head),
+        "door calls": [["merge", f"{REPOSITORY}#{NUMBER}", "--head", landing.head]]
+        * case.door_runs,
+        "direct merges": 0,
+        "claim kept": not case.released,
+        "branch deleted": case.released,
+        "interrupts": case.interrupts,
+    }
+    return observed, expected
+
+
+class TestLandThroughTheDoor:
+    @pytest.mark.parametrize(
+        "world",
+        [
+            pytest.param(DoorCase(), id="a-red-verdict-lands-through-the-door"),
+            pytest.param(
+                DoorCase(checks=(VERDICT_RED, SONAR_RED)),
+                id="a-red-verdict-and-a-red-sonar-land-through-the-door",
+            ),
+            pytest.param(
+                DoorCase(pin=NOT_ALLOWED_PIN),
+                id="the-door-reads-no-merge-method-pin",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(
+                        stdout=ROWS.stdout, stderr=ROWS.stderr, exit_status=1, message=ROWS.message
+                    ),
+                    status=2,
+                    refusal=merged_through_the_door(1),
+                ),
+                id="a-door-that-exits-1-yet-merged-releases-then-says-so",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(
+                        stdout=ROWS.stdout, stderr=ROWS.stderr, exit_status=2, message=ROWS.message
+                    ),
+                    status=2,
+                    refusal=merged_through_the_door(2),
+                ),
+                id="a-door-that-exits-2-with-the-pull-request-merged-releases-then-says-so",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(stdout=ROWS.stdout, stderr=ROWS.stderr, exit_status=1, merges=False),
+                    status=2,
+                    refusal=not_merged(1),
+                    released=False,
+                ),
+                id="a-door-that-refuses-with-the-pull-request-open-merges-nothing",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(stdout=ROWS.stdout, stderr=ROWS.stderr, merges=False),
+                    status=2,
+                    refusal=may_still_be_merging(
+                        "quality merge exited 0 and the pull request is still open"
+                    ),
+                    released=False,
+                ),
+                id="a-door-that-exits-0-with-the-pull-request-open-may-still-be-merging",
+            ),
+            pytest.param(
+                DoorCase(
+                    read_back_error=forge.ForgeTransientError("HTTP 502"),
+                    status=2,
+                    refusal=may_still_be_merging("HTTP 502"),
+                    released=False,
+                ),
+                id="a-pull-request-that-cannot-be-read-after-the-door-may-still-be-merging",
+            ),
+            pytest.param(
+                DoorCase(
+                    stored_run=False,
+                    status=2,
+                    refusal=(
+                        "ERROR: #72 has no lane record (no stored runs, no --record), "
+                        f"so no review is known to have judged {HEAD}\n"
+                    ),
+                    released=False,
+                    door_runs=0,
+                ),
+                id="a-claim-with-no-lane-record-refuses-before-the-door",
+            ),
+            pytest.param(
+                DoorCase(
+                    queue_rule=True,
+                    status=2,
+                    refusal=(
+                        f"ERROR: pull request #{NUMBER} cannot merge through quality merge: "
+                        "main requires the merge queue\n"
+                    ),
+                    released=False,
+                    door_runs=0,
+                ),
+                id="a-branch-requiring-the-merge-queue-refuses-the-door",
+            ),
+            pytest.param(
+                DoorCase(
+                    binary=Binary.MISSING,
+                    status=2,
+                    refusal=could_not_start("quality is not on PATH"),
+                    released=False,
+                    door_runs=0,
+                ),
+                id="a-missing-quality-refuses-before-anything-is-merged",
+            ),
+            pytest.param(
+                DoorCase(
+                    binary=Binary.NOT_EXECUTABLE,
+                    status=2,
+                    refusal=could_not_start("[Errno 13] Permission denied: 'quality'"),
+                    released=False,
+                    door_runs=0,
+                ),
+                id="a-quality-that-cannot-start-refuses-before-anything-is-merged",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(
+                        stdout=ROWS.stdout,
+                        stderr=ROWS.stderr,
+                        exit_status=1,
+                        merges=False,
+                        hang=True,
+                        signal_parent=(signal.SIGINT, signal.SIGTERM),
+                    ),
+                    status=130,
+                    refusal=not_merged(1),
+                    released=False,
+                    interrupts=1,
+                ),
+                id="a-signal-reaches-the-door-once-and-the-refusal-exits-130",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(
+                        stdout=ROWS.stdout,
+                        stderr=ROWS.stderr,
+                        message=ROWS.message,
+                        hang=True,
+                        signal_parent=(signal.SIGTERM,),
+                    ),
+                    status=130,
+                    interrupts=1,
+                ),
+                id="a-signalled-door-that-merged-releases-and-exits-130",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(
+                        stdout=ROWS.stdout,
+                        stderr=ROWS.stderr,
+                        merges=False,
+                        hang=True,
+                        on_interrupt=OnInterrupt.IGNORE,
+                    ),
+                    cap=(0.8, 0.2),
+                    status=2,
+                    refusal=KILL_LINE + not_merged(-signal.SIGKILL),
+                    released=False,
+                    interrupts=1,
+                ),
+                id="a-door-the-cap-kills-names-the-runbook-and-nothing-is-merged",
+            ),
+        ],
+        indirect=True,
+    )
+    def test_land_merges_through_the_door_or_refuses(
+        self, world: DoorWorld, capfd: pytest.CaptureFixture[str]
+    ) -> None:
+        """Spec: LANDCMD-79, LANDCMD-80, LANDCMD-81, LANDCMD-82, LANDCMD-83, LANDCMD-84,
+        LANDCMD-85, LANDCMD-86, LANDCMD-87, LANDCMD-88, LAND-69."""
+        capfd.readouterr()
+
+        result = run_cli(["land", str(NUMBER), "--head", world.landed.landing.head], capfd)
+
+        observed, expected = observations(world, result)
+        assert observed == expected
+
+    @pytest.mark.parametrize(
+        "world",
+        [
+            pytest.param(
+                DoorCase(door=replace(ROWS, exit_status=1)), id="after-a-door-that-exited-1"
+            )
+        ],
+        indirect=True,
+    )
+    def test_a_rerun_of_a_merged_pull_request_runs_no_door(
+        self, world: DoorWorld, capfd: pytest.CaptureFixture[str]
+    ) -> None:
+        """Spec: LANDCMD-89."""
+        arguments = ["land", str(NUMBER), "--head", world.landed.landing.head]
+        run_cli(arguments, capfd)
+
+        rerun = run_cli(arguments, capfd)
+
+        assert world.quality is not None
+        assert (rerun.status, len(world.quality.calls())) == (0, 1)

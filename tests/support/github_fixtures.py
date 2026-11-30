@@ -21,6 +21,7 @@ from cli_fixtures import (
     real_git,
     worktrees_and_branches,
 )
+from fake_quality import FakeQuality
 from landing_world_parts import landing_listing, observe_merge_entry
 from lane_run_entries import seed_landing_claim
 from store_fixtures import (
@@ -29,7 +30,7 @@ from store_fixtures import (
     state_ref_tip,
 )
 
-from aco import body, cmd_land, forge, github, protocol, store, workboard
+from aco import body, cmd_land_door, forge, github, protocol, store, workboard
 from aco.workboard import IssueDependency, MergeMethod
 
 WORK_ITEM_ISSUE = 72
@@ -212,6 +213,8 @@ class FakeForge:
     quality_config_at_other_refs: str | None = None
     quality_config_error: forge.ForgeError | None = None
     quality_config_reads: list[str] = field(default_factory=list)
+    quality_door: FakeQuality | None = None
+    read_back_error: forge.ForgeError | None = None
     requests: int = field(default=0, init=False)
     _requests_lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False, compare=False
@@ -362,6 +365,13 @@ class FakeForge:
         if self.merge_error is not None:
             raise self.merge_error
         self.merge_calls.append((number, head_sha, method, title, body))
+        return self._merge_pull_request(number, head_sha, method, f"{title}\n\n{body}")
+
+    def _merge_pull_request(
+        self, number: int, head_sha: str, method: MergeMethod, message: str
+    ) -> str:
+        """The merge itself: into `merge_remote`'s default branch when it names a real bare
+        repository, closing the issues the body names when `closes_on_merge`."""
         sha = self.merge_sha
         landing = self.landings[number]
         if self.closes_on_merge:
@@ -373,11 +383,22 @@ class FakeForge:
                 self.merge_remote,
                 self.default_branch_name,
                 landing.source_branch,
-                f"{title}\n\n{body}",
+                message,
                 method,
             )
         self.landings[number] = replace(landing, merged=True, merge_commit=sha, head_sha=head_sha)
         return sha
+
+    def _merge_through_the_door(self, number: int) -> None:
+        """Where the fake `quality` merged: the pull request reads as merged by its squash, its
+        message the one the door scripted, once."""
+        door = self.quality_door
+        landing = self.landings.get(number)
+        if door is None or not door.merged or landing is None or landing.merged:
+            return
+        title = f"{landing.title} (#{number})"
+        message = f"{title}\n\n{door.door.message}"
+        self._merge_pull_request(number, landing.head_sha, MergeMethod.SQUASH, message)
 
     def delete_branch(self, branch: str) -> None:
         if self.delete_error is not None:
@@ -391,7 +412,7 @@ class FakeForge:
         which pins exactly what an unconfigured checkout does -- and `None` removes it.
         Each read's path and commit land in `file_reads`."""
         self._run()
-        if path == cmd_land._LAND_QUALITY_CONFIG_PATH:
+        if path == cmd_land_door.QUALITY_CONFIG_PATH:
             self.quality_config_reads.append(sha)
             if self.quality_config_error is not None:
                 raise self.quality_config_error
@@ -408,6 +429,10 @@ class FakeForge:
     def landing(self, number: int) -> forge.Landing:
         self._run()
         self.landing_reads.append(number)
+        door_ran = self.quality_door is not None and bool(self.quality_door.calls())
+        if door_ran and self.read_back_error is not None:
+            raise self.read_back_error
+        self._merge_through_the_door(number)
         detail = self.landings.get(number)
         if detail is None:
             raise protocol.ClaimError(f"GitHub has no pull request #{number}")

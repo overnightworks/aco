@@ -465,11 +465,95 @@ class TestLandQualityGate:
                     landing_readiness(checks=(forge.CheckRun("quality / verdict", "failure"),)),
                     "pull request #12 has non-successful checks: quality / verdict (failure); "
                     "land only after every check succeeds",
+                    quality_config=None,
+                    quality_reads=("main",),
+                ),
+                id="red-verdict-where-the-gate-is-not-adopted",
+            ),
+            pytest.param(
+                LandingCase(
+                    landing_readiness(
+                        checks=(
+                            forge.CheckRun("build", "failure"),
+                            forge.CheckRun("quality / verdict", "failure"),
+                        )
+                    ),
+                    "pull request #12 has non-successful checks: build (failure); "
+                    "land only after every check succeeds",
+                    quality_config=gate_config,
+                    quality_reads=("main",),
+                ),
+                id="red-verdict-beside-another-red-check",
+            ),
+            pytest.param(
+                LandingCase(
+                    landing_readiness(
+                        checks=(
+                            forge.CheckRun("quality / verdict", "success"),
+                            forge.CheckRun("quality / sonar", "failure"),
+                        )
+                    ),
+                    "pull request #12 has non-successful checks: quality / sonar (failure); "
+                    "land only after every check succeeds",
+                    quality_config=gate_config,
+                    quality_reads=("main",),
+                ),
+                id="red-sonar-alone-is-not-the-door",
+            ),
+            pytest.param(
+                LandingCase(
+                    landing_readiness(
+                        checks=(
+                            forge.CheckRun("quality / verdict", "failure"),
+                            forge.CheckRun("build", None),
+                        )
+                    ),
+                    "pull request #12 has checks still running: build; wait for every check to "
+                    "succeed",
+                    quality_config=gate_config,
+                    quality_reads=("main",),
+                ),
+                id="red-verdict-beside-a-running-check",
+            ),
+            pytest.param(
+                LandingCase(
+                    landing_readiness(
+                        mergeable_state="blocked",
+                        checks=(forge.CheckRun("quality / verdict", "success"),),
+                    ),
+                    "pull request #12 is not mergeable (blocked)",
+                    quality_config=gate_config,
+                    quality_reads=("main",),
+                ),
+                id="blocked-with-every-check-green-is-not-the-door",
+            ),
+            pytest.param(
+                LandingCase(
+                    landing_readiness(
+                        mergeable_state="dirty",
+                        checks=(forge.CheckRun("quality / verdict", "failure"),),
+                    ),
+                    "pull request #12 is not mergeable (dirty)",
+                    quality_config=gate_config,
+                    quality_reads=("main",),
+                ),
+                id="the-door-accepts-no-state-but-clean-or-blocked",
+            ),
+            pytest.param(
+                LandingCase(
+                    landing_readiness(
+                        mergeable_state="blocked",
+                        checks=(
+                            forge.CheckRun("quality / verdict", "failure"),
+                            forge.CheckRun("quality / sonar", "failure"),
+                        ),
+                    ),
+                    "pull request #12 carries no `Work-Item:` or `No-Item:` line",
                     quality_config=gate_config,
                     quality_reads=("main",),
                     body="Advances #72",
                 ),
-                id="red-verdict",
+                id="the-door-path-goes-on-to-classification",
             ),
             pytest.param(
                 LandingCase(

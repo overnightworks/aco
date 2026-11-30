@@ -1,6 +1,6 @@
 """Bounded subprocess execution: spawning, timing out, and bounding output.
 
-Every process this package runs -- `gh` and `git` -- goes through this module,
+Every process this package runs -- `gh`, `git` and `quality` -- goes through this module,
 the sole `subprocess` importer, so timeout, output-size and I/O-failure handling
 exist in exactly one place. Failures come back as typed,
 provider-neutral exceptions; only a caller that knows what command it ran and
@@ -9,17 +9,22 @@ why can turn one into a user-facing message.
 
 import os
 import selectors
+import signal
 import subprocess
 import time
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from types import FrameType
 
 DEFAULT_TIMEOUT_SECONDS = 60
 MAX_COMMAND_OUTPUT_BYTES = 8 * 1024 * 1024
 _OUTPUT_CHUNK_BYTES = 64 * 1024
 _PROCESS_EXIT_POLL_SECONDS = 1
+_ATTACHED_POLL_SECONDS = 0.1
+_FORWARDED_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 _STDIN_KEY = "stdin"
 _STDOUT_KEY = "stdout"
 _STDERR_KEY = "stderr"
@@ -113,6 +118,17 @@ def _close_process_streams(process_handle: subprocess.Popen[bytes]) -> None:
             stream.close()
 
 
+@contextmanager
+def _spawn_failures(command: list[str]) -> Iterator[None]:
+    """Reads a failure to start `command` as a typed error."""
+    try:
+        yield
+    except FileNotFoundError as error:
+        raise ExecutableMissingError(command[0]) from error
+    except OSError as error:
+        raise ProcessStartFailedError(str(error)) from error
+
+
 def _start_bounded_process(
     command: list[str],
     *,
@@ -120,7 +136,7 @@ def _start_bounded_process(
     input_data: bytes | None,
     separate_stderr: bool,
 ) -> subprocess.Popen[bytes]:
-    try:
+    with _spawn_failures(command):
         return subprocess.Popen(  # noqa: S603 - every caller passes an argv list and never a shell string
             command,
             stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
@@ -128,10 +144,6 @@ def _start_bounded_process(
             stderr=subprocess.PIPE if separate_stderr else subprocess.STDOUT,
             env=env,
         )
-    except FileNotFoundError as error:
-        raise ExecutableMissingError(command[0]) from error
-    except OSError as error:
-        raise ProcessStartFailedError(str(error)) from error
 
 
 def _register_process_streams(
@@ -349,6 +361,85 @@ def run_captured(
     except subprocess.TimeoutExpired as error:
         raise ProcessTimedOutError from error
     return CapturedResult(completed.returncode, completed.stdout, completed.stderr)
+
+
+@dataclass(frozen=True)
+class AttachedResult:
+    """A finished attached command: its exit status (negative for a signal that ended it),
+    whether this process was signalled while it ran, and whether the cap killed it."""
+
+    exit_status: int
+    signalled: bool
+    killed: bool
+
+
+_PreviousHandler = signal.Handlers | int | Callable[[int, FrameType | None], object] | None
+
+
+class _SignalsReceived:
+    """Notes that SIGINT or SIGTERM reached this process while it is entered, so the loop that
+    owns the child decides what to forward; the previous handlers come back on exit."""
+
+    def __init__(self) -> None:
+        self.received = False
+        self._previous: dict[signal.Signals, _PreviousHandler] = {}
+
+    def __enter__(self) -> _SignalsReceived:
+        for number in _FORWARDED_SIGNALS:
+            self._previous[number] = signal.signal(number, self._note)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        for number, handler in self._previous.items():
+            signal.signal(number, handler)
+
+    def _note(self, _number: int, _frame: FrameType | None) -> None:
+        self.received = True
+
+
+def _await_attached_process(
+    process_handle: subprocess.Popen[bytes],
+    watch: _SignalsReceived,
+    *,
+    interrupt_after: float,
+    kill_after: float,
+) -> AttachedResult:
+    started = time.monotonic()
+    interrupted = killed = False
+    while True:
+        try:
+            exit_status = process_handle.wait(timeout=_ATTACHED_POLL_SECONDS)
+        except subprocess.TimeoutExpired:
+            elapsed = time.monotonic() - started
+        else:
+            return AttachedResult(exit_status, watch.received, killed)
+        if not interrupted and (watch.received or elapsed >= interrupt_after):
+            process_handle.send_signal(signal.SIGINT)
+            interrupted = True
+        if not killed and elapsed >= interrupt_after + kill_after:
+            os.killpg(process_handle.pid, signal.SIGKILL)
+            killed = True
+
+
+def run_attached(
+    command: list[str], *, interrupt_after: float, kill_after: float
+) -> AttachedResult:
+    """Run `command` to completion on this process's own stdout and stderr, nothing captured, with
+    nothing on stdin and this environment, in a session of its own.
+
+    The first SIGINT or SIGTERM this process receives meanwhile is forwarded to the command as one
+    SIGINT, never more, and the SIGINT at `interrupt_after` seconds is sent only when none was;
+    `kill_after` seconds later its whole process group is killed. A command that restores a state
+    on SIGINT and not on SIGTERM relies on that one SIGINT. Raises `ExecutableMissingError` or
+    `ProcessStartFailedError`; a nonzero exit status is an ordinary result."""
+    with _SignalsReceived() as watch:
+        with _spawn_failures(command):
+            process_handle = subprocess.Popen(  # noqa: S603 - every caller passes an argv list and never a shell string
+                command, stdin=subprocess.DEVNULL, start_new_session=True
+            )
+        return _await_attached_process(
+            process_handle, watch, interrupt_after=interrupt_after, kill_after=kill_after
+        )
 
 
 def git_command(arguments: list[str], *, directory: Path | None = None) -> list[str]:
