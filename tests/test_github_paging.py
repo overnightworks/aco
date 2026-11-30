@@ -112,6 +112,7 @@ def test_a_listing_costs_one_call_per_hundred_rows_and_one_more_when_its_last_pa
 
 
 def test_a_full_last_page_that_gained_a_row_after_it_is_read_again_and_the_walk_goes_on() -> None:
+    """Spec: RESPONSES-14."""
     kept_page = [str(number) for number in range(100)]
     calls: list[list[str]] = []
     run = run_of(
@@ -130,6 +131,7 @@ def test_a_full_last_page_that_gained_a_row_after_it_is_read_again_and_the_walk_
 
 
 def test_a_listing_page_naming_no_per_page_is_refused_before_it_is_trusted() -> None:
+    """Spec: RESPONSES-15."""
     run = run_of([listing_answer(["-i"], "1")], [])
 
     with pytest.raises(forge.ForgeMalformedResponseError, match="per_page"):

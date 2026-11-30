@@ -483,7 +483,7 @@ def sub_issues(numbers: range) -> str:
 def test_a_full_last_page_that_gained_a_row_after_it_is_found_although_its_answer_is_unchanged(
     gh_server: FakeGh, store: Path
 ) -> None:
-    """Spec: RESPONSES-15 -- the matrix row "a full last page gains a row, and the walk returns
+    """Spec: RESPONSES-14 -- the matrix row "a full last page gains a row, and the walk returns
     it"; the kept head of the full page names no next page."""
     first, second = "sub_issues?per_page=100", "sub_issues?per_page=100&page=2"
     next_path = f"repos/{REPOSITORY}/issues/79/{second}"
