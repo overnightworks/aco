@@ -74,6 +74,23 @@ def test_a_read_is_kept_privately_and_the_next_asks_with_its_etag(
     assert TOKEN not in kept[0].read_text()
 
 
+def test_an_existing_store_directory_keeps_its_mode(gh_server: FakeGh, cache: Path) -> None:
+    """Spec: RESPONSES-09."""
+    directory = cache / github_responses.STORE_DIRECTORY
+    directory.mkdir(parents=True)
+    directory.chmod(0o755)
+    gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
+
+    with github_responses.keeping(cache):
+        default_branch()
+
+    (kept,) = entries_of(directory)
+    assert (stat.S_IMODE(directory.stat().st_mode), stat.S_IMODE(kept.stat().st_mode)) == (
+        0o755,
+        0o600,
+    )
+
+
 def test_a_changed_answer_replaces_the_kept_one(gh_server: FakeGh, store: Path) -> None:
     """Spec: RESPONSES-03."""
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
