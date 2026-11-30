@@ -31,14 +31,15 @@ def parent_closable_number(
     undispatched `[[slice]]` row, open or returned option line or operator wait
     is left -- `workboard.closable_container_number` is the one owner for that
     decision, reused rather than re-derived board-wide for one relation.
-    `None` covers every non-container parent, one still
+    `None` covers every non-container parent, a parent of another repository
+    (its own repository closes it), one still
     holding another open child, an already-closed parent (a second close
     would only refuse), or no parent at all. The container decision runs
     before the parent's own state read, so an unreadable parent
     (never a container by kind) is answered `None` rather than
     refusing a close that already stood."""
     parent = client.parent_issue(closed_child)
-    if parent is None:
+    if parent is None or not parent.sits_in(client.repository.path):
         return None
     children = client.list_children(parent.reference.number)
     closable = workboard.closable_container_number(parent, children, storage)

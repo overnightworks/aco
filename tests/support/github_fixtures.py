@@ -470,8 +470,19 @@ class FakeForge:
         return parent.reference.number if parent else None
 
     def list_children(self, number: int) -> workboard.ChildList:
+        """A number that exists only as another repository's issue is answered
+        as GitHub answers a sub-issue listing of a missing issue: not found."""
         self._run()
+        if number in self._numbers_of_other_repositories():
+            raise forge.ForgeNotFoundError(f"GET sub-issues of #{number}: Not Found (HTTP 404)")
         return self.children.get(number, ())
+
+    def _numbers_of_other_repositories(self) -> set[int]:
+        return {
+            parent.reference.number
+            for parent in self.parents.values()
+            if not parent.sits_in(self.repository.path)
+        } - self.children.keys()
 
     def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:
         self._run()

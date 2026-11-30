@@ -56,6 +56,7 @@ in quoting the lane's branch: `issue <label>` or `lane '<branch>'`. A refusal re
 | landing board read resolves | — | REL-20 | — |
 | the `next:` item's title holds a display control | — | REL-40 | — |
 | landing board read hits an unreachable forge | — | REL-22 | — |
+| the released item's parent sits in another repository | — | REL-75 | — |
 | no landing to report | — | — | REL-21 |
 | any refusal past the parser, with `--json` | REL-24 | REL-24 | REL-24 |
 | the lane record on the release commit | REL-64 | REL-64 | REL-64 |
@@ -150,6 +151,7 @@ instead.
 - REL-40: The text `next:` line shows `<title>` with each display control escaped (NEXT-37): `a\u202eb` prints as typed, `Größe` and TAB as they are.
 - REL-21: `--abandoned` never resolves the forge, reads the board, or prints `freed`/`next`/`hint` (LAND-39); its `--json` object carries neither key.
 - REL-22: A `--merged` release whose post-commit board read fails prints LAND-38's `hint:` line, on stdout in text or stderr with `--json`; `freed`/`next` omitted (LAND-50) (see E-REL-06).
+- REL-75: A `--merged` release whose work item's parent sits in another repository still prints `freed:` and `next:` and names no `parent_closable`; that repository closes the parent.
 - REL-24: A release refusal past the parser (every ID but REL-01) prints `specs/output.spec.md`'s envelope, `reason` `precondition_failed`, exit `2`; REL-06..08 through OUT-05 (see E-REL-07).
 - REL-64: A release writes `specs/lane-record.spec.md`'s record on its own release commit, from the claim's stored runs when it has any (LANREC-90); a figure it cannot compute is left out (LANREC-21).
 - REL-67: Without stored runs, `--abandoned REASON --record <file>` writes the file's record, not REASON's routing figures; with stored runs it refuses (LANREC-91); with `--merged` it refuses (LANREC-41).

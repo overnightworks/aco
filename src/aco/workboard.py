@@ -274,6 +274,11 @@ class ParentIssue:
     body: str
     kind: ItemKind | None = None
 
+    def sits_in(self, repository: str) -> bool:
+        """Whether the parent lives in `repository` (`OWNER/REPO`); a parent of
+        another repository is closed by that repository, never by this one."""
+        return self.reference.repository == repository
+
 
 class NoItemKind(StrEnum):
     DOCS = "docs"
