@@ -23,6 +23,7 @@ ENDED_TABLE: dict[str, object] = {
 ENDING_KEYS = ("outcome", "ended_on", "why", "evidence", "reopens_when")
 TODAY = FROZEN_CLI_NOW.date()
 TOMORROW = TODAY + timedelta(days=1)
+YESTERDAY = TODAY - timedelta(days=1)
 ENDING_FLAGS = [
     "--why",
     "It drifted.",

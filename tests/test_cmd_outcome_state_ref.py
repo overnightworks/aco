@@ -14,6 +14,7 @@ from attempt_tables import (
     OPEN_TABLE,
     TODAY,
     TOMORROW,
+    YESTERDAY,
     end_attempt,
     state_ref_attempt_file,
     stored_attempt,
@@ -82,7 +83,7 @@ def test_an_open_attempt_takes_each_outcome_and_no_label_is_called(
     ("flags", "expected"),
     [
         pytest.param([], TODAY, id="omitted-is-today"),
-        pytest.param(["--ended-on", "2026-08-01"], date(2026, 8, 1), id="earlier"),
+        pytest.param(["--ended-on", str(YESTERDAY)], YESTERDAY, id="earlier"),
     ],
 )
 def test_the_end_defaults_to_today_and_may_be_earlier(
