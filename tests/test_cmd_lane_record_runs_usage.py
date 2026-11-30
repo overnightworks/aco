@@ -2,9 +2,12 @@
 missing agent identity with a usage refusal that writes nothing (`specs/lane-record.spec.md`,
 "Stored runs")."""
 
+import re
+
 import pytest
 from lane_record_runs_world import END_TIP, FIRST_RUN, World, add_arguments, begin_arguments
 
+from aco import lane_runs
 from aco.routing_line import RoutingStage
 
 
@@ -143,3 +146,27 @@ def test_an_add_operand_off_the_grammar_is_a_refusal_and_writes_nothing(
     assert refused.status == 2
     assert stderr_part in refused.stderr
     assert world.state_tip() == tip
+
+
+def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-58."""
+    helped = world.run(capsys, "lane-record", "add", "--help")
+
+    usage_line = " ".join(helped.stdout.split("\n\n")[0].split())
+    options = set(re.findall(r"^ +(-[a-z-]+)", helped.stdout, re.MULTILINE))
+    assert helped.status == 0
+    assert options
+    assert all(option in usage_line for option in options)
+    assert usage_line.endswith("--ran STAGE [STAGE ...] [ITEM] FILE")
+
+
+def test_an_add_help_names_every_valid_ran_stage(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-58."""
+    helped = world.run(capsys, "lane-record", "add", "--help")
+
+    help_text = " ".join(helped.stdout.split())
+    assert all(str(stage) in help_text for stage in lane_runs.RAN_STAGES)
