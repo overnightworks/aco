@@ -4,7 +4,7 @@ vocabulary and the refusals and reads more than one subcommand makes."""
 from enum import StrEnum
 from typing import cast
 
-from . import body, report, state_board
+from . import body, forge, item_attempt, protocol, report, state_board
 from .session import RunContext
 
 
@@ -75,3 +75,48 @@ def refuse_an_unreadable_relative(
     if parent is not None:
         relatives.add(parent)
     client.item_references(sorted(relatives))
+
+
+class PartialWriteError(protocol.ClaimError):
+    """A write that stands but did not finish, carrying `partial_write`'s own structured
+    `--json` shape (`written`, `failed`) without a caller parsing the prose
+    (mirrors `ask`/`rule`'s own `decide.InvalidTargetError`); `recovery` is the
+    caller's own way to finish it."""
+
+    def __init__(self, message: str, *, written: int, failed: str, recovery: str) -> None:
+        self.written = written
+        self.failed = failed
+        super().__init__(f"{message}; {recovery}")
+
+    @classmethod
+    def after_forge(
+        cls, error: forge.ForgePartialCreationError, *, recovery: str
+    ) -> PartialWriteError:
+        """The error `cut` and `item new` raise for an issue the forge created but
+        did not finish."""
+        return cls(str(error), written=error.created, failed=error.step, recovery=recovery)
+
+
+def refuse_partial_write(error: PartialWriteError, reason: StrEnum, *, as_json: bool) -> int:
+    return report.refuse(reason, error, as_json=as_json, written=error.written, failed=error.failed)
+
+
+def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> None:
+    """Sets the `attempt` label on item `number` after a write of `stored_body`, the view of
+    its `attempt` table the read across boards lists by. A body without the table, and
+    a `state-ref` item, which carries no forge label, set none. A failure
+    raises `PartialWriteError`, the write standing."""
+    if context.config.storage is not body.Storage.GITHUB or not body.carries_block(stored_body):
+        return
+    if item_attempt.attempt_table(body.locate_block(stored_body).data) is None:
+        return
+    label = item_attempt.ATTEMPT_LABEL
+    try:
+        context.forge_writer.add_label(number, label)
+    except protocol.ClaimError as error:
+        raise PartialWriteError(
+            f"#{number} is written, but the label {label} was not set: {error}",
+            written=number,
+            failed=f"set the label {label} on #{number}",
+            recovery=f"set it with gh issue edit {number} --add-label {label}",
+        ) from error

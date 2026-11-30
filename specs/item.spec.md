@@ -62,6 +62,8 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | an item, open or closed | — | ITEM-07, ITEM-82, ITEM-08, ITEM-56 | — | — |
 | an unknown id | PIN-18 | ITEM-10 | PIN-23 | PIN-28 |
 | `storage = "github"` | ITEM-26..ITEM-31 | ITEM-11 | ITEM-71, ITEM-75, ITEM-76 | PIN-11 |
+| `storage = "github"`, a written body carrying an `[attempt]` table | ITEM-83, ITEM-85 | — | ITEM-84, ITEM-85 | — |
+| `storage = "state-ref"`, a written body carrying an `[attempt]` table | ITEM-86 | — | ITEM-86 | — |
 | an item's body, read for a whole-body `item edit` | — | ITEM-70 | ITEM-71 | — |
 | `--base` no longer the body's hash, or the store's compare-and-swap lost | — | — | ITEM-72 | — |
 | no `--base` | — | — | ITEM-73 | — |
@@ -176,6 +178,20 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 - ITEM-77: `item show --json` of that item adds `body_hash` before `message`, over its stored bytes (a file that is not UTF-8 too), the base `item edit` compares under the lock (see E-ITEM-10).
 - ITEM-39: `aco item edit <id> --base HASH < BODY` on that item takes BODY's complete `[record]` as the item's own, `updated_at` moved to now; BODY without a `[record]` refuses as ITEM-38 (see E-ITEM-10).
 - ITEM-40: That `[record]`'s `parent` or `blocked_by` naming a missing item refuses PIN-16/PIN-17's sentence, a malformed one or the item itself ITEM-38's, before any write.
+
+## The attempt label
+
+The forge label `attempt` is a view of the body's `[attempt]` table (BODY-129..BODY-137): the read across
+boards lists attempts by it. Three writes can add the table and each sets the label under
+`storage = "github"`: `item new`, a whole-body `item edit` and `aco outcome` (OUTCOME-08). The narrow
+writes (`--size`, `--whole`, `--kind`, `rule`, `wait`, `cut`, `handover`, `rescope`) only keep a table
+one of those three labelled. A table added outside aco, through `gh issue edit`, is labelled at the next
+whole-body `item edit`.
+
+- ITEM-83: Under `github`, `item new` with an `[attempt]` table in its body, open or ended, sets the label `attempt` on the created issue after the create; a body without one makes no label call.
+- ITEM-84: Under `github`, a whole-body `item edit` whose written body has the table sets the label after its write, an `UNCHANGED` one too, so repeating the call finishes one whose label failed.
+- ITEM-85: A label the forge will not set keeps the write: exit `2`, `reason: "partial_write"` with `written` (the issue) and `failed`, naming `gh issue edit <n> --add-label attempt` (see E-ITEM-20).
+- ITEM-86: Under `storage = "state-ref"` neither write calls a label: the item carries none, and a reader finds an attempt by its table.
 
 ## `--json` and the shared envelope
 
@@ -596,3 +612,16 @@ exit 2
 ```
 
 The refused runs write nothing; the stale one reads `#<n>` afresh under its lock first. In the refusal's `aco item show <item>`, `<item>` is the argument a command takes: the bare number under github, the item id under state-ref.
+
+### E-ITEM-20 — the forge will not set the label of an attempt
+
+Setup: bare-remote, `storage = "github"`, fake `gh` whose label call fails with `label refused`, `body.md` a complete `aco` block with an `[attempt]` table
+
+```console
+$ aco item new --title "Try the trial" --not-a-twin --json < body.md
+2> ERROR: #<n> is written, but the label attempt was not set: label refused; set it with gh issue edit <n> --add-label attempt
+{"ok": false, "reason": "partial_write", "written": <n>, "failed": "set the label attempt on #<n>", "message": "#<n> is written, but the label attempt was not set: label refused; set it with gh issue edit <n> --add-label attempt"}
+exit 2
+```
+
+Forge requests of the call: create `#<n>`, add the label `attempt` to `#<n>`. The same message follows a whole-body `aco item edit <n> --base <hash> < body.md`, and repeating that call, once the cause is gone, sets the label.

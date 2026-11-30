@@ -21,9 +21,12 @@ from . import (
 )
 from .cmd_item_common import (
     ItemReason,
+    PartialWriteError,
     body_shape_defects,
+    label_as_an_attempt,
     refuse_an_unreadable_relative,
     refuse_item_body_invalid,
+    refuse_partial_write,
     state_ref_board,
 )
 from .session import RunContext
@@ -64,8 +67,8 @@ def _cmd_item_new(parsed: argparse.Namespace, context: RunContext) -> int:
         return _item_new_on_state_ref(parsed, context)
     except _ItemBodyInvalidError as error:
         return refuse_item_body_invalid(error.defects, as_json=as_json)
-    except cmd_cut.PartialWriteError as error:
-        return cmd_cut.refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
+    except PartialWriteError as error:
+        return refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
 
@@ -156,9 +159,22 @@ def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
             storage=storage,
         )
     _retype_task_parent(client, parent, storage)
+    number = _create_github_item(client, parsed, new_body)
+    label_as_an_attempt(context, number, new_body)
+    _print_item_new_result(
+        workboard.item_label(number, body.Storage.GITHUB), number, as_json=parsed.json
+    )
+    return 0
+
+
+def _create_github_item(
+    client: forge.ForgeWriter, parsed: argparse.Namespace, new_body: str
+) -> int:
+    """The GitHub issue `item new` creates, under `--parent` when given; a type or relation
+    write that fails after the create refuses naming the issue and what is left to do by hand."""
     kind = body.ItemKind(parsed.kind)
     try:
-        number = (
+        return (
             client.create_issue(title=parsed.title, body=new_body, kind=kind)
             if parsed.parent is None
             else client.create_child(
@@ -167,17 +183,13 @@ def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
         )
     except forge.ForgeIssueTypeNotSetError as error:
         relation = "" if parsed.parent is None else f" and record it under #{parsed.parent}"
-        raise cmd_cut.PartialWriteError(
+        raise PartialWriteError.after_forge(
             error, recovery=f"set that type{relation} on the forge by hand"
         ) from error
     except forge.ForgePartialChildCreationError as error:
-        raise cmd_cut.PartialWriteError(
+        raise PartialWriteError.after_forge(
             error, recovery="record that sub-issue relation on the forge by hand"
         ) from error
-    _print_item_new_result(
-        workboard.item_label(number, body.Storage.GITHUB), number, as_json=parsed.json
-    )
-    return 0
 
 
 def _retype_task_parent(

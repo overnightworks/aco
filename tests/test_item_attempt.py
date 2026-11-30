@@ -8,7 +8,7 @@ from attempt_tables import ENDED_TABLE, ENDING_KEYS, OPEN_TABLE, hand_written
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from mcp_echoes import without
 
-from aco import body
+from aco import body, item_attempt
 
 ONE_LINE = "must be a non-empty one-line string"
 
@@ -227,3 +227,17 @@ def test_an_attempt_that_is_no_table_is_refused(line: str) -> None:
     assert _defects(block_body(MINIMAL_BLOCK_TOML + line + "\n")) == [
         ("attempt", "attempt must be a table")
     ]
+
+
+def test_an_ending_written_into_an_open_table_is_a_valid_ended_one() -> None:
+    """Spec: OUTCOME-01 -- the five ending keys join the open ones, which stay, and the
+    grammar reads the result as valid."""
+    ending = item_attempt.Ending(
+        "dropped",
+        date(2026, 11, 1),
+        "It drifted.\nSee the record.",
+        ("commit 89c3f5041", "overnightworks/aco#1080"),
+        "The record is trusted again.",
+    )
+    ended = item_attempt.ended_attempt(OPEN_TABLE, ending)
+    assert (ended, item_attempt.attempt_defects({"attempt": ended})) == (ENDED_TABLE, [])
