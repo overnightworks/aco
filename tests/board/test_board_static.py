@@ -273,6 +273,7 @@ def test_every_shell_and_asset_answer_carries_the_guard_headers(
     assert "https:" not in policy
     assert "img-src data:" in policy
     assert _directives(policy)["font-src"] == "'self'"
+    assert _directives(policy)["media-src"] == "blob:"
     assert "'nonce-" not in policy
     assert not any(name.lower().startswith("access-control-") for name in response.headers)
 

@@ -22,11 +22,16 @@ from board_fixtures import (
 )
 from cli_fixtures import real_git, run_cli, set_git_identity, stub_board_config_tracked
 from item_base import edit_item
-from option_cards import open_option_entry
+from option_cards import (
+    RECORDING_DIGEST,
+    ROLLBACK_TEXT,
+    open_option_entry,
+    stored_recording,
+)
 from store_fixtures import item_record, path_without_gh, push_item_tree
 
 from aco import body, cli, decide, expectation_grammar, items, protocol, session, store
-from aco.board.aco_source import AcoSource
+from aco.board.aco_source import RECORDING_LACKING, AcoSource
 from aco.board.board import LINE_CHANGED
 
 _REAL_RUN_CONTEXT = session.run_context
@@ -392,3 +397,33 @@ def test_an_item_edit_on_a_state_ref_item_keeps_an_older_step_table_with_its_ans
     assert edit_item(_FIRST_ID, capsys, stdin=edited.decode()).status == 0
 
     assert checkout.block(_FIRST_ID)["step"] == step
+
+
+@pytest.mark.parametrize(
+    ("recording_stored", "answered", "commits_added"),
+    [
+        pytest.param(True, {"status": "ruled", "message": None}, 1, id="stored"),
+        pytest.param(False, {"status": "failed", "message": RECORDING_LACKING}, 0, id="missing"),
+    ],
+)
+def test_a_recorded_card_on_the_state_ref_is_answered_only_with_its_recording_stored(
+    checkout: _StateRefCheckout,
+    state_ref_board: BoardClient,
+    listed_items: Lister,
+    tmp_path: Path,
+    recording_stored: bool,
+    answered: dict[str, object],
+    commits_added: int,
+) -> None:
+    """ABRD-202: the refusal is the same under both storages, and writes no commit."""
+    recorded = {**open_option_entry(), "recording": RECORDING_DIGEST, "rollback": ROLLBACK_TEXT}
+    checkout.seed({f"{_FIRST_ID}.md": _item_file(recorded)})
+    if recording_stored:
+        stored_recording(tmp_path)
+    shown = _first_card(state_ref_board, listed_items)
+    commits = checkout.commits()
+
+    answer = state_ref_board.decide_card_through_api(_FIRST, shown, ["A"])
+
+    assert answer.status_and_message() == answered
+    assert checkout.commits() == commits + commits_added

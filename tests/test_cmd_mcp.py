@@ -26,7 +26,14 @@ from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit, repository_with_card, unreadable_checkout, write_config
 from github_fixtures import FakeForge, serve_forge
 from mcp_lines import Script, ask_line, call_line, run_mcp
-from option_cards import GOLDEN_CARD_HASH, open_option_entry
+from option_cards import (
+    GOLDEN_CARD_HASH,
+    RECORDING_DIGEST,
+    ROLLBACK_TEXT,
+    ask_card,
+    open_option_entry,
+    stored_recording,
+)
 
 from aco import body_fence, cli, expectations, forge, repositories, session
 from aco.board.aco_source import AcoSource
@@ -322,6 +329,44 @@ def test_an_asked_card_shows_in_the_inbox_read_and_is_stored_once(
     assert [shown["index"] for shown in item["lines"]] == [1, 2]
     assert item["lines"][1] == line
     assert here.body_writes() == [1]
+
+
+def _ask_recorded_card(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    card = ask_card(recording=RECORDING_DIGEST, rollback=ROLLBACK_TEXT)
+    ask = call_line(1, "ask", {"repository": "board-forge/here", "item": 1, **card})
+    _, [asked] = run_mcp(monkeypatch, ask)
+    return asked["result"]
+
+
+def test_a_recorded_card_with_its_recording_stored_is_asked_and_carries_both_keys(
+    root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """MCP-100."""
+    here = repository_with_card(root / "here", 1, "Here")
+    stored_recording(tmp_path)
+
+    result = _ask_recorded_card(monkeypatch)
+
+    line = result["structuredContent"]["line"]
+    assert (result["isError"], line["recording"], line["rollback"]) == (
+        False,
+        RECORDING_DIGEST,
+        ROLLBACK_TEXT,
+    )
+    assert here.body_writes() == [1]
+
+
+def test_a_recorded_card_whose_recording_is_absent_is_refused_and_writes_nothing(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MCP-101."""
+    here = repository_with_card(root / "here", 1, "Here")
+
+    result = _ask_recorded_card(monkeypatch)
+
+    assert result["isError"] is True
+    assert "is not in the recording store" in result["content"][0]["text"]
+    assert here.body_writes() == []
 
 
 def test_an_asked_card_answers_the_link_that_opens_it_on_the_board(

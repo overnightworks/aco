@@ -82,6 +82,9 @@ class _HeldDecisions:
     ) -> DecisionResult | CardChanged:
         raise AssertionError("a held port only rules cards")
 
+    def recording(self, digest: str) -> bytes | None:
+        raise AssertionError("a held port only rules cards")
+
 
 def _posted(rows: tuple[rulings.Row, ...], label: str, item: int) -> PostedCard:
     """Item `item`'s one option line among `rows`, posted `A` for `label`."""

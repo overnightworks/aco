@@ -161,3 +161,8 @@ class DecisionPort(Protocol):
         `result` as its answer; `CardChanged` when the item shows no step of the
         operator's or `check` refuses it."""
         ...
+
+    def recording(self, digest: str) -> bytes | None:
+        """The bytes of the stored recording `digest` names, read whole and checked against
+        that digest; None when the store lacks it, holds it changed, or `digest` is no digest."""
+        ...

@@ -49,6 +49,7 @@ flowchart LR
     Plans --> Inbox
     Recording["aco recording add<br/>cmd_recording.py, recordings.py"] --> Recordings[("recording store<br/>state directory")]
     Mcp -->|"ask: checks the recording a card names"| Recordings
+    Board -->|"serves the recording a card names, by digest"| Recordings
     Stats["aco stats<br/>cmd_stats.py, lane_measure.py"] --> Store
     Mcp -->|"ask, record_answer, step, answer_step: one write per call"| Dec
     Board --> Repos["repositories<br/>(the checkouts under one root)"]
@@ -206,9 +207,11 @@ named by the SHA-256 digest of its bytes (`content_hash`), and prints the digest
 owns the store: it checks the leading bytes and a size cap, writes to a temporary name and renames
 into place, and replaces a stored file whose bytes no longer match its name. The store belongs to
 the machine and is the same under both storages. A card names a stored recording in its
-`recording` key, and the MCP `ask` is the one reader: it hashes the file again and refuses a card
-whose recording is missing or damaged, before it writes
-(`specs/recording.spec.md`).
+`recording` key, and two callers read it: the MCP `ask` hashes the file again and refuses a card
+whose recording is missing or damaged, before it writes, and the board serves the verified bytes
+through its token-guarded `GET /api/recording/<digest>`, the page playing them from a `blob:`
+URL, and refuses an answer on a card whose file is missing or changed
+(`specs/recording.spec.md`, `specs/serve.spec.md`).
 
 ### The per-item turn
 
