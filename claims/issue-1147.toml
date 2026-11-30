@@ -1,0 +1,7 @@
+claim_id = "9a0c4c910de84f17a6793b7072577f5d"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "6321b0564d3dd44ce2b0aff6dc182ad7a9b83e59"
+branch = "claude/issue-1147-freeze-the-round-5-centre-prototype"
+scope = ["docs/centre/mockup.html"]
+opened_commit = "1c42af478733578df8ac95b4f7e42e0eff94f5d3"
