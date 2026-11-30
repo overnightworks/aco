@@ -31,3 +31,22 @@ def test_a_grandchilds_landing_names_its_phase_and_never_the_top_epic() -> None:
     named = board_read.parent_closable_number(client, WORK_ITEM_ISSUE, body.Storage.GITHUB)
 
     assert (named, TOP_EPIC in client.closed_issues) == (PHASE, False)
+
+
+def test_a_parent_in_another_repository_names_no_parent_to_close() -> None:
+    """Spec: REL-75 -- the parent's own repository closes it, so none is named here."""
+    contract = complete_contract("keiner")
+    client = FakeForge(
+        parents={
+            WORK_ITEM_ISSUE: workboard.ParentIssue(
+                workboard.IssueReference("example/elsewhere", PHASE),
+                contract,
+                body.ItemKind.CONTAINER,
+            ),
+        },
+        closed_issues={WORK_ITEM_ISSUE},
+    )
+
+    named = board_read.parent_closable_number(client, WORK_ITEM_ISSUE, body.Storage.GITHUB)
+
+    assert named is None
