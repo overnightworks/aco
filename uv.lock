@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = "==3.14.*"
 
 [[package]]
@@ -123,7 +123,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?rev=cca495315f8fb25dae85851592a2c42376052c58" }]
+requires-dist = [{ name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?rev=ea8660e216506ba34bfb6eeb392bf5fae4e300f6" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -139,8 +139,8 @@ dev = [
 
 [[package]]
 name = "overnightworks-logline"
-version = "1.9.0"
-source = { git = "https://github.com/overnightworks/logline?rev=cca495315f8fb25dae85851592a2c42376052c58#cca495315f8fb25dae85851592a2c42376052c58" }
+version = "1.16.0"
+source = { git = "https://github.com/overnightworks/logline?rev=ea8660e216506ba34bfb6eeb392bf5fae4e300f6#ea8660e216506ba34bfb6eeb392bf5fae4e300f6" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "structlog" },

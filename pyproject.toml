@@ -13,7 +13,7 @@ authors = [{name = "aco contributors"}]
 # aco is installed without a lock (`uv tool install` reads none), so the pin is
 # the release tag's full commit, the tag named beside it.
 dependencies = [
-    "overnightworks-logline @ git+https://github.com/overnightworks/logline@cca495315f8fb25dae85851592a2c42376052c58",  # v1.9.0
+    "overnightworks-logline @ git+https://github.com/overnightworks/logline@ea8660e216506ba34bfb6eeb392bf5fae4e300f6",  # v1.16.0
 ]
 
 [project.scripts]
