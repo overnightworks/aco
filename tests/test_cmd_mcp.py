@@ -331,42 +331,38 @@ def test_an_asked_card_shows_in_the_inbox_read_and_is_stored_once(
     assert here.body_writes() == [1]
 
 
-def _ask_recorded_card(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+def _ask_recorded_card(
+    root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, stored: bool
+) -> tuple[dict[str, Any], list[int]]:
+    """The answer of `ask` for a card naming `RECORDING_DIGEST`, and the items it wrote."""
+    here = repository_with_card(root / "here", 1, "Here")
+    if stored:
+        stored_recording(tmp_path)
     card = ask_card(recording=RECORDING_DIGEST, rollback=ROLLBACK_TEXT)
     ask = call_line(1, "ask", {"repository": "board-forge/here", "item": 1, **card})
     _, [asked] = run_mcp(monkeypatch, ask)
-    return asked["result"]
+    return asked["result"], here.body_writes()
 
 
 def test_a_recorded_card_with_its_recording_stored_is_asked_and_carries_both_keys(
     root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """MCP-100."""
-    here = repository_with_card(root / "here", 1, "Here")
-    stored_recording(tmp_path)
-
-    result = _ask_recorded_card(monkeypatch)
+    result, writes = _ask_recorded_card(root, monkeypatch, tmp_path, stored=True)
 
     line = result["structuredContent"]["line"]
-    assert (result["isError"], line["recording"], line["rollback"]) == (
-        False,
-        RECORDING_DIGEST,
-        ROLLBACK_TEXT,
-    )
-    assert here.body_writes() == [1]
+    assert (result["isError"], line["recording"], writes) == (False, RECORDING_DIGEST, [1])
+    assert line["rollback"] == ROLLBACK_TEXT
 
 
 def test_a_recorded_card_whose_recording_is_absent_is_refused_and_writes_nothing(
-    root: Path, monkeypatch: pytest.MonkeyPatch
+    root: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """MCP-101."""
-    here = repository_with_card(root / "here", 1, "Here")
+    result, writes = _ask_recorded_card(root, monkeypatch, tmp_path, stored=False)
 
-    result = _ask_recorded_card(monkeypatch)
-
-    assert result["isError"] is True
+    assert (result["isError"], writes) == (True, [])
     assert "is not in the recording store" in result["content"][0]["text"]
-    assert here.body_writes() == []
 
 
 def test_an_asked_card_answers_the_link_that_opens_it_on_the_board(

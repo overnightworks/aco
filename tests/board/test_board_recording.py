@@ -1,5 +1,5 @@
 """The board serves a card's stored recording by digest and takes no answer on a card whose
-recording the store does not hold whole (ABRD-200, ABRD-201, ABRD-202; E-ABRD-28, E-ABRD-29)."""
+recording the store does not hold whole (ABRD-200, ABRD-201, ABRD-202; examples E-ABRD-28, E-ABRD-29)."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -47,7 +47,7 @@ def _recorded_card() -> dict[str, object]:
 def test_a_stored_recording_is_served_whole_under_its_digest(
     tmp_path: Path, board: BoardClient
 ) -> None:
-    """ABRD-200, E-ABRD-28."""
+    """ABRD-200. Example: E-ABRD-28."""
     stored_recording(tmp_path)
 
     answered = board.call_api("GET", _ROUTE + RECORDING_DIGEST, presented=board.token)
@@ -126,7 +126,7 @@ def test_an_answer_on_a_card_whose_recording_is_missing_or_changed_is_refused_an
     unheld: Callable[[Path], None],
     answer: dict[str, object],
 ) -> None:
-    """ABRD-202, E-ABRD-29."""
+    """ABRD-202. Example: E-ABRD-29."""
     unheld(stored_recording(tmp_path))
     repository.put_item(_ITEM, item_body(_recorded_card()))
     shown = first_listed_line(board)
