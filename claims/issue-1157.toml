@@ -1,8 +1,0 @@
-claim_id = "2dae7ec709eb4893996a0755980e964f"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
-role = "builder"
-base = "7acc5dad75fff9f1ef72fde3eee916dd43de0315"
-branch = "claude/issue-1157-a-landing-whose-parent-sits-in-another-r"
-scope = ["specs/item.spec.md", "specs/next.spec.md", "specs/release.spec.md", "src/aco/board_read.py", "src/aco/policy.py", "src/aco/workboard.py", "tests/support/github_fixtures.py", "tests/test_board_read_parent_closable.py", "tests/test_cmd_item_foreign_parent.py", "tests/test_cmd_release_foreign_parent.py"]
-opened_commit = "f3fbfb41331dfc0be2e4fc9904097da2062f3e50"
-whole_reason = "One read rule and its spec line and regression test; the spec line sits in whichever of the three specs owns the parent hint."
