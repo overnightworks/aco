@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { expect, test, vi } from 'vitest';
 import { META_LABEL, type EscapePanel } from '../app/model/optionCard';
+import type { RecordingState } from '../app/state/decision.svelte';
 import { cardOption, optionLine } from '../test-support/board';
 import type { OptionLine } from '../types';
 import GroupCard from './GroupCard.svelte';
@@ -28,6 +29,8 @@ function renderCard(
 		held: { shown: OptionLine; option: ReturnType<typeof cardOption> }[];
 		locked: boolean;
 		blocked: ReadonlySet<number>;
+		withheld: ReadonlySet<number>;
+		recordingOf: (point: OptionLine) => RecordingState | undefined;
 		panelOf: (point: OptionLine) => EscapePanel | null;
 		saving: boolean;
 	}> = {}
@@ -49,6 +52,8 @@ function renderCard(
 		held: [],
 		locked: false,
 		blocked: new Set<number>(),
+		withheld: new Set<number>(),
+		recordingOf: () => undefined,
 		saving: false,
 		escapes,
 		...handlers,
@@ -229,6 +234,8 @@ test('ABRD-84: hostile texts render as text, never as markup', () => {
 		held: [],
 		locked: false,
 		blocked: new Set<number>(),
+		withheld: new Set<number>(),
+		recordingOf: () => undefined,
 		saving: false,
 		escapes: () => ({
 			panel: null,
@@ -246,4 +253,24 @@ test('ABRD-84: hostile texts render as text, never as markup', () => {
 	expect(
 		screen.getByText(hostile, { exact: false, selector: '.point-question' })
 	).toBeInTheDocument();
+});
+
+test('ABRD-205: a point whose recording is not ready shows no picks and no Other…, the others keep theirs', () => {
+	renderCard({ withheld: new Set([3]) });
+
+	expect(screen.queryByRole('group', { name: 'Point 2' })).not.toBeInTheDocument();
+	expect(screen.getByRole('group', { name: 'Point 1' })).toBeInTheDocument();
+	expect(screen.getAllByRole('button', { name: /Other…/ })).toHaveLength(2);
+});
+
+test('ABRD-203: an open point shows its recording and rollback', () => {
+	const recorded = point(3, { recording: 'sha256:abc', rollback: 'Back to the browser jump.' });
+	renderCard({
+		points: [point(2), recorded],
+		open: 3,
+		recordingOf: (shown) => (shown === recorded ? { kind: 'ready', url: 'blob:x' } : undefined)
+	});
+
+	expect(screen.getByText('Back to the browser jump.')).toBeInTheDocument();
+	expect(document.querySelectorAll('video')).toHaveLength(1);
 });

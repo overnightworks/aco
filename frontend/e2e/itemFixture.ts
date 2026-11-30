@@ -39,6 +39,9 @@ export interface OptionEntry {
 	problem: string;
 	picture?: string;
 	caption?: string;
+	/** The digest of a stored recording, and the rollback that comes with it. */
+	recording?: string;
+	rollback?: string;
 	decision_kind: string;
 	area: string;
 	topic: string;
@@ -179,6 +182,20 @@ export async function arrange(
 	if (!response.ok) {
 		throw new Error(`aco refuses the arrangement: ${await response.text()}`);
 	}
+}
+
+/** The recording `content` in the store the board reads; its digest. */
+export async function storeRecording(content: Uint8Array): Promise<string> {
+	const response = await fetch(`${readBoardRuntime().controlUrl}/recordings`, {
+		method: 'PUT',
+		body: Buffer.from(content)
+	});
+	return ((await response.json()) as { digest: string }).digest;
+}
+
+/** Takes the recording `digest` names out of the store again. */
+export async function removeRecording(digest: string): Promise<void> {
+	await fetch(`${readBoardRuntime().controlUrl}/recordings/${digest}`, { method: 'DELETE' });
 }
 
 /** Line `index` of item `number` as aco stores it, in aco's own line JSON. */

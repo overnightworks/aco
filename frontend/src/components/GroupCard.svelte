@@ -8,6 +8,7 @@
 		pointPickLabel,
 		pointsMeta
 	} from '../app/model/optionCard';
+	import type { RecordingState } from '../app/state/decision.svelte';
 	import type { CardOption, OptionLine } from '../types';
 	import CardFrame from './CardFrame.svelte';
 	import CardRow from './CardRow.svelte';
@@ -23,6 +24,8 @@
 		held,
 		locked,
 		blocked,
+		withheld,
+		recordingOf,
 		saving,
 		escapes,
 		onToggle,
@@ -41,6 +44,10 @@
 		locked: boolean;
 		/** The points whose controls are disabled: waiting, or the card is reading again. */
 		blocked: ReadonlySet<number>;
+		/** The points that take no answer yet: their recording is not ready (ABRD-205). */
+		withheld: ReadonlySet<number>;
+		/** How a point's recording stands, undefined for a point without one. */
+		recordingOf: (point: OptionLine) => RecordingState | undefined;
 		/** A point of the card is being saved (ABRD-100). */
 		saving: boolean;
 		/** A point's own Other: its panel, draft and handlers. */
@@ -88,7 +95,7 @@
 							</svg>
 						</span>
 					</button>
-					{#if !locked}
+					{#if !locked && !withheld.has(point.index)}
 						<div class="picks" role="group" aria-label={pointGroupLabel(number)}>
 							{#each point.options as option (option.letter)}
 								<button
@@ -117,7 +124,7 @@
 				</div>
 			</CardRow>
 			{#if isOpen}
-				<OptionRows {repo} {item} line={point} />
+				<OptionRows {repo} {item} line={point} recording={recordingOf(point)} />
 			{/if}
 		{/each}
 		{@render children?.()}

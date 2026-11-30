@@ -12,7 +12,9 @@ aco's own library in this process; the only thing fake is the forge, a
 file, which the board finds by the production discovery.
 
 A second server beside the board, the control endpoint, arranges that
-forge: `PUT /board` stores the items a spec names, rendered by aco and
+forge: `PUT /recordings` stores the recording its body holds in the recording store and answers
+its digest, `DELETE /recordings/<digest>` takes one out again, `PUT /board` stores the items a
+spec names, rendered by aco and
 refused when aco's grammar refuses them, `GET /items/<n>/lines` reads an
 item's stored lines back in aco's own line JSON, and `GET /items/<n>/now`
 reads the `now` of its stored block. An arrangement's `lane_records` are the
@@ -53,7 +55,7 @@ from aco_board_fixtures import (
 from board_fixtures import holding_for_the_operator
 from board_forge import BoardForge, ReleasedItem, StoredItem, child_list, seed_lane_records
 
-from aco import body, expectation_grammar, session
+from aco import body, expectation_grammar, recordings, repositories, session
 from aco.board.board import Boards
 from aco.board.cli import discovered_boards
 from aco.board.server import start_board
@@ -167,18 +169,52 @@ def arrange_board(repository: BoardForge, arrangement: Mapping[str, object]) -> 
         repository.fail_listing(str(listing_failure))
 
 
+_RECORDINGS_PATH = re.compile(r"/recordings(?:/(?P<digest>sha256:[0-9a-f]{64}))?")
+
+
+def _store_directory() -> Path:
+    return repositories.state_directory(os.environ, Path.home())
+
+
+def store_recording(content: bytes) -> str:
+    """`content` in the recording store the board reads, through the store's own write."""
+    with tempfile.TemporaryDirectory(prefix="aco-board-e2e-recording-") as scratch:
+        source = Path(scratch) / "recording"
+        source.write_bytes(content)
+        return recordings.add(_store_directory(), source)
+
+
+def remove_recording(digest: str) -> None:
+    """The stored file `digest` names is gone, as a recording that left the machine."""
+    stored = _store_directory() / recordings.STORE_DIRECTORY / expectation_grammar.hash_hex(digest)
+    stored.unlink(missing_ok=True)
+
+
 def control_handler(repository: BoardForge) -> type[BaseHTTPRequestHandler]:
     class ControlHandler(BaseHTTPRequestHandler):
         def do_PUT(self) -> None:
+            length = int(self.headers["Content-Length"])
+            if self.path == "/recordings":
+                digest = store_recording(self.rfile.read(length))
+                self._answer_json(HTTPStatus.OK, {"digest": digest})
+                return
             if self.path != "/board":
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
-            length = int(self.headers["Content-Length"])
             try:
                 arrange_board(repository, json.loads(self.rfile.read(length)))
             except ArrangementRefusedError as refused:
                 self._answer_json(HTTPStatus.BAD_REQUEST, {"defects": refused.defects})
                 return
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.end_headers()
+
+        def do_DELETE(self) -> None:
+            match = _RECORDINGS_PATH.fullmatch(self.path)
+            if match is None or match["digest"] is None:
+                self.send_error(HTTPStatus.NOT_FOUND)
+                return
+            remove_recording(match["digest"])
             self.send_response(HTTPStatus.NO_CONTENT)
             self.end_headers()
 

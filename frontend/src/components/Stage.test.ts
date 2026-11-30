@@ -5,6 +5,7 @@ import { STATE_LABEL } from '../app/model/boardSummary';
 import { DecisionStore } from '../app/state/decision.svelte';
 import { cardKey, LINE_CHANGED_MESSAGE, UNDO_SECONDS, lineKey } from '../app/model/decision';
 import { inertBoard, item, line, optionLine, repo, storedAnswer } from '../test-support/board';
+import type { fetchRecording } from '../client';
 import type { DecisionResult, OptionLine } from '../types';
 import Stage from './Stage.svelte';
 
@@ -495,4 +496,60 @@ test('ABRD-97: a failed answer brings back Other… and Unclear in place of Savi
 	expect(screen.queryByText(STATE_LABEL.saving)).toBeNull();
 	expect(screen.getByRole('button', { name: 'Other…' })).toBeEnabled();
 	expect(screen.getByRole('button', { name: 'Unclear' })).toBeEnabled();
+});
+
+function recordedStage(fetched: typeof fetchRecording) {
+	const card = optionLine({
+		index: 2,
+		recording: 'sha256:abc',
+		rollback: 'Back to the browser jump.'
+	});
+	const repos = [repo({ items: [item({ number: 42, lines: [card] })] })];
+	const decisions = new DecisionStore(
+		'token',
+		inertBoard(),
+		undefined,
+		undefined,
+		undefined,
+		fetched
+	);
+	render(Stage, { repos, selectedKey: cardKey('repo', 42), decisions });
+}
+
+test('ABRD-205: a recorded card shows no picks while its recording loads, then the player and the picks', async () => {
+	vi.useRealTimers();
+	recordedStage(async () => 'blob:played');
+
+	expect(screen.queryByRole('group', { name: 'Decide' })).not.toBeInTheDocument();
+	await vi.waitFor(() => expect(screen.getByRole('group', { name: 'Decide' })).toBeInTheDocument());
+	expect(document.querySelector('video')?.getAttribute('src')).toBe('blob:played');
+	expect(screen.getByText('Back to the browser jump.')).toBeInTheDocument();
+});
+
+test('ABRD-205: a recorded card whose recording is missing shows one sentence, no picks and no Other…, and keeps Unclear', async () => {
+	vi.useRealTimers();
+	recordedStage(async () => null);
+
+	await vi.waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+	expect(screen.queryByRole('group', { name: 'Decide' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Other…' })).toBeNull();
+	expect(screen.getByRole('button', { name: 'Unclear' })).toBeEnabled();
+});
+
+test('ABRD-204: a card without a recording fetches nothing', () => {
+	const fetched = vi.fn(async () => 'blob:played');
+	const card = optionLine({ index: 2 });
+	const repos = [repo({ items: [item({ number: 42, lines: [card] })] })];
+	const decisions = new DecisionStore(
+		'token',
+		inertBoard(),
+		undefined,
+		undefined,
+		undefined,
+		fetched
+	);
+
+	render(Stage, { repos, selectedKey: cardKey('repo', 42), decisions });
+
+	expect(fetched).not.toHaveBeenCalled();
 });

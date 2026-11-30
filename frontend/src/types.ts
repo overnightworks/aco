@@ -66,6 +66,10 @@ export interface OptionLine {
 	/** The TODAY picture and its caption; a caption comes only with a picture. */
 	picture?: string;
 	caption?: string;
+	/** The digest of the stored recording the card presents; the card carries `rollback` with it. */
+	recording?: string;
+	/** What takes the presented change back. */
+	rollback?: string;
 	decision_kind: DecisionKind;
 	area: string;
 	topic: string;
