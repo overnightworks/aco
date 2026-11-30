@@ -163,7 +163,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 
 ## `item close`
 
-- ITEM-16: `aco item close ITEM --json` prints `reason: "closed"`, then `item`, `number`, `closed_at`, `parent_closable` (the parent hint); overlaps ITEM-09's `item`/`number` (see E-ITEM-04).
+- ITEM-16: `aco item close ITEM --json` prints `reason: "closed"`, then `item`, `number`, `closed_at`, `parent_closable` (the parent hint); overlaps ITEM-09's `item`/`number` (see E-ITEM-04). A parent in another repository is never named (REL-75, which `item close` and `aco land` share).
 - ITEM-55: After the write, only hints: a `freed:` read another item refuses (PIN-16/17/34) prints LAND-38's or LAND-65's `hint:` line instead (`--json`: on stderr), exit `0` (see E-ITEM-15).
 
 ## One malformed item
