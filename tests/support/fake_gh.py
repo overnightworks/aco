@@ -12,9 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
-from github_pages import head_block
-
-from aco import github_paging
+from github_pages import head_block, listing_head
 
 _NOT_MODIFIED = head_block("304 Not Modified")
 CUT_SHORT = "unexpected end of JSON input"
@@ -63,12 +61,7 @@ if jq is not None:
         ["jq", "-cr", jq], input=body, capture_output=True, text=True, check=True
     ).stdout.strip()
 if asks_head:
-    lines = ["HTTP/2.0 200 OK", "Content-Type: application/json; charset=utf-8"]
-    if answer["etag"]:
-        lines.append("Etag: " + answer["etag"])
-    if answer["next_path"]:
-        lines.append('Link: <' + {origin!r} + answer["next_path"] + '>; rel="next"')
-    sys.stdout.write("\\r\\n".join(lines) + "\\r\\n\\r\\n")
+    sys.stdout.write(answer["head"])
 sys.stdout.write(body)
 """
 
@@ -93,7 +86,9 @@ class FakeGh:
     def serve(self, path: str, resource: Resource) -> None:
         answers = self.directory / "answers"
         answers.mkdir(exist_ok=True)
-        (answers / quote(path, safe="")).write_text(json.dumps(asdict(resource)))
+        etag = [f"Etag: {resource.etag}"] if resource.etag else []
+        head = listing_head(*etag, next_path=resource.next_path)
+        (answers / quote(path, safe="")).write_text(json.dumps({**asdict(resource), "head": head}))
 
     def refuse(self, path: str, status: str, text: str) -> None:
         """`path` answered with `status` and the closing `text` of `gh`'s message."""
@@ -121,7 +116,6 @@ def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeGh:
             not_found=NOT_FOUND,
             not_modified=_NOT_MODIFIED,
             cut_short=CUT_SHORT,
-            origin=github_paging.API_ORIGIN,
         )
     )
     script.chmod(0o755)

@@ -22,15 +22,19 @@ def head_block(status: str, *headers: str) -> str:
     return "\r\n".join([f"HTTP/2.0 {status}", *headers]) + HEAD_END
 
 
-def listing_answer(arguments: list[str], body: str, *, next_path: str | None = None) -> str:
-    """What `gh api` prints for one listing page: with `-i`, the status line and headers (a
-    `Link` to `next_path` among them) before `body`, else `body` alone."""
-    if "-i" not in arguments:
-        return body
+def listing_head(*headers: str, next_path: str | None = None) -> str:
+    """The head `gh api -i` prints for a listing page: 200, the listing's headers, `headers`, and
+    a `Link` to `next_path` when one follows."""
     link = (
         [] if next_path is None else [f'Link: <{github_paging.API_ORIGIN}{next_path}>; rel="next"']
     )
-    return head_block("200 OK", *LISTING_HEADERS, *link) + body
+    return head_block("200 OK", *LISTING_HEADERS, *headers, *link)
+
+
+def listing_answer(arguments: list[str], body: str, *, next_path: str | None = None) -> str:
+    """What `gh api` prints for one listing page: with `-i`, the status line and headers (a
+    `Link` to `next_path` among them) before `body`, else `body` alone."""
+    return body if "-i" not in arguments else listing_head(next_path=next_path) + body
 
 
 def listing_pages(arguments: list[str], pages: Sequence[Sequence[object]]) -> str:
