@@ -2,9 +2,10 @@
 into its header block and body, and the parse of `gh`'s JSON output into values.
 
 A page's `Link` header names the next page and its absence ends the walk, so no page past the
-last is ever requested; a last page that holds a full `per_page` of rows is read once more past
-the response store, whose kept head cannot show a `next` that appeared after it. Each page is one
-call of the caller's runner, which counts it.
+last is ever requested; a last page that holds a full `per_page` of rows is read once more without
+the response store's condition, because its kept head cannot show a `next` that appeared after it,
+and the fresh answer replaces the kept page. Each page is one call of the caller's runner, which
+counts it.
 """
 
 import json
@@ -24,7 +25,7 @@ _LINK_ENTRY_PATTERN = re.compile(_LINK_ENTRY)
 _NEXT = "next"
 # gh 2.45 colorizes --jq output when it believes stdout is a TTY.
 _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
-# A header of its own keeps a call out of the response store, which keeps plain reads only.
+# The response store reads a call that carries this header without its condition and keeps its 200.
 UNCACHED_HEADER = "Cache-Control: no-cache"
 
 

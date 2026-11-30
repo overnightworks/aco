@@ -4,7 +4,7 @@ Every aco command that reads GitHub's REST API through `gh api` keeps the answer
 primary rate limit, and the kept answer stands in for the body it did not send. The store has no command and no setting, and it changes no command's output, exit status or `requests` count.
 `<cache>` is aco's cache directory, `$XDG_CACHE_HOME/aco` when that is absolute, else `~/.cache/aco`; the store is `<cache>/github`, and deleting it changes no result. The store is the one state aco keeps across
 processes besides its claims and the call record (`specs/github-calls.spec.md`). It holds the text of private issues, so it is as private as the user's home directory.
-Limits: each read is still one round trip; a listing whose last page is full costs one more call on every walk; a closure re-reads the later pages of a newest-first closed walk once; GitHub's secondary limits are
+Limits: each read is still one round trip; a listing whose last page is full costs one more call on every walk for as long as that page is the last one; a closure re-reads the later pages of a newest-first closed walk once; GitHub's secondary limits are
 unmeasured.
 
 ## Behavior table
@@ -26,8 +26,8 @@ unmeasured.
 - RESPONSES-04: A caller gets the output and exit status it would get without the store; one that did not ask for `-i` gets the body alone. Every round trip counts as a request and as one line of the call record.
   - A 304 is recorded as `not_modified`.
 - RESPONSES-05: An entry that is damaged, made for another read or written in another format is read again without a condition and replaced; `warning: a kept GitHub answer is damaged and is read again` prints once.
-- RESPONSES-06: Only `gh api` with one path, optionally `-i` and optionally `--jq <filter>`, in any order and nothing else, is kept; every other call runs as given and keeps nothing.
-  - Methods, fields, `--input`, every `-H`, GraphQL and search are such calls.
+- RESPONSES-06: Only `gh api` with one path, optionally `-i`, optionally `--jq <filter>` and optionally the header `Cache-Control: no-cache` (RESPONSES-14), in any order and nothing else, is kept; every other call runs as given and keeps nothing.
+  - Methods, fields, `--input`, every other `-H`, GraphQL and search are such calls.
 - RESPONSES-07: A store that cannot be used leaves every command running as without it and prints `warning: GitHub answers not kept: <reason>` once; the process keeps nothing more (see E-RESPONSES-02).
 - RESPONSES-08: An entry is written whole and renamed into place, so that a reader sees an old entry or a new one; two processes that read the same path leave one whole entry.
 - RESPONSES-09: `<cache>/github` is `0700` and an entry `0600`. An entry holds the path, the filter, the ETag and the printed answer, and never a token.
@@ -35,7 +35,7 @@ unmeasured.
 - RESPONSES-11: An entry that a concurrent prune removed before its renewal counts as cold: the answer stands and nothing is printed.
 - RESPONSES-12: A conditional read that GitHub refuses, by a rate limit, a 404 or a 5xx, fails as the same read fails without the store; the kept entry stays.
 - RESPONSES-13: An answer to a read that asked for `-i` and has no status line fails loud as `GitHub returned an answer without a header`.
-- RESPONSES-14: A listing page that names no next page and holds exactly as many rows as its `per_page` is read once more without a condition, and the fresh answer is the page (see E-RESPONSES-03).
+- RESPONSES-14: A listing page that names no next page and holds exactly as many rows as its `per_page` is read once more with `Cache-Control: no-cache` and without a condition; the read is the page, and its 200 replaces the kept answer whole, so the next walk follows the page's `Link` after a 304 (see E-RESPONSES-03).
 - RESPONSES-15: A listing page whose path names no `per_page` fails loud, and the filter of every listing yields exactly one value per row.
 
 ## Never
@@ -79,4 +79,4 @@ $ aco board --json
 ```
 
 The first page's read answers 304 with the kept head, which names no next page. As the page holds exactly 100 rows, it is read once more without a condition; GitHub's fresh head names the next page, and the walk
-returns all 101 rows.
+returns all 101 rows. The re-read's answer replaces the kept first page, so the next walk reads that page conditionally, gets 304 with the head that names the next page, and reads the second page.

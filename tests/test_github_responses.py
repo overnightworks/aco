@@ -494,8 +494,11 @@ def test_a_full_last_page_that_gained_a_row_after_it_is_found_although_its_answe
     gh_server.serve(second, Resource(sub_issues(range(101, 102)), etag="P2"))
 
     again = client.list_children(79)
+    calls_before = len(gh_server.calls_to(first))
+    third = client.list_children(79)
 
-    assert (len(walk), len(again)) == (100, 101)
+    assert (len(walk), len(again), len(third)) == (100, 101, 101)
+    assert len(gh_server.calls_to(first)) - calls_before == 1
 
 
 def test_an_answer_without_an_etag_is_not_kept(gh_server: FakeGh, store: Path) -> None:

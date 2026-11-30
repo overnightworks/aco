@@ -26,21 +26,25 @@ FORMAT_VERSION = 1
 UNREAD_ENTRY_SECONDS = 7 * 24 * 3600
 STALE_TEMPORARY_SECONDS = 3600
 PRUNE_INTERVAL_SECONDS = 24 * 3600
-_OK = 200
-_NOT_MODIFIED = 304
 _API_COMMAND = "api"
 _HEAD_OPTION = "-i"
+_HEADER_OPTION = "-H"
 _JQ_OPTION = "--jq"
 _CONDITION_HEADER = "If-None-Match"
+_OK = 200
+_NOT_MODIFIED = 304
 
 
 @dataclass(frozen=True)
 class _Shape:
-    """A call the store keeps: `gh api <path>`, perhaps with `-i` and a `--jq` filter."""
+    """A call the store keeps: `gh api <path>`, perhaps with `-i`, a `--jq` filter and the
+    paging walker's `Cache-Control: no-cache` header, which asks for a read without a condition
+    whose 200 replaces the kept answer."""
 
     path: str
     jq: str | None
     asks_head: bool
+    unconditional: bool
 
     @property
     def key(self) -> str:
@@ -54,8 +58,9 @@ class _Entry:
 
 
 def _shape(command: list[str]) -> _Shape | None:
-    """The shape of `command` when it is exactly `gh api` with one path, `-i` and `--jq <filter>`
-    in any order and nothing else, and spends REST's core quota; any other call is not kept."""
+    """The shape of `command` when it is exactly `gh api` with one path, `-i`, `--jq <filter>` and
+    the uncached header in any order and nothing else, and spends REST's core quota; any other
+    call is not kept."""
     if command[1:2] != [_API_COMMAND] or github_failure.quota_of(command) is not (
         github_failure.Quota.CORE
     ):
@@ -63,6 +68,7 @@ def _shape(command: list[str]) -> _Shape | None:
     path: str | None = None
     jq: str | None = None
     asks_head = False
+    unconditional = False
     arguments = iter(command[2:])
     for argument in arguments:
         if argument == _HEAD_OPTION and not asks_head:
@@ -71,11 +77,17 @@ def _shape(command: list[str]) -> _Shape | None:
             jq = next(arguments, None)
             if jq is None:
                 return None
+        elif (
+            argument == _HEADER_OPTION
+            and not unconditional
+            and next(arguments, None) == github_paging.UNCACHED_HEADER
+        ):
+            unconditional = True
         elif path is None and not argument.startswith("-"):
             path = argument
         else:
             return None
-    return None if path is None else _Shape(path, jq, asks_head)
+    return None if path is None else _Shape(path, jq, asks_head, unconditional)
 
 
 def _digest(key: str, etag: str, output: str) -> str:
@@ -276,10 +288,11 @@ def begin(command: list[str]) -> Exchange:
     shape = _shape(command)
     if store is None or shape is None:
         return Exchange(command)
-    entry = store.read(shape.key)
+    entry = None if shape.unconditional else store.read(shape.key)
     if not store.usable:
         return Exchange(command)
-    condition = [] if entry is None else ["-H", f"{_CONDITION_HEADER}: {entry.etag}"]
+    condition = [] if entry is None else [_HEADER_OPTION, f"{_CONDITION_HEADER}: {entry.etag}"]
+    uncached = [_HEADER_OPTION, github_paging.UNCACHED_HEADER] if shape.unconditional else []
     filter_ = [] if shape.jq is None else [_JQ_OPTION, shape.jq]
-    sent = [command[0], _API_COMMAND, shape.path, _HEAD_OPTION, *condition, *filter_]
+    sent = [command[0], _API_COMMAND, shape.path, _HEAD_OPTION, *condition, *uncached, *filter_]
     return _KeptExchange(sent, store, shape, entry)
