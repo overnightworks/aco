@@ -2,9 +2,11 @@
 
 import json
 import tomllib
-from datetime import date
+from datetime import date, timedelta
 
+import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from cli_fixtures import FROZEN_CLI_NOW, CliRun, run_cli
 from store_fixtures import item_record
 
 from aco import body, item_attempt
@@ -19,6 +21,30 @@ ENDED_TABLE: dict[str, object] = {
     "reopens_when": "The record is trusted again.",
 }
 ENDING_KEYS = ("outcome", "ended_on", "why", "evidence", "reopens_when")
+TODAY = FROZEN_CLI_NOW.date()
+TOMORROW = TODAY + timedelta(days=1)
+ENDING_FLAGS = [
+    "--why",
+    "It drifted.",
+    "--evidence",
+    "commit 89c3f5041",
+    "--reopens-when",
+    "Never.",
+]
+ENDED_AT_TODAY = {
+    "outcome": "dropped",
+    "ended_on": TODAY,
+    "why": "It drifted.",
+    "evidence": ["commit 89c3f5041"],
+    "reopens_when": "Never.",
+}
+
+
+def end_attempt(
+    item: str, capsys: pytest.CaptureFixture[str], *flags: str, outcome: str = "dropped"
+) -> CliRun:
+    """`aco outcome` on `item` with the ending flags `ENDING_FLAGS` names, `flags` after them."""
+    return run_cli(["outcome", item, outcome, *ENDING_FLAGS, *flags], capsys)
 
 
 def _toml_value(value: object) -> str:

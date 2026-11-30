@@ -3,35 +3,31 @@ injecting only at the forge boundary. The state-ref twins live in
 `test_cmd_outcome_state_ref.py`."""
 
 import json
-from dataclasses import dataclass, field
+import re
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written, stored_attempt
+from attempt_tables import (
+    ENDED_AT_TODAY,
+    ENDED_TABLE,
+    ENDING_FLAGS,
+    OPEN_TABLE,
+    TODAY,
+    TOMORROW,
+    end_attempt,
+    hand_written,
+    stored_attempt,
+)
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
-from cli_fixtures import FROZEN_CLI_NOW, CliRun, freeze_cli_now, run_cli
-from github_fixtures import FakeForge, serve_forge
+from cli_fixtures import freeze_cli_now, run_cli
+from github_fixtures import serve_forge
+from label_witness import LabelWitnessForge
 
 from aco import forge, item_attempt, protocol
 
-TODAY = FROZEN_CLI_NOW.date()
 LABEL = item_attempt.ATTEMPT_LABEL
-ENDING_FLAGS = [
-    "--why",
-    "It drifted.",
-    "--evidence",
-    "commit 89c3f5041",
-    "--reopens-when",
-    "Never.",
-]
-ENDED_AT_TODAY = {
-    "outcome": "dropped",
-    "ended_on": TODAY,
-    "why": "It drifted.",
-    "evidence": ["commit 89c3f5041"],
-    "reopens_when": "Never.",
-}
 
 
 @pytest.fixture(autouse=True)
@@ -39,31 +35,15 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     freeze_cli_now(monkeypatch)
 
 
-@dataclass
-class _EventsForge(FakeForge):
-    """A forge that records, in one list, the order of its body writes and label calls."""
-
-    events: list[str] = field(default_factory=list)
-
-    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
-        super().update_item_body(number, body, replacing=replacing)
-        self.events.append("body")
-
-    def add_label(self, number: int, label: str) -> None:
-        self.events.append(f"label {label}")
-        super().add_label(number, label)
-
-
 def _served(
     raw: str, *, state: forge.ItemState = forge.ItemState.OPEN, is_landing: bool = False
-) -> _EventsForge:
+) -> LabelWitnessForge:
     """A forge whose issue 7 is `raw`."""
     reference = forge.ItemReference(state, "Karte", raw, is_landing, author_is_member=True)
-    return _EventsForge(issue_references={7: reference})
+    return LabelWitnessForge(issue_references={7: reference})
 
 
-def _end(capsys: pytest.CaptureFixture[str], *flags: str, outcome: str = "dropped") -> CliRun:
-    return run_cli(["outcome", "7", outcome, *ENDING_FLAGS, *flags], capsys)
+_end = partial(end_attempt, "7")
 
 
 @pytest.mark.usefixtures("github_world")
@@ -90,7 +70,7 @@ class TestEnded:
             **ENDED_AT_TODAY,
             "outcome": outcome,
         }
-        assert (client.events, client.added_labels) == (["body", f"label {LABEL}"], [(7, LABEL)])
+        assert (client.bodies_at_label, client.added_labels) == ([written], [(7, LABEL)])
         assert run_cli(["check", "-"], capsys, stdin=written).status == 0
 
     @pytest.mark.parametrize(
@@ -150,7 +130,6 @@ def _refusal(reason: str, message: str) -> dict[str, object]:
     return {"ok": False, "reason": reason, "message": message}
 
 
-TOMORROW = date(2026, 8, 22)
 NO_ATTEMPT = block_body(MINIMAL_BLOCK_TOML)
 
 
@@ -206,7 +185,7 @@ NO_ATTEMPT = block_body(MINIMAL_BLOCK_TOML)
 def test_a_refused_outcome_names_its_reason_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    served: _EventsForge,
+    served: LabelWitnessForge,
     flags: list[str],
     reason: str,
     message: str,
@@ -282,10 +261,12 @@ class TestUsage:
         top = run_cli(["--help"], capsys)
         own = run_cli(["outcome", "--help"], capsys)
         flags = ("--why", "--evidence", "--reopens-when", "--ended-on", "--json")
-        assert ("outcome" in top.stdout, [flag in own.stdout for flag in flags]) == (
-            True,
-            [True] * len(flags),
-        )
+        option_lines = own.stdout.partition("\noptions:\n")[2]
+        described = [
+            re.search(rf"^ +{flag}(?: [A-Z]+)? {{2,}}\S", option_lines, re.MULTILINE) is not None
+            for flag in flags
+        ]
+        assert ("outcome" in top.stdout, described) == (True, [True] * len(flags))
 
 
 @pytest.mark.usefixtures("github_world")

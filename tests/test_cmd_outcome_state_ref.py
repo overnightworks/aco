@@ -3,32 +3,27 @@ checkout and a bare `file://` remote. The GitHub twins live in `test_cmd_outcome
 
 import json
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE, state_ref_attempt_file, stored_attempt
-from cli_fixtures import FROZEN_CLI_NOW, CliRun, freeze_cli_now, run_cli, set_git_identity
+from attempt_tables import (
+    ENDED_AT_TODAY,
+    ENDED_TABLE,
+    ENDING_FLAGS,
+    OPEN_TABLE,
+    TODAY,
+    TOMORROW,
+    end_attempt,
+    state_ref_attempt_file,
+    stored_attempt,
+)
+from cli_fixtures import freeze_cli_now, run_cli, set_git_identity
 from store_fixtures import seed_state_ref_checkout, stored_item_file
 
 from aco import item_attempt
 
 ITEM_ID = "aco-000001"
-TODAY = FROZEN_CLI_NOW.date()
-ENDING_FLAGS = [
-    "--why",
-    "It drifted.",
-    "--evidence",
-    "commit 89c3f5041",
-    "--reopens-when",
-    "Never.",
-]
-ENDED_AT_TODAY = {
-    "outcome": "dropped",
-    "ended_on": TODAY,
-    "why": "It drifted.",
-    "evidence": ["commit 89c3f5041"],
-    "reopens_when": "Never.",
-}
 OPEN_ATTEMPT = state_ref_attempt_file(OPEN_TABLE)
 CLOSED_ATTEMPT = state_ref_attempt_file(OPEN_TABLE, closed=True)
 
@@ -60,8 +55,7 @@ def _shown_attempt(capsys: pytest.CaptureFixture[str]) -> dict[str, object]:
     return stored_attempt(shown["body"])
 
 
-def _end(capsys: pytest.CaptureFixture[str], *flags: str, outcome: str = "dropped") -> CliRun:
-    return run_cli(["outcome", ITEM_ID, outcome, *ENDING_FLAGS, *flags], capsys)
+_end = partial(end_attempt, ITEM_ID)
 
 
 @pytest.mark.usefixtures("seeded")
@@ -136,9 +130,9 @@ def test_the_success_envelope_names_the_item_the_outcome_and_the_day(
     [
         pytest.param(
             OPEN_ATTEMPT,
-            ["--ended-on", "2026-08-22"],
+            ["--ended-on", str(TOMORROW)],
             "invalid_usage",
-            f"--ended-on 2026-08-22 is after today's UTC date {TODAY}; "
+            f"--ended-on {TOMORROW} is after today's UTC date {TODAY}; "
             "an attempt cannot end later than today",
             id="a-later-day",
         ),
