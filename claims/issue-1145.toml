@@ -1,8 +1,0 @@
-claim_id = "0abcb41adaec43cb9bdda360e181ac8c"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
-role = "builder"
-base = "e3814691eac2c3b57af68b8dcbc48451db0e370a"
-branch = "claude/issue-1145-aco-keeps-github-s-answers-on-this-machi"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "specs/fleet-plans.spec.md", "specs/github-responses.spec.md", "src/aco/cli.py", "src/aco/github.py", "src/aco/github_paging.py", "src/aco/github_pull_requests.py", "src/aco/github_responses.py", "src/aco/lineage_stamp.py", "src/aco/recordings.py", "src/aco/repositories.py", "src/aco/whole_file.py", "tests/conftest.py", "tests/support/discovery_fixtures.py", "tests/support/e2e_server.py", "tests/support/fake_gh.py", "tests/support/github_pages.py", "tests/test_board_read_graphql_exhausted.py", "tests/test_cmd_next_ahead_of_caller.py", "tests/test_cmd_wait_truncated_answer.py", "tests/test_github_calls.py", "tests/test_github_failure_reset.py", "tests/test_github_paging.py", "tests/test_github_responses.py", "tests/test_github_responses_board.py", "tests/test_github_unreachable.py", "tests/test_lineage_stamp.py", "tests/test_recordings.py", "tests/test_repositories.py", "tests/test_whole_file.py"]
-opened_commit = "99b44d4e3203d12a1f98d3778872b9872653adff"
-whole_reason = "aco keeps every allow-listed GitHub GET answer per machine and asks again with its ETag; the store, the call record, the walker's re-read, the moved parser and the whole-file owner are one change, because a part alone either lies about a page or leaves two owners."
