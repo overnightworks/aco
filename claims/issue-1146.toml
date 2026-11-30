@@ -3,6 +3,6 @@ agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
 role = "builder"
 base = "6321b0564d3dd44ce2b0aff6dc182ad7a9b83e59"
 branch = "claude/issue-1146-aco-outcome-records-an-attempt-s-end"
-scope = ["pyproject.toml", "specs/bootstrap.spec.md", "specs/check.spec.md", "specs/item.spec.md", "specs/outcome.spec.md", "specs/serve.spec.md", "src/aco/cli.py", "src/aco/cmd_item.py", "src/aco/cmd_item_common.py", "src/aco/cmd_item_edit.py", "src/aco/cmd_outcome.py", "src/aco/cmd_rule.py", "src/aco/item_attempt.py", "tests/support/attempt_tables.py", "tests/test_cmd_item_attempt_label.py", "tests/test_cmd_outcome.py", "tests/test_cmd_outcome_state_ref.py", "tests/test_item_attempt.py"]
+scope = ["pyproject.toml", "specs/bootstrap.spec.md", "specs/check.spec.md", "specs/item.spec.md", "specs/outcome.spec.md", "specs/serve.spec.md", "src/aco/cli.py", "src/aco/cmd_item.py", "src/aco/cmd_item_common.py", "src/aco/cmd_item_edit.py", "src/aco/cmd_outcome.py", "src/aco/cmd_rule.py", "src/aco/item_attempt.py", "tests/support/attempt_tables.py", "tests/support/store_fixtures.py", "tests/test_cmd_item_attempt_label.py", "tests/test_cmd_item_base_state_ref.py", "tests/test_cmd_outcome.py", "tests/test_cmd_outcome_state_ref.py", "tests/test_item_attempt.py"]
 opened_commit = "79fe9589cd774aeac053294a843aaacac6659743"
 whole_reason = "The command that ends an attempt and the forge label that indexes it are one capability; without the label, an attempt ended through aco outcome or opened through aco item new is invisible to the read across boards."
