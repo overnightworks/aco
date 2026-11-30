@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
@@ -160,15 +160,10 @@ class _Store:
                 if path.name.startswith(whole_file.TEMPORARY_PREFIX)
                 else UNREAD_ENTRY_SECONDS
             )
-            if path.name != PRUNE_MARKER and self._is_older_than(path, now, limit):
-                path.unlink(missing_ok=True)
-
-    @staticmethod
-    def _is_older_than(path: Path, now: float, seconds: int) -> bool:
-        try:
-            return now - path.stat().st_mtime > seconds
-        except FileNotFoundError:
-            return False
+            # A file a concurrent prune removed meanwhile needs no removal.
+            with suppress(FileNotFoundError):
+                if path.name != PRUNE_MARKER and now - path.stat().st_mtime > limit:
+                    path.unlink()
 
     def _prepare(self) -> None:
         with self._lock:
@@ -199,8 +194,6 @@ class _Store:
         return entry
 
     def keep(self, key: str, entry: _Entry) -> None:
-        if not self.usable:
-            return
         try:
             whole_file.write(self._directory, self._path(key).name, _entry_text(key, entry))
         except OSError as error:

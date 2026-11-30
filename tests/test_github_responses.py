@@ -171,6 +171,7 @@ def test_a_damaged_entry_is_read_again_unconditionally_replaced_and_warned_about
         pytest.param(["api", "graphql", "-f", "query=x"], id="graphql"),
         pytest.param(["api", "search/issues?q=x"], id="search"),
         pytest.param(["api", "rate_limit"], id="rate-limit"),
+        pytest.param(["api", SIBLING_READ, "--jq"], id="filter-without-a-value"),
     ],
 )
 def test_only_a_plain_read_of_one_path_is_kept(
@@ -260,25 +261,108 @@ def test_a_304_renews_the_entry_so_that_a_read_entry_is_not_pruned(
     assert time.time() - entry.stat().st_mtime < DAY
 
 
-def test_an_entry_a_concurrent_prune_removed_before_its_renewal_counts_as_cold(
+@pytest.mark.parametrize(
+    ("failure", "warnings"),
+    [
+        pytest.param(FileNotFoundError, 0, id="an-entry-a-concurrent-prune-removed-counts-as-cold"),
+        pytest.param(PermissionError, 1, id="a-refused-renewal-leaves-the-store-unusable"),
+    ],
+)
+def test_a_failed_renewal_never_changes_the_answer(
+    gh_server: FakeGh,
+    store: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failure: type[OSError],
+    warnings: int,
+) -> None:
+    """Spec: RESPONSES-07, RESPONSES-11."""
+    gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
+    default_branch()
+
+    def fail(*_arguments: object) -> None:
+        raise failure
+
+    monkeypatch.setattr(os, "utime", fail)
+
+    branches = [default_branch(), default_branch()]
+
+    assert branches == ["main", "main"]
+    assert capsys.readouterr().err.count("not kept") == warnings
+
+
+def test_an_entry_that_cannot_be_read_leaves_the_store_unusable_and_the_answer_unchanged(
+    gh_server: FakeGh, store: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: RESPONSES-07."""
+    gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
+    default_branch()
+    (entry,) = entries_of(store)
+    entry.unlink()
+    entry.mkdir()
+
+    branches = [default_branch(), default_branch()]
+
+    assert branches == ["main", "main"]
+    assert conditions_of(gh_server.calls()) == [False, False, False]
+    assert capsys.readouterr().err.count("not kept") == 1
+
+
+def test_an_answer_that_cannot_be_kept_leaves_the_store_unusable_and_the_answer_unchanged(
     gh_server: FakeGh,
     store: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: RESPONSES-11."""
+    """Spec: RESPONSES-07."""
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
-    default_branch()
 
-    def vanished(*_arguments: object) -> None:
-        raise FileNotFoundError
+    def fail(*_arguments: object) -> None:
+        raise OSError("disk full")
 
-    monkeypatch.setattr(os, "utime", vanished)
+    monkeypatch.setattr(os, "replace", fail)
 
     branches = [default_branch(), default_branch()]
 
     assert branches == ["main", "main"]
-    assert capsys.readouterr().err == ""
+    assert (entries_of(store), capsys.readouterr().err.count("disk full")) == ([], 1)
+
+
+def test_two_damaged_entries_are_warned_about_once(
+    gh_server: FakeGh, store: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: RESPONSES-05."""
+    for path in (DEFAULT_BRANCH_READ, SIBLING_READ):
+        gh_server.serve(path, main_branch())
+        github.response_command(["gh", "api", path], purpose="a test call")
+    for entry in entries_of(store):
+        entry.write_text("{")
+
+    for path in (DEFAULT_BRANCH_READ, SIBLING_READ):
+        github.response_command(["gh", "api", path], purpose="a test call")
+
+    assert capsys.readouterr().err.count("damaged") == 1
+
+
+def test_an_answer_that_is_not_text_is_left_to_the_caller_s_own_refusal(store: Path) -> None:
+    """Spec: RESPONSES-04."""
+    exchange = github_responses.begin(["gh", "api", DEFAULT_BRANCH_READ])
+
+    assert exchange.finish(0, b"\xff\xfe") == (0, b"\xff\xfe")
+
+
+@pytest.mark.parametrize("asks_head", [True, False], ids=["with-head", "without-head"])
+def test_a_refused_read_returns_what_gh_printed_with_its_head_only_when_it_was_asked(
+    gh_server: FakeGh, store: Path, asks_head: bool
+) -> None:
+    """Spec: RESPONSES-04."""
+    gh_server.refuse(DEFAULT_BRANCH_READ, "404 Not Found", "gh: Not Found (HTTP 404)")
+    command = ["gh", "api", DEFAULT_BRANCH_READ, *(["-i"] if asks_head else [])]
+
+    printed, exit_status = github.response_command(command, purpose="a test call")
+
+    assert (printed.startswith("HTTP/"), exit_status) == (asks_head, 1)
+    assert "gh: Not Found (HTTP 404)" in printed
 
 
 @pytest.mark.parametrize(
@@ -412,3 +496,12 @@ def test_a_full_last_page_that_gained_a_row_after_it_is_found_although_its_answe
     again = client.list_children(79)
 
     assert (len(walk), len(again)) == (100, 101)
+
+
+def test_an_answer_without_an_etag_is_not_kept(gh_server: FakeGh, store: Path) -> None:
+    """Spec: RESPONSES-01 -- a kept answer needs the tag that lets GitHub confirm it."""
+    gh_server.serve(DEFAULT_BRANCH_READ, main_branch(etag=""))
+
+    branches = [default_branch(), default_branch()]
+
+    assert (branches, entries_of(store)) == (["main", "main"], [])
