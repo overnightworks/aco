@@ -173,3 +173,17 @@ def test_an_add_usage_line_wraps_in_three_lines_at_any_terminal_width(
     lines = helped.stdout.split("\n\n")[0].splitlines()
     assert [line.split()[0] for line in lines[1:]] == ["--end-tip", "[ITEM]"]
     assert lines[0].endswith("[--json]")
+
+
+@pytest.mark.parametrize("columns", ["40", "60", "80"])
+def test_an_add_help_wraps_its_argument_sections_at_the_terminal_width(
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, columns: str
+) -> None:
+    """Spec: LANREC-58."""
+    monkeypatch.setenv("COLUMNS", columns)
+
+    helped = world.run(capsys, "lane-record", "add", "--help")
+
+    operand_line = next(line for line in helped.stdout.splitlines() if "ITEM_OR_FILE  " in line)
+    assert len(operand_line) <= int(columns) - 2
+    assert "--branch" not in operand_line

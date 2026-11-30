@@ -185,7 +185,7 @@ _UNWRAPPED_WIDTH = 10_000
 class _AddHelpFormatter(argparse.HelpFormatter):
     """Renders `add`'s usage line as its grammar reads: the two operands as `[ITEM] FILE` and the
     stages as `STAGE [STAGE ...]`, in three fixed lines whatever the terminal width; the help
-    sections keep each argument's own metavar."""
+    sections keep each argument's own metavar and wrap at the terminal width."""
 
     def _format_usage(
         self,
@@ -194,7 +194,12 @@ class _AddHelpFormatter(argparse.HelpFormatter):
         groups: Iterable[argparse._MutuallyExclusiveGroup],
         prefix: str | None,
     ) -> str:
-        one_line = super()._format_usage(usage, map(_usage_action, actions), groups, prefix)
+        terminal_width = self._width
+        self._width = _UNWRAPPED_WIDTH
+        try:
+            one_line = super()._format_usage(usage, map(_usage_action, actions), groups, prefix)
+        finally:
+            self._width = terminal_width
         margin = "\n" + " " * (len("usage: ") + len(self._prog) + 1)
         return one_line.replace(" --end-tip ", margin + "--end-tip ").replace(
             " [ITEM] ", margin + "[ITEM] "
@@ -256,7 +261,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         choices=[str(stage) for stage in lane_runs.RAN_STAGES],
         help="each stage the run ran, once",
     )
-    add.formatter_class = partial(_AddHelpFormatter, width=_UNWRAPPED_WIDTH)
+    add.formatter_class = _AddHelpFormatter
     show = command.subcommands.add_parser(
         "show", help="print the runs stored with a claim and the lane figures computed from them"
     )
