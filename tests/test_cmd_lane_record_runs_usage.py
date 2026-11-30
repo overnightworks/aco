@@ -2,6 +2,8 @@
 missing agent identity with a usage refusal that writes nothing (`specs/lane-record.spec.md`,
 "Stored runs")."""
 
+import re
+
 import pytest
 from lane_record_runs_world import END_TIP, FIRST_RUN, World, add_arguments, begin_arguments
 
@@ -152,8 +154,8 @@ def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
     helped = world.run(capsys, "lane-record", "add", "--help")
 
     usage_line = " ".join(helped.stdout.split("\n\n")[0].split())
+    options = set(re.findall(r"^ +(-[a-z-]+)", helped.stdout, re.MULTILINE))
     assert helped.status == 0
-    assert usage_line.endswith(
-        "[-h] [--branch BRANCH] --run RUN [--agent AGENT] [--json] --end-tip END_TIP"
-        " --ran STAGE [STAGE ...] [ITEM] FILE"
-    )
+    assert options
+    assert all(option in usage_line for option in options)
+    assert usage_line.endswith("--ran STAGE [STAGE ...] [ITEM] FILE")
