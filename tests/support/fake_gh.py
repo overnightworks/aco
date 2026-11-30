@@ -1,8 +1,8 @@
 """The one fake `gh`: a script on `PATH` that serves `gh api <path>` from answers a test sets, as
 the GitHub CLI prints them; the answer of a call is the one whose key its arguments contain, the
 longest first, and the key "" answers every call. A resource with an ETag answers a request that
-sends it with a 304, which `gh` prints as a status line and exits 1 on; a resource that names a next page is a
-listing page. Every call's arguments are logged for the test to read."""
+sends it with a 304, which `gh` prints as a status line and exits 1 on; a resource that names
+a next page is a listing page. Every call's arguments are logged for the test to read."""
 
 import json
 import os
