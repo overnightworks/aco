@@ -43,8 +43,9 @@ CHECKED_PULL_REQUEST = api_pull_request(
 
 def serve_rest(gh: FakeGh, rest: dict[str, object]) -> None:
     """Each REST route of `rest` answers its JSON through the request's own `--jq` filter, and
-    every GraphQL call is refused with the recorded rate-limit text."""
+    every GraphQL call and every `gh pr` call is refused with the recorded rate-limit text."""
     gh.serve("graphql", Resource(failure=("", GRAPHQL_REFUSAL)))
+    gh.serve("pr ", Resource(failure=("", GRAPHQL_REFUSAL)))
     for route, answer in rest.items():
         gh.serve(route, Resource(json.dumps(answer)))
 

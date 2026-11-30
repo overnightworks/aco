@@ -36,7 +36,7 @@ def answering_gh(gh_server: FakeGh) -> None:
     """A `gh` on `PATH` that answers `{}` and exits 0 until a test says otherwise; a `rate_limit`
     read always answers an implausible reset."""
     gh_server.serve("", Resource(output=b"{}"))
-    gh_server.serve("rate_limit", Resource("soon"))
+    gh_server.serve("rate_limit", Resource(json.dumps({"resources": {"core": {"reset": "soon"}}})))
 
 
 def gh_answers(gh: FakeGh, output: bytes, exit_status: int) -> None:

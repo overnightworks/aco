@@ -71,6 +71,7 @@ if jq is not None:
 if asks_head:
     sys.stdout.write(answer["head"])
 sys.stdout.write(body)
+sys.exit(answer["exit_status"])
 """
 
 
@@ -78,8 +79,8 @@ sys.stdout.write(body)
 class Resource:
     """What the forge answers for one path: a body behind an ETag, the next page when it is a
     listing page, or the head and the closing text of a refused call. `output` is printed as it is
-    and the child exits with `exit_status`, as does one that prints `flood_bytes` bytes; any
-    answer waits `sleep_seconds` first."""
+    and any answer that is not a refusal or a 304 exits with `exit_status` and waits
+    `sleep_seconds` first."""
 
     body: str = "[]"
     etag: str = ""
