@@ -34,7 +34,7 @@ def test_a_grandchilds_landing_names_its_phase_and_never_the_top_epic() -> None:
 
 
 def test_a_parent_in_another_repository_names_no_parent_to_close() -> None:
-    """Spec: REL-75, ITEM-83 -- the parent's own repository closes it, so none is named here."""
+    """Spec: REL-75 -- the parent's own repository closes it, so none is named here."""
     contract = complete_contract("keiner")
     client = FakeForge(
         parents={
