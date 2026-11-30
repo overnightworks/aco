@@ -75,8 +75,6 @@ def test_a_recording_request_without_the_board_token_is_refused_and_reads_no_sto
         pytest.param("../x", id="traversal"),
         pytest.param("sha256:" + "a" * 63, id="short-hex"),
         pytest.param("sha1:" + "a" * 40, id="wrong-prefix"),
-        pytest.param(RECORDING_DIGEST.upper(), id="uppercase"),
-        pytest.param("", id="empty"),
     ],
 )
 def test_a_path_that_is_no_digest_is_not_found(

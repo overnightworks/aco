@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import {
 	BOARD_PATH,
 	BoardApiError,
@@ -12,6 +12,10 @@ import {
 	STEP_PATH
 } from './client';
 import type { DecisionRequest } from './types';
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 const NOT_JSON = Symbol('a body that is no JSON');
 
@@ -151,7 +155,6 @@ test('ABRD-204: a recording is fetched with the token only in the header and mad
 	expect(fetchImpl).toHaveBeenCalledWith(`${RECORDING_PATH}sha256:abc`, {
 		headers: { [TOKEN_HEADER]: 'secret-token' }
 	});
-	vi.unstubAllGlobals();
 });
 
 test('ABRD-201: a recording the board does not serve is no URL', async () => {
