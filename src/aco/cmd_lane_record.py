@@ -59,6 +59,9 @@ _REFUSAL_REASONS: report.RefusalReasons[_RunsReason] = (
 )
 
 
+_RAN_STAGE_NAMES = [str(stage) for stage in lane_runs.RAN_STAGES]
+
+
 def read_record_file(path_text: str) -> lane_record.LaneRecordFile:
     """The lane record file at `path_text`, read once and validated whole; one that is not
     exactly what the spec states refuses, naming the first thing wrong with it."""
@@ -218,8 +221,8 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         nargs="+",
         action=_StagesAction,
         metavar="STAGE",
-        choices=[str(stage) for stage in lane_runs.RAN_STAGES],
-        help="each stage the run ran, once",
+        choices=_RAN_STAGE_NAMES,
+        help="each stage the run ran, once: " + ", ".join(_RAN_STAGE_NAMES),
     )
     show = command.subcommands.add_parser(
         "show", help="print the runs stored with a claim and the lane figures computed from them"

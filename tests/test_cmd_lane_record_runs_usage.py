@@ -7,6 +7,7 @@ import re
 import pytest
 from lane_record_runs_world import END_TIP, FIRST_RUN, World, add_arguments, begin_arguments
 
+from aco import lane_runs
 from aco.routing_line import RoutingStage
 
 
@@ -159,3 +160,6 @@ def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
     assert options
     assert all(option in usage_line for option in options)
     assert usage_line.endswith("--ran STAGE [STAGE ...] [ITEM] FILE")
+    help_text = " ".join(helped.stdout.split())
+    assert all(str(stage) in help_text for stage in lane_runs.RAN_STAGES)
+    assert ", ".join(str(stage) for stage in lane_runs.RAN_STAGES) in help_text
