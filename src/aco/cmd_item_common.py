@@ -4,7 +4,7 @@ vocabulary and the refusals and reads more than one subcommand makes."""
 from enum import StrEnum
 from typing import cast
 
-from . import body, report, state_board
+from . import body, item_attempt, protocol, report, state_board
 from .session import RunContext
 
 
@@ -75,3 +75,39 @@ def refuse_an_unreadable_relative(
     if parent is not None:
         relatives.add(parent)
     client.item_references(sorted(relatives))
+
+
+class AttemptLabelNotSetError(protocol.ClaimError):
+    """A body that carries the `attempt` table is stored, but the forge would not set its
+    label: `written` is the item and `failed` the step left, `partial_write`'s own
+    `--json` keys."""
+
+    def __init__(self, number: int, cause: protocol.ClaimError) -> None:
+        label = item_attempt.ATTEMPT_LABEL
+        self.written = number
+        self.failed = f"set the label {label} on #{number}"
+        super().__init__(
+            f"#{number} is written, but the label {label} was not set: {cause}; "
+            f"set it with gh issue edit {number} --add-label {label}"
+        )
+
+
+def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> None:
+    """Sets the `attempt` label on item `number` after a write of `stored_body`, the view of
+    its `attempt` table the read across boards lists by. A body without the table, and
+    a `state-ref` item, which carries no forge label, set none. A failure
+    raises `AttemptLabelNotSetError`, the write standing."""
+    if context.config.storage is not body.Storage.GITHUB or not body.carries_block(stored_body):
+        return
+    if item_attempt.ATTEMPT_KEY not in body.locate_block(stored_body).data:
+        return
+    try:
+        context.forge_writer.add_label(number, item_attempt.ATTEMPT_LABEL)
+    except protocol.ClaimError as error:
+        raise AttemptLabelNotSetError(number, error) from error
+
+
+def refuse_attempt_label_not_set(
+    error: AttemptLabelNotSetError, reason: StrEnum, *, as_json: bool
+) -> int:
+    return report.refuse(reason, error, as_json=as_json, written=error.written, failed=error.failed)

@@ -4,6 +4,7 @@ and what would reopen it. The ending keys come all together or not at all. The g
 reads no clock: a date in the future passes here."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date
 from typing import cast
 
@@ -12,6 +13,7 @@ from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
 from .toml_text import toml_string
 
 ATTEMPT_KEY = "attempt"
+ATTEMPT_LABEL = "attempt"
 TRIED_KEY = "tried"
 BEFORE_KEY = "before"
 OUTCOME_KEY = "outcome"
@@ -119,3 +121,36 @@ def render_attempt(data: Mapping[str, object]) -> list[str]:
             if key in table
         ),
     ]
+
+
+def attempt_table(data: Mapping[str, object]) -> dict[str, object] | None:
+    """The `attempt` table of a block `attempt_defects` has found valid, none when absent."""
+    return None if ATTEMPT_KEY not in data else cast("dict[str, object]", data[ATTEMPT_KEY])
+
+
+def has_ended(table: Mapping[str, object]) -> bool:
+    """Whether the table carries its ending, which comes with all five keys or none."""
+    return OUTCOME_KEY in table
+
+
+@dataclass(frozen=True)
+class Ending:
+    """How an attempt ended: the five ending keys' values."""
+
+    outcome: str
+    ended_on: date
+    why: str
+    evidence: tuple[str, ...]
+    reopens_when: str
+
+
+def ended_attempt(table: Mapping[str, object], ending: Ending) -> dict[str, object]:
+    """`table` with the five ending keys written; every other key stays."""
+    return {
+        **table,
+        OUTCOME_KEY: ending.outcome,
+        ENDED_ON_KEY: ending.ended_on,
+        WHY_KEY: ending.why,
+        EVIDENCE_KEY: list(ending.evidence),
+        REOPENS_WHEN_KEY: ending.reopens_when,
+    }

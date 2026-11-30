@@ -1,9 +1,13 @@
 """Made-up `[attempt]` tables of a block, and the body that carries one written key by key."""
 
 import json
+import tomllib
 from datetime import date
 
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from store_fixtures import item_record
+
+from aco import body, item_attempt
 
 OPEN_TABLE: dict[str, object] = {"tried": "A top role.", "before": "none"}
 ENDED_TABLE: dict[str, object] = {
@@ -26,3 +30,25 @@ def hand_written(table: dict[str, object]) -> str:
     the production writer cannot render still reaches the reader."""
     lines = (f"{key} = {_toml_value(value)}" for key, value in table.items())
     return block_body(MINIMAL_BLOCK_TOML + "[attempt]\n" + "\n".join(lines) + "\n")
+
+
+def state_ref_attempt_file(table: dict[str, object] | None, *, closed: bool = False) -> bytes:
+    """The stored file of a state-ref item `Karte` carrying `table` as its `[attempt]`, none
+    for an item that is no attempt, open or closed."""
+    record = item_record(
+        title="Karte",
+        state="closed" if closed else "open",
+        kind="task",
+        closed_at="2026-09-20T00:00:00Z" if closed else None,
+    )
+    data = {**tomllib.loads(MINIMAL_BLOCK_TOML), "record": record}
+    if table is not None:
+        data["attempt"] = table
+    return block_body(body.render_block(data).removesuffix("\n")).encode()
+
+
+def stored_attempt(raw_body: str) -> dict[str, object]:
+    """The `[attempt]` table of `raw_body`'s block, which must carry one."""
+    table = item_attempt.attempt_table(body.locate_block(raw_body).data)
+    assert table is not None
+    return table

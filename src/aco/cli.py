@@ -27,6 +27,7 @@ from . import (
     cmd_lane_record,
     cmd_mcp,
     cmd_next,
+    cmd_outcome,
     cmd_recording,
     cmd_release,
     cmd_rescope,
@@ -427,14 +428,6 @@ def _add_cut_parser(commands: usage.Subcommands, name: str) -> None:
     report.add_json_flag(cut)
 
 
-def _add_rule_parser(commands: usage.Subcommands, name: str) -> None:
-    rule = commands.add_parser(
-        name, help="rule one proposed expectation line, transcribing the operator's word"
-    )
-    cmd_rule.add_arguments(rule)
-    report.add_json_flag(rule)
-
-
 def _parse_check_subject(value: str) -> int | str | cmd_check.CheckInput:
     """`check`'s one positional: a pull/issue reference (`workboard.parse_item_reference`),
     or -- LAND-48 -- a full 40-character commit id, read as a trunk
@@ -651,7 +644,8 @@ _COMMANDS: dict[str, _RepositoryCommand] = {
     "rescope": _RepositoryCommand(_add_rescope_parser, cmd_rescope.run, resolves_agent=True),
     "handover": _RepositoryCommand(cmd_handover.add_parser, cmd_handover.run, resolves_agent=True),
     "cut": _RepositoryCommand(_add_cut_parser, cmd_cut.run),
-    "rule": _RepositoryCommand(_add_rule_parser, cmd_rule.run),
+    "rule": _RepositoryCommand(cmd_rule.add_parser, cmd_rule.run),
+    "outcome": _RepositoryCommand(cmd_outcome.add_parser, cmd_outcome.run),
     "withdraw": _RepositoryCommand(cmd_withdraw.add_parser, cmd_withdraw.run),
     "wait": _RepositoryCommand(cmd_wait.add_parser, cmd_wait.run),
     "check": _RepositoryCommand(_add_check_parser, cmd_check.run),

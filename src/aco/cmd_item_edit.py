@@ -10,9 +10,12 @@ from pathlib import Path
 
 from . import board_read, body, decide, forge, protocol, report, state_board, workboard
 from .cmd_item_common import (
+    AttemptLabelNotSetError,
     ItemReason,
     body_shape_defects,
+    label_as_an_attempt,
     refuse_an_unreadable_relative,
+    refuse_attempt_label_not_set,
     refuse_item_body_invalid,
     state_ref_board,
 )
@@ -55,7 +58,7 @@ def _cmd_item_edit_body(parsed: argparse.Namespace, context: RunContext) -> int:
         # item, under its lock, so that judgement waits for `_replace_whole_body`.
         awaits_the_idea_label = storage is body.Storage.GITHUB and not body.carries_block(new_body)
         if defects and not awaits_the_idea_label:
-            return refuse_item_body_invalid(defects, as_json=as_json)
+            raise _BodyInvalidError(defects)
         replaced = _replace_whole_body(
             context, number, new_body, base=parsed.base, unless_idea=defects
         )
@@ -68,6 +71,8 @@ def _cmd_item_edit_body(parsed: argparse.Namespace, context: RunContext) -> int:
         return report.refuse(ItemReason.STALE, error, as_json=as_json)
     except forge.ForgeBodyWrittenError as error:
         return report.refuse_checked_write(error, as_json=as_json)
+    except AttemptLabelNotSetError as error:
+        return refuse_attempt_label_not_set(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
 
@@ -154,6 +159,7 @@ def _replace_whole_body(
             base, decide.body_hash(current), item_id=item_id, item_argument=item_argument
         )
         written = decide.write_item_body(client, number, new_body, replacing=current)
+        label_as_an_attempt(context, number, new_body)
         outcome = ItemReason.EDITED if written else ItemReason.UNCHANGED
         return _WholeBodyEdit(outcome, decide.body_hash(new_body))
 
