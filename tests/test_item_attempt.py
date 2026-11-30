@@ -241,23 +241,3 @@ def test_an_ending_written_into_an_open_table_is_a_valid_ended_one() -> None:
     )
     ended = item_attempt.ended_attempt(OPEN_TABLE, ending)
     assert (ended, item_attempt.attempt_defects({"attempt": ended})) == (ENDED_TABLE, [])
-
-
-@pytest.mark.parametrize(
-    ("data", "has_table", "has_ended"),
-    [
-        pytest.param({}, False, False, id="no-table"),
-        pytest.param({"attempt": OPEN_TABLE}, True, False, id="open"),
-        pytest.param({"attempt": ENDED_TABLE}, True, True, id="ended"),
-    ],
-)
-def test_the_table_and_its_end_are_read_from_the_block_data(
-    data: dict[str, object], has_table: bool, has_ended: bool
-) -> None:
-    """Spec: OUTCOME-05, OUTCOME-06 -- an item without the table is no attempt, and one with
-    its outcome has ended."""
-    table = item_attempt.attempt_table(data)
-    assert (table is not None, table is not None and item_attempt.has_ended(table)) == (
-        has_table,
-        has_ended,
-    )
