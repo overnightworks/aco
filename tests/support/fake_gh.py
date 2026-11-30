@@ -1,8 +1,8 @@
 """The one fake `gh`: a script on `PATH` that serves `gh api <path>` from answers a test sets, as
-the GitHub CLI prints them; the answer of a path is the one whose key the path contains, the
-longest first. A resource with an ETag answers a request that sends it with a 304,
-which `gh` prints as a status line and exits 1 on; a resource that names a next page is a listing
-page. Every call's arguments are logged for the test to read."""
+the GitHub CLI prints them; the answer of a call is the one whose key its arguments contain, the longest first, and
+the key "" answers every call. A resource with an ETag answers a request that sends it with a
+304, which `gh` prints as a status line and exits 1 on; a resource that names a next page is a
+listing page. Every call's arguments are logged for the test to read."""
 
 import json
 import os
@@ -19,29 +19,31 @@ CUT_SHORT = "unexpected end of JSON input"
 NOT_FOUND = "gh: Not Found (HTTP 404)"
 
 _SCRIPT = """#!{python}
-import json, os, subprocess, sys
+import json, os, subprocess, sys, time
 from pathlib import Path
-from urllib.parse import unquote
 
 directory = Path(os.environ["FAKE_GH_DIRECTORY"])
 arguments = sys.argv[1:]
 with (directory / "calls.log").open("a") as log:
     log.write(json.dumps(arguments) + "\\n")
-option_values = {{arguments[i + 1] for i, a in enumerate(arguments) if a in ("-H", "--jq")}}
-path = next(a for a in arguments[1:] if not a.startswith("-") and a not in option_values)
 asks_head = "-i" in arguments
 jq = arguments[arguments.index("--jq") + 1] if "--jq" in arguments else None
 prefix = "If-None-Match: "
 conditions = [a.removeprefix(prefix) for a in arguments if a.startswith(prefix)]
-served = [file for file in (directory / "answers").glob("*") if unquote(file.name) in path]
-answer_file = max(served, key=lambda file: len(file.name), default=None)
-if answer_file is None:
+answers = [json.loads(file.read_text()) for file in (directory / "answers").glob("*")]
+sought = " ".join(arguments)
+answer = max(
+    (candidate for candidate in answers if candidate["path"] in sought),
+    key=lambda candidate: len(candidate["path"]),
+    default=None,
+)
+if answer is None:
     if asks_head:
         sys.stdout.write({not_found_head!r})
         sys.stdout.flush()
     print({not_found!r}, file=sys.stderr)
     sys.exit(1)
-answer = json.loads(answer_file.read_text())
+time.sleep(answer["sleep_seconds"])
 if answer["failure"] is not None:
     head, text = answer["failure"]
     if asks_head:
@@ -55,6 +57,12 @@ if answer["etag"] in conditions:
         sys.stdout.flush()
     print({cut_short!r} if jq else "gh: HTTP 304", file=sys.stderr)
     sys.exit(1)
+if answer["output"] is not None:
+    sys.stdout.buffer.write(bytes.fromhex(answer["output"]))
+    sys.exit(answer["exit_status"])
+if answer["flood_bytes"]:
+    sys.stdout.buffer.write(b"x" * answer["flood_bytes"])
+    sys.exit(answer["exit_status"])
 body = answer["body"]
 if jq is not None:
     body = subprocess.run(
@@ -69,12 +77,18 @@ sys.stdout.write(body)
 @dataclass(frozen=True)
 class Resource:
     """What the forge answers for one path: a body behind an ETag, the next page when it is a
-    listing page, or the head and the closing text of a refused call."""
+    listing page, or the head and the closing text of a refused call. `output` is printed as it is
+    and the child exits with `exit_status`, as does one that prints `flood_bytes` bytes; any
+    answer waits `sleep_seconds` first."""
 
     body: str = "[]"
     etag: str = ""
     next_path: str | None = None
     failure: tuple[str, str] | None = None
+    output: bytes | None = None
+    exit_status: int = 0
+    flood_bytes: int = 0
+    sleep_seconds: float = 0
 
 
 @dataclass(frozen=True)
@@ -88,7 +102,9 @@ class FakeGh:
         answers.mkdir(exist_ok=True)
         etag = [f"Etag: {resource.etag}"] if resource.etag else []
         head = listing_head(*etag, next_path=resource.next_path)
-        (answers / quote(path, safe="")).write_text(json.dumps({**asdict(resource), "head": head}))
+        answer = {**asdict(resource), "path": path, "head": head}
+        answer["output"] = None if resource.output is None else resource.output.hex()
+        (answers / (quote(path, safe="") or "%")).write_text(json.dumps(answer))
 
     def refuse(self, path: str, status: str, text: str) -> None:
         """`path` answered with `status` and the closing `text` of `gh`'s message."""
