@@ -75,7 +75,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | no flag, and nothing piped or redirected | — | — | ITEM-63 | — |
 | a delivered `blocked_by` the item does not carry, naming no item, a malformed item or the item itself, or one blocker twice | — | — | ITEM-43, ITEM-44 | — |
 | a title or body whose stored bytes the read would refuse | ITEM-52 | — | ITEM-52, BODY-63 | — |
-| `item show`/`edit`/`close --json` | — | ITEM-09 | ITEM-15 | ITEM-16 |
+| `item show`/`edit`/`close --json` | — | ITEM-09 | ITEM-15 | ITEM-16, ITEM-83 |
 | a malformed piped body | ITEM-27 | — | ITEM-25 | — |
 | another item malformed | ITEM-37, ITEM-42 | ITEM-37 | ITEM-53, ITEM-54, PIN-29 | ITEM-53, ITEM-54, PIN-29 |
 | an `items/` entry whose file name names no item | PIN-36 | PIN-35 | PIN-35 | PIN-35 |
@@ -163,8 +163,9 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 
 ## `item close`
 
-- ITEM-16: `aco item close ITEM --json` prints `reason: "closed"`, then `item`, `number`, `closed_at`, `parent_closable` (the parent hint); overlaps ITEM-09's `item`/`number` (see E-ITEM-04). A parent in another repository is never named (REL-75, which `item close` and `aco land` share).
+- ITEM-16: `aco item close ITEM --json` prints `reason: "closed"`, then `item`, `number`, `closed_at`, `parent_closable` (the parent hint); overlaps ITEM-09's `item`/`number` (see E-ITEM-04).
 - ITEM-55: After the write, only hints: a `freed:` read another item refuses (PIN-16/17/34) prints LAND-38's or LAND-65's `hint:` line instead (`--json`: on stderr), exit `0` (see E-ITEM-15).
+- ITEM-83: A parent in another repository is never named in `parent_closable` or its hint (REL-75, shared with `aco land`).
 
 ## One malformed item
 
