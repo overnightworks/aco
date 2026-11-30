@@ -10,11 +10,22 @@ and one write's read, check and write share that one context.
 """
 
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from .. import decide, expectations, forge, inbox, item_step, protocol, session
+from .. import (
+    decide,
+    expectations,
+    forge,
+    inbox,
+    item_step,
+    protocol,
+    recordings,
+    repositories,
+    session,
+)
 from .ports import (
     CardAnswer,
     CardChanged,
@@ -31,6 +42,9 @@ from .ports import (
 
 WRITTEN_OVER_NOTE = decide.WRITTEN_OVER_NOTE
 """The note of a decision the forge's body check kept (ABRD-129)."""
+
+RECORDING_LACKING = "The recording of this card is missing or changed; it takes no answer."
+"""The refusal of an answer on a card whose recording the store does not hold whole."""
 
 
 @dataclass(frozen=True)
@@ -53,6 +67,9 @@ class AcoSource:
             return inbox.read_context(context, with_progress=True)
         except protocol.ClaimError as error:
             raise DecisionSourceUnavailableError(str(error)) from error
+
+    def recording(self, digest: str) -> bytes | None:
+        return recordings.read_stored(repositories.state_directory(os.environ, Path.home()), digest)
 
     def rule_card(self, item: int, check: CardCheck) -> DecisionResult | CardChanged:
         context = self._context()
@@ -115,10 +132,13 @@ def _checked_and_written_in_turn(
 ) -> DecisionResult | CardChanged:
     if fresh.state is not forge.ItemState.OPEN:
         return CardChanged()
-    decision = check(expectations.expectation_lines(fresh.body, storage=fresh.storage))
+    lines = expectations.expectation_lines(fresh.body, storage=fresh.storage)
+    decision = check(lines)
     if decision is None:
         return CardChanged()
     returned = isinstance(decision.answer, UnclearCardAnswer)
+    if not returned and _lacks_a_recording(fresh.state_directory, lines, decision):
+        return DecisionResult(DecisionStatus.FAILED, RECORDING_LACKING)
     status = DecisionStatus.RETURNED if returned else DecisionStatus.RULED
     try:
         committed = decide.rule(
@@ -135,6 +155,20 @@ def _checked_and_written_in_turn(
         # is in the history alone.
         return DecisionResult(status, item=_item_as_read(context, fresh), note=WRITTEN_OVER_NOTE)
     return DecisionResult(status, item=committed)
+
+
+def _lacks_a_recording(
+    state: Path, lines: Sequence[expectations.ExpectationLine], decision: CardDecision
+) -> bool:
+    """Whether a posted open line names a recording the store does not hold whole."""
+    posted = {line.index for line in decision.lines}
+    return any(
+        expectations.is_open(line)
+        and line.index in posted
+        and line.recording is not None
+        and not recordings.is_stored(state, line.recording)
+        for line in lines
+    )
 
 
 def _item_as_read(context: session.RunContext, written: decide.FreshItem) -> _ReadItem:

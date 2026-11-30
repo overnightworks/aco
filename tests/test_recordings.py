@@ -226,8 +226,35 @@ def test_a_missing_or_damaged_file_is_reported_absent(
     damage(state / recordings.STORE_DIRECTORY / _stored_name(WEBM))
 
     assert recordings.is_stored(state, digest) is False
+    assert recordings.read_stored(state, digest) is None
 
 
 def test_a_store_that_does_not_exist_holds_no_recording(tmp_path: Path) -> None:
     """Spec: RECORDING-09."""
     assert recordings.is_stored(tmp_path / "state", "sha256:" + _stored_name(WEBM)) is False
+
+
+def test_a_stored_recording_is_read_back_whole(tmp_path: Path) -> None:
+    """Spec: RECORDING-08."""
+    state = tmp_path / "state"
+    digest = recordings.add(state, _file(tmp_path, "demo.webm", WEBM))
+
+    assert recordings.read_stored(state, digest) == WEBM
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("../x", id="traversal"),
+        pytest.param("", id="empty"),
+        pytest.param("sha256:" + "a" * 63, id="short-hex"),
+        pytest.param("sha1:" + "a" * 40, id="wrong-prefix"),
+        pytest.param("sha256:" + "A" * 64, id="uppercase-hex"),
+    ],
+)
+def test_a_text_that_is_no_digest_is_reported_absent(tmp_path: Path, text: str) -> None:
+    """Spec: RECORDING-09."""
+    state = tmp_path / "state"
+    recordings.add(state, _file(tmp_path, "demo.webm", WEBM))
+
+    assert recordings.read_stored(state, text) is None

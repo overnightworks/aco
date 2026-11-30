@@ -1,7 +1,6 @@
 """The per-item turn's card writer (`specs/mcp.spec.md`) on a fake forge, on both
 storage pins."""
 
-import hashlib
 import os
 from datetime import date
 from pathlib import Path
@@ -21,9 +20,10 @@ from option_cards import (
     recorded_card,
     returned_card,
     ruled_card,
+    stored_recording,
 )
 
-from aco import body, body_fence, decide, expectations, forge, protocol, recordings, repositories
+from aco import body, body_fence, decide, expectations, forge, protocol, repositories
 from aco.session import RunContext
 
 TODAY = date(2026, 11, 8)
@@ -259,17 +259,6 @@ def test_the_body_write_checks_answer_passes_through_and_a_repeat_after_it_write
 
 def recorded_ask() -> dict[str, object]:
     return ask_card(recording=RECORDING_DIGEST, rollback=ROLLBACK_TEXT)
-
-
-def stored_recording(tmp_path: Path) -> Path:
-    """The recording store of this test's state directory holds `RECORDING_BYTES`; the path
-    of its file, named by the SHA-256 hex of the bytes."""
-    source = tmp_path / "demo.webm"
-    source.write_bytes(RECORDING_BYTES)
-    recordings.add(state_directory(), source)
-    return (
-        state_directory() / recordings.STORE_DIRECTORY / hashlib.sha256(RECORDING_BYTES).hexdigest()
-    )
 
 
 @pytest.mark.parametrize("storage", STORAGE_PINS)

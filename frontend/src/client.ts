@@ -15,6 +15,7 @@ import type {
 export const BOARD_PATH = '/api/board';
 export const RULE_PATH = '/api/rule';
 export const STEP_PATH = '/api/step';
+export const RECORDING_PATH = '/api/recording/';
 export const TOKEN_HEADER = 'X-Board-Token';
 
 export class BoardApiError extends Error {}
@@ -56,6 +57,19 @@ export async function fetchBoard(
 		return body;
 	}
 	throw new BoardApiError(sentenceOf(body) ?? `GET ${BOARD_PATH} answered ${response.status}`);
+}
+
+/** The stored recording `digest` names as a `blob:` URL the player can play, or null once the
+ * board answers anything but the bytes: the policy allows no other media source. */
+export async function fetchRecording(
+	token: string,
+	digest: string,
+	fetchImpl: typeof fetch = fetch
+): Promise<string | null> {
+	const response = await fetchImpl(`${RECORDING_PATH}${digest}`, {
+		headers: { [TOKEN_HEADER]: token }
+	});
+	return response.ok ? URL.createObjectURL(await response.blob()) : null;
 }
 
 export async function postDecision(

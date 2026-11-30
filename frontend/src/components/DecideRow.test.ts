@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Pick } from '../app/model/card';
 import { LINE_CHANGED_MESSAGE } from '../app/model/decision';
+import { ROW_LABEL } from '../app/model/optionCard';
 import { STATE_LABEL } from '../app/model/boardSummary';
 import type { DecisionBanner } from '../app/state/decision.svelte';
 import { cardOption, optionLine } from '../test-support/board';
@@ -31,6 +32,7 @@ const groupEscapes = { ...escapes, kinds: ['unclear'] as ('other' | 'unclear')[]
 function renderRow(
 	overrides: {
 		blocked?: ReadonlySet<number>;
+		withheld?: ReadonlySet<number>;
 		saving?: boolean;
 		banner?: DecisionBanner | null;
 		points?: (typeof songCard)[];
@@ -45,6 +47,7 @@ function renderRow(
 		points: [songCard],
 		held: [],
 		blocked: new Set<number>(),
+		withheld: new Set<number>(),
 		saving: false,
 		banner: null,
 		onPick,
@@ -416,4 +419,18 @@ test('ABRD-100: a card of points with one saving point shows Saving and keeps Ac
 
 	expect(screen.getByText(STATE_LABEL.saving)).toBeInTheDocument();
 	expect(screen.getByRole('button', { name: 'Accept all recommendations' })).toBeEnabled();
+});
+
+test('ABRD-205: a one-point row whose recording is not ready shows no picks and keeps Unclear', () => {
+	renderRow({ withheld: new Set([songCard.index]), escapes: { ...escapes, kinds: ['unclear'] } });
+
+	expect(screen.queryByRole('group', { name: ROW_LABEL.decide })).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Unclear' })).toBeEnabled();
+});
+
+test('ABRD-205: a card of points with a point whose recording is not ready offers no Accept all', () => {
+	renderRow({ points: groupPoints, withheld: new Set([2]), escapes: groupEscapes });
+
+	expect(screen.queryByRole('button', { name: 'Accept all recommendations' })).toBeNull();
+	expect(screen.getByRole('button', { name: 'Unclear' })).toBeEnabled();
 });

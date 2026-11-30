@@ -1,15 +1,21 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import {
 	BOARD_PATH,
 	BoardApiError,
 	RULE_PATH,
 	TOKEN_HEADER,
 	fetchBoard,
+	fetchRecording,
 	postDecision,
 	postStep,
+	RECORDING_PATH,
 	STEP_PATH
 } from './client';
 import type { DecisionRequest } from './types';
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+});
 
 const NOT_JSON = Symbol('a body that is no JSON');
 
@@ -131,4 +137,28 @@ test('ABRD-175: a step answer is posted to /api/step, keepalive, with the token 
 	expect(init?.keepalive).toBe(true);
 	expect((init?.headers as Record<string, string>)[TOKEN_HEADER]).toBe('secret-token');
 	expect(JSON.parse(init?.body as string)).toEqual(answer);
+});
+
+test('ABRD-204: a recording is fetched with the token only in the header and made a blob URL', async () => {
+	const blob = new Blob(['bytes']);
+	const fetchImpl = vi.fn(async () => ({
+		ok: true,
+		blob: async () => blob
+	})) as unknown as typeof fetch;
+	const createObjectURL = vi.fn(() => 'blob:played');
+	vi.stubGlobal('URL', { createObjectURL });
+
+	const played = await fetchRecording('secret-token', 'sha256:abc', fetchImpl);
+
+	expect(played).toBe('blob:played');
+	expect(createObjectURL).toHaveBeenCalledWith(blob);
+	expect(fetchImpl).toHaveBeenCalledWith(`${RECORDING_PATH}sha256:abc`, {
+		headers: { [TOKEN_HEADER]: 'secret-token' }
+	});
+});
+
+test('ABRD-201: a recording the board does not serve is no URL', async () => {
+	const played = await fetchRecording('secret-token', 'sha256:abc', fakeFetch(404, null));
+
+	expect(played).toBeNull();
 });

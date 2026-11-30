@@ -27,6 +27,7 @@
 		points,
 		held,
 		blocked,
+		withheld,
 		saving,
 		banner,
 		onPick,
@@ -40,6 +41,8 @@
 		held: readonly Pick[];
 		/** The points whose controls are disabled: waiting, or the card is reading again. */
 		blocked: ReadonlySet<number>;
+		/** The points that take no answer yet: their recording is not ready (ABRD-205). */
+		withheld: ReadonlySet<number>;
 		/** A point of the card is being saved (ABRD-100). */
 		saving: boolean;
 		banner: DecisionBanner | null;
@@ -54,6 +57,8 @@
 	/** The points a post of the whole row covers: those not waiting. */
 	const open = $derived(points.filter((point) => !blocked.has(point.index)));
 	const allWaiting = $derived(open.length === 0);
+	/** A point whose recording is not ready takes no answer, so Accept all stays away too. */
+	const anyWithheld = $derived(points.some((point) => withheld.has(point.index)));
 	/** Accept all needs a point with a recommendation that names an option. */
 	const nothingToAccept = $derived(recommendedPicks(open).length === 0);
 
@@ -144,17 +149,19 @@
 		{#if !locksCard(banner)}
 			<div class="bar">
 				{#if points.length > 1}
-					<button
-						type="button"
-						class="pick recommended wide"
-						disabled={nothingToAccept}
-						aria-label={GROUP_LABEL.acceptAllName}
-						onclick={acceptAll}
-					>
-						{GROUP_LABEL.acceptAll}
-					</button>
+					{#if !anyWithheld}
+						<button
+							type="button"
+							class="pick recommended wide"
+							disabled={nothingToAccept}
+							aria-label={GROUP_LABEL.acceptAllName}
+							onclick={acceptAll}
+						>
+							{GROUP_LABEL.acceptAll}
+						</button>
+					{/if}
 				{:else}
-					{#each points as line (line.index)}
+					{#each points.filter((point) => !withheld.has(point.index)) as line (line.index)}
 						{@const picked = pickedLetter(held, line)}
 						{@const waits = blocked.has(line.index)}
 						<div class="picks" role="group" aria-label={ROW_LABEL.decide}>

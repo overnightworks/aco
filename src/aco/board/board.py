@@ -112,6 +112,10 @@ class Board:
         """A fresh read of the source; raises `DecisionSourceUnavailableError`."""
         return self._decisions.reading()
 
+    def recording(self, digest: str) -> bytes | None:
+        """The stored recording `digest` names, or None."""
+        return self._decisions.recording(digest)
+
     def decide_card(self, posted: PostedCard, repo: str) -> DecisionResult:
         """Write `posted` with one call unless it no longer reads as the card shown.
 
@@ -209,6 +213,13 @@ class Boards:
             }
             read = tuple(_reading(label, futures[label]) for label in found.boards)
         return BoardReading(found.root, (*read, *unavailable))
+
+    def recording(self, digest: str) -> bytes | None:
+        """The stored recording `digest` names, or None. The store belongs to the machine, so
+        the first found repo's board reads the one every board reads; `discover` raises
+        `RepositoriesUnavailableError` when nothing is found."""
+        boards = self._discover().boards
+        return next((board.recording(digest) for board in boards.values()), None)
 
     def decide_card(self, repo: str, posted: PostedCard) -> DecisionResult:
         """Write a whole card through `repo`'s board in the one write turn;
