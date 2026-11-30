@@ -38,9 +38,10 @@ def release_a_landing_whose_parent_sits_in(
         complete_contract("keiner"),
         body.ItemKind.CONTAINER,
     )
-    landing.forge.children[PARENT] = (
-        workboard.ChildItem(WORK_ITEM_ISSUE, workboard.ChildState.CLOSED, "Child"),
-    )
+    if parent_repository == REPOSITORY:
+        landing.forge.children[PARENT] = (
+            workboard.ChildItem(WORK_ITEM_ISSUE, workboard.ChildState.CLOSED, "Child"),
+        )
     return run_cli(
         ["--repo", REPOSITORY, "release", str(WORK_ITEM_ISSUE), "--merged", "12", *output], capsys
     )
