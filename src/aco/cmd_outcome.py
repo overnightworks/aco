@@ -24,6 +24,18 @@ def _ended_on(value: str) -> date:
         raise argparse.ArgumentTypeError(f"{value!r} is not a date as YYYY-MM-DD") from error
 
 
+# Each required text flag of the ending, whether it repeats, and its help line.
+_ENDING_TEXT_FLAGS = (
+    ("--why", False, "why the attempt ended"),
+    (
+        "--evidence",
+        True,
+        "one line pointing at what shows it, a commit or an item; repeat it for more",
+    ),
+    ("--reopens-when", False, "one line saying what would reopen the attempt"),
+)
+
+
 def add_parser(commands: usage.Subcommands, name: str) -> None:
     parser = commands.add_parser(
         name, help="record how an attempt ended: taken back, dropped or replaced"
@@ -32,20 +44,14 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         "item", type=workboard.parse_item_reference, help="the item whose attempt ended"
     )
     parser.add_argument("outcome", choices=item_attempt.OUTCOMES, help="how the attempt ended")
-    parser.add_argument("--why", required=True, metavar="TEXT", help="why the attempt ended")
-    parser.add_argument(
-        "--evidence",
-        action="append",
-        required=True,
-        metavar="TEXT",
-        help="one line pointing at what shows it, a commit or an item; repeat it for more",
-    )
-    parser.add_argument(
-        "--reopens-when",
-        required=True,
-        metavar="TEXT",
-        help="one line saying what would reopen the attempt",
-    )
+    for flag, repeats, meaning in _ENDING_TEXT_FLAGS:
+        parser.add_argument(
+            flag,
+            action="append" if repeats else "store",
+            required=True,
+            metavar="TEXT",
+            help=meaning,
+        )
     parser.add_argument(
         "--ended-on",
         type=_ended_on,

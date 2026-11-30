@@ -12,7 +12,7 @@ import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import fresh_observation, run_cli, set_git_identity
 from item_base import edit_item, edit_with_base, shown_body_hash
-from store_fixtures import item_record, seed_state_ref_checkout
+from store_fixtures import item_record, seed_state_ref_checkout, stored_item_file
 
 from aco import body, protocol, store
 from aco.state_board import StateRefBoard
@@ -31,12 +31,6 @@ def _item_body(prose: str) -> str:
         "record": item_record(title="Karte", state="open", kind="task"),
     }
     return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
-
-
-def _stored(remote: Path, worktree: Path) -> bytes:
-    state = store.fetch_state(worktree=worktree, remote=f"file://{remote}")
-    assert state.tip is not None
-    return store.read_item_files(worktree, state.tip)[f"{ITEM_ID}.md"]
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +67,7 @@ def test_an_edit_from_a_copy_read_before_another_edit_refuses_stale(
     stale = edit_with_base(ITEM_ID, capsys)
     first = edit_item(ITEM_ID, capsys, stdin=_item_body("First writer."))
     assert first.status == 0
-    before = _stored(bare_remote, worktree)
+    before = stored_item_file(bare_remote, worktree, ITEM_ID)
     current = shown_body_hash(ITEM_ID, capsys)
 
     result = run_cli([*stale, *(["--json"] * as_json)], capsys, stdin=_item_body("Stale writer."))
@@ -85,7 +79,7 @@ def test_an_edit_from_a_copy_read_before_another_edit_refuses_stale(
     assert (result.status, result.stderr) == (2, f"ERROR: {sentence}\n")
     envelope = {"ok": False, "reason": "stale", "message": sentence}
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
-    assert _stored(bare_remote, worktree) == before
+    assert stored_item_file(bare_remote, worktree, ITEM_ID) == before
 
 
 def test_a_write_landing_between_the_read_and_the_write_is_reported_stale(
@@ -122,7 +116,7 @@ def test_a_write_landing_between_the_read_and_the_write_is_reported_stale(
 
     refusal = json.loads(result.stdout)
     assert (result.status, refusal["reason"]) == (2, "stale")
-    assert _stored(bare_remote, worktree) == _item_body("Other machine.").encode()
+    assert stored_item_file(bare_remote, worktree, ITEM_ID) == _item_body("Other machine.").encode()
 
 
 @pytest.mark.parametrize("content", [NOT_UTF8, NO_BLOCK], ids=["not-utf8", "no-block"])
@@ -193,9 +187,9 @@ def test_an_edit_with_a_body_holding_no_block_writes_nothing(
     """Spec: ITEM-74, PIN-24 -- a piped body with no `aco` block refuses with `check -`'s own
     sentence and the state ref keeps its tip."""
     seed_item(_item_body("Stored.").encode())
-    before = _stored(bare_remote, worktree)
+    before = stored_item_file(bare_remote, worktree, ITEM_ID)
 
     result = edit_item(ITEM_ID, capsys, stdin="no block\n")
 
     assert (result.status, result.stderr) == (2, "ERROR: body malformed: aco: no aco block\n")
-    assert _stored(bare_remote, worktree) == before
+    assert stored_item_file(bare_remote, worktree, ITEM_ID) == before
