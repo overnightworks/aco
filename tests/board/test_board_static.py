@@ -154,6 +154,7 @@ def test_asset_refuses_an_unrecognized_extension(static_root: Path) -> None:
 def test_asset_reads_a_recognized_file_with_its_content_type(
     static_root: Path, filename: str, content: bytes, content_type: str
 ) -> None:
+    """ABRD-206: built CSS is served as text/css."""
     served = static.asset(f"/assets/{filename}", static_root)
 
     assert served is not None
