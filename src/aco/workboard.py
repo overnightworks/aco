@@ -235,9 +235,8 @@ class IssueReference:
 
 @dataclass(frozen=True)
 class IssueDependency:
-    """One `blocked_by` relation GitHub itself records for an issue --
-    same- or foreign-repository, open or closed, issue or pull request. The
-    board reads these instead of a `Blocked by:` body section."""
+    """One `blocked_by` relation GitHub itself records for an issue -- same- or foreign-repository,
+    open or closed, issue or pull request. The board reads these, not a `Blocked by:` section."""
 
     reference: IssueReference
     state: BlockerState
@@ -248,21 +247,19 @@ class IssueDependency:
 def open_blocker_label(
     reference: IssueReference, repository: str, storage: Storage = Storage.GITHUB
 ) -> str:
-    """How one entry of `BoardItem.open_blockers` (or `ChildItem.blocked_by`)
-    is named against the board's own `repository`: a same-repository
-    blocker prints `item_label`'s own id under `storage` -- unchanged `#n` under the default
-    `Storage.GITHUB`; a foreign one is always the qualified `owner/repo#n`
-    (`IssueReference.__str__`), since a foreign reference is never local to
-    this repository's own storage pin."""
+    """How one entry of `BoardItem.open_blockers` (or `ChildItem.blocked_by`) is named against
+    the board's own `repository`: a same-repository blocker prints `item_label`'s own id under
+    `storage` -- unchanged `#n` under the default `Storage.GITHUB`; a foreign one is always the
+    qualified `owner/repo#n` (`IssueReference.__str__`), since a foreign reference is never local
+    to this repository's own storage pin."""
     if reference.repository != repository:
         return str(reference)
     return item_label(reference.number, storage)
 
 
 def _blocker_sort_key(reference: IssueReference, repository: str) -> tuple[int, str, int]:
-    """Local references first, ascending by number; foreign references
-    after them, ascending by `(repository, number)` -- read
-    directly off the typed reference, never re-parsed from a label."""
+    """Local references first, ascending by number; foreign references after them, ascending
+    by `(repository, number)` -- read off the typed reference, never re-parsed from a label."""
     return (0 if reference.repository == repository else 1, reference.repository, reference.number)
 
 
@@ -273,6 +270,10 @@ class ParentIssue:
     reference: IssueReference
     body: str
     kind: ItemKind | None = None
+
+    def sits_in(self, repository: str) -> bool:
+        """Whether the parent lives in `repository`; another repository closes it itself."""
+        return self.reference.repository == repository
 
 
 class NoItemKind(StrEnum):
@@ -1175,9 +1176,8 @@ def open_dependency_blockers(
 def dependency_freed_on(
     dependencies: tuple[IssueDependency, ...], repository: str
 ) -> datetime | None:
-    """An item's `freed_on`: only same-repository dependencies
-    can free an item -- a foreign dependency, open or closed, is dropped
-    here and never blocks freedom on its own repository being unreachable."""
+    """An item's `freed_on`: only same-repository dependencies can free an item -- a foreign one,
+    open or closed, is dropped here and never blocks it on its own repository being unreachable."""
     local = tuple(
         dependency for dependency in dependencies if dependency.reference.repository == repository
     )
