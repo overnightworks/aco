@@ -252,9 +252,7 @@ def test_a_stored_recording_is_read_back_whole(tmp_path: Path) -> None:
         pytest.param("sha256:" + "A" * 64, id="uppercase-hex"),
     ],
 )
-def test_a_text_that_is_no_digest_is_reported_absent_and_never_reaches_a_path(
-    tmp_path: Path, text: str
-) -> None:
+def test_a_text_that_is_no_digest_is_reported_absent(tmp_path: Path, text: str) -> None:
     """Spec: RECORDING-09."""
     state = tmp_path / "state"
     recordings.add(state, _file(tmp_path, "demo.webm", WEBM))

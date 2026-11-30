@@ -211,7 +211,7 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 - ABRD-20: Once every found repo's read fails or times out, `GET /api/board` answers 502 with the same `repos[]` envelope as ABRD-08, each entry its own reason (E-ABRD-06); the page shows it per ABRD-128.
 - ABRD-12: Every answer, HTTP-layer refusals included, carries `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, and a CSP with `base-uri`, `form-action`, and `frame-ancestors` set to `'none'`.
 - ABRD-200: `GET /api/recording/<digest>`, with the token (ABRD-10), answers 200 `application/octet-stream` with the bytes of the stored recording `<digest>` names (RECORDING-08), the whole file (see E-ABRD-28).
-- ABRD-201: A `<digest>` that is no `sha256:<64 hex>`, and a file the store lacks or holds changed (RECORDING-09), answer 404 `{"error": "not found"}`; no path is built from the text, no card is read (E-ABRD-28).
+- ABRD-201: A `<digest>` that is no `sha256:<64 hex>`, and a file the store lacks or holds changed (RECORDING-09), answer 404 `{"error": "not found"}`; no card is read (E-ABRD-28).
 - ABRD-13: With the token, an `/api/` method other than `GET` or `POST` answers 405 `{"error": "method not allowed"}` with `Allow` naming the route; elsewhere it answers 405 as text with the same header.
 - ABRD-34: A line with `"form": "options"` is listed as an option line (E-ABRD-11); a line without `form` is a ruled yes/no line, with no `default` and no fingerprint (E-ABRD-03). No line offers an outcome.
 - ABRD-35: An option line's fingerprint is the SHA-256 of `[repo, item, index, card_hash]` (ABRD-21); `ruling`, `via`, `returned_on`, `returned_note` and `stored_card_hash` leave it be.

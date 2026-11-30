@@ -119,7 +119,8 @@ def add(state: Path, source: Path) -> str:
 def read_stored(state: Path, digest: str) -> bytes | None:
     """The bytes of the recording `digest` names in `state`'s store: the file is read and hashed
     again, so a missing, unreadable or damaged file is reported as absent, never as present, and
-    so is any text that is no digest, which never reaches a path. Changes nothing."""
+    so is any text that is no digest. Only a digest names a path, which keeps a caller from
+    pointing the read at a device or a pipe. Changes nothing."""
     try:
         name = hash_hex(hash_argument(digest))
         content = _read_capped(state / STORE_DIRECTORY / name)
