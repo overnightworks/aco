@@ -8827,6 +8827,29 @@ def test_release_merged_json_carries_the_parent_closable_number(
     assert payload["parent_closable"] == PARENT_OF_WORK_ITEM
 
 
+def test_release_merged_beside_a_parent_in_another_repository_reports_freed_and_no_parent_to_close(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """REL-75: the parent's own repository closes it, so the release keeps its
+    `freed:` report and names no parent -- no hint, a null `parent_closable`."""
+    client = _released_last_child_client(monkeypatch, sibling_open=False)
+    parent = client.parents[WORK_ITEM_ISSUE]
+    client.parents[WORK_ITEM_ISSUE] = workboard.ParentIssue(
+        workboard.IssueReference("example/elsewhere", PARENT_OF_WORK_ITEM),
+        parent.body,
+        parent.kind,
+    )
+
+    exit_code = issue_claim.main(
+        ["--repo", REPOSITORY, "release", str(WORK_ITEM_ISSUE), "--merged", "12", "--json"]
+    )
+    payload = json.loads(capsys.readouterr().out)
+
+    assert exit_code == 0
+    assert "freed" in payload
+    assert payload["parent_closable"] is None
+
+
 def test_release_merged_fetches_each_candidates_dependencies_only_once(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
