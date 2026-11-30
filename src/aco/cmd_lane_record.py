@@ -194,7 +194,6 @@ class _AddHelpFormatter(argparse.HelpFormatter):
         groups: Iterable[argparse._MutuallyExclusiveGroup],
         prefix: str | None,
     ) -> str:
-        self._width = _UNWRAPPED_WIDTH
         one_line = super()._format_usage(usage, map(_usage_action, actions), groups, prefix)
         margin = "\n" + " " * (len("usage: ") + len(self._prog) + 1)
         return one_line.replace(" --end-tip ", margin + "--end-tip ").replace(
@@ -257,7 +256,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         choices=[str(stage) for stage in lane_runs.RAN_STAGES],
         help="each stage the run ran, once",
     )
-    add.formatter_class = _AddHelpFormatter
+    add.formatter_class = partial(_AddHelpFormatter, width=_UNWRAPPED_WIDTH)
     show = command.subcommands.add_parser(
         "show", help="print the runs stored with a claim and the lane figures computed from them"
     )
