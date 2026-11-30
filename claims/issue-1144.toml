@@ -1,8 +1,0 @@
-claim_id = "4c59179308b4465585289bf4d894617f"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
-role = "builder"
-base = "7acc5dad75fff9f1ef72fde3eee916dd43de0315"
-branch = "claude/issue-1144-the-board-plays-a-card-s-recording-and-t"
-scope = ["docs/ARCHITECTURE.md", "frontend/e2e", "frontend/src", "specs/recording.spec.md", "specs/serve.spec.md", "src/aco/board", "src/aco/recordings.py", "tests/board", "tests/support/aco_board_fixtures.py", "tests/support/board_fixtures.py", "tests/support/e2e_server.py", "tests/support/option_cards.py", "tests/test_cmd_mcp.py", "tests/test_decide_ask.py", "tests/test_recordings.py"]
-opened_commit = "e718582d18c859052395578561aacc9c30a60bdb"
-whole_reason = "A recorded card's playing, its refusal and the content policy are one end-to-end proof: the route, the player and the write refusal ship together, or the board shows a card whose recording it cannot play."
