@@ -37,6 +37,7 @@ unmeasured.
 - RESPONSES-13: An answer to a read that asked for `-i` and has no status line fails loud as `GitHub returned an answer without a header`.
 - RESPONSES-14: A listing page that names no next page and holds exactly `per_page` rows is read once more with `Cache-Control: no-cache` and no condition; its 200 replaces the kept answer whole (see E-RESPONSES-03).
   - The next walk then follows the page's `Link` after a 304.
+  - The walk takes the re-read as the page.
 - RESPONSES-15: A listing page whose path names no `per_page` fails loud, and the filter of every listing yields exactly one value per row.
 
 ## Never
