@@ -1,4 +1,4 @@
-"""A file written through `whole_file` and the directories made for it are private to the user."""
+"""`whole_file.write` keeps its file and directories private and the old file whole on failure."""
 
 import stat
 from pathlib import Path
