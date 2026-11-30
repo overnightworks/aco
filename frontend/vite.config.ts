@@ -47,6 +47,10 @@ export default defineConfig({
 			// `.svelte` carries no logic (see app/model and app/state's own
 			// docstrings), so its owners are held to full coverage.
 			thresholds: {
+				statements: 97,
+				branches: 90,
+				functions: 97,
+				lines: 96,
 				'src/app/model/**': { statements: 100, branches: 100, functions: 100, lines: 100 },
 				'src/app/state/**': { statements: 100, branches: 100, functions: 100, lines: 100 }
 			}
