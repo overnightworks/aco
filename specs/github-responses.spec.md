@@ -1,7 +1,7 @@
 # The GitHub response store
 
 Every aco command that reads GitHub's REST API through `gh api` keeps the answer of each plain read on this machine and asks again with the answer's ETag. GitHub answers 304 when nothing changed, a 304 costs no
-primary rate limit, and the kept answer stands in for the body it did not send. The store has no command and no setting, and it changes no command's output, exit status or `requests` count.
+primary rate limit, and the kept answer stands in for the body it did not send. The store has no command and no setting, and it changes no command's output or exit status, nor its `requests` count except by the re-read of RESPONSES-14.
 `<cache>` is aco's cache directory, `$XDG_CACHE_HOME/aco` when that is absolute, else `~/.cache/aco`; the store is `<cache>/github`, and deleting it changes no result. The store is the one state aco keeps across
 processes besides its claims and the call record (`specs/github-calls.spec.md`). It holds the text of private issues, so it is as private as the user's home directory.
 Limits: each read is still one round trip; a listing whose last page is full costs one more call on every walk for as long as that page is the last one; a closure re-reads the later pages of a newest-first closed walk once; GitHub's secondary limits are
@@ -23,7 +23,7 @@ unmeasured.
 - RESPONSES-02: The next read of the same path, query and filter sends the kept ETag in `If-None-Match`; a 304 returns the kept answer with exit status 0, exactly as the 200 printed it (see E-RESPONSES-01).
   - The 304 is read from the status line, never from the exit status.
 - RESPONSES-03: A 200 replaces the kept answer whole, with its own ETag.
-- RESPONSES-04: A caller gets the output and exit status it would get without the store; one that did not ask for `-i` gets the body alone. Every round trip counts as a request and as one line of the call record.
+- RESPONSES-04: A caller gets the output and exit status it would get without the store; one that did not ask for `-i` gets the body alone. Every round trip counts as a request and as one line of the call record; apart from the re-read of RESPONSES-14, a read makes as many as it makes without the store.
   - A 304 is recorded as `not_modified`.
 - RESPONSES-05: An entry that is damaged, made for another read or written in another format is read again without a condition and replaced; `warning: a kept GitHub answer is damaged and is read again` prints once.
 - RESPONSES-06: Only `gh api` with one path and, each optional and in any order, `-i`, `--jq <filter>` and the header `Cache-Control: no-cache` (RESPONSES-14) is kept; every other call runs as given, keeping nothing.
