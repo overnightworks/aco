@@ -1,7 +1,0 @@
-claim_id = "229bcd436b7a47baa1c33b1c6cfcf9d9"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
-role = "builder"
-base = "e3814691eac2c3b57af68b8dcbc48451db0e370a"
-branch = "claude/issue-1110-take-logline-v1-16-0"
-scope = ["pyproject.toml", "uv.lock"]
-opened_commit = "7380fe51f50f153b9be32f678c21c7e5360ca877"
