@@ -121,6 +121,8 @@ operator's chat answer to a step through the board's writer, and its tool
 `wait.operator` to the step, leaves its `next` as it is, and sets the label
 `needs-operator` as its GitHub view, or opens such an item
 (`specs/mcp.spec.md`).
+A session started with `ACO_ROLE` in its environment has `ask` and `step` store that role
+as `asked_by`, and `read_inbox` lists it (`specs/mcp.spec.md`).
 The read-only tool `read_startable` returns, for each of those repositories,
 every startable item in rank order, every container `aco next` would cut and the
 due recurring audits, or why its board could not be read.
