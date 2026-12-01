@@ -80,8 +80,8 @@ _HEAD_ONLY: Final = (
 )
 _INSTRUCTIONS: Final = (
     f"{_HEAD_ONLY} The head reads the decisions and the steps waiting on the operator across "
-    f"every repository on this machine with {READ_INBOX}; "
-    f"put a decision card of your own on an item with {ASK}, "
+    f"every repository on this machine with {READ_INBOX}. "
+    f"Any agent can put a decision card of its own on an item with {ASK}, "
     f"record the answer the operator gave in this chat with {RECORD_ANSWER}, and mark a step "
     f"only the operator can take with {STEP}; record the operator's chat answer to such a step "
     f"with {ANSWER_STEP}. Read what can start on every board with {READ_STARTABLE}."

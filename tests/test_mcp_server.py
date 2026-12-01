@@ -72,7 +72,14 @@ def test_the_instructions_and_read_inbox_name_the_head_as_the_inbox_reader() -> 
 
     for text in (instructions, description):
         assert re.search(r"head's tool.*delegated step never calls", text) is not None
-    assert "delegated step" not in _tools()["ask"]["description"]
+
+
+def test_the_other_tools_say_nothing_of_the_head_only_line() -> None:
+    """Spec: MCP-102"""
+    others = {name: tool for name, tool in _tools().items() if name != "read_inbox"}
+
+    assert len(others) == 5
+    assert [name for name, tool in others.items() if "delegated step" in tool["description"]] == []
 
 
 def test_initialize_without_params_still_answers() -> None:
