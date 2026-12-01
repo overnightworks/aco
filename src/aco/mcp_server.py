@@ -121,12 +121,8 @@ _ANSWER_STEP_KEYS: Final = (*_ENVELOPE_KEYS, STEP, _RESULT, _TEXT)
 _RECORD_KEYS: Final = (*_ENVELOPE_KEYS, "line", "card_hash", _OPTION, _OTHER)
 
 
-def _string(description: str | None = None) -> dict[str, object]:
-    return (
-        {"type": "string"}
-        if description is None
-        else {"type": "string", "description": description}
-    )
+def _string(description: str) -> dict[str, object]:
+    return {"type": "string", "description": description}
 
 
 def _ask_schema() -> dict[str, object]:

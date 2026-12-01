@@ -139,7 +139,7 @@ def _asked_day(value: object) -> date | None:
 
 def _asked_on_defects(value: object) -> tuple[str, ...]:
     if _asked_day(value) is None:
-        return ("asked_on must be a date written YYYY-MM-DD",)
+        return (f"{grammar.ASKED_ON} must be a date written YYYY-MM-DD",)
     return ()
 
 
@@ -180,7 +180,7 @@ _ARGUMENT_CHECKS: Mapping[str, _Check] = {
     "repository": _repository_defects,
     "item": _item_defects,
     ASKED_BY: _asked_by_defects,
-    "asked_on": _asked_on_defects,
+    grammar.ASKED_ON: _asked_on_defects,
     _CARD: card_defects,
 }
 _ANSWER_CHECKS: Mapping[str, _Check] = {
@@ -209,7 +209,7 @@ class AskArguments:
             repository=cast(str, read["repository"]),
             item=cast(int, read["item"]),
             asked_by=cast(str, read[ASKED_BY]),
-            asked_on=date.fromisoformat(cast(str, read["asked_on"])),
+            asked_on=date.fromisoformat(cast(str, read[grammar.ASKED_ON])),
             card=MappingProxyType(copy.deepcopy(dict(card))),
         )
 
@@ -219,7 +219,7 @@ class AskArguments:
             "repository": self.repository,
             "item": self.item,
             ASKED_BY: self.asked_by,
-            "asked_on": self.asked_on.isoformat(),
+            grammar.ASKED_ON: self.asked_on.isoformat(),
             _CARD: copy.deepcopy(dict(self.card)),
         }
 
