@@ -84,6 +84,11 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a step whose label fails after the body is written or the item opened | — | — | MCP-53 |
 | a new item whose issue type the forge did not set | — | — | MCP-54 |
 | an unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field | — | — | MCP-55 |
+| `ACO_ROLE` unset or empty | — | — | MCP-104 |
+| `ACO_ROLE` that is no valid role | — | — | MCP-105 |
+| an `ask` with `ACO_ROLE` set | — | — | MCP-106 |
+| a `step` with `ACO_ROLE` set, or one that names no role on an item that stores one | — | — | MCP-107, MCP-108 |
+| a stored role in the inbox | — | — | MCP-109 |
 
 ## Serving
 
@@ -134,7 +139,7 @@ The card is the option line `specs/body-block.spec.md` owns (BODY-84..BODY-99): 
 - MCP-101: A card whose `recording` the store lacks or holds damaged (RECORDING-09) is a tool error naming it and `aco recording add`, nothing written, also for a standing card (see E-MCP-24).
 - MCP-25: A card value the grammar refuses, a card breaking BODY-96..BODY-99 or an item whose body is incomplete is a tool error naming every defect; nothing is written (see E-MCP-07).
 - MCP-26: A card whose picture holds a code-fence line is stored: the body keeps its one `aco` block and the picture reads back unchanged.
-- MCP-27: An unknown argument, a state key (`asked_on`, `ruling`, `card_hash`, ...), a `repository` that is no string or an `item` that is no integer is a tool error naming each; nothing is written.
+- MCP-27: An unknown argument, a state key (`asked_on`, `asked_by`, `ruling`, `card_hash`, ...), a `repository` that is no string or an `item` that is no integer is a tool error naming each; nothing is written.
 - MCP-28: A write whose check answers `not verified` or `overwritten` is a tool error with that sentence; asking the same card again then answers the line if it stands, else writes it.
 
 ## Earlier rulings
@@ -164,7 +169,7 @@ A head that asks a card is shown what the operator already ruled in the card's a
 - MCP-37: `read_inbox` called with any argument is a tool error `read_inbox takes no arguments`; without arguments it answers the inbox as before.
 - MCP-38: No tool schema has a top-level `oneOf`, `anyOf` or `allOf`; `record_answer` takes `repository`, `item`, `line`, `card_hash`, `option` or `other`, no `via`.
 - MCP-40 (retired).
-- MCP-39: A member's open, readable item whose `wait` names `operator` is a step: `steps` lists its `number`, `title`, `step`, `since`, `url`, `form` and card (MCP-67, MCP-89, MCP-94, E-MCP-11).
+- MCP-39: A member's open, readable item whose `wait` names `operator` is a step: `steps` lists its `number`, `title`, `step`, `since`, `url`, `form`, card and, once stored, `asked_by` (MCP-67, MCP-89, MCP-94, MCP-109, E-MCP-11).
 - MCP-41: `steps` is present in every repository that was read, an empty list when none waits; a repository listed with `unavailable` has no `steps`.
 - MCP-42: Only items a member of the repository wrote are steps, as for cards (MCP-14); an item the store could not read is no step.
 - MCP-43: Steps come newest `since` first, then by descending item number; an item with an operator wait and a waiting line is in `items` and `steps`; one listing of the open items serves both.
@@ -199,6 +204,17 @@ A head that asks a card is shown what the operator already ruled in the card's a
 - MCP-93: Any other `paste` is a command (`paste_kind` `command`) that, after an optional leading `cd <word> && `, holds no `&&`, `||`, `;`, `|`, `&`, `$(` or backtick; else the tool error of E-MCP-22.
 - MCP-71: An item labelled `needs-operator` whose block has no operator `wait` is no step: `steps` omits it.
 
+## The role of the session
+
+The session's starter names the role the session asks and marks for in its environment, as `ACO_AGENT` names the agent; `ask` and `step` store it, `read_inbox` lists it (BODY-141, BODY-144).
+
+- MCP-104: `ask` and `step` read the role from `ACO_ROLE` at each call; unset or empty, they store none and take no default (see E-MCP-25).
+- MCP-105: An `ACO_ROLE` that BODY-141 refuses is a tool error naming `ACO_ROLE` and the rule; nothing is read or written (see E-MCP-26).
+- MCP-106: `ask` stores the role as `asked_by` on the line it writes, after `asked_on` and outside `card_hash`; the same card asked again, by any role, writes nothing (MCP-22).
+- MCP-107: `step` stores the role as `asked_by` in the block's `step` table, on an item and on a new item.
+- MCP-108: A `step` call that names no role keeps the `asked_by` the standing `step` table stores; one that names a role replaces it.
+- MCP-109: `read_inbox` lists a line's `asked_by` as RUL-28 and a step's `asked_by`, a key only where its table stores one, after the card keys; no stored role, no key.
+
 ## Answering a step
 
 - MCP-79: `ask` and `step` also answer `link`: the URL `aco board --url` prints for the line asked or the step (BOARD-62, BOARD-64), built by the same producer (ABRD-187).
@@ -230,6 +246,7 @@ A head that asks a card is shown what the operator already ruled in the card's a
 - The process the host starts never answers a tool itself: every answer but a failure's (MCP-82) is a fresh process's (MCP-81).
 - `read_inbox` never lists a line that is with its head or already decided (MCP-12); `ask` answers a line that stands whatever its state (MCP-22).
 - `ask` never applies an earlier ruling and never fails for its search (MCP-61, MCP-62); `earlier` is no proof that no ruling exists (MCP-63, MCP-64).
+- `ask` and `step` never take a role from an argument or a default: only `ACO_ROLE` names it (MCP-104).
 - `ask` reads the recording store to check a card's `recording` and never writes it (MCP-101); `aco check`, `aco item new` and `aco item edit` read only the form of the digest (BODY-140).
 
 ## Examples
@@ -490,3 +507,26 @@ Setup: `owner/a` holds the open item `#7`, written by a member; the store of the
 ```
 
 The item's body is unchanged. After `aco recording add` stored the file, the same call writes the card (MCP-100); once the stored file is gone or its bytes changed, the same call is refused again, even though the card already stands.
+
+### E-MCP-25 -- a card asked and a step marked by a session with a role
+
+Setup: as E-MCP-04 and E-MCP-12, the session started with `ACO_ROLE=chief`
+
+```text
+> {"jsonrpc":"2.0","id":28,"method":"tools/call","params":{"name":"ask","arguments":{"repository":"owner/a","item":7,"text":"<text>","...":"the card of E-MCP-04"}}}
+< {"jsonrpc":"2.0","id":28,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"repository":"owner/a","item":7,"written":true,"line":{"index":1,"asked_on":"2026-11-08","asked_by":"chief"},"earlier":[],"earlier_more":0},"isError":false}}
+> {"jsonrpc":"2.0","id":29,"method":"tools/call","params":{"name":"step","arguments":{"repository":"owner/a","item":9,"step":"Rotate the deploy key in the host's settings.","purpose":"The old key leaked.","paste":"make rotate-key","expected":"A new key shows."}}}
+```
+
+The line of `#7` stores `asked_by = "chief"` after its `asked_on`, and the `step` table of `#9` ends with `asked_by = "chief"`; `read_inbox` lists both as `"asked_by":"chief"`. The same card asked again under `ACO_ROLE=scribe` answers `written` false and the line with `"asked_by":"chief"`. With `ACO_ROLE` unset the line and the table store no `asked_by` and the inbox lists none.
+
+### E-MCP-26 -- a role that is no role
+
+Setup: as E-MCP-12, the session started with `ACO_ROLE=" chief"`
+
+```text
+> {"jsonrpc":"2.0","id":30,"method":"tools/call","params":{"name":"step","arguments":{"repository":"owner/a","item":9,"step":"Rotate the deploy key in the host's settings.","purpose":"The old key leaked.","paste":"make rotate-key","expected":"A new key shows."}}}
+< {"jsonrpc":"2.0","id":30,"result":{"content":[{"type":"text","text":"ACO_ROLE must be one unpadded non-empty line of at most 512 characters"}],"isError":true}}
+```
+
+`ask` answers the same; the item's body and labels are unchanged.

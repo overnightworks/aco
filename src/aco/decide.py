@@ -11,7 +11,7 @@ import hashlib
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import date
 from pathlib import Path
 from typing import cast
@@ -334,17 +334,24 @@ def _refuse_a_recording_the_store_lacks(state: Path, line: expectations.OptionLi
         )
 
 
-def ask(context: RunContext, fresh: FreshItem, card: Mapping[str, object], *, state: Path) -> Asked:
-    """Puts the option line `card` on the fresh item, dated by the run's clock
-    and written once. It refuses a closed item and one a non-member wrote (the
-    inbox and the board list neither), a card the grammar refuses, a body
-    that would not read back, and a `recording` that the store in `state` does
-    not hold whole, also when the same card already stands; the same card already
+def ask(
+    context: RunContext,
+    fresh: FreshItem,
+    card: Mapping[str, object],
+    *,
+    state: Path,
+    asked_by: str | None = None,
+) -> Asked:
+    """Puts the option line `card` on the fresh item, dated by the run's clock,
+    asked by the role `asked_by` when it names one, and written once. It refuses a closed
+    item and one a non-member wrote (the inbox and the board list neither), a card the
+    grammar refuses, a body that would not read back, and a `recording` that the store in
+    `state` does not hold whole, also when the same card already stands; the same card already
     on the item then answers that line, the first by index, and writes nothing;
     only then an incomplete body refuses. Raises `protocol.ClaimError` by name for
     every refusal, before the write."""
     _refuse_an_item_the_inbox_omits(fresh, "card")
-    new_body = expectations.ask_line(fresh.body, card, context.today())
+    new_body = expectations.ask_line(fresh.body, card, context.today(), asked_by)
     shape = body.body_shape_check(new_body, storage=fresh.storage)
     _refuse_a_shape_verdict(shape, body.BodyShapeVerdict.MALFORMED)
     *standing, asked = expectations.expectation_lines(new_body, storage=fresh.storage)
@@ -376,13 +383,15 @@ def mark_step(context: RunContext, fresh: FreshItem, step: str, card: item_step.
     the label of an operator-only step. A body equal to the
     fresh one writes nothing and the label is set all the same, so a repeat
     finishes a call whose label failed. Raises `protocol.ClaimError` by name for
-    a closed item and one a non-member wrote, before the write."""
+    a closed item and one a non-member wrote, before the write. A `card` that names no
+    role keeps the one the item's standing `step` table stores."""
     _refuse_an_item_the_inbox_omits(fresh, "step")
     wait = item_wait.operator_wait_table(step, context.today(), fresh.located.data)
+    role = card.asked_by or item_step.stored_asked_by(fresh.located.data)
     folded = {
         **fresh.located.data,
         item_wait.WAIT_KEY: wait,
-        item_step.STEP_KEY: item_step.step_table(card),
+        item_step.STEP_KEY: item_step.step_table(replace(card, asked_by=role)),
     }
     new_body = body.replace_block(fresh.body, fresh.located, folded)
     write_item_body(context.forge_writer, fresh.number, new_body, replacing=fresh.body)

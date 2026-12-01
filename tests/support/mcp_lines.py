@@ -3,8 +3,10 @@
 
 import io
 import json
+import os
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
+from pathlib import Path
 from typing import Any
 
 import board_forge
@@ -12,6 +14,13 @@ import pytest
 from option_cards import ask_card
 
 from aco import cli, forge, session
+
+STEP = "Rotate the deploy key."
+CHILD_PROGRAM = (
+    "import board_forge, sys; from aco import cli, session; "
+    "session.run_context = board_forge.run_context; raise SystemExit(cli.main(['mcp', '--direct']))"
+)
+"""What a child process runs to serve `aco mcp` over the board's test forge."""
 
 type ContextFactory = Callable[[forge.RepositoryId | None], session.RunContext]
 """What builds a run, as `session.run_context` does."""
@@ -44,6 +53,30 @@ def call_line(
     return json.dumps(
         {"jsonrpc": "2.0", "id": request_id, "method": "tools/call", "params": params}
     )
+
+
+def child_environment(extra: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The environment of a child running `CHILD_PROGRAM`: this test's own, `extra` added,
+    with the board's test forge on its import path."""
+    support = str(Path(board_forge.__file__).parent)
+    path = os.pathsep.join([support, os.environ.get("PYTHONPATH", "")])
+    return {**os.environ, "PYTHONPATH": path, **(extra or {})}
+
+
+def step_line(request_id: int = 1, /, **changes: object) -> str:
+    """A `step` call on item 1 of the test forge's repository; a change of `None` leaves
+    its argument out."""
+    arguments: dict[str, object | None] = {
+        "repository": "board-forge/here",
+        "step": STEP,
+        "item": 1,
+        "purpose": "The old key must not outlive the rotation.",
+        "paste": "make rotate",
+        "expected": "The vault shows a new key.",
+        **changes,
+    }
+    given = {key: value for key, value in arguments.items() if value is not None}
+    return call_line(request_id, "step", given)
 
 
 def ask_line(request_id: int, repository: str = "board-forge/here", item: int = 1) -> str:

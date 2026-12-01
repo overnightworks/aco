@@ -122,6 +122,14 @@ def parse_step(data: Mapping[str, object]) -> StoredStepCard | None:
     )
 
 
+def stored_asked_by(data: Mapping[str, object]) -> str | None:
+    """The role the block's `step` table stores; `None` when it has none or is no valid table."""
+    if step_defects(data):
+        return None
+    card = parse_step(data)
+    return None if card is None else card.asked_by
+
+
 def step_table(card: StoredStepCard) -> dict[str, object]:
     """The `step` table that holds `card`, with the keys of its form."""
     if isinstance(card, StepCard):

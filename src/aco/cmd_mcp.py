@@ -5,12 +5,14 @@ import argparse
 import os
 import sys
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import TextIO
 
 from . import (
     board_link,
     body,
+    card_rules,
     decide,
     earlier_rulings,
     expectation_grammar,
@@ -34,6 +36,20 @@ _HELP = (
     "a step answer writer to an agent host over MCP on stdio"
 )
 _GLOBAL_REPO_MESSAGE = "aco mcp finds its repositories itself; --repo does not apply to it"
+ROLE_ENV = "ACO_ROLE"
+
+
+def session_role() -> str | None:
+    """The role this session's starter named in its environment as `ACO_ROLE`: `None` when it
+    names none (unset or empty), never a default. Raises `protocol.ClaimError` naming the
+    variable when it holds no valid role."""
+    role = os.environ.get(ROLE_ENV)
+    if not role:
+        return None
+    reason = card_rules.asked_by_defect(role)
+    if reason is not None:
+        raise protocol.ClaimError(f"{ROLE_ENV} {reason}")
+    return role
 
 
 def read_inbox() -> dict[str, object]:
@@ -97,12 +113,13 @@ def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object
     item's turn, and answers its line as `aco rulings --json` gives it and, once
     the turn has ended, the earlier rulings of the card's area in every
     repository found; refused when no repository found has that label."""
+    asked_by = session_role()
     discovery = inbox.discovered()
     context = _context_in(discovery, label)
     with decide.turn(
         context, number, command="ask", environment=os.environ, home=Path.home()
     ) as fresh:
-        asked = decide.ask(context, fresh, card, state=fresh.state_directory)
+        asked = decide.ask(context, fresh, card, state=fresh.state_directory, asked_by=asked_by)
     tracked = tuple(repository.label for repository in discovery.repositories)
     key = earlier_rulings.LineKey(label, number, asked.line.index)
     return {
@@ -203,7 +220,10 @@ def step(label: str, text: str, target: int | str, card: item_step.StepCard) -> 
     on item `target` when it is a number, in that item's turn; otherwise on the
     open item already holding the title `target` and that step, or on a new
     item of that title. Refused when no repository found has that label and
-    under `storage = "state-ref"`, before any read of its items."""
+    under `storage = "state-ref"`, before any read of its items. The step stores the
+    role of the session's `ACO_ROLE`, and a call without one keeps the role a standing
+    step stores."""
+    card = replace(card, asked_by=session_role())
     context = _context_of(label)
     if context.config.storage is body.Storage.STATE_REF:
         item_argument = (

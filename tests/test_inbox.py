@@ -322,8 +322,8 @@ def _listed(table: dict[str, object] | None, step: str = "Rotate.") -> dict[str,
         pytest.param(
             {**_PASTE, "asked_by": "chief"},
             "Rotate.",
-            {**_NO_CARD, **_PASTE, "form": "paste", "paste_kind": "command"},
-            id="stored-role-is-not-listed",
+            {**_NO_CARD, **_PASTE, "form": "paste", "paste_kind": "command", "asked_by": "chief"},
+            id="stored-role-is-listed",
         ),
         pytest.param(
             {**_PASTE, "paste": "https://example.test/run"},
@@ -362,7 +362,7 @@ def _listed(table: dict[str, object] | None, step: str = "Rotate.") -> dict[str,
 def test_a_step_is_of_the_paste_form_only_when_its_card_keeps_the_rules(
     table: dict[str, object] | None, step: str, listed: dict[str, object]
 ) -> None:
-    """Spec: MCP-39, MCP-68, MCP-89, MCP-94"""
+    """Spec: MCP-39, MCP-68, MCP-89, MCP-94, MCP-109"""
     assert _listed(table, step) == {**listed, "number": 9, "title": "Item 9", "step": step}
 
 
