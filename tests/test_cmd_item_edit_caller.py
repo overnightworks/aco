@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from caller_world import CallerWorld
+from caller_world import CallerWorld, updated_at
 from cli_fixtures import empty_harness_socket_on_stdin, run_cli
 from github_fixtures import FakeForge, serve_forge
 
@@ -15,24 +15,19 @@ from aco import body, forge
 PROSE = "Prose above the block."
 
 
-def _updated_at(stored: str) -> object:
-    record = body.locate_block(stored).data.get("record")
-    return None if record is None else record["updated_at"]  # type: ignore[index]
-
-
 def test_the_edit_writes_the_table_and_keeps_the_prose_byte_for_byte(
     caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: ITEM-88 -- the table holds the kind, the prose above the block is unchanged and
     state-ref moves `record.updated_at`."""
     caller_world.seed(PROSE)
-    before = _updated_at(caller_world.stored())
+    before = updated_at(caller_world.stored())
 
     result = run_cli(["item", "edit", caller_world.item, "--caller", "operator"], capsys)
 
     stored = caller_world.stored()
     assert (result.status, result.stdout) == (0, f"EDITED {caller_world.label} caller=operator\n")
-    assert (_updated_at(stored) != before) == (caller_world.storage is body.Storage.STATE_REF)
+    assert (updated_at(stored) != before) == (caller_world.storage is body.Storage.STATE_REF)
     assert body.locate_block(stored).data["caller"] == {"kind": "operator"}
     assert stored.partition("```aco")[0] == f"{PROSE}\n\n"
 
@@ -69,7 +64,17 @@ def test_the_json_names_the_item_and_the_kind(
     assert envelope["caller"] == "agent"
 
 
+@pytest.mark.parametrize(
+    ("flag", "value", "printed"),
+    [
+        pytest.param("--caller", "ruling", "caller=ruling", id="caller"),
+        pytest.param("--now-append", "Done.", "now=N Done.", id="now-append"),
+    ],
+)
 def test_the_edit_passes_the_socket_an_agent_harness_hands_it_unread(
+    flag: str,
+    value: str,
+    printed: str,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caller_world: CallerWorld,
@@ -80,9 +85,9 @@ def test_the_edit_passes_the_socket_an_agent_harness_hands_it_unread(
 
     with empty_harness_socket_on_stdin(tmp_path) as stdin:
         monkeypatch.setattr("sys.stdin", stdin)
-        result = run_cli(["item", "edit", caller_world.item, "--caller", "ruling"], capsys)
+        result = run_cli(["item", "edit", caller_world.item, flag, value], capsys)
 
-    assert (result.status, result.stdout) == (0, f"EDITED {caller_world.label} caller=ruling\n")
+    assert (result.status, result.stdout) == (0, f"EDITED {caller_world.label} {printed}\n")
 
 
 @pytest.mark.usefixtures("github_world")

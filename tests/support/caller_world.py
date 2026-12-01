@@ -1,5 +1,6 @@
 """A board under either storage that the `--caller` tests of `aco item new` and `aco item edit`
-share: the checkout, the one open item they seed, and the bodies the board stores, read back
+and the `--now-append` tests of `aco item edit` share: the checkout, the one open item they seed,
+and the bodies the board stores, read back
 through the world's own door (the fake forge's stores, or `aco item show`)."""
 
 import json
@@ -106,3 +107,9 @@ def caller_world(
     bare_remote = request.getfixturevalue("bare_remote")
     worktree = request.getfixturevalue("worktree")
     return _state_ref_world(monkeypatch, tmp_path, bare_remote, worktree, capsys)
+
+
+def updated_at(stored: str) -> object:
+    """The `record.updated_at` a stored body holds, none for a body without a `[record]`."""
+    record = body.locate_block(stored).data.get("record")
+    return None if record is None else record["updated_at"]  # type: ignore[index]
