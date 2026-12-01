@@ -307,6 +307,10 @@ but not grow.
 - The state-ref item store is kept, unused today, for a repository without a
   forge (`specs/storage-pin.spec.md`). Every change to `session`, `store` and
   the item commands still carries both storage paths, deliberately.
+- `aco.card_contract` is aco's one library surface besides `__version__`: Board
+  imports it to check and name a card, and it imports only the standard library,
+  aco's card grammar and the pure modules it imports, so a library host loads
+  no forge, store or command code (`specs/card-contract.spec.md`).
 
 ## Not chosen
 

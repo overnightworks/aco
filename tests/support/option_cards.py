@@ -268,12 +268,17 @@ def shown_hash(raw: str, index: int) -> str:
     return line.card_hash
 
 
-def ask_card(**changes: object) -> dict[str, object]:
-    """The open card as an `ask` caller passes it: its keys and `options`, none of
-    the state keys a head or the operator writes, `changes` applied."""
-    entry = open_option_entry()
+def asked_form(card_text: str, **changes: object) -> dict[str, object]:
+    """The option line `card_text` as an `ask` caller passes it: its keys and `options`, none
+    of the state keys a head or the operator writes, `changes` applied."""
+    entry: dict[str, object] = tomllib.loads(card_text)["expectation"][0]
     shown = {key: value for key, value in entry.items() if key not in ("asked_on", "option")}
     return {**shown, "options": entry["option"], **changes}
+
+
+def ask_card(**changes: object) -> dict[str, object]:
+    """The open card as an `ask` caller passes it, `changes` applied."""
+    return asked_form(card(), **changes)
 
 
 RECORDING_BYTES = b"\x1a\x45\xdf\xa3 a made-up recording"

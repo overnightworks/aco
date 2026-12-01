@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, TextIO, cast
 
-from . import __version__, expectation_grammar, expectations, item_step, protocol
+from . import __version__, card_contract, expectation_grammar, expectations, item_step, protocol
 
 SUPPORTED_PROTOCOL_VERSIONS: Final = ("2025-11-25", "2025-06-18")
 """Newest first: the first is the answer to a client that asks for another."""
@@ -129,53 +129,16 @@ def _string(description: str | None = None) -> dict[str, object]:
     )
 
 
-def _option_property(key: str) -> dict[str, object]:
-    if key == expectation_grammar.SAME_AS_TODAY:
-        return {"const": True}
-    if key == expectation_grammar.UNDO:
-        return {"type": "string", "enum": [undo.value for undo in expectation_grammar.Undo]}
-    return _string()
-
-
-def _line_property(key: str) -> dict[str, object]:
-    if key == expectation_grammar.DECISION_KIND:
-        kinds = [kind.value for kind in expectation_grammar.DecisionKind]
-        return {"type": "string", "enum": kinds}
-    if key == expectation_grammar.RECOMMENDED:
-        return {"type": "string", "enum": list(expectation_grammar.OPTION_LETTERS)}
-    return _string()
-
-
 def _ask_schema() -> dict[str, object]:
-    grammar = expectation_grammar
-    options = {
-        "type": "array",
-        "minItems": grammar.OPTION_COUNT_MINIMUM,
-        "maxItems": len(grammar.OPTION_LETTERS),
-        "items": {
-            "type": "object",
-            "properties": {key: _option_property(key) for key in grammar.OPTION_KEYS},
-            "required": list(grammar.OPTION_REQUIRED_KEYS),
-            "additionalProperties": False,
-        },
-    }
+    card = card_contract.card_schema()
     return {
         "type": "object",
         "properties": {
             "repository": _string(_REPOSITORY_DESCRIPTION),
             "item": {"type": "integer", "description": "the number of an open item"},
-            **{key: _line_property(key) for key in grammar.CARD_LINE_KEYS},
-            grammar.OPTIONS: options,
+            **cast(dict[str, object], card["properties"]),
         },
-        "required": [
-            *_ENVELOPE_KEYS,
-            *(
-                key
-                for key in grammar.CARD_LINE_KEYS
-                if key not in grammar.OPTION_LINE_OPTIONAL_KEYS
-            ),
-            grammar.OPTIONS,
-        ],
+        "required": [*_ENVELOPE_KEYS, *cast(list[str], card["required"])],
         "additionalProperties": False,
     }
 

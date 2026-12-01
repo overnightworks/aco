@@ -25,6 +25,7 @@ from mcp_echoes import (
 
 from aco import (
     __version__,
+    card_contract,
     expectation_grammar,
     mcp_server,
     protocol,
@@ -258,6 +259,19 @@ def test_the_ask_schema_takes_its_keys_and_values_from_the_card_grammar() -> Non
     ]
     assert schema["properties"]["recommended"]["enum"] == list(grammar.OPTION_LETTERS)
     assert (schema["additionalProperties"], option["additionalProperties"]) == (False, False)
+
+
+def test_the_ask_schema_is_the_envelope_merged_with_the_card_schema() -> None:
+    """Spec: MCP-131"""
+    schema = _tools()["ask"]["inputSchema"]
+    card = cast(dict[str, Any], card_contract.card_schema())
+
+    envelope = ["repository", "item"]
+
+    assert list(schema["properties"]) == [*envelope, *card["properties"]]
+    assert schema["properties"]["options"] == card["properties"]["options"]
+    assert schema["required"] == [*envelope, *card["required"]]
+    assert schema["additionalProperties"] is False
 
 
 @pytest.mark.parametrize(
