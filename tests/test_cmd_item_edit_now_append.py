@@ -56,13 +56,12 @@ def test_the_json_names_the_item_and_the_now_as_stored(
     assert envelope["now"] == f"N {SENTENCE}"
 
 
-DISPLAY_CONTROLS = [
-    pytest.param("\x1b", "\\x1b", id="escape"),
-    pytest.param("\u202e", "\\u202e", id="bidi-override"),
-]
+DISPLAY_CONTROLS = {"escape": ("\x1b", "\\x1b"), "bidi-override": ("\u202e", "\\u202e")}
 
 
-@pytest.mark.parametrize(("control", "printed_escape"), DISPLAY_CONTROLS)
+@pytest.mark.parametrize(
+    ("control", "printed_escape"), DISPLAY_CONTROLS.values(), ids=list(DISPLAY_CONTROLS)
+)
 def test_the_printed_now_escapes_a_display_control(
     control: str, printed_escape: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -75,11 +74,7 @@ def test_the_printed_now_escapes_a_display_control(
 
 
 @pytest.mark.parametrize(
-    "control",
-    [
-        pytest.param("\x1b", id="escape"),
-        pytest.param("\u202e", id="bidi-override"),
-    ],
+    "control", [control for control, _ in DISPLAY_CONTROLS.values()], ids=list(DISPLAY_CONTROLS)
 )
 def test_the_json_now_keeps_the_stored_bytes_of_a_display_control(
     control: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
