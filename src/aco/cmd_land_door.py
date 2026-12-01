@@ -182,9 +182,7 @@ def merge(client: github.GitHubForge, detail: forge.Landing, head_sha: str) -> D
     try:
         return _read_back(client, number, head_sha, result)
     except protocol.ClaimUnavailableError as refusal:
-        if not result.signalled:
-            raise
-        raise InterruptedLandingError(str(refusal)) from refusal
+        raise _refusal(str(refusal), signalled=result.signalled) from refusal
 
 
 def ending_status(door: DoorMerge | None) -> int:
