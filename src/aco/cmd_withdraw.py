@@ -150,7 +150,7 @@ def _step_reason(reason: str | None) -> str:
     if not stripped:
         raise ReasonUsageError("--step needs --reason, one line of text")
     try:
-        return protocol.outbound_text(stripped, "reason", maximum=body.WHOLE_REASON_TEXT_MAXIMUM)
+        return protocol.outbound_text(stripped, "reason", maximum=protocol.REASON_MAX_LENGTH)
     except protocol.ClaimError as error:
         raise ReasonUsageError("--reason must be one bounded line of text") from error
 
