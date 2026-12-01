@@ -19,9 +19,9 @@ from datetime import date
 from enum import Enum, StrEnum
 from typing import TypeGuard, cast
 
-from . import expectation_grammar, item_tables, protocol
+from . import expectation_grammar, item_attempt, item_tables, protocol
 from .body_fence import walk_fences
-from .body_outside import outside_headers
+from .body_outside import outside_header_defects
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY, planned_defects, render_planned
 from .expectation_grammar import block_expectation_defects, render_expectations
 from .item_handover import handover_defects, render_handover
@@ -246,6 +246,7 @@ class ParsedBody:
     # The validated `[record]` table; `None` under `Storage.GITHUB` and for a
     # state-ref body without one. `items.py` is its one reader.
     record: Mapping[str, object] | None = None
+    attempt: item_attempt.AttemptStage | None = None
 
 
 def _line_ending(raw_line: str) -> str:
@@ -452,7 +453,12 @@ def _block_record_defects(data: dict[str, object]) -> list[ContractDefect]:
     value = data[RECORD_KEY]
     if not isinstance(value, dict):
         return [ContractDefect(RECORD_KEY, f"{RECORD_KEY} must be a table")]
-    return _record_identity_defects(value) + _record_relation_defects(value)
+    closed = item_attempt.closed_attempt_defects(data, closed=value.get("state") == "closed")
+    return (
+        _record_identity_defects(value)
+        + _record_relation_defects(value)
+        + [ContractDefect(*defect) for defect in closed]
+    )
 
 
 def _block_slice_entry_defects(
@@ -666,18 +672,7 @@ def _valid_block_parsed_body(data: dict[str, object], storage: Storage) -> Parse
         size=Size(data["size"]) if "size" in data else None,
         whole=cast(str, data["whole"]) if "whole" in data else None,
         record=cast("Mapping[str, object] | None", record),
-    )
-
-
-def _outside_header_defects(body: str) -> tuple[ContractDefect, ...]:
-    """One defect per block table header that stands outside every fence, in
-    body order: the block never reads it, so the board would not show it."""
-    return tuple(
-        ContractDefect(
-            BLOCK_FENCE_INFO,
-            f"{found.header} on line {found.line} is outside the {BLOCK_FENCE_INFO} block",
-        )
-        for found in outside_headers(body, (*item_tables.OUTSIDE_HEADERS, RECORD_KEY))
+        attempt=item_attempt.attempt_stage(data),
     )
 
 
@@ -698,9 +693,11 @@ def parse_body(body: str, *, storage: Storage = Storage.GITHUB) -> ParsedBody:
     data = _block_data(body)
     if isinstance(data, ParsedBody):
         return data
-    outside_defects = _outside_header_defects(body)
+    outside_defects = outside_header_defects(
+        body, (*item_tables.OUTSIDE_HEADERS, RECORD_KEY), BLOCK_FENCE_INFO
+    )
     if outside_defects:
-        return malformed_parsed_body(outside_defects)
+        return malformed_parsed_body(tuple(ContractDefect(*found) for found in outside_defects))
     defects = _block_schema_defects(data, storage)
     if defects:
         return malformed_parsed_body(defects)

@@ -34,8 +34,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `attempt` valid or defective | BODY-129..BODY-137 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `said_twice` valid or defective | BODY-146..BODY-158 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `said_twice` valid or defective | BODY-146..BODY-157, BODY-163 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
@@ -336,13 +336,19 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 
 - BODY-129: A block with no `[attempt]` table is valid and no attempt: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
 - BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the seven below, `kept` included, prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
-- BODY-131: `tried` and `before` (`none` if nothing came before) are required one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid.
+- BODY-131: `tried` and `before` (`none` if nothing before) must be one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid but for BODY-160.
 - BODY-132: The ending keys `outcome`, `ended_on`, `why`, `evidence`, `reopens_when` come all together or none; some prints `body malformed: attempt: attempt lacks <missing keys>: ...`, exit `2`.
 - BODY-133: `outcome` is `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced`, exit `2` (see E-BODY-23).
 - BODY-134: `ended_on` is a TOML local date; a string, datetime or number prints `body malformed: attempt.ended_on: ...`, exit `2`. The grammar reads no clock: a date in the future is valid.
 - BODY-135: A blank or non-string `why`, or a blank or multi-line `reopens_when`, prints `body malformed: attempt.<key>: attempt.<key> must be a non-empty string` (`one-line string` for `reopens_when`), exit `2`.
 - BODY-136: `evidence` is an array of one or more non-blank one-line strings; anything else prints `body malformed: attempt.evidence: attempt.evidence must be an array of one or more ...`, exit `2`.
 - BODY-137: Any write of the block keeps the `[attempt]` table key for key and value for value, after `[step]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
+- BODY-158: An `[attempt]` without the ending keys runs, one with them has ended; aco's refusal to close, land, release or store a running attempt names its subject, `is`, and BODY-159's phrase.
+- BODY-159: The refusal phrase is `an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item`.
+- BODY-160: Under `storage = "state-ref"`, a `[record]` with `state = "closed"` beside a running `[attempt]` prints `body malformed: attempt: a closed item is` and BODY-159's phrase, exit `2`.
+- BODY-161: A closed `[record]` beside an ended `[attempt]`, or an open one beside a running `[attempt]`, prints `body ok`, exit `0` (see E-BODY-29).
+- BODY-162: Under `state-ref`, `aco item close` or `aco item edit` that would store BODY-160's defect refuses it before any write: by ITEM-74 for a piped closed `[record]`, else in ITEM-52's frame.
+- The subjects BODY-158 names are `work item #<n>` (land, release) and `a closed item` (a state-ref read); `item_attempt.missing_outcome` owns both.
 
 ## `said_twice`, the record that the operator had to explain something again
 
@@ -358,7 +364,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-155: A `hash` that is missing or no content hash prints `body malformed: said_twice.words.hash: said_twice.words.hash must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-28).
 - BODY-156: `aco check -` checks only the form of `hash`: a well-formed hash that is not the hash of `text` prints `body ok`, exit `0`.
 - BODY-157: Any write keeps `[said_twice]` and its words value for value, `text` unstripped, after `[attempt]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
-- BODY-158: `said_twice.words.hash` is `sha256:` and the SHA-256 hex of `text` and `source` as compact, key-sorted UTF-8 JSON, as BODY-89 hashes a card; `aco check -` checks only its form (BODY-156).
+- BODY-163: `said_twice.words.hash` is `sha256:` and the SHA-256 hex of `text` and `source` as compact, key-sorted UTF-8 JSON, as BODY-89 hashes a card; `aco check -` checks only its form (BODY-156).
 
 ## Never
 
@@ -367,6 +373,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - A rewrite of one block field never changes a byte outside the fence, but it does re-render the whole block interior canonically: schema key order, TOML-safe quoting, the fence's own newline convention.
 - No reader guesses through a defect: a malformed body is refused by name, never treated as an empty or partial block.
 - No reader maps one line form onto the other: a yes/no line and an option line are each read at their own index, and `yes` never reads as `A`.
+- BODY-160, BODY-162, LANDCMD-101, REL-76 and REL-77 are tripwires for cooperative agents, not boundaries (overnightworks/marketplace#1191 line 1). They catch aco closing, landing or releasing a running attempt. A close on the forge's page, a merge outside `aco land` that the forge closes, and a hand write of the state ref are not stopped; the next read of such a state-ref item refuses it by BODY-160. The boundary is agents under their own OS user (platform#885), not built.
 - A said-twice record holds one event: its cause, one pointer, its day, the role that recorded it and one quote with its source; no key describes the person quoted.
 
 ## Examples
@@ -1405,3 +1412,35 @@ BODY
 2> body malformed: said_twice.words: said_twice.words must be a table
 exit 2
 ````
+
+### E-BODY-29 — a closed state-ref item whose attempt still runs, and one that ended
+
+Setup: bare-remote, `storage = "state-ref"` in a tracked `.aco/board.toml`
+
+````console
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Closed."
+next = "Nothing."
+done_when = "The record is kept."
+
+[attempt]
+tried = "A weekly digest by mail."
+before = "none"
+
+[record]
+title = "Weekly digest"
+state = "closed"
+labels = []
+blocked_by = []
+created_at = "2026-11-01T08:00:00Z"
+updated_at = "2026-11-20T08:00:00Z"
+closed_at = "2026-11-20T08:00:00Z"
+```
+BODY
+2> body malformed: attempt: a closed item is an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item
+exit 2
+````
+
+The same body with `outcome = "dropped"`, `ended_on = 2026-11-20`, `why`, `evidence` and `reopens_when` added to its `[attempt]` prints `body ok`, exit `0`.

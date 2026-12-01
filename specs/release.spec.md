@@ -51,6 +51,7 @@ in quoting the lane's branch: `issue <label>` or `lane '<branch>'`. A refusal re
 | `storage = "state-ref"` trunk verification | — | REL-17 (LAND-47, LAND-52, LAND-56, LAND-59) | — |
 | `storage = "github"`, `--merged` value that is no ASCII number of at most 18 digits | — | REL-60 | — |
 | released item's own body contract | REL-23 | REL-23 | REL-23 |
+| a `--merged` release whose work item is a running attempt | — | REL-76, REL-77 | — |
 | successful release, text output | REL-18 | REL-18 | REL-18 |
 | successful release, `--json` | REL-19, REL-36 | REL-19, REL-35, REL-36 | REL-19, REL-36 |
 | landing board read resolves | — | REL-20 | — |
@@ -133,7 +134,9 @@ claim and closes its reopened item.
 - REL-39: A canonical `<remote>` with no URL configured refuses before any write: `cannot determine the trunk: canonical remote '<remote>' is not configured`, exit `2` (see E-REL-18).
 - REL-17: `release --merged` under `storage = "state-ref"` reads `<sha|empty>` against the local trunk walk, never a pull request or forge (LAND-47, LAND-52, LAND-56, LAND-59, `specs/landing-grammar.spec.md`).
 - REL-60: Under `storage = "github"`, `--merged` takes only a bare ASCII number of at most 18 digits; else it refuses `--merged requires a pull request number under storage = github`, exit `2` (see E-REL-27).
-- REL-23: `release` never reads the released item's own body contract, unlike issue-mode `claim` (`specs/body-block.spec.md` BODY-52).
+- REL-23: Under `github`, `release` never refuses on the body contract, unlike issue-mode `claim` (BODY-52); it reads only an open item's attempt stage (REL-76). Under `state-ref`, PIN-15 and REL-77 refuse.
+- REL-76: Under `github`, a `--merged` release whose open work item is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase before the close, exit `2`, the claim live (see E-REL-35).
+- REL-77: Under `state-ref`, `--merged <sha>` on a running attempt refuses as BODY-162 before any write, the claim live; after `aco outcome` the same release passes.
 
 ## The `RELEASED` line and `--json`
 
@@ -219,7 +222,7 @@ Residuals of REL-61:
 ## Never
 
 - Cleanup never judges a lane merged against a trunk guessed after a failed read of `<remote>/HEAD`, nor reads a failed git read of a worktree as no match: it keeps both, `worktree: kept -- git failure: <detail>` (REL-32). Under `storage = "state-ref"`, a failed read of `<remote>/HEAD` before the release's transition refuses with git's text and leaves the claim and `refs/aco/state` untouched; one that fails only at the cleanup's read after its fetch leaves the release committed and keeps the worktree and branch.
-- `release` never reads or checks the released item's own body contract (REL-23).
+- Under `github`, `release` never refuses on the released item's own body contract, and reads only an open work item's attempt stage (REL-23).
 - `--abandoned` never resolves a forge target, reads the board, or prints `freed`/`next`/`hint`, ever (LAND-39); nor does it ever remove a worktree or branch (REL-33).
 - `--claim-id` is never a second selector among several live claims: at most one claim is ever live per identity (`specs/claim-record.spec.md`), so it only ever confirms or refuses the one claim identity/branch resolution already found.
 - A `--branch`/`--claim-id` disagreement is never silently resolved by preferring one: REL-11 refuses instead.
@@ -723,3 +726,15 @@ $ aco release --branch docs/deps --abandoned stopped
 2> ERROR: only the original claimant may release; take the claim over with `aco handover --branch 'docs/deps' --from claude-head --reason <text>`, or use an explicit coordinator override (holder='claude-head (builder)', this session='Claude s-1 (builder)')
 exit 2
 ```
+
+### E-REL-35 — a merged pull request whose work item still runs an attempt keeps its claim
+
+Setup: bare-remote, `storage = "github"`, fake `gh`, pull request `#57` merged for work item `#42`, whose `aco` block carries an `[attempt]` table without its ending keys, the claim on `#42` live
+
+```console
+$ aco release 42 --merged 57
+2> ERROR: work item #42 is an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item
+exit 2
+```
+
+The item stays open and the claim stands. After `aco outcome 42 <outcome> ...` the same release closes the item and prints `RELEASED issue #42: <claim-id>`.
