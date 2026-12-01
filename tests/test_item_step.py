@@ -37,7 +37,7 @@ def test_an_absent_step_table_has_no_defects_and_no_card() -> None:
         ),
     ],
 )
-def test_a_paste_table_reads_as_a_stripped_card(
+def test_a_paste_table_reads_as_its_card(
     table: dict[str, object], card: item_step.StepCard
 ) -> None:
     """Spec: BODY-126, BODY-144"""

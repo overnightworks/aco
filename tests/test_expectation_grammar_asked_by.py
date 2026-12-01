@@ -15,6 +15,7 @@ from option_cards import (
     decide,
     item_body,
     malformed,
+    returned_card,
     ruled_card,
     rulings_line_json,
     serve_item,
@@ -26,9 +27,7 @@ NOT_A_ROLE = [malformed(f"{E}.asked_by", f"{E}.asked_by must be a non-empty one-
 
 ROLE_LINES = {
     "open": card(card_head(with_role())),
-    "returned": card(
-        card_head(with_role(), ("question = ", RETURNED_ON + RETURNED_NOTE + "question = "))
-    ),
+    "returned": returned_card(RETURNED_ON + RETURNED_NOTE, with_role()),
     "ruled": ruled_card(with_role()),
 }
 
