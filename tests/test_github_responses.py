@@ -187,6 +187,7 @@ def test_a_damaged_entry_is_read_again_unconditionally_replaced_and_warned_about
         pytest.param(["api", SIBLING_READ, "-i", "-i"], id="repeated-head-option"),
         pytest.param(["api", SIBLING_READ, DEFAULT_BRANCH_READ], id="two-paths"),
         pytest.param(["api", "graphql", "-f", "query=x"], id="graphql"),
+        pytest.param(["api", "graphql", "-i", "-f", "query=x"], id="graphql-asking-for-the-head"),
         pytest.param(["api", "search/issues?q=x"], id="search"),
         pytest.param(["api", SIBLING_READ, "--jq"], id="filter-without-a-value"),
     ],
@@ -204,7 +205,7 @@ def test_only_a_plain_read_of_one_path_is_kept(
 
     without_head = [argument for argument in arguments if argument != "-i"]
     assert [[a for a in sent if a != "-i"] for sent in gh_server.calls()] == [without_head] * 2
-    assert [sent.count("-i") >= 1 for sent in gh_server.calls()] == [True, True]
+    assert [sent.count("-i") for sent in gh_server.calls()] == [max(arguments.count("-i"), 1)] * 2
     assert entries_of(store) == []
 
 

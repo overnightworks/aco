@@ -42,7 +42,6 @@ class _Shape:
 
     path: str
     jq: str | None
-    asks_head: bool
     unconditional: bool
 
     @property
@@ -66,12 +65,12 @@ def _shape(command: list[str]) -> _Shape | None:
         return None
     path: str | None = None
     jq: str | None = None
-    asks_head = False
+    head_accepted = False
     unconditional = False
     arguments = iter(command[2:])
     for argument in arguments:
-        if argument == _HEAD_OPTION and not asks_head:
-            asks_head = True
+        if argument == _HEAD_OPTION and not head_accepted:
+            head_accepted = True
         elif argument == _JQ_OPTION and jq is None and (jq := next(arguments, None)) is not None:
             continue
         elif (
@@ -84,7 +83,7 @@ def _shape(command: list[str]) -> _Shape | None:
             path = argument
         else:
             return None
-    return None if path is None else _Shape(path, jq, asks_head, unconditional)
+    return None if path is None else _Shape(path, jq, unconditional)
 
 
 def _digest(key: str, etag: str, output: str) -> str:
@@ -304,4 +303,4 @@ def begin(command: list[str]) -> Exchange:
     uncached = [_HEADER_OPTION, github_paging.UNCACHED_HEADER] if shape.unconditional else []
     filter_ = [] if shape.jq is None else [_JQ_OPTION, shape.jq]
     sent = [command[0], _API_COMMAND, shape.path, _HEAD_OPTION, *condition, *uncached, *filter_]
-    return _KeptExchange(sent, shape.asks_head, store, shape, entry)
+    return _KeptExchange(sent, asks_head, store, shape, entry)

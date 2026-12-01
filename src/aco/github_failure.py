@@ -113,8 +113,8 @@ def nonzero_exit_failure(
     as a 403 or a 429 too, and a primary limit's reset is the head's own `X-RateLimit-Reset`.
     `quota` is the one the call that failed spends.
     """
-    head, _body = github_paging.split_answer(output)
-    decoded = github_paging.without_head(output)
+    head, body = github_paging.split_answer(output)
+    decoded = body if github_paging.status(head) is not None else output
     limit = _rate_limit(decoded, quota)
     if limit is not None:
         return RateLimitedError(limit, _reset_time(head, limit))
