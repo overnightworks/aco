@@ -3,6 +3,6 @@ agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
 role = "builder"
 base = "10df205564b982ccb8cefc438a6bf6040e21192f"
 branch = "claude/issue-1179-one-bound-for-a-head-s-reason"
-scope = ["src/aco/body.py", "src/aco/cmd_handover.py", "src/aco/cmd_release.py", "src/aco/cmd_withdraw.py", "src/aco/item_handover.py", "src/aco/protocol.py"]
+scope = ["src/aco/body.py", "src/aco/cmd_handover.py", "src/aco/cmd_release.py", "src/aco/cmd_withdraw.py", "src/aco/item_handover.py", "src/aco/protocol.py", "tests/test_protocol_claim_display_controls.py"]
 opened_commit = "425b54b3e859c43765a5e9b99aa1ad8cd26a951b"
 whole_reason = "One constant and its four readers are one rename."
