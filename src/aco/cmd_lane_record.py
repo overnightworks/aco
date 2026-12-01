@@ -13,6 +13,7 @@ from pathlib import Path
 from . import (
     checkout,
     lane_record,
+    lane_record_file,
     lane_runs,
     protocol,
     refusal_text,
@@ -62,29 +63,31 @@ _REFUSAL_REASONS: report.RefusalReasons[_RunsReason] = (
 _RAN_STAGE_NAMES = [str(stage) for stage in lane_runs.RAN_STAGES]
 
 
-def read_whole_run_file(path_text: str) -> lane_record.LaneRecordFile:
+def read_whole_run_file(path_text: str) -> lane_record_file.LaneRecordFile:
     """The lane record file at `path_text` that states a whole run, so its misses stay within
     its blocking findings; otherwise as `read_record_file`."""
     return read_record_file(path_text, whole_run=True)
 
 
-def read_record_file(path_text: str, *, whole_run: bool = False) -> lane_record.LaneRecordFile:
+def read_record_file(path_text: str, *, whole_run: bool = False) -> lane_record_file.LaneRecordFile:
     """The lane record file at `path_text`, read once and validated whole; one that is not
     exactly what the spec states refuses, naming the first thing wrong with it. A file that may
     be one segment of a run (`whole_run` false) is not judged on its misses."""
     try:
         with Path(path_text).open("rb") as record_file:
-            content = record_file.read(lane_record.RECORD_FILE_BYTES_LIMIT + 1)
-        if len(content) > lane_record.RECORD_FILE_BYTES_LIMIT:
-            defect = f"cannot be read (larger than {lane_record.RECORD_FILE_BYTES_LIMIT} bytes)"
+            content = record_file.read(lane_record_file.RECORD_FILE_BYTES_LIMIT + 1)
+        if len(content) > lane_record_file.RECORD_FILE_BYTES_LIMIT:
+            defect = (
+                f"cannot be read (larger than {lane_record_file.RECORD_FILE_BYTES_LIMIT} bytes)"
+            )
         else:
-            record = lane_record.parse_record_file(content)
+            record = lane_record_file.parse_record_file(content)
             if whole_run:
-                lane_record.require_misses_within_blocking(record.stage_counts())
+                lane_record_file.require_misses_within_blocking(record.stage_counts())
             return record
     except OSError as error:
         defect = f"cannot be read ({error.strerror})"
-    except lane_record.RecordFileError as error:
+    except lane_record_file.RecordFileError as error:
         stated = refusal_text.cut_foreign_text(error.stated, _STATED_VALUE_LENGTH_LIMIT)
         defect = error.before + stated
     raise protocol.ClaimUnavailableError(

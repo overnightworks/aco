@@ -17,7 +17,7 @@ from lane_record_fixtures import (
 )
 from lane_run_entries import added, begun
 
-from aco import lane_record, lane_runs, protocol, release_record, store, workboard
+from aco import lane_record_file, lane_runs, protocol, release_record, store, workboard
 
 OUTCOME = "lane_outcome: abandoned"
 REVIEWED = "a" * 40
@@ -44,15 +44,15 @@ def runs_blob(repository: Path, entries: tuple[lane_runs.RunEntry, ...]) -> prot
     return blob_of(repository, lane_runs.serialize_runs(lane_runs.RunsFile(entries)))
 
 
-def record_file(**changes: object) -> lane_record.LaneRecordFile:
-    return lane_record.parse_record_file(json.dumps(lane_record_object(**changes)).encode())
+def record_file(**changes: object) -> lane_record_file.LaneRecordFile:
+    return lane_record_file.parse_record_file(json.dumps(lane_record_object(**changes)).encode())
 
 
 def release(
     repository: Path,
     stored: protocol.ObjectId | None,
     *,
-    record: lane_record.LaneRecordFile | None = None,
+    record: lane_record_file.LaneRecordFile | None = None,
     lane: bool = False,
 ) -> tuple[tuple[str, ...], protocol.ObjectId | None]:
     """The trailers and the expected runs blob of an abandoned release, with the routing line in

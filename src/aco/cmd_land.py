@@ -20,7 +20,7 @@ from . import (
     cmd_release,
     forge,
     github,
-    lane_record,
+    lane_record_file,
     policy,
     protocol,
     release_record,
@@ -617,7 +617,7 @@ def _land(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimUnavailableError(_LAND_GITHUB_ONLY_REFUSAL)
     if parsed.coordinator_override:
         protocol.require_coordinator_override(parsed.role)
-    lane_record.require_landable_record(parsed.record, parsed.head)
+    lane_record_file.require_landable_record(parsed.record, parsed.head)
     client = cast(github.GitHubForge, context.forge)
     detail = _land_read_head_checked(client, parsed.pull_request, client.repository.path)
     observed = _land_peek_claims(context)

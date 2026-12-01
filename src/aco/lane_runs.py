@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import cast
 
-from . import lane_record, protocol, state_runs
+from . import lane_record, lane_record_file, protocol, state_runs
 from .routing_line import NO_STAGE, RoutingStage, stage_choice_fits
 
 RUNS_FILE_VERSION = 1
@@ -41,7 +41,7 @@ class RunAdded:
 
     end_tip: str
     ran: tuple[RoutingStage, ...]
-    record: lane_record.LaneRecordFile
+    record: lane_record_file.LaneRecordFile
 
 
 @dataclass(frozen=True)
@@ -171,8 +171,8 @@ def _added(members: Mapping[str, object], where: str) -> RunAdded:
     ):
         raise RunsFileError(f"{where}.ran must list each stage that ran once")
     try:
-        record = lane_record.parse_record_file(json.dumps(members["record"]).encode())
-    except lane_record.RecordFileError as error:
+        record = lane_record_file.parse_record_file(json.dumps(members["record"]).encode())
+    except lane_record_file.RecordFileError as error:
         raise RunsFileError(f"{where}.record {error}") from error
     return RunAdded(
         end_tip=_tip(members["end_tip"], f"{where}.end_tip"),
@@ -203,10 +203,10 @@ def _entry_object(entry: RunEntry) -> dict[str, object]:
     return stored
 
 
-def record_object(record: lane_record.LaneRecordFile) -> dict[str, object]:
+def record_object(record: lane_record_file.LaneRecordFile) -> dict[str, object]:
     """The record as its file states it: a key the file omitted is absent."""
     stored: dict[str, object] = {
-        "version": lane_record.RECORD_FILE_VERSION,
+        "version": lane_record_file.RECORD_FILE_VERSION,
         "stages": {str(stage): choice for stage, choice in record.stages.items()},
         "fix_rounds": {str(stage): count for stage, count in record.fix_rounds.items()},
         "blocking": {str(stage): count for stage, count in record.blocking.items()},
@@ -371,12 +371,14 @@ def require_misses_within_blocking(runs: RunsFile) -> None:
     """Refuse runs whose summed misses at a stage exceed their summed blocking findings; counts a
     lost run makes unknown are not judged."""
     try:
-        lane_record.require_misses_within_blocking(lane_figures(runs).counts)
-    except lane_record.RecordFileError as error:
+        lane_record_file.require_misses_within_blocking(lane_figures(runs).counts)
+    except lane_record_file.RecordFileError as error:
         raise RunsRefusedError(str(error)) from error
 
 
-def require_ran_stages_run(record: lane_record.LaneRecordFile, ran: Sequence[RoutingStage]) -> None:
+def require_ran_stages_run(
+    record: lane_record_file.LaneRecordFile, ran: Sequence[RoutingStage]
+) -> None:
     """Refuse a `--ran` stage whose slot in the record is `none`."""
     for stage in ran:
         if record.stages[stage] == NO_STAGE:

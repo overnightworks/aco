@@ -8,7 +8,7 @@ import pytest
 from cli_fixtures import run_cli
 from lane_record_fixtures import lane_record_object
 
-from aco import lane_record, report
+from aco import lane_record_file, report
 
 MISSING = object()
 
@@ -299,7 +299,7 @@ def test_a_record_file_larger_than_the_limit_is_refused_unread(
 ) -> None:
     """Spec: LANREC-31."""
     path = tmp_path / "lane-record.json"
-    path.write_bytes(b" " * (lane_record.RECORD_FILE_BYTES_LIMIT + 1))
+    path.write_bytes(b" " * (lane_record_file.RECORD_FILE_BYTES_LIMIT + 1))
 
     result = run_cli(["lane-record", "check", str(path)], capsys)
 
@@ -307,7 +307,7 @@ def test_a_record_file_larger_than_the_limit_is_refused_unread(
         2,
         "",
         f"ERROR: lane record {path} is invalid: cannot be read "
-        f"(larger than {lane_record.RECORD_FILE_BYTES_LIMIT} bytes)\n",
+        f"(larger than {lane_record_file.RECORD_FILE_BYTES_LIMIT} bytes)\n",
     )
 
 
