@@ -364,9 +364,9 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 ## `caller`, whom the item serves
 
 - BODY-158: A block with no `[caller]` table is valid and its caller's kind unknown: `aco check -` prints `body ok`, exit `0`, and says nothing of the missing table.
-- BODY-159: `[caller]` whose one key `kind` is `operator`, `person`, `incident`, `ruling` or `agent` prints `body ok`, exit `0` (see E-BODY-30).
+- BODY-159: `[caller]` whose one key `kind` is `operator`, `person`, `incident`, `ruling` or `agent` prints `body ok`, exit `0` (see E-BODY-29).
 - BODY-160: A `caller` that is no table prints `body malformed: caller: caller must be a table`; a key but `kind` prints `caller.<key>: unknown key caller.<key>`, exit `2`.
-- BODY-161: A missing `kind`, or any other value, prints `body malformed: caller.kind: caller.kind must be operator, person, incident, ruling, or agent`, exit `2` (see E-BODY-30).
+- BODY-161: A missing `kind`, or any other value, prints `body malformed: caller.kind: caller.kind must be operator, person, incident, ruling, or agent`, exit `2` (see E-BODY-29).
 - BODY-162: Any write keeps `[caller]` value for value after the block's keys and ahead of `[step]` and every other table, byte-stable through a second write.
 
 The kind is the typing head's judgement, read against the body's Caller section; aco checks its form only.
@@ -1434,7 +1434,7 @@ BODY
 exit 2
 ````
 
-### E-BODY-30 — a caller's kind, and a sixth kind
+### E-BODY-29 — a caller's kind, and a sixth kind
 
 Setup: bare-remote, `storage = "github"`
 
