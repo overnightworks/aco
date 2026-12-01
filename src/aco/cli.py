@@ -308,7 +308,7 @@ def _add_land_parser(commands: usage.Subcommands, name: str) -> None:
         "--head",
         type=_reviewed_head,
         help=(
-            "required: the head sha the reviewers saw, in full or 7 or more hex digits; "
+            "required: the full 40-digit head sha the reviewers saw; "
             "land refuses before any write when the pull request's head is another commit"
         ),
     )
@@ -361,13 +361,13 @@ def _add_adopt_parser(commands: usage.Subcommands, name: str) -> None:
     adopt.add_argument("--whole", metavar="REASON", help=WHOLE_HELP)
 
 
-REVIEWED_HEAD_PATTERN = re.compile(r"[0-9a-fA-F]{7,40}")
+REVIEWED_HEAD_PATTERN = re.compile(r"[0-9a-fA-F]{40}")
 
 
 def _reviewed_head(value: str) -> str:
     """`land --head`'s argparse `type=`: the reviewed sha, lowercased, refused before any read."""
     if REVIEWED_HEAD_PATTERN.fullmatch(value) is None:
-        raise protocol.ClaimUnavailableError("--head must be 7 to 40 hex digits")
+        raise protocol.ClaimUnavailableError("--head must be the full 40-digit sha")
     return value.lower()
 
 
