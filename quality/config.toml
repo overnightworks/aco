@@ -37,12 +37,6 @@ entry = "specs/"
 reason = "the command specs that own each command's behaviour and printed literals"
 ends = "#1151"
 
-[[layout.allow]]
-path = "tests/test_network_guard.py"
-rule = "test-layout"
-reason = "tests the suite's own network guard plugin (tests/support/network_guard.py), which no src/aco module owns"
-ends = "#1152"
-
 [[size.generated]]
 path = "src/aco/board/static/assets/index.js"
 job = "Frontend (svelte-check, lint, knip, vitest, assets fresh)"
