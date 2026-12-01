@@ -28,16 +28,13 @@ KEPT_NEEDS_A_LINE = "kept needs --shown-line N, the line of this item he ruled o
 SHOWN_BESIDE_ANOTHER = "--shown-line belongs only to the outcome kept"
 
 
-@pytest.fixture(autouse=True)
-def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+def _serve(monkeypatch: pytest.MonkeyPatch, raw: str = SERVED_BODY) -> LabelWitnessForge:
+    """A forge whose open issue 7 is `raw`, the clock frozen."""
     freeze_cli_now(monkeypatch)
-
-
-def _served(raw: str = SERVED_BODY) -> LabelWitnessForge:
     reference = forge.ItemReference(
         forge.ItemState.OPEN, "Karte", raw, False, author_is_member=True
     )
-    return LabelWitnessForge(issue_references={7: reference})
+    return serve_forge(monkeypatch, LabelWitnessForge(issue_references={7: reference}))
 
 
 _kept = partial(end_attempt, "7", outcome="kept")
@@ -48,7 +45,7 @@ def test_a_kept_attempt_writes_the_shown_line_and_the_label_and_the_body_passes_
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: OUTCOME-18, OUTCOME-14"""
-    client = serve_forge(monkeypatch, _served())
+    client = _serve(monkeypatch)
     result = _kept(capsys, "--shown-line", "2")
     written = client.item_bodies[7]
     assert (result.status, result.stdout, result.stderr) == (
@@ -66,7 +63,7 @@ def test_a_kept_attempt_prints_the_number_and_the_outcome_as_json(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: OUTCOME-18, OUTCOME-12"""
-    serve_forge(monkeypatch, _served())
+    _serve(monkeypatch)
     result = _kept(capsys, "--shown-line", "2", "--json")
     assert (result.status, json.loads(result.stdout)) == (
         0,
@@ -101,7 +98,7 @@ def test_a_wrong_pairing_of_outcome_and_flag_refuses_before_the_item_is_read(
     message: str,
 ) -> None:
     """Spec: OUTCOME-16, OUTCOME-17, OUTCOME-13"""
-    client = serve_forge(monkeypatch, _served())
+    client = _serve(monkeypatch)
     result = run_cli(["outcome", "7", outcome, *ENDING_FLAGS, *flags, "--json"], capsys)
     assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
     assert json.loads(result.stdout) == {"ok": False, "reason": "invalid_usage", "message": message}
@@ -141,7 +138,7 @@ def test_a_line_not_ruled_on_the_board_refuses_and_writes_nothing(
     message: str,
 ) -> None:
     """Spec: OUTCOME-19, BODY-173, BODY-174, BODY-175, BODY-176, OUTCOME-13"""
-    client = serve_forge(monkeypatch, _served(raw))
+    client = _serve(monkeypatch, raw)
     result = _kept(capsys, "--shown-line", line, "--json")
     assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
     assert json.loads(result.stdout) == {"ok": False, "reason": "invalid_usage", "message": message}

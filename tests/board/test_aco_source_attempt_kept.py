@@ -36,11 +36,6 @@ def _item_file() -> bytes:
     return block_body(body.render_block(data).removesuffix("\n")).encode()
 
 
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
-
-
 @pytest.fixture
 def state_ref_board(
     monkeypatch: pytest.MonkeyPatch,
@@ -51,6 +46,7 @@ def state_ref_board(
 ) -> Iterator[BoardClient]:
     """The real board server over a state-ref checkout holding `ITEM_ID`, read by aco's real
     context builder."""
+    set_git_identity(monkeypatch)
     seed_state_ref_checkout(
         monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": _item_file()}
     )
@@ -70,7 +66,7 @@ def test_a_kept_attempt_names_the_line_the_board_ruled_and_not_the_one_a_head_ru
     worktree: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: OUTCOME-18, OUTCOME-19, BODY-174, BODY-175, BODY-176, E-OUTCOME-05"""
+    """Spec: OUTCOME-18, OUTCOME-19, BODY-174, BODY-175, BODY-176. Example: E-OUTCOME-05."""
     first_hash = expectation_grammar.card_hash(open_option_entry())
     chat = ["rule", ITEM_ID, "--line", "1", "--option", "A", "--via", "chat"]
     assert run_cli([*chat, f"--card-hash={first_hash}"], capsys).status == 0

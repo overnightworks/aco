@@ -19,6 +19,9 @@ from option_cards import ruled_card
 
 pytestmark = pytest.mark.usefixtures("clone")
 
+_SHOWN_ONE = "{ line = 1 }"
+_BOARD_CARD = ruled_card()
+
 
 @pytest.mark.parametrize(
     ("raw_body", "status", "stdout", "stderr"),
@@ -34,57 +37,6 @@ pytestmark = pytest.mark.usefixtures("clone")
             "attempt.outcome must be kept, taken_back, dropped, or replaced\n",
             id="unknown-word",
         ),
-    ],
-)
-def test_check_prints_the_verdict_on_an_attempt_table(
-    capsys: pytest.CaptureFixture[str], raw_body: str, status: int, stdout: str, stderr: str
-) -> None:
-    """Spec: BODY-129, BODY-133. Example: E-BODY-23."""
-    result = run_cli(["check", "-"], capsys, stdin=raw_body)
-
-    assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)
-
-
-@pytest.mark.parametrize(
-    ("table", "closed", "status", "stdout", "stderr"),
-    [
-        pytest.param(
-            OPEN_TABLE,
-            True,
-            2,
-            "",
-            f"body malformed: attempt: {missing_outcome_sentence('a closed item')}\n",
-            id="closed-running",
-        ),
-        pytest.param(ENDED_TABLE, True, 0, "body ok\n", "", id="closed-ended"),
-        pytest.param(OPEN_TABLE, False, 0, "body ok\n", "", id="open-running"),
-    ],
-)
-def test_check_judges_a_state_ref_record_beside_its_attempt(
-    clone: Path,
-    capsys: pytest.CaptureFixture[str],
-    table: dict[str, object],
-    closed: bool,
-    status: int,
-    stdout: str,
-    stderr: str,
-) -> None:
-    """Spec: BODY-160, BODY-161. Example: E-BODY-29."""
-    track_board_config(clone, 'storage = "state-ref"\n')
-    raw_body = state_ref_attempt_file(table, closed=closed).decode()
-
-    result = run_cli(["check", "-"], capsys, stdin=raw_body)
-
-    assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)
-
-
-_SHOWN_ONE = "{ line = 1 }"
-_BOARD_CARD = ruled_card()
-
-
-@pytest.mark.parametrize(
-    ("raw_body", "status", "stdout", "stderr"),
-    [
         pytest.param(
             attempt_beside_lines(ended_attempt_toml("kept", _SHOWN_ONE), _BOARD_CARD),
             0,
@@ -119,10 +71,43 @@ _BOARD_CARD = ruled_card()
         ),
     ],
 )
-def test_check_prints_the_verdict_on_a_kept_attempt_and_the_line_that_showed_it(
+def test_check_prints_the_verdict_on_an_attempt_table(
     capsys: pytest.CaptureFixture[str], raw_body: str, status: int, stdout: str, stderr: str
 ) -> None:
-    """Spec: BODY-170, BODY-171, BODY-172, BODY-174, BODY-175, BODY-176. Example: E-BODY-31."""
+    """Spec: BODY-129, BODY-133, BODY-170..BODY-172, BODY-174. Example: E-BODY-23, E-BODY-31."""
+    result = run_cli(["check", "-"], capsys, stdin=raw_body)
+
+    assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)
+
+
+@pytest.mark.parametrize(
+    ("table", "closed", "status", "stdout", "stderr"),
+    [
+        pytest.param(
+            OPEN_TABLE,
+            True,
+            2,
+            "",
+            f"body malformed: attempt: {missing_outcome_sentence('a closed item')}\n",
+            id="closed-running",
+        ),
+        pytest.param(ENDED_TABLE, True, 0, "body ok\n", "", id="closed-ended"),
+        pytest.param(OPEN_TABLE, False, 0, "body ok\n", "", id="open-running"),
+    ],
+)
+def test_check_judges_a_state_ref_record_beside_its_attempt(
+    clone: Path,
+    capsys: pytest.CaptureFixture[str],
+    table: dict[str, object],
+    closed: bool,
+    status: int,
+    stdout: str,
+    stderr: str,
+) -> None:
+    """Spec: BODY-160, BODY-161. Example: E-BODY-29."""
+    track_board_config(clone, 'storage = "state-ref"\n')
+    raw_body = state_ref_attempt_file(table, closed=closed).decode()
+
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)
