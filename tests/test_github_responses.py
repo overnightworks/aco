@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from fake_gh import FakeGh, Resource
-from github_pages import head_block
+from github_pages import head_block, sub_issues
 from rate_limit_fixtures import REST_REFUSAL
 
 from aco import forge, github, github_calls, github_probe, github_responses
@@ -494,19 +494,6 @@ def test_the_probe_s_first_read_may_be_kept_and_its_later_reads_carry_their_own_
     ]
     assert conditions_of(calls) == [False, True, True]
     assert [call.count("-H") for call in calls] == [0, 1, 1]
-
-
-def sub_issues(numbers: range) -> str:
-    rows = [
-        {
-            "number": number,
-            "repository_url": f"https://api.github.com/repos/{REPOSITORY}",
-            "state": "open",
-            "title": "T",
-        }
-        for number in numbers
-    ]
-    return json.dumps(rows)
 
 
 def test_a_full_last_page_that_gained_a_row_is_found_and_its_re_read_answer_is_kept(
