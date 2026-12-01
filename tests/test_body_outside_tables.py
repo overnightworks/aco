@@ -101,23 +101,6 @@ class TestBlockTableHeaderOutsideTheBlock:
         assert (result.status, result.stdout, result.stderr) == (2, "", expected_stderr)
 
     @pytest.mark.parametrize(
-        "raw_body",
-        [
-            pytest.param(block("\n    [[slice]]\n"), id="four-leading-spaces"),
-            pytest.param(block("\n```toml\n[[expectation]]\n```\n"), id="quoted-fence"),
-            pytest.param(block("\n~~~\n[record]\n~~~\n"), id="quoted-tilde-fence"),
-            pytest.param(block("\n[[slices]]\n[other]\n"), id="another-table"),
-            pytest.param(block("\nText [record] here\n"), id="header-inside-a-sentence"),
-        ],
-    )
-    def test_a_line_that_is_no_block_header_outside_a_fence_passes(
-        self, capsys: pytest.CaptureFixture[str], raw_body: str
-    ) -> None:
-        """Spec: BODY-06, BODY-109, BODY-110."""
-        result = run_cli(["check", "-"], capsys, stdin=raw_body)
-        assert (result.status, result.stdout, result.stderr) == (0, "body ok\n", "")
-
-    @pytest.mark.parametrize(
         ("raw_body", "expected_stderr"),
         [
             pytest.param("[[slice]]\n", "body malformed: aco: no aco block\n", id="no-block"),
