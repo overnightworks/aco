@@ -9,7 +9,7 @@ import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE
 from block_rewrites import data_after_codec_rewrite, data_after_item_edit_write
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
-from cli_fixtures import run_cli, set_git_identity
+from cli_fixtures import run_cli
 from item_base import edit_item
 from option_cards import open_option_entry
 from said_twice_tables import FENCE_TEXT, RECORD, WORDS
@@ -128,11 +128,6 @@ def _state_ref_item(key: str, table: dict[str, object]) -> str:
         key: table,
     }
     return block_body(body.render_block(data).removesuffix("\n"))
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def _seed(
