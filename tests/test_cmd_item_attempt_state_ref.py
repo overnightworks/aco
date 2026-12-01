@@ -13,18 +13,12 @@ from attempt_tables import (
     missing_outcome_sentence,
     state_ref_attempt_file,
 )
-from cli_fixtures import freeze_cli_now, run_cli, set_git_identity
+from cli_fixtures import run_cli, set_git_identity
 from item_base import edit_with_base, shown_body_hash
 from store_fixtures import seed_state_ref_checkout, stored_item_file
 
 ITEM_ID = "aco-000001"
 NOT_READ_BACK = "; stored, that body would not read back, so nothing was written"
-
-
-@pytest.fixture(autouse=True)
-def frozen_clock_and_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    freeze_cli_now(monkeypatch)
-    set_git_identity(monkeypatch)
 
 
 @pytest.fixture
@@ -37,6 +31,7 @@ def seeded(
 ) -> None:
     """The checkout pinned to `storage = "state-ref"` over `bare_remote`, item `ITEM_ID` holding
     the bytes a test names through `indirect` parametrization."""
+    set_git_identity(monkeypatch)
     seed_state_ref_checkout(
         monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": request.param}
     )
