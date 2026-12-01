@@ -356,6 +356,9 @@ _ARGUMENT_DEFECTS = {
         pytest.param(
             _card_arguments(asked_on="2026-11-08"), "unknown argument: asked_on", id="state"
         ),
+        pytest.param(
+            _card_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
+        ),
         pytest.param(_card_arguments(item=True), "item must be an integer", id="item-boolean"),
         pytest.param(_card_arguments(item="7"), "item must be an integer", id="item-string"),
         pytest.param(_card_arguments(item=7.5), "item must be an integer", id="item-float"),
@@ -398,6 +401,9 @@ _ARGUMENT_DEFECTS = {
     ],
     "step": [
         pytest.param(step_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
+        pytest.param(
+            step_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
+        ),
         pytest.param(step_arguments(repository=3), "repository must be a string", id="repository"),
         pytest.param(
             without(step_arguments(), "repository"), "repository must be a string", id="no-repo"

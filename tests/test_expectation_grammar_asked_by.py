@@ -22,7 +22,8 @@ from option_cards import (
     with_role,
 )
 
-NOT_A_ROLE = [malformed(f"{E}.asked_by", f"{E}.asked_by must be a non-empty one-line string")]
+ROLE_RULE = "must be one unpadded non-empty line of at most 512 characters"
+NOT_A_ROLE = [malformed(f"{E}.asked_by", f"{E}.asked_by {ROLE_RULE}")]
 
 
 ROLE_LINES = {
@@ -45,6 +46,14 @@ ROLE_LINES = {
             card(card_head(with_role('"first\\nsecond"'))), (2, NOT_A_ROLE), id="two-lines"
         ),
         pytest.param(card(card_head(with_role('"tab\\tseparated"'))), (2, NOT_A_ROLE), id="tab"),
+        pytest.param(card(card_head(with_role('" chief"'))), (2, NOT_A_ROLE), id="leading-space"),
+        pytest.param(card(card_head(with_role('"chief "'))), (2, NOT_A_ROLE), id="trailing-space"),
+        pytest.param(
+            card(card_head(with_role(f'"{"x" * 512}"'))), (0, []), id="longest-allowed-role"
+        ),
+        pytest.param(
+            card(card_head(with_role(f'"{"x" * 513}"'))), (2, NOT_A_ROLE), id="over-512-characters"
+        ),
     ],
 )
 def test_check_accepts_a_one_line_role_and_refuses_any_other_value(

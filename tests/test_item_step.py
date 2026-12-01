@@ -88,6 +88,8 @@ def test_an_actions_table_reads_as_an_old_card(
         pytest.param({"step": _table(asked_by="")}, "step.asked_by", id="blank-role"),
         pytest.param({"step": _old_table(asked_by=3)}, "step.asked_by", id="role-integer"),
         pytest.param({"step": _table(asked_by="a\nb")}, "step.asked_by", id="two-line-role"),
+        pytest.param({"step": _table(asked_by=" chief")}, "step.asked_by", id="padded-role"),
+        pytest.param({"step": _table(asked_by="x" * 513)}, "step.asked_by", id="overlong-role"),
     ],
 )
 def test_a_defective_table_names_the_field(data: dict[str, object], field: str) -> None:
@@ -174,5 +176,8 @@ def test_a_malformed_role_is_refused_by_name_and_reason() -> None:
     data = {"step": _table(asked_by=" ")}
 
     assert item_step.step_defects(data) == [
-        ("step.asked_by", "step.asked_by must be a non-empty one-line string")
+        (
+            "step.asked_by",
+            "step.asked_by must be one unpadded non-empty line of at most 512 characters",
+        )
     ]

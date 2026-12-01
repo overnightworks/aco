@@ -489,15 +489,19 @@ def _rule_entry(body: str, index: int, decide: _Decide, option_flag: str = _OPTI
     )
 
 
-def ask_line(body: str, card: Mapping[str, object], asked_on: date) -> str:
+def ask_line(
+    body: str, card: Mapping[str, object], asked_on: date, asked_by: str | None = None
+) -> str:
     """`body` with the option line `card` -- `text`, the option-line keys and its
-    `options` -- appended as the last line, dated `asked_on`. The grammar judges
+    `options` -- appended as the last line, dated `asked_on` and, when `asked_by`
+    names a role, asked by it. The grammar judges
     every entry of the folded block before anything is rendered, so a value of
     the wrong type refuses with its sentence, naming every defect."""
     located = locate_block(body)
     entries = block_expectation_dicts(located.data)
     keys = {key: value for key, value in card.items() if key not in ("text", OPTIONS)}
-    asked = {"text": card.get("text"), ASKED_ON: asked_on, **keys}
+    role = {} if asked_by is None else {ASKED_BY: asked_by}
+    asked = {"text": card.get("text"), ASKED_ON: asked_on, **role, **keys}
     new_entries = [*entries, {**asked, "option": card.get(OPTIONS, [])}]
     defects = block_expectation_defects(cast(list[object], new_entries))
     if defects:

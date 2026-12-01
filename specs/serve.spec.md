@@ -261,7 +261,7 @@ A closed child counts however it closed, not-planned included. A container whose
 
 ## Steps
 
-- ABRD-157: A repo's `steps` lists member items waiting on the operator with the keys of MCP-39 and MCP-68 and a `fingerprint` (ABRD-163); a failed repo has none.
+- ABRD-157: A repo's `steps` lists member items waiting on the operator with the keys of MCP-39, MCP-68 and MCP-109 and a `fingerprint` (ABRD-163); a failed repo has none.
 - ABRD-158: An item a non-member wrote, or one that waits on nobody, is no step.
 - ABRD-159: The tab `Steps n` shows per step its title and `step` line; a step of form `paste` also its purpose, its paste (ABRD-195), `Expected` and `Antwort: Ja / Nein`; n counts the steps.
 - ABRD-160: `Copy` beside a command puts exactly its paste on the clipboard and then reads `Copied`; a refused copy reads `Copy failed, try again`.
