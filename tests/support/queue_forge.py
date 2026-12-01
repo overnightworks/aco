@@ -2,7 +2,7 @@
 pull request and the enqueue call pinned to a head."""
 
 import re
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import dataclass, field, replace
 
 from github_fixtures import FakeForge, merge_on_the_forge
 
@@ -39,11 +39,6 @@ class QueueForge(FakeForge):
     enqueue_error: forge.ForgeError | None = None
     enqueue_attempts: list[tuple[int, str]] = field(default_factory=list)
     enqueued: list[tuple[int, str]] = field(default_factory=list)
-
-    @classmethod
-    def over(cls, base: FakeForge) -> QueueForge:
-        """A queue forge holding `base`'s arrangement, its collections shared."""
-        return cls(**{item.name: getattr(base, item.name) for item in fields(base) if item.init})
 
     def merge_rules(self, branch: str) -> forge.BranchMergeRules:
         """This fake's mirror of `GitHubForge.merge_rules`: the rules of `FakeForge`, the

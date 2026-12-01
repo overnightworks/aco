@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import CliRun, real_git, run_cli
+from forge_over import forge_over
 from github_fixtures import (
     LaneLandingWorld,
     arrange_follow_up_failures,
@@ -131,7 +132,7 @@ def arranged(
     if path not in QUEUE_READS:
         return Arranged(lane, None)
     monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", [].append)
-    queue = QueueForge.over(lane.forge)
+    queue = forge_over(QueueForge, lane.forge)
     queue.closes_on_merge = True
     queue.queue_branches = {"main"}
     queue.queue_reads = {12: list(QUEUE_READS[path])}
