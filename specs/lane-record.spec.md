@@ -124,7 +124,7 @@ A stored run is one span of a lane's stages, begun and added once; one workflow 
 - LANREC-65: A start tip or end tip git cannot read, a first entry with a start tip and an earlier entry without an end tip do not follow.
 - LANREC-55: `aco lane-record add <claim> <file> --run <run> --end-tip <tip> --ran <stage>... [--agent NAME] [--json]` stores the file's record on that run and prints `ADDED run <run> to <label>: <n> stored`.
 - LANREC-66: An add judges the file as `aco lane-record check` does (LANREC-31); a `--ran` stage whose slot in the file is `none` refuses `the record's stage <stage> is none, which --ran contradicts`.
-- LANREC-49: A whole run whose misses at a stage exceed its blocking refuses `misses.<stage> exceeds blocking.<stage>`: `--record` judges its file (LANREC-31), an add the sums of LANREC-81 with its record, storing nothing (E-LANREC-11); `check` and a lost run's unknown counts (LANREC-82) are not judged.
+- LANREC-49: A run whose misses at a stage exceed its blocking refuses `misses.<stage> exceeds blocking.<stage>`, storing nothing: `--record` judges its file, an add the sums of LANREC-81 (E-LANREC-11).
 - LANREC-56: The same entry again prints `ALREADY ADDED run <run> to <label>: <n> stored` and changes nothing; another entry under an added run id refuses `run <run> of <label> has another entry stored already`.
 - LANREC-57: An add for a run that was not begun refuses `run <run> of <label> was not begun; run aco lane-record begin first`, exit `2` (E-LANREC-14).
 - LANREC-58: A `<run>` is 1 to 128 characters of the claim id's grammar, a `<tip>` 40 lowercase hexadecimal digits, `--ran` given once, naming one or more of the five stages once each; a breach is a usage refusal.
@@ -153,7 +153,7 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - LANREC-79: Where no run ran a stage, `build`, `fix`, `test` and `gate` are `none` and `review` is unknown; a run's `ran`, never its record's slots, says which stages it ran.
 - LANREC-80: `stages.land` is the newest entry's record's, unknown when that entry has no record; `risk` is the record's of the newest entry that has one, unknown when none has or it states none.
 - LANREC-81: `fix_rounds`, `blocking` and `misses` per finding stage are the sums over the known records, clamped at `999`.
-- LANREC-82: A count kind is unknown for all four finding stages when a run is lost, and `misses` also when a known record states none.
+- LANREC-82: A count kind is unknown for all four finding stages when a run is lost, and `misses` also when a known record states none; an unknown count is not judged by LANREC-49, nor is `check`.
 - LANREC-83: `verdicts` are the known records' concatenated in run order; `experiment` is the tag when no run is lost and every known record states the same tag, else unknown.
 - LANREC-84: With `--json` the output is `{"ok": true, "reason": "shown", "item", "branch", "claim_id", "runs", "complete", "lane"}`, unknown being `null`.
 - LANREC-85: A run is `{"run", "start_tip", "follows", "end_tip", "ran", "record"}`, the record as its file stated it (an omitted key stays absent), the last three `null` for a run not added.
