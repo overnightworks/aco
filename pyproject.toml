@@ -255,7 +255,7 @@ as_packages = false
 ignore_imports = ["aco.process -> subprocess"]
 
 [[tool.importlinter.contracts]]
-name = "Only the command owners run commands"
+name = "Only the gh and git owners run commands"
 type = "forbidden"
 source_modules = ["aco", "aco.**"]
 forbidden_modules = ["aco.process"]
