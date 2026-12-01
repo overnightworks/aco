@@ -96,6 +96,7 @@ layers = [
     "release_record",
     "lane_runs",
     "board_link",
+    "lane_record_file",
     "board_read | policy | report | lane_record | board_token",
     "repositories",
     "session",
