@@ -33,6 +33,8 @@ ITEM_CALLERS = [
     pytest.param(36, ("operator", 30), id="child-walks-up-two-containers"),
     pytest.param(37, ("operator", 30), id="container-of-a-non-member-takes-its-containers"),
     pytest.param(38, ("operator", 30), id="child-of-a-non-members-container-skips-its-kind"),
+    pytest.param(41, ("ruling", 41), id="container-inside-a-container-keeps-its-own-kind"),
+    pytest.param(42, ("ruling", 41), id="child-takes-the-nearest-container-not-the-farthest"),
     pytest.param(33, (None, None), id="non-member-standalone-has-no-kind"),
     pytest.param(39, (None, None), id="malformed-container-has-no-kind"),
     pytest.param(40, (None, None), id="child-of-a-malformed-container-has-no-kind"),
@@ -50,10 +52,11 @@ def _typed(contract_next: str, kind: str | None, *, malformed: bool = False) -> 
 
 def _forge_of_every_case() -> FakeForge:
     """`#30` types `operator` over `#31` (untyped), `#32` (`agent`), `#35` (untyped, over `#36`),
-    `#37` (a non-member's, `person`, over `#38`) and `#39` (malformed, over `#40`); `#33` is a
-    non-member's standalone `operator`; `#50` and `#51` list each other; `#31` is landed."""
+    `#37` (a non-member's, `person`, over `#38`), `#39` (malformed, over `#40`) and `#41`
+    (`ruling`, over `#42`, untyped); `#33` is a non-member's standalone `operator`; `#50` and
+    `#51` list each other; `#31` is landed."""
     top, top_children = container_with_children(
-        30, closed=0, open_children=(31, 32, 35, 37, 39), body=_typed("Cut.", "operator")
+        30, closed=0, open_children=(31, 32, 35, 37, 39, 41), body=_typed("Cut.", "operator")
     )
     untyped, untyped_children = container_with_children(
         35, closed=0, open_children=(36,), body=_typed("Cut.", None)
@@ -64,13 +67,16 @@ def _forge_of_every_case() -> FakeForge:
     malformed, malformed_children = container_with_children(
         39, closed=0, open_children=(40,), body=_typed("Cut.", "agent", malformed=True)
     )
+    nearer, nearer_children = container_with_children(
+        41, closed=0, open_children=(42,), body=_typed("Cut.", "ruling")
+    )
     first, first_children = container_with_children(
         50, closed=0, open_children=(51,), body=_typed("Cut.", None)
     )
     second, second_children = container_with_children(
         51, closed=0, open_children=(50,), body=_typed("Cut.", None)
     )
-    members = (top, untyped, malformed, first, second)
+    members = (top, untyped, nearer, malformed, first, second)
     tasks = (
         board_issue(31, "Task 31", _typed("Ship 31.", None), kind=ItemKind.TASK),
         board_issue(32, "Task 32", _typed("Ship 32.", "agent"), kind=ItemKind.TASK),
@@ -78,6 +84,7 @@ def _forge_of_every_case() -> FakeForge:
         board_issue(36, "Task 36", _typed("Ship 36.", None), kind=ItemKind.TASK),
         board_issue(38, "Task 38", _typed("Ship 38.", None), kind=ItemKind.TASK),
         board_issue(40, "Task 40", _typed("Ship 40.", None), kind=ItemKind.TASK),
+        board_issue(42, "Task 42", _typed("Ship 42.", None), kind=ItemKind.TASK),
     )
     landing = workboard.PullRequest(
         900,
@@ -97,6 +104,7 @@ def _forge_of_every_case() -> FakeForge:
             35: untyped_children,
             37: stranger_children,
             39: malformed_children,
+            41: nearer_children,
             50: first_children,
             51: second_children,
         },
