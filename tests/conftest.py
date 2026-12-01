@@ -6,7 +6,7 @@ modules share, and `github_world`, the GitHub-checkout
 world check many modules share; everything else stays local to its test
 module. The one exception is registration: `cli_fixtures`, `adoption_world`,
 `release_cleanup_world`, `check_pull_request_fixtures`, `lane_record_runs_world`,
-`discovery_fixtures`, `wait_fixtures` and `audit_world` are loaded as pytest plugins
+`discovery_fixtures`, `wait_fixtures`, `audit_world` and `caller_world` are loaded as pytest plugins
 (`pytest_plugins` below).
 `cli_fixtures` gives every test module its `bare_remote` and `worktree` fixtures
 by name, and its autouse `_isolate_agent_identity` applies to every test;
@@ -16,7 +16,8 @@ by name, and its autouse `_isolate_agent_identity` applies to every test;
 `lane_record_runs_world` gives the `aco lane-record begin` and `add` tests their world;
 `discovery_fixtures` gives the modules that run aco over a configured root their
 `config_file`, `root` and `here`; `wait_fixtures` gives the `aco wait` board tests their
-`frozen_wait_world`.
+`frozen_wait_world`, and `caller_world` the `--caller` tests of `item new` and `item edit` their
+board under either storage.
 """
 
 from collections import Counter
@@ -41,6 +42,7 @@ pytest_plugins = [
     "wait_fixtures",
     "audit_world",
     "fake_gh",
+    "caller_world",
 ]
 
 
