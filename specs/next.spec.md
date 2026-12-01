@@ -55,6 +55,9 @@ other printable space are text.
 | a childless container has no uncut row | NEXT-07 | NEXT-13 |
 | that container holds an open or returned option line, or an operator `wait` | NEXT-73 | NEXT-14 |
 | that same container has an open blocker | NEXT-07 | NEXT-13 |
+| an item, not a container, is an ended attempt | NEXT-75, NEXT-18 | NEXT-14 |
+| an item, not a container, is a running attempt | NEXT-77 | NEXT-14 |
+| a childless container without an uncut row is a running attempt | NEXT-76 | NEXT-14 |
 | a landed-but-open item exists | LAND-53 (cited) | NEXT-14 |
 | an unworkable item exists beside the top action | NEXT-08 | NEXT-14 |
 | an item carries an operator `wait` | NEXT-39, NEXT-40 | NEXT-14 |
@@ -69,8 +72,8 @@ other printable space are text.
 | more than three such candidates | NEXT-10 | NEXT-15 |
 | the first action itself names no scope | NEXT-16 | NEXT-15 |
 | a candidate names no scope of its own | NEXT-17 | NEXT-15 |
-| a closable container or recovery item, any rank | NEXT-18, NEXT-19, NEXT-28 | NEXT-14 |
-| neither exists | NEXT-20 | NEXT-14 |
+| a closable container, an ended attempt or a recovery item, any rank | NEXT-18, NEXT-19, NEXT-28, NEXT-75 | NEXT-14 |
+| none of them exists | NEXT-20 | NEXT-14 |
 | any item under `storage = "state-ref"` | its id, as labels print it | NEXT-35 |
 | the trunk lists code built ahead of a closed, missing, pull request or unreadable item | NEXT-49 | NEXT-51 |
 | the trunk lists it beside an open item only | NEXT-49 | NEXT-51 |
@@ -111,9 +114,12 @@ other printable space are text.
 - NEXT-36: An item PIN-14/PIN-15 refuses is named under `SKIPPED` as `<item-id>: body malformed: <field>: <message>`; every other item still reads, one it blocks stays blocked (see E-NEXT-11).
 - NEXT-38: A container whose every open child, ITEM-54's included, is such an item reads `container; its open children do not read: <item-ids>` under `SKIPPED`, never `close:` (see E-NEXT-12).
 - NEXT-06 (retired).
-- NEXT-07: A childless container without an uncut row prints `close_container <label>: <closed>/<total> children closed, no uncut row` (BOARD-58), whatever its `Next` or blocker, unless NEXT-73 (E-NEXT-04).
+- NEXT-07: A childless container without an uncut row prints `close_container <label>: <closed>/<total> children closed, no uncut row` (BOARD-58), whatever its `Next` or blocker, unless NEXT-73/76 (E-NEXT-04).
 - NEXT-73: A childless container without an uncut row holding an open or returned option line or an `operator` wait is never closable: off `close:`, never `close_container`; ruling and answering frees it.
 - NEXT-74: A container held as in NEXT-73 stands under `waiting on operator:` (NEXT-70); with a line sent back (NEXT-45) `SKIPPED` reads `held by an option line sent back to its head` (E-NEXT-25).
+- NEXT-75: An unclaimed open item, not a container or an idea, whose `[attempt]` ended (BODY-158) and that waits on no operator is listed under `close:`, never pulled or first (E-NEXT-26).
+- NEXT-76: A childless container, no uncut row, whose `[attempt]` runs is never closable: off `close:`, no `close_container`, no parent hint; `SKIPPED` reads BODY-159's phrase unless NEXT-43, NEXT-59 or NEXT-73.
+- NEXT-77: An unclaimed item, not a container or an idea, whose `[attempt]` runs is never pulled or first; unless it waits on the operator, `SKIPPED` reads BODY-159's phrase (E-NEXT-26).
 - NEXT-69: A childless container with an uncut `[[slice]]` row and an open blocker never gets `cut_slice`; `SKIPPED` reads `blocked by <ref>`; the next cuttable item comes first (E-NEXT-20).
 - NEXT-25 (retired).
 - NEXT-29 (retired).
@@ -129,7 +135,7 @@ other printable space are text.
 - NEXT-28: An item `close:` lists is never also named under `SKIPPED`, `waiting on operator:` or `ideas:`, in text or `--json` (see E-NEXT-06).
 - NEXT-39: An item with an `operator` wait is never pulled, cut or first; `waiting on operator: <labels>` lists it unless `close:` does; a claimed one reads `waiting: <step>` in `SKIPPED` (E-NEXT-13, E-NEXT-15).
 - NEXT-70: An item with an open option line, none sent back (NEXT-45), waits on the operator as NEXT-39 says (E-NEXT-21); a childless container so waiting is never cut (E-NEXT-24).
-- NEXT-59: A holding `wait` (`trigger`, or `until <date>` up to it) leaves an item unpulled, a container uncut and never first; a closable one stays in `close:`; `SKIPPED` reads `waiting: <text>` (E-NEXT-15).
+- NEXT-59: An item under a holding `wait` (`trigger`, or `until <date>` up to it) is never pulled, cut or first; a closable one stays in `close:`; `SKIPPED` reads `waiting: <text>` unless NEXT-77 (E-NEXT-15).
 - NEXT-61: The label `needs-operator` on an item without an operator `wait` holds nothing: the item is pulled or cut like any other.
 - NEXT-60: A container whose open children all live in other repositories reads `container; waiting on <owner>/<repo>#<n>, ...` under `SKIPPED`, never `container; claim a child` (NEXT-38 appends it).
 - NEXT-40: `aco next --help` names `wait.operator` as what holds an item for the operator, the `step` tool as the way to set it, and the label `needs-operator` as its GitHub view.
@@ -149,9 +155,9 @@ other printable space are text.
 
 ## `close:`
 
-- NEXT-18: `close:` unions closable containers (kind, no open child, no uncut `[[slice]]` row, none held by NEXT-73) then recovery items, in board order, first-seen, whatever the first action (E-NEXT-06).
+- NEXT-18: `close:` unions closable containers (no open child, no uncut row, not held by NEXT-73/76), NEXT-75's items, then recovery items, in board order, first-seen, whatever the first action (E-NEXT-06).
 - NEXT-19: `close:` never names a container the forge reports no recognized `kind` for (BOARD-08's own exclusion): such an item is read as ordinary, not as one with nothing left to do.
-- NEXT-20: `close:` prints `none` when neither a closable container nor a recovery item exists.
+- NEXT-20: `close:` prints `none` when no closable container, NEXT-75 item or recovery item exists.
 
 ## `--json`
 
@@ -633,7 +639,25 @@ with head: #7 line 1
 
 SKIPPED
 #7: held by an option line sent back to its head
-exit 0
+exit 3
 ```
 
 With the line still open and none sent back, `#7` stands under `waiting on operator: #7` instead; once the line is ruled, `close:` names `#7` (NEXT-73).
+
+### E-NEXT-26 — an ended attempt is closed, a running one is not pulled
+
+Setup: bare-remote, fake `gh`, a free Task `#70` with `Next` line `Ship it.`, a Task `#73` whose `[attempt]` ended and a Task `#74` whose `[attempt]` runs; none claimed
+
+```console
+$ aco next
+#70 score -10: Top ranked work
+Next: Ship it.
+Run: aco claim 70
+parallel: none
+scope unknown: none
+close: #73
+
+SKIPPED
+#74: an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item
+exit 0
+```

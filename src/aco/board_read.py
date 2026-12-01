@@ -27,10 +27,9 @@ def parent_closable_number(
 ) -> int | None:
     """The container `closed_child`'s own landing may just have completed
     (the parent hint `release --merged`/`item close` share): its
-    parent, read fresh, when every other child is already closed too and no
-    undispatched `[[slice]]` row, open or returned option line or operator wait
-    is left -- `workboard.closable_container_number` is the one owner for that
-    decision, reused rather than re-derived board-wide for one relation.
+    parent, read fresh, when every other child is already closed too and
+    `workboard.closable_container_number`, the one owner of what holds a container
+    open, names it -- reused rather than re-derived board-wide for one relation.
     `None` covers every non-container parent, a parent of another repository
     (its own repository closes it), one still
     holding another open child, an already-closed parent (a second close
