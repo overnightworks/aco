@@ -1,10 +1,10 @@
 """The MCP server's replies (`specs/mcp.spec.md`): one decoded JSON-RPC message
 in, the line to answer with out. Free of I/O: the inbox read, the card write, the
-answer write, the step write and the step answer write are passed in.
+answer write, the step write, the step answer write and the said-twice write are passed in.
 
 Speaks the `initialize` era of the protocol: `initialize`, `ping`, `tools/list`
 and `tools/call`, with the tools `read_inbox`, `ask`, `record_answer`, `step`,
-`answer_step`, `read_startable` and `read_rulings`.
+`answer_step`, `record_said_twice`, `read_startable` and `read_rulings`.
 """
 
 import json
@@ -12,7 +12,17 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final, TextIO, cast
 
-from . import __version__, card_contract, expectation_grammar, expectations, item_step, protocol
+from . import (
+    __version__,
+    card_contract,
+    card_rules,
+    expectation_grammar,
+    expectations,
+    item_quote,
+    item_said_twice,
+    item_step,
+    protocol,
+)
 
 SUPPORTED_PROTOCOL_VERSIONS: Final = ("2025-11-25", "2025-06-18")
 """Newest first: the first is the answer to a client that asks for another."""
@@ -22,6 +32,7 @@ ASK: Final = "ask"
 RECORD_ANSWER: Final = "record_answer"
 STEP: Final = "step"
 ANSWER_STEP: Final = "answer_step"
+RECORD_SAID_TWICE: Final = "record_said_twice"
 READ_STARTABLE: Final = "read_startable"
 READ_RULINGS: Final = "read_rulings"
 
@@ -59,6 +70,11 @@ type AnswerStep = Callable[[str, int, str, item_step.StepResult], Mapping[str, o
 `protocol.ClaimError` when the step changed, the item holds none or the answer does not
 fit it."""
 
+type RecordSaidTwice = Callable[[str, item_said_twice.SaidTwice], Mapping[str, object]]
+"""Records that the operator had to explain something again, as an item of a repository,
+named as `read_inbox` lists it, that is labelled and closed; answers as JSON; raises
+`protocol.ClaimError` when it refuses."""
+
 
 @dataclass(frozen=True)
 class Tools:
@@ -69,6 +85,7 @@ class Tools:
     record_answer: RecordAnswer
     step: Step
     answer_step: AnswerStep
+    record_said_twice: RecordSaidTwice
     read_startable: ReadStartable
     read_rulings: ReadRulings
 
@@ -90,7 +107,8 @@ _INSTRUCTIONS: Final = (
     f"The head also puts a decision card of its own on an item with {ASK}, "
     f"records the answer the operator gave in this chat with {RECORD_ANSWER}, and marks a step "
     f"only the operator can take with {STEP}; it records the operator's chat answer to such a "
-    f"step with {ANSWER_STEP}. Any session reads what can start on every board with "
+    f"step with {ANSWER_STEP} and each time he had to explain something again with "
+    f"{RECORD_SAID_TWICE}. Any session reads what can start on every board with "
     f"{READ_STARTABLE} and the operator's nearest earlier rulings for a question with "
     f"{READ_RULINGS}."
 )
@@ -108,6 +126,17 @@ _STEP_CARD_PURPOSES: Final = {
     ),
     item_step.EXPECTED_KEY: "what the operator sees when it worked",
 }
+_SAID_TWICE_PURPOSES: Final = {
+    _TITLE: "what he had to explain again, in your words; the new item's one-line title",
+    item_said_twice.CAUSE_KEY: f"one of {', '.join(item_said_twice.CAUSES)}",
+    item_said_twice.CONCERNS_KEY: (
+        "the record that held it, or for not_written the place that should have held it; one line"
+    ),
+    item_said_twice.WORDS_KEY: "his words, the shortest span that shows the repeat",
+    item_quote.SOURCE_KEY: "where he said them; one line",
+}
+_SAID_TWICE_REQUIRED: Final = (_REPOSITORY, *_SAID_TWICE_PURPOSES)
+_SAID_TWICE_KEYS: Final = (*_SAID_TWICE_REQUIRED, item_said_twice.SAID_ON_KEY)
 _STEP_KEYS: Final = (_REPOSITORY, STEP, _ITEM, _TITLE, *_STEP_CARD_PURPOSES)
 _RULED_KEYS: Final = (STEP, *item_step.REQUIRED_KEYS)
 _OPTION: Final = "option"
@@ -191,6 +220,19 @@ def _answer_step_schema() -> dict[str, object]:
             _TEXT: _string(f"the note of {_FAILED}; give it for that result only"),
         },
         "required": [*_ENVELOPE_KEYS, STEP, _RESULT],
+        "additionalProperties": False,
+    }
+
+
+def _record_said_twice_schema() -> dict[str, object]:
+    return {
+        "type": "object",
+        "properties": {
+            _REPOSITORY: _string(_REPOSITORY_DESCRIPTION),
+            **{key: _string(purpose) for key, purpose in _SAID_TWICE_PURPOSES.items()},
+            item_said_twice.SAID_ON_KEY: _string("the day he said it, YYYY-MM-DD; default today"),
+        },
+        "required": list(_SAID_TWICE_REQUIRED),
         "additionalProperties": False,
     }
 
@@ -287,6 +329,28 @@ _TOOLS: Final = (
         ),
         "inputSchema": _answer_step_schema(),
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False},
+    },
+    {
+        "name": RECORD_SAID_TWICE,
+        "title": "Record that he had to explain something again",
+        "description": (
+            "Records one event: the operator had to explain something a second time. Call it "
+            "in the turn he says it. It opens one task titled title whose block holds the "
+            "cause (not_written: no record held it; not_found: a record held it and was not "
+            "found; not_followed: it was found and not followed), the record it concerns, his "
+            "words with their source and the day, labels it said-twice and closes it at once; "
+            "the record owes no work. Where you can, fix the cause in the same turn and point "
+            "concerns at that fix or its item; for not_written, write the missing record. "
+            "Quote the shortest span of his words that shows the repeat, and put no secret, "
+            "credential or private-repository text on a public board: use its private board "
+            "or a pointer in concerns and source. The words are stored exactly as given. "
+            "The same call again answers the item that stands, open or closed, and opens no "
+            "second one; the same words with another title, cause or concerns are refused "
+            "naming the item. The answer is repository, item, created and cause. A refusal "
+            "that names an item is finished by repeating the same call."
+        ),
+        "inputSchema": _record_said_twice_schema(),
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
     },
     {
         "name": READ_STARTABLE,
@@ -435,6 +499,12 @@ def _handlers(tools: Tools) -> dict[str, _Handler]:
         READ_STARTABLE: _Handler(
             _no_arguments(READ_STARTABLE), lambda arguments: tools.read_startable()
         ),
+        RECORD_SAID_TWICE: _Handler(
+            _record_said_twice_defects,
+            lambda arguments: tools.record_said_twice(
+                cast(str, arguments[_REPOSITORY]), _said_twice(arguments)
+            ),
+        ),
         READ_RULINGS: _Handler(
             _read_rulings_defects,
             lambda arguments: tools.read_rulings(cast(str, arguments[_QUESTION])),
@@ -511,6 +581,19 @@ def _answer_step(answer_step: AnswerStep, arguments: Mapping[str, object]) -> Ma
         cast(int, arguments[_ITEM]),
         cast(str, arguments[STEP]).strip(),
         result,
+    )
+
+
+def _said_twice(arguments: Mapping[str, object]) -> item_said_twice.SaidTwice:
+    """What the said-twice arguments, whose defects were already refused, report: `title`,
+    `concerns` and `source` stripped, `words` exactly as given."""
+    return item_said_twice.SaidTwice(
+        title=cast(str, arguments[_TITLE]).strip(),
+        cause=cast(str, arguments[item_said_twice.CAUSE_KEY]),
+        concerns=cast(str, arguments[item_said_twice.CONCERNS_KEY]).strip(),
+        words=cast(str, arguments[item_said_twice.WORDS_KEY]),
+        source=cast(str, arguments[item_quote.SOURCE_KEY]).strip(),
+        said_on=card_rules.written_day(arguments.get(item_said_twice.SAID_ON_KEY)),
     )
 
 
@@ -610,6 +693,29 @@ def _step_defects(arguments: Mapping[str, object]) -> list[str]:
     defects.extend(
         item_step.step_rule_defects(*(_stripped_text(arguments, key) for key in _RULED_KEYS))
     )
+    return defects
+
+
+def _record_said_twice_defects(arguments: Mapping[str, object]) -> list[str]:
+    """Every defect of `record_said_twice`'s arguments: an unknown key, a missing required
+    key, a value that is no string, a `said_on` that is no `YYYY-MM-DD` day, a blank or
+    multi-line `title`. What the grammar refuses of the other values, and whether the
+    repository exists, is the writer's to judge."""
+    defects = [f"unknown argument: {key}" for key in arguments if key not in _SAID_TWICE_KEYS]
+    defects.extend(f"{key} is required" for key in _SAID_TWICE_REQUIRED if key not in arguments)
+    defects.extend(
+        f"{key} must be a string"
+        for key in _SAID_TWICE_KEYS
+        if key in arguments and not isinstance(arguments[key], str)
+    )
+    said_on = arguments.get(item_said_twice.SAID_ON_KEY)
+    if isinstance(said_on, str) and card_rules.written_day(said_on) is None:
+        defects.append(f"{item_said_twice.SAID_ON_KEY} must be a day written YYYY-MM-DD")
+    title = _stripped_text(arguments, _TITLE)
+    if _is_blank(arguments, _TITLE):
+        defects.append(f"{_TITLE} must not be blank")
+    elif not card_rules.is_one_line(title):
+        defects.append(f"{_TITLE} must be one line")
     return defects
 
 

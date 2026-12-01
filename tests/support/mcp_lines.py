@@ -11,6 +11,7 @@ from typing import Any
 
 import board_forge
 import pytest
+from mcp_echoes import said_twice_arguments
 from option_cards import ask_card
 
 from aco import cli, forge, session
@@ -77,6 +78,14 @@ def step_line(request_id: int = 1, /, **changes: object) -> str:
     }
     given = {key: value for key, value in arguments.items() if value is not None}
     return call_line(request_id, "step", given)
+
+
+def said_twice_line(request_id: int = 1, /, **changes: object) -> str:
+    """A `record_said_twice` call on the test forge's repository; a change of `None` leaves
+    its argument out."""
+    arguments = said_twice_arguments(**{"repository": "board-forge/here", **changes})
+    given = {key: value for key, value in arguments.items() if value is not None}
+    return call_line(request_id, "record_said_twice", given)
 
 
 def ask_line(request_id: int, repository: str = "board-forge/here", item: int = 1) -> str:

@@ -1,14 +1,14 @@
 # `aco mcp`
 
 `aco mcp` is a stdio MCP server an agent host starts for one session. Its tool `read_inbox` gives that session the decisions and the steps waiting on the operator across every
-repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the operator's nearest rulings for the card; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `read_startable` gives what can start on every board there; its tool `read_rulings` quotes the operator's nearest rulings for a question. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step` and `answer_step`: the CLI stays complete without it.
+repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the operator's nearest rulings for the card; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `record_said_twice` records that he had to explain something again; its tool `read_startable` gives what can start on every board there; its tool `read_rulings` quotes the operator's nearest rulings for a question. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step`, `answer_step` and `record_said_twice`: the CLI stays complete without it.
 The process the host starts holds no tool code: it hands each message to a fresh `aco mcp --direct` process of the installed package and writes that process's answer (MCP-81), so a reinstall reaches a running session at its next call.
 It speaks the protocol of the `initialize` era, revisions `2025-11-25` and `2025-06-18`. The items and lines it returns are the ones `specs/rulings.spec.md` owns (RUL-10),
 so an agent holds the line index and the `card_hash` that `aco rule` takes. Which repositories exist and how the root is found is `specs/serve.spec.md`'s (ABRD-14, ABRD-108..ABRD-111).
 
 ## Behavior table
 
-| state \ trigger | start | a message arrives | the `read_inbox`, `read_startable`, `read_rulings`, `ask`, `record_answer`, `step` or `answer_step` call |
+| state \ trigger | start | a message arrives | the `read_inbox`, `read_startable`, `read_rulings`, `ask`, `record_answer`, `step`, `answer_step` or `record_said_twice` call |
 |---|---|---|---|
 | the global `aco --repo OWNER/REPO` before `mcp` | MCP-01 | — | — |
 | stdin ends | MCP-02 | — | — |
@@ -23,7 +23,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
 | `ping` | — | MCP-07 | — |
-| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131 | — |
+| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146 | — |
 | `server/discover` or any other method | — | MCP-09 | — |
 | an unknown tool or arguments that are no object | — | MCP-10 | — |
 | an open option line | — | — | MCP-11 |
@@ -84,6 +84,15 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a step whose label fails after the body is written or the item opened | — | — | MCP-53 |
 | a new item whose issue type the forge did not set | — | — | MCP-54 |
 | an unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field | — | — | MCP-55 |
+| a `record_said_twice` with a complete record | — | — | MCP-132, MCP-133, MCP-135, MCP-136, E-MCP-29 |
+| a `record_said_twice` with or without a `said_on` | — | — | MCP-134 |
+| a `record_said_twice` with an argument that does not fit | — | — | MCP-137 |
+| a `record_said_twice` with a value the `said_twice` grammar refuses | — | — | MCP-138 |
+| the same `record_said_twice` call again, open or closed | — | — | MCP-139, MCP-140, E-MCP-30 |
+| the same words with another title, cause or concerns | — | — | MCP-141, E-MCP-30 |
+| a `record_said_twice` that fails after the item exists | — | — | MCP-142 |
+| a `record_said_twice` on a repository not found or under `state-ref` storage | — | — | MCP-143 |
+| the description of `record_said_twice` | — | — | MCP-144, MCP-145 |
 | `ACO_ROLE` unset or empty | — | — | MCP-104 |
 | `ACO_ROLE` that is no valid role | — | — | MCP-105 |
 | an `ask` with `ACO_ROLE` set | — | — | MCP-106 |
@@ -101,12 +110,12 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-03: A host that closed the pipe ends the process, exit `0`, with no traceback on stderr.
 - MCP-04: One message is one line holding one JSON object. Unparsable JSON is answered error `-32700`; an array (no batching), another JSON value or a non-request object, error `-32600`; each with a null `id`.
 - MCP-05: A message without an `id` is a notification and is never answered; an empty line is skipped.
-- MCP-06: `initialize` is answered with the client's `protocolVersion` if `2025-11-25` or `2025-06-18`, else `2025-11-25`, plus `tools`, `serverInfo` (`aco`, its version), `instructions` naming all seven tools.
+- MCP-06: `initialize` is answered with the client's `protocolVersion` if `2025-11-25` or `2025-06-18`, else `2025-11-25`, plus `tools`, `serverInfo` (`aco`, its version), `instructions` naming all eight tools.
 - MCP-102: The `instructions` and `read_inbox`'s description say the inbox is the head's tool (the session the operator talks to) and a delegated step never calls it; the other tools' descriptions do not.
-- MCP-103: The `instructions` make the head the subject of `ask`, `record_answer`, `step` and `answer_step`, and invite no delegated step to ask the operator.
+- MCP-103: The `instructions` make the head the subject of `ask`, `record_answer`, `step`, `answer_step` and `record_said_twice`, and invite no delegated step to ask the operator.
 - MCP-07: `ping` is answered with the empty result.
-- MCP-08: `tools/list` sets `readOnlyHint` true on `read_inbox`, `read_startable`, `read_rulings`, else false; `destructiveHint` false on `ask`, true on `record_answer`, `step`, `answer_step`.
-- MCP-78: `ask`, `record_answer` and `step` are listed with `idempotentHint` true, `answer_step` with `idempotentHint` false.
+- MCP-08: `tools/list` sets `readOnlyHint` true on `read_inbox`, `read_startable`, `read_rulings`, else false; `destructiveHint` false on `ask` and `record_said_twice`, true on `record_answer`, `step`, `answer_step`.
+- MCP-78: `ask`, `record_answer`, `step` and `record_said_twice` are listed with `idempotentHint` true, `answer_step` with `idempotentHint` false.
 - MCP-09: `server/discover` and every other method are answered error `-32601`.
 - MCP-10: `tools/call` of an unknown tool, or of any tool with arguments that are no object, is answered error `-32602`.
 - MCP-20: Standard output carries only the fresh process's answers, one per line; its standard error reaches the host's; every child process reads the null device or aco's piped data, never the host's stream.
@@ -209,11 +218,31 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-93: Any other `paste` is a command (`paste_kind` `command`) that, after an optional leading `cd <word> && `, holds no `&&`, `||`, `;`, `|`, `&`, `$(` or backtick; else the tool error of E-MCP-22.
 - MCP-71: An item labelled `needs-operator` whose block has no operator `wait` is no step: `steps` omits it.
 
+## Recording that he had to explain again
+
+`record_said_twice` records one event: the operator had to explain something a second time. The block's `said_twice` table is the record's grammar (BODY-146 to BODY-158).
+
+- MCP-132: `record_said_twice` takes `repository`, `title`, `cause`, `concerns`, `words`, `source`, each a string, and optionally `said_on`, a `YYYY-MM-DD` day.
+- MCP-133: It opens one task titled `title` whose block carries `[said_twice]` and its words, labels it `said-twice`, closes it, and answers `repository`, `item`, `created` true, `cause` (E-MCP-29).
+- MCP-134: `said_on` is the day given, else today's UTC date; a day after today's UTC date is a tool error and nothing is written.
+- MCP-135: `words` is stored exactly as given, never stripped; `title`, `concerns` and `source` are stripped before use and before the grammar judges them.
+- MCP-136: The tool stamps `hash` as BODY-158 defines it and `recorded_by` from `ACO_ROLE` (MCP-104), none without a role; neither is an argument.
+- MCP-137: An unknown argument, a non-string value, a `said_on` that is no `YYYY-MM-DD` day, or a blank or multi-line `title` is a tool error naming each; nothing is read.
+- MCP-138: A value BODY-148 to BODY-155 refuse is a tool error naming every defect in the grammar's words; nothing is read or written.
+- MCP-139: A member's valid item, open or labelled `said-twice`, whose words carry the same `hash` is the same call: it answers that item and its `cause`, `created` false; others are passed over (E-MCP-30).
+- MCP-140: Such a record still open gets the label and the close again, and a closed one is left as it is, so a repeat finishes a call that failed after the create.
+- MCP-141: Such a record whose `title`, `cause` or `concerns` differ is a tool error naming the item and each differing key; nothing is written (E-MCP-30).
+- MCP-142: A failure after the item exists, the issue type unset (MCP-54), the label or the close, is a tool error naming the item; the same call again finishes it and opens no second.
+- MCP-143: A repository not found, or one under `state-ref` storage, is refused before any item is read; the latter names `aco item new` and `aco item close` as the way.
+- MCP-144: Its description tells the session to fix the cause in the same turn where it can, to point `concerns` at that fix or its item, and for `not_written` to write the missing record.
+- MCP-145: Its description says to quote the shortest span that shows the repeat and to put no secret, credential or private-repository text on a public board: use its private board or a pointer.
+- MCP-146: `tools/list` lists it with `readOnlyHint` false, `destructiveHint` false and `idempotentHint` true, requiring all its keys but `said_on`.
+
 ## The role of the session
 
 The session's starter names the role the session asks and marks for in its environment, as `ACO_AGENT` names the agent; `ask` and `step` store it, `read_inbox` lists it (BODY-141, BODY-144).
 
-- MCP-104: `ask` and `step` read the role from `ACO_ROLE` at each call; unset or empty, they store none and take no default (see E-MCP-25).
+- MCP-104: `ask`, `step` and `record_said_twice` read the role from `ACO_ROLE` at each call; unset or empty, they store none and take no default (see E-MCP-25).
 - MCP-105: An `ACO_ROLE` that BODY-141 refuses is a tool error naming `ACO_ROLE` and the rule; nothing is read or written (see E-MCP-26).
 - MCP-106: `ask` stores the role as `asked_by` on the line it writes, after `asked_on` and outside `card_hash`; the same card asked again, by any role, writes nothing (MCP-22).
 - MCP-107: `step` stores the role as `asked_by` in the block's `step` table, on an item and on a new item.

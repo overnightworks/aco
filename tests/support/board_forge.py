@@ -272,6 +272,10 @@ class BoardForge:
     def stored_item(self, number: int) -> StoredItem:
         return self._state().items[number]
 
+    def is_closed(self, number: int) -> bool:
+        """Whether item `number` was closed, as `close_item` and `close_issue` do."""
+        return number in self._state().closed
+
     def ruling_items(self) -> tuple[forge.RulingItem, ...]:
         """Every item the forge holds, closed ones included, as a search finds it."""
         return tuple(
