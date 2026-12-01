@@ -107,14 +107,15 @@ def test_a_changed_answer_replaces_the_kept_one(gh_server: FakeGh, store: Path) 
 def test_a_read_without_the_store_asks_unconditionally_and_answers_the_same(
     gh_server: FakeGh,
 ) -> None:
-    """Spec: RESPONSES-04 -- the store only changes which calls GitHub bills."""
+    """Spec: RESPONSES-04 -- the store only changes which calls GitHub bills; the head the call
+    asked for on the caller's behalf is not part of the answer."""
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
 
     branch = default_branch()
 
     assert branch == "main"
     assert conditions_of(gh_server.calls()) == [False]
-    assert "-i" not in gh_server.calls()[0]
+    assert gh_server.calls()[0].count("-i") == 1
 
 
 def test_every_round_trip_counts_as_a_request_and_a_304_is_recorded_as_not_modified(
@@ -187,21 +188,23 @@ def test_a_damaged_entry_is_read_again_unconditionally_replaced_and_warned_about
         pytest.param(["api", SIBLING_READ, DEFAULT_BRANCH_READ], id="two-paths"),
         pytest.param(["api", "graphql", "-f", "query=x"], id="graphql"),
         pytest.param(["api", "search/issues?q=x"], id="search"),
-        pytest.param(["api", "rate_limit"], id="rate-limit"),
         pytest.param(["api", SIBLING_READ, "--jq"], id="filter-without-a-value"),
     ],
 )
 def test_only_a_plain_read_of_one_path_is_kept(
     gh_server: FakeGh, store: Path, arguments: list[str]
 ) -> None:
-    """Spec: RESPONSES-06 -- any other call runs exactly as it was given and keeps nothing."""
-    for path in (SIBLING_READ, DEFAULT_BRANCH_READ, "graphql", "search/issues?q=x", "rate_limit"):
+    """Spec: RESPONSES-06 -- any other call keeps nothing and runs as it was given, with the
+    one `-i` every `gh api` call carries."""
+    for path in (SIBLING_READ, DEFAULT_BRANCH_READ, "graphql", "search/issues?q=x"):
         gh_server.serve(path, main_branch())
 
     for _ in range(2):
         github.response_command(["gh", *arguments], purpose="a test call")
 
-    assert gh_server.calls() == [arguments, arguments]
+    without_head = [argument for argument in arguments if argument != "-i"]
+    assert [[a for a in sent if a != "-i"] for sent in gh_server.calls()] == [without_head] * 2
+    assert [sent.count("-i") >= 1 for sent in gh_server.calls()] == [True, True]
     assert entries_of(store) == []
 
 
@@ -369,16 +372,16 @@ def test_an_answer_that_is_not_text_is_left_to_the_caller_s_own_refusal(store: P
 
 
 @pytest.mark.parametrize("asks_head", [True, False], ids=["with-head", "without-head"])
-def test_a_refused_read_returns_what_gh_printed_with_its_head_only_when_it_was_asked(
+def test_a_refused_read_returns_what_gh_printed_with_its_head_whether_it_was_asked_or_not(
     gh_server: FakeGh, store: Path, asks_head: bool
 ) -> None:
-    """Spec: RESPONSES-04."""
+    """Spec: RESPONSES-04 -- a refusal keeps its head, which names a limit's reset."""
     gh_server.refuse(DEFAULT_BRANCH_READ, "404 Not Found", "gh: Not Found (HTTP 404)")
     command = ["gh", "api", DEFAULT_BRANCH_READ, *(["-i"] if asks_head else [])]
 
     printed, exit_status = github.response_command(command, purpose="a test call")
 
-    assert (printed.startswith("HTTP/"), exit_status) == (asks_head, 1)
+    assert (printed.startswith("HTTP/"), exit_status) == (True, 1)
     assert "gh: Not Found (HTTP 404)" in printed
 
 

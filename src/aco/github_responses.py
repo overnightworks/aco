@@ -232,13 +232,23 @@ def keeping(directory: Path) -> Iterator[None]:
 
 @dataclass(frozen=True)
 class Exchange:
-    """One `gh` call: the command to start, and the end the caller sees. A call the store does
-    not keep ends as it ended."""
+    """One `gh api` call: the command to start, which always asks for the response head, and the
+    end the caller sees. A refused call keeps its head, which names the limit's reset; a call
+    that ended well gives a caller that did not ask for `-i` the body alone."""
 
     command: list[str]
+    asks_head: bool
+
+    def _answer(self, text: str) -> bytes:
+        return (text if self.asks_head else github_paging.without_head(text)).encode()
 
     def finish(self, exit_status: int, output: bytes) -> tuple[int, bytes]:
-        return exit_status, output
+        if exit_status != 0:
+            return exit_status, output
+        try:
+            return exit_status, self._answer(output.decode("utf-8"))
+        except UnicodeDecodeError:
+            return exit_status, output
 
 
 @dataclass(frozen=True)
@@ -248,12 +258,9 @@ class _KeptExchange(Exchange):
     entry: _Entry | None
     """The kept answer the call's condition names, `None` for an unconditional call."""
 
-    def _answer(self, text: str) -> bytes:
-        return (text if self.shape.asks_head else github_paging.split_answer(text)[1]).encode()
-
     def finish(self, exit_status: int, output: bytes) -> tuple[int, bytes]:
         """A 304 is the kept answer with exit 0 and a 200 is kept; any other end is the call's
-        own. A caller that did not ask for `-i` gets what it would have had without it."""
+        own."""
         try:
             text = output.decode("utf-8")
         except UnicodeDecodeError:
@@ -264,7 +271,7 @@ class _KeptExchange(Exchange):
             self.store.renew(self.shape.key)
             return 0, self._answer(self.entry.output)
         if exit_status != 0:
-            return exit_status, self._failure(text, output)
+            return exit_status, output
         if code is None:
             raise forge.ForgeMalformedResponseError("GitHub returned an answer without a header")
         etag = github_paging.header(head, "etag")
@@ -272,24 +279,29 @@ class _KeptExchange(Exchange):
             self.store.keep(self.shape.key, _Entry(etag, text))
         return 0, self._answer(text)
 
-    def _failure(self, text: str, output: bytes) -> bytes:
-        if self.shape.asks_head:
-            return output
-        return github_paging.without_head(text).encode()
+
+def _with_head(command: list[str]) -> list[str]:
+    """`command` with `-i` after `api` when it is a `gh api` call that lacks it."""
+    if command[1:2] != [_API_COMMAND] or _HEAD_OPTION in command:
+        return command
+    return [*command[:2], _HEAD_OPTION, *command[2:]]
 
 
 def begin(command: list[str]) -> Exchange:
     """The exchange for `command`: kept when it is a plain REST read and the store is on, with
-    the condition the last kept answer for its path gives, else the command untouched."""
+    the condition the last kept answer for its path gives. Every `gh api` call asks for the
+    response head, once."""
     store = _Store.active
     shape = _shape(command)
+    asks_head = _HEAD_OPTION in command
+    unkept = Exchange(_with_head(command), asks_head)
     if store is None or shape is None:
-        return Exchange(command)
+        return unkept
     entry = None if shape.unconditional else store.read(shape.key)
     if not store.usable:
-        return Exchange(command)
+        return unkept
     condition = [] if entry is None else [_HEADER_OPTION, f"{_CONDITION_HEADER}: {entry.etag}"]
     uncached = [_HEADER_OPTION, github_paging.UNCACHED_HEADER] if shape.unconditional else []
     filter_ = [] if shape.jq is None else [_JQ_OPTION, shape.jq]
     sent = [command[0], _API_COMMAND, shape.path, _HEAD_OPTION, *condition, *uncached, *filter_]
-    return _KeptExchange(sent, store, shape, entry)
+    return _KeptExchange(sent, shape.asks_head, store, shape, entry)

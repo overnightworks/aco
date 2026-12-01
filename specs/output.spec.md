@@ -30,7 +30,7 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 | a long option spelled short of its full name | OUT-09 |
 | a body write the forge's check finds overwritten or not verified | OUT-10, OUT-11 |
 | a refusal whose cause is a forge aco could not reach | OUT-12 |
-| a GitHub call refused under a rate limit | OUT-12, OUT-13 |
+| a GitHub call refused under a rate limit | OUT-12, OUT-13, OUT-14 |
 
 ## The envelope
 
@@ -46,9 +46,10 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 - OUT-11: Under `--json`, OUT-10 gives `reason: "overwritten"` with `kept` (false: a later revision replaced the write) after the payload, or `"not_verified"` without `kept`; `message` stays last (E-OUT-07).
 - OUT-12: Under `--json`, a refusal from an unreachable forge (a timeout, an HTTP 5xx, a DNS or connect failure) or a GitHub rate limit carries `reason: "unreachable"` where its command gives it, exit `2`.
 - OUT-13: A GitHub call refused under a rate limit is told by one sentence, alone as `ERROR: <sentence>` or as the cause inside a command's own sentence, exit `2`, never as a permission refusal (see E-OUT-07).
+- OUT-14: In OUT-13's sentence `<time>` is the refused response's own `X-RateLimit-Reset`; a response naming none, or one more than two hours ahead, gives the could-not-be-read form. No further call reads a reset.
 - OUT-04 (retired).
 - The check's sentence is `#<n> body written, but overwritten in the meantime by <editor> at <time>`, `#<n> body written over a change by <editor> at <time> aco had not read; that change is only in the edit history` (`kept` true) or `#<n> body written, not verified (<cause>)`.
-- The rate-limit sentence is `GitHub's <GraphQL|REST> rate limit is reached; it resets at <time>`, with `<time>` in UTC as `YYYY-MM-DDTHH:MM:SSZ` also when it is already past, `GitHub's <GraphQL|REST|search> rate limit is reached; its reset time could not be read` (a refused search names `search` and never has a reset time), or `GitHub's secondary rate limit is reached; try again in a minute`.
+- The rate-limit sentence is `GitHub's <GraphQL|REST|search> rate limit is reached; it resets at <time>`, with `<time>` in UTC as `YYYY-MM-DDTHH:MM:SSZ` also when it is already past, `GitHub's <GraphQL|REST|search> rate limit is reached; its reset time could not be read`, or `GitHub's secondary rate limit is reached; try again in a minute`.
 - A forge that answered and refused (a 404, a 403 that names no rate limit) is not unreachable: it keeps its command's own token, and the text form keeps its sentence either way.
 
 ## Never

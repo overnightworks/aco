@@ -63,29 +63,9 @@ class GitHubBoardProbe:
         if status == _NOT_MODIFIED and token is not None:
             return forge.ProbeAnswer(changed=False, token=token)
         if status != _CHANGED:
-            raise self._failure(decoded, exit_status, repository)
+            raise github_failure.nonzero_exit_failure(decoded, exit_status, _PURPOSE)
         etag = github_paging.header(head, "etag")
         if etag is None:
             raise forge.ForgeMalformedResponseError(f"{_PURPOSE} returned no ETag")
         closed = target.number is not None and _is_closed(body)
         return forge.ProbeAnswer(changed=True, token=etag, closed=closed)
-
-    def _failure(self, decoded: str, exit_status: int, repository: str) -> forge.ForgeError:
-        """The failure of a refused probe; a rate limit carries the reset its owner states,
-        read through this probe's own runner."""
-        failure = github_failure.nonzero_exit_failure(
-            github_paging.without_head(decoded), exit_status, _PURPOSE
-        )
-        if isinstance(failure, github_failure.RateLimitedError):
-            return github_failure.with_reset(
-                failure, lambda arguments: self._answer(arguments, repository)
-            )
-        return failure
-
-    def _answer(self, arguments: list[str], repository: str) -> str:
-        decoded, exit_status = self._run(
-            ["gh", *arguments], purpose=_PURPOSE, repository=repository
-        )
-        if exit_status != 0:
-            raise github_failure.nonzero_exit_failure(decoded, exit_status, _PURPOSE)
-        return decoded
