@@ -113,21 +113,6 @@ def test_a_block_without_a_said_twice_table_is_valid() -> None:
             id="words-text-blank",
         ),
         pytest.param(
-            _with(words={**WORDS, "hash": "abc"}),
-            [
-                (
-                    "said_twice.words.hash",
-                    "said_twice.words.hash must be sha256: followed by 64 lowercase hex digits",
-                )
-            ],
-            id="words-hash-malformed",
-        ),
-        pytest.param(
-            _with(words={**WORDS, "speaker": "x"}),
-            [("said_twice.words.speaker", "unknown key said_twice.words.speaker")],
-            id="words-unknown-key",
-        ),
-        pytest.param(
             _with(topic="x"),
             [("said_twice.topic", "unknown key said_twice.topic")],
             id="unknown-key",

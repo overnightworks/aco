@@ -31,11 +31,19 @@ TABLES = [
         id="said-twice-padded-text",
     ),
 ]
-EDITS = [
+STORE_EDITS = [
+    pytest.param("attempt", OPEN_TABLE, ENDED_TABLE, id="attempt"),
+    pytest.param(
+        "said_twice",
+        RECORD,
+        {**RECORD, "words": {**WORDS, "text": FENCE_TEXT}},
+        id="said-twice",
+    ),
+]
+REFUSED_EDITS = [
     pytest.param(
         "attempt",
         OPEN_TABLE,
-        ENDED_TABLE,
         {**ENDED_TABLE, "outcome": "kept"},
         "attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced",
         id="attempt",
@@ -43,7 +51,6 @@ EDITS = [
     pytest.param(
         "said_twice",
         RECORD,
-        {**RECORD, "words": {**WORDS, "text": FENCE_TEXT}},
         {**RECORD, "cause": "not_asked"},
         "said_twice.cause: said_twice.cause must be not_written, not_found, or not_followed",
         id="said-twice",
@@ -146,7 +153,7 @@ def _stored(capsys: pytest.CaptureFixture[str], key: str) -> object:
     return body.locate_block(stored).data[key]
 
 
-@pytest.mark.parametrize(("key", "stored", "edited", "wrong", "refusal"), EDITS)
+@pytest.mark.parametrize(("key", "stored", "edited"), STORE_EDITS)
 def test_an_item_edit_under_state_ref_stores_the_edited_table(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -156,8 +163,6 @@ def test_an_item_edit_under_state_ref_stores_the_edited_table(
     key: str,
     stored: dict[str, object],
     edited: dict[str, object],
-    wrong: dict[str, object],
-    refusal: str,
 ) -> None:
     """Spec: BODY-137, BODY-157"""
     _seed(monkeypatch, tmp_path, bare_remote, worktree, _state_ref_item(key, stored))
@@ -171,7 +176,7 @@ def test_an_item_edit_under_state_ref_stores_the_edited_table(
     )
 
 
-@pytest.mark.parametrize(("key", "stored", "edited", "wrong", "refusal"), EDITS)
+@pytest.mark.parametrize(("key", "stored", "wrong", "refusal"), REFUSED_EDITS)
 def test_an_item_edit_under_state_ref_refuses_a_wrong_table_and_keeps_the_stored_one(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -180,7 +185,6 @@ def test_an_item_edit_under_state_ref_refuses_a_wrong_table_and_keeps_the_stored
     capsys: pytest.CaptureFixture[str],
     key: str,
     stored: dict[str, object],
-    edited: dict[str, object],
     wrong: dict[str, object],
     refusal: str,
 ) -> None:
