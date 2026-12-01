@@ -93,16 +93,18 @@ def test_the_defects_come_in_the_order_text_source_hash_then_the_unknown_keys_so
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("text", "is_multiline"),
     [
-        pytest.param("one line", id="one-line"),
-        pytest.param(" one line with a trailing space ", id="padded-one-line"),
-        pytest.param(FENCE_TEXT, id="fence-and-tilde-lines-and-a-trailing-space"),
-        pytest.param('a "quoted" \\ line\nend"', id="quotes-and-backslash"),
-        pytest.param("line one\r\nline two\n", id="crlf"),
+        pytest.param("one line", False, id="one-line"),
+        pytest.param(" one line with a trailing space ", False, id="padded-one-line"),
+        pytest.param(FENCE_TEXT, True, id="fence-and-tilde-lines-and-a-trailing-space"),
+        pytest.param('a "quoted" \\ line\nend"', True, id="quotes-and-backslash"),
+        pytest.param("line one\r\nline two\n", True, id="crlf"),
     ],
 )
-def test_the_render_reads_back_equal_and_no_line_can_close_a_fence(text: str) -> None:
+def test_the_render_reads_back_equal_and_no_line_can_close_a_fence(
+    text: str, is_multiline: bool
+) -> None:
     """Spec: BODY-154, BODY-157"""
     table = {**WORDS, "text": text}
 
@@ -110,3 +112,5 @@ def test_the_render_reads_back_equal_and_no_line_can_close_a_fence(text: str) ->
 
     assert tomllib.loads(rendered)["quote"]["words"] == table
     assert not [line for line in rendered.splitlines() if line.lstrip().startswith(("```", "~~~"))]
+    text_line = rendered.splitlines()[2]
+    assert text_line.startswith('text = """') == is_multiline
