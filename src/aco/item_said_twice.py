@@ -10,7 +10,7 @@ from typing import cast
 
 from .card_rules import asked_by_defect, is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
-from .item_quote import quote_defects, quote_table, render_quote
+from .item_quote import HASH_KEY, quote_defects, quote_table, render_quote
 from .toml_text import toml_string
 
 SAID_TWICE_LABEL = "said-twice"
@@ -54,6 +54,11 @@ class SaidTwice:
     words: str
     source: str
     said_on: date | None
+
+
+def words_hash_of(table: Mapping[str, object]) -> object:
+    """The `hash` of the words of a valid `said_twice` table."""
+    return _as_table(table[WORDS_KEY])[HASH_KEY]
 
 
 def said_twice_table(told: SaidTwice, said_on: date, recorded_by: str | None) -> dict[str, object]:

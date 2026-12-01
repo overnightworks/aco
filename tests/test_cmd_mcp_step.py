@@ -13,6 +13,7 @@ import pytest
 from board_fixtures import complete_contract, write_repository_config
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
+from fail_once import fail_once
 from mcp_lines import STEP, call_line, serve_mcp, step_line
 
 from aco import body, forge, item_step, protocol, workboard
@@ -52,29 +53,6 @@ def _writes(checkout: board_forge.BoardForge) -> list[tuple[str, int | None]]:
 
 def _steps_of(inbox: dict[str, Any]) -> list[dict[str, Any]]:
     return inbox["structuredContent"]["repositories"][0]["steps"]
-
-
-def _fail_once(
-    monkeypatch: pytest.MonkeyPatch,
-    operation: str,
-    error: protocol.ClaimError,
-    *,
-    after_real_call: bool,
-) -> None:
-    """The first call of `operation` on the forge raises `error`, after the
-    real call when `after_real_call`; the next calls are real."""
-    real = getattr(board_forge.BoardForge, operation)
-    failed: list[bool] = []
-
-    def wrapper(self: board_forge.BoardForge, *args: object, **kwargs: object) -> object:
-        if failed:
-            return real(self, *args, **kwargs)
-        failed.append(True)
-        if after_real_call:
-            real(self, *args, **kwargs)
-        raise error
-
-    monkeypatch.setattr(board_forge.BoardForge, operation, wrapper)
 
 
 def _witness_lock(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, operation: str) -> list[bool]:
@@ -442,7 +420,7 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
 def test_a_failed_label_after_the_body_says_the_step_stands_and_a_repeat_sets_the_label(
     error: protocol.ClaimError, here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fail_once(monkeypatch, "add_label", error, after_real_call=False)
+    fail_once(monkeypatch, "add_label", error, after_real_call=False)
 
     failed, repeated = _serve(monkeypatch, step_line(1), step_line(2))
 
@@ -478,7 +456,7 @@ def test_a_failure_after_the_item_exists_is_finished_by_the_same_call_without_a_
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
+    fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
     line = step_line(1, item=None, title=TITLE)
 
     failed, repeated = _serve(monkeypatch, line, line)

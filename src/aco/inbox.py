@@ -7,19 +7,22 @@ surface only from a writer of the repository.
 
 The steps only the operator can take come from the same items: those a member
 wrote whose block's `wait` names the operator, each with that wait's text. The
-fleet-wide plans are those a member wrote that carry the `fleet-plan` label.
+fleet-wide plans are those a member wrote that carry the `fleet-plan` label. The records that
+the operator had to explain something again are those a member wrote whose valid block holds
+a `said_twice` table, open or labelled `said-twice`.
 
 The read across repositories: of those rows, the option lines still waiting on
 the operator, the steps and the plans, for every repository discovery found.
 """
 
 import os
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
+from typing import cast
 
 from . import (
     board_read,
@@ -27,6 +30,7 @@ from . import (
     checkout,
     expectations,
     forge,
+    item_said_twice,
     item_step,
     item_wait,
     lane_measure,
@@ -47,6 +51,11 @@ def rows(issues: Iterable[workboard.Issue], *, storage: body.Storage) -> tuple[r
     """`rulings.rows` over the members' items among `issues`."""
     members = (issue for issue in issues if issue.author_is_member)
     return rulings.rows(members, storage=storage)
+
+
+def _readable_members(issues: Iterable[workboard.Issue]) -> Iterator[workboard.Issue]:
+    """The items among `issues` a member wrote that the store could read."""
+    return (issue for issue in issues if issue.author_is_member and issue.unreadable is None)
 
 
 def waiting_rows(rows_read: Iterable[rulings.Row]) -> tuple[rulings.Row, ...]:
@@ -129,8 +138,7 @@ def steps(
     operator, newest `since` first, then by descending number."""
     found = [
         replace(step, url=item_url(repository, issue.number, storage=storage))
-        for issue in issues
-        if issue.author_is_member and issue.unreadable is None
+        for issue in _readable_members(issues)
         if (step := step_in(issue.number, issue.title, issue.body, storage=storage)) is not None
     ]
     return tuple(sorted(found, key=lambda step: (-step.since.toordinal(), -step.number)))
@@ -162,12 +170,48 @@ def plans(
             item_url(repository, issue.number, storage=storage),
             issue.updated_at[:_DAY_LENGTH],
         )
-        for issue in issues
-        if issue.author_is_member
-        and issue.unreadable is None
-        and workboard.has_label(issue.labels, workboard.FLEET_PLAN_LABEL)
+        for issue in _readable_members(issues)
+        if workboard.has_label(issue.labels, workboard.FLEET_PLAN_LABEL)
     ]
     return tuple(sorted(found, key=lambda plan: plan.number))
+
+
+@dataclass(frozen=True)
+class SaidTwiceRecord:
+    """A member's item that records the operator explaining something again."""
+
+    number: int
+    title: str
+    is_open: bool
+    table: Mapping[str, object]
+    """The item's `said_twice` table."""
+
+
+def _said_twice_table_of(
+    issue: workboard.Issue, *, storage: body.Storage
+) -> Mapping[str, object] | None:
+    """The `said_twice` table of `issue`, `None` unless its body reads as valid and holds one."""
+    if body.parse_body(issue.body, storage=storage).read_state is not body.BodyReadState.VALID:
+        return None
+    table = body.locate_block(issue.body).data.get(item_said_twice.SAID_TWICE_KEY)
+    return cast("Mapping[str, object] | None", table)
+
+
+def said_twice_records(context: session.RunContext) -> tuple[SaidTwiceRecord, ...]:
+    """The members' readable items that hold a `said_twice` table, among the open items and
+    the newest issues labelled `said-twice`, by ascending number. The forge's issue carries no
+    state: an item of the open listing is open, one only the labelled listing names is closed."""
+    open_issues = context.forge.list_open_board_issues()
+    labelled = context.forge.newest_labelled_issues(item_said_twice.SAID_TWICE_LABEL)
+    open_numbers = {issue.number for issue in open_issues}
+    listed = {issue.number: issue for issue in (*labelled, *open_issues)}
+    storage = context.config.storage
+    records = [
+        SaidTwiceRecord(issue.number, issue.title, issue.number in open_numbers, table)
+        for issue in _readable_members(listed.values())
+        if (table := _said_twice_table_of(issue, storage=storage)) is not None
+    ]
+    return tuple(sorted(records, key=lambda record: record.number))
 
 
 @dataclass(frozen=True)

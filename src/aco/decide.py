@@ -2,7 +2,8 @@
 `specs/withdraw.spec.md`, `specs/mcp.spec.md`): `aco rule`, `aco withdraw`, the
 decision board and the MCP `ask`, `record_answer`, `step` and `answer_step` read an item through the
 target gate and write its folded body once, here, so every ruling, withdrawal, card and
-step takes the same path, and a ruling or a line withdrawal touches the item's signal
+step takes the same path; the MCP `record_said_twice` opens, labels and closes its one record
+item here beside `step`'s, and a ruling or a line withdrawal touches the item's signal
 (`specs/wait.spec.md`). `item_lock` serializes the writers of one item on this
 machine; `turn` is that lock plus the fresh read, and a writer that judges from
 another read (`aco cut`) holds `item_lock` alone."""
@@ -24,6 +25,7 @@ from . import (
     file_lock,
     forge,
     inbox,
+    item_said_twice,
     item_step,
     item_wait,
     protocol,
@@ -365,16 +367,48 @@ def ask(
     return Asked(asked, written=True)
 
 
-def _label_as_a_step(client: forge.ForgeWriter, number: int, *, standing: str) -> None:
-    """Sets the label of an operator-only step on item `number`. A refusal says what
-    `standing` already holds and that repeating the same call sets the label."""
+@dataclass(frozen=True)
+class _Labelling:
+    """The label an item is opened or marked with and what repeating the same call does after
+    setting it (`finishes`, text that follows "set it")."""
+
+    label: str
+    finishes: str = ""
+
+
+_AS_A_STEP = _Labelling(workboard.NEEDS_OPERATOR_LABEL)
+_AS_A_RECORD = _Labelling(item_said_twice.SAID_TWICE_LABEL, " and close it")
+
+
+def _set_label(
+    client: forge.ForgeWriter, number: int, labelling: _Labelling, *, standing: str
+) -> None:
+    """Sets the label of `labelling` on item `number`. A refusal says what `standing` already
+    holds and that repeating the same call sets the label and finishes the rest."""
     try:
-        client.add_label(number, workboard.NEEDS_OPERATOR_LABEL)
+        client.add_label(number, labelling.label)
     except protocol.ClaimError as error:
         raise protocol.ClaimError(
-            f"{standing}, but the label {workboard.NEEDS_OPERATOR_LABEL} was not set: {error}; "
-            "repeat the same call to set it once that cause is gone"
+            f"{standing}, but the label {labelling.label} was not set: {error}; "
+            f"repeat the same call to set it{labelling.finishes} once that cause is gone"
         ) from error
+
+
+def _open_labelled_task(
+    client: forge.ForgeWriter, title: str, opened: str, labelling: _Labelling, *, holding: str
+) -> int:
+    """Opens a task named `title` with the body `opened`, sets the label of `labelling` on it
+    and answers its number. A failure after the item exists names it and what it `holding`, and
+    says repeating the same call finishes it."""
+    try:
+        number = client.create_issue(title=title, body=opened, kind=body.ItemKind.TASK)
+    except forge.ForgeIssueTypeNotSetError as error:
+        raise protocol.ClaimError(
+            f"{error}; repeat the same call to set the label "
+            f"{labelling.label}{labelling.finishes}, then set the issue type on the forge by hand"
+        ) from error
+    _set_label(client, number, labelling, standing=f"#{number} was opened with {holding}")
+    return number
 
 
 def mark_step(context: RunContext, fresh: FreshItem, step: str, card: item_step.StepCard) -> None:
@@ -395,7 +429,9 @@ def mark_step(context: RunContext, fresh: FreshItem, step: str, card: item_step.
     }
     new_body = body.replace_block(fresh.body, fresh.located, folded)
     write_item_body(context.forge_writer, fresh.number, new_body, replacing=fresh.body)
-    _label_as_a_step(context.forge_writer, fresh.number, standing=f"#{fresh.number} holds the step")
+    _set_label(
+        context.forge_writer, fresh.number, _AS_A_STEP, standing=f"#{fresh.number} holds the step"
+    )
 
 
 WRITTEN_OVER_NOTE = (
@@ -536,7 +572,6 @@ def open_step_item(context: RunContext, title: str, step: str, card: item_step.S
     `card` as its `step` table and says in its `next` to act on the answer, sets the
     label of an operator-only step on it and answers its number. A failure after
     the item exists names it and says repeating the same call finishes it."""
-    client = context.forge_writer
     fields = {
         "now": f"Opened by the step tool on {context.today().isoformat()}.",
         "next": item_step.NEXT_OF_STEP_ITEM,
@@ -551,12 +586,105 @@ def open_step_item(context: RunContext, title: str, step: str, card: item_step.S
     opened = body.prose_above_fresh_block(
         "This item waits on a step only the operator can take.", fields
     )
-    try:
-        number = client.create_issue(title=title, body=opened, kind=body.ItemKind.TASK)
-    except forge.ForgeIssueTypeNotSetError as error:
+    return _open_labelled_task(context.forge_writer, title, opened, _AS_A_STEP, holding="the step")
+
+
+@dataclass(frozen=True)
+class SaidTwiceWritten:
+    """The item a `record_said_twice` call answers and whether the call opened it."""
+
+    item: int
+    created: bool
+
+
+def _record_body(table: Mapping[str, object], today: date) -> str:
+    fields = {
+        "now": item_said_twice.now_of_record(today),
+        "next": item_said_twice.NEXT,
+        item_said_twice.SAID_TWICE_KEY: table,
+        "done_when": item_said_twice.DONE_WHEN,
+    }
+    return body.prose_above_fresh_block(item_said_twice.PROSE, fields)
+
+
+def _standing_record(
+    records: Sequence[inbox.SaidTwiceRecord], table: Mapping[str, object]
+) -> inbox.SaidTwiceRecord | None:
+    """The lowest-numbered of `records` whose words carry the hash of `table`'s: the record
+    an earlier call of the same words left."""
+    words_hash = item_said_twice.words_hash_of(table)
+    return min(
+        (record for record in records if item_said_twice.words_hash_of(record.table) == words_hash),
+        key=lambda record: record.number,
+        default=None,
+    )
+
+
+def _refuse_another_record(record: inbox.SaidTwiceRecord, told: item_said_twice.SaidTwice) -> None:
+    """Raises `protocol.ClaimError` naming `record` and each of `title`, `cause` and
+    `concerns` in which it differs from this call."""
+    stored = record.table
+    differing = [
+        key
+        for key, kept, given in (
+            ("title", record.title, told.title),
+            (item_said_twice.CAUSE_KEY, stored[item_said_twice.CAUSE_KEY], told.cause),
+            (item_said_twice.CONCERNS_KEY, stored[item_said_twice.CONCERNS_KEY], told.concerns),
+        )
+        if kept != given
+    ]
+    if differing:
+        number = record.number
         raise protocol.ClaimError(
-            f"{error}; repeat the same call to set the label {workboard.NEEDS_OPERATOR_LABEL}, "
-            "then set the issue type on the forge by hand"
+            f"#{number} already records these words with another {', '.join(differing)}; "
+            f"correct it with aco item edit {number} --base <body_hash>; "
+            f"aco item show {number} --json prints the body_hash"
+        )
+
+
+def _close_record(close: Callable[[int], None], number: int) -> None:
+    """Closes record `number`. A refusal says the record is labelled and that repeating the
+    same call closes it."""
+    try:
+        close(number)
+    except protocol.ClaimError as error:
+        raise protocol.ClaimError(
+            f"#{number} holds the record and the label {item_said_twice.SAID_TWICE_LABEL}, "
+            f"but was not closed: {error}; repeat the same call to close it once that cause is gone"
         ) from error
-    _label_as_a_step(client, number, standing=f"#{number} was opened with the step")
-    return number
+
+
+def record_said_twice(
+    context: RunContext,
+    told: item_said_twice.SaidTwice,
+    table: Mapping[str, object],
+    *,
+    close: Callable[[int], None],
+) -> SaidTwiceWritten:
+    """Opens a task titled as `told` holding `table` as its `said_twice` table, labels it and
+    closes it with `close`, unless a member's item already holds the same words: that one is
+    answered, a still-open one labelled and closed again, a closed one left as it is. Raises
+    `protocol.ClaimError` naming the record when the same words stand with another title,
+    cause or concern, before any write, and naming the item when a step after its creation
+    failed, which repeating the same call finishes."""
+    standing = _standing_record(inbox.said_twice_records(context), table)
+    if standing is None:
+        number = _open_labelled_task(
+            context.forge_writer,
+            told.title,
+            _record_body(table, context.today()),
+            _AS_A_RECORD,
+            holding="the record",
+        )
+        _close_record(close, number)
+        return SaidTwiceWritten(number, created=True)
+    _refuse_another_record(standing, told)
+    if standing.is_open:
+        _set_label(
+            context.forge_writer,
+            standing.number,
+            _AS_A_RECORD,
+            standing=f"#{standing.number} holds the record",
+        )
+        _close_record(close, standing.number)
+    return SaidTwiceWritten(standing.number, created=False)
