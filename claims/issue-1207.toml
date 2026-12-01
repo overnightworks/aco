@@ -1,8 +1,0 @@
-claim_id = "394e196d021a49dcb4c4a1c4aa8f2d25"
-agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
-role = "builder"
-base = "58aea3fcbaac75c33a19304d748a24c0b0624140"
-branch = "claude/issue-1207-lane-record-sample-and-recut"
-scope = ["specs/lane-record.spec.md", "specs/stats.spec.md", "src/aco/cmd_lane_record.py", "src/aco/cmd_stats.py", "src/aco/lane_measure.py", "src/aco/lane_record.py", "src/aco/lane_record_file.py", "src/aco/lane_runs.py", "tests/test_cmd_land_runs.py", "tests/test_cmd_lane_record_show.py", "tests/test_cmd_release_record.py", "tests/test_cmd_release_runs.py", "tests/test_cmd_stats.py", "tests/test_lane_measure.py", "tests/test_lane_record_check.py", "tests/test_lane_record_sample_and_recut.py", "tests/test_lane_runs_lane_figures.py"]
-opened_commit = "96ab42507a8e04cd0df0cbaf90f8efda98fbeef3"
-whole_reason = "The two record keys, their trailers, their stored-runs sum, their show and their stats lines are one contract with the lane writer; split, aco would store a key it never reads or print a figure no record feeds."
