@@ -7,14 +7,20 @@ import pytest
 from attempt_tables import (
     ENDED_TABLE,
     OPEN_TABLE,
+    attempt_beside_lines,
+    ended_attempt_toml,
     hand_written,
     missing_outcome_sentence,
     state_ref_attempt_file,
 )
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli, track_board_config
+from option_cards import ruled_card
 
 pytestmark = pytest.mark.usefixtures("clone")
+
+_SHOWN_ONE = "{ line = 1 }"
+_BOARD_CARD = ruled_card()
 
 
 @pytest.mark.parametrize(
@@ -24,19 +30,51 @@ pytestmark = pytest.mark.usefixtures("clone")
         pytest.param(hand_written(ENDED_TABLE), 0, "body ok\n", "", id="ended"),
         pytest.param(hand_written(OPEN_TABLE), 0, "body ok\n", "", id="running"),
         pytest.param(
-            hand_written({**ENDED_TABLE, "outcome": "kept"}),
+            hand_written({**ENDED_TABLE, "outcome": "finished"}),
             2,
             "",
             "body malformed: attempt.outcome: "
-            "attempt.outcome must be taken_back, dropped, or replaced\n",
-            id="kept",
+            "attempt.outcome must be kept, taken_back, dropped, or replaced\n",
+            id="unknown-word",
+        ),
+        pytest.param(
+            attempt_beside_lines(ended_attempt_toml("kept", _SHOWN_ONE), _BOARD_CARD),
+            0,
+            "body ok\n",
+            "",
+            id="kept-on-a-board-line",
+        ),
+        pytest.param(
+            attempt_beside_lines(
+                ended_attempt_toml("kept", _SHOWN_ONE),
+                ruled_card(('via = "board"', 'via = "chat"')),
+            ),
+            2,
+            "",
+            "body malformed: attempt.shown.line: "
+            "attempt.shown.line 1 names no line of this item ruled on the board\n",
+            id="kept-on-a-chat-line",
+        ),
+        pytest.param(
+            attempt_beside_lines(ended_attempt_toml("kept"), _BOARD_CARD),
+            2,
+            "",
+            "body malformed: attempt.shown: attempt.shown is required beside outcome kept\n",
+            id="kept-without-shown",
+        ),
+        pytest.param(
+            attempt_beside_lines(ended_attempt_toml("dropped", _SHOWN_ONE), _BOARD_CARD),
+            2,
+            "",
+            "body malformed: attempt.shown: attempt.shown belongs only to outcome kept\n",
+            id="shown-beside-dropped",
         ),
     ],
 )
 def test_check_prints_the_verdict_on_an_attempt_table(
     capsys: pytest.CaptureFixture[str], raw_body: str, status: int, stdout: str, stderr: str
 ) -> None:
-    """Spec: BODY-129, BODY-133. Example: E-BODY-23."""
+    """Spec: BODY-129, BODY-133, BODY-170..BODY-172, BODY-174. Example: E-BODY-23, E-BODY-31."""
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)

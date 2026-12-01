@@ -53,8 +53,8 @@ REFUSED_EDITS = [
     pytest.param(
         "attempt",
         OPEN_TABLE,
-        {**ENDED_TABLE, "outcome": "kept"},
-        "attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced",
+        {**ENDED_TABLE, "outcome": "finished"},
+        "attempt.outcome: attempt.outcome must be kept, taken_back, dropped, or replaced",
         id="attempt",
     ),
     pytest.param(

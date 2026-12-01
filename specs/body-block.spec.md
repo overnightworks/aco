@@ -34,7 +34,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162, BODY-170..BODY-176 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `said_twice` valid or defective | BODY-146..BODY-157, BODY-169 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `caller` valid or defective | BODY-164..BODY-168 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
@@ -337,13 +337,20 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 ## `attempt`, a trial item's what was tried and how it ended
 
 - BODY-129: A block with no `[attempt]` table is valid and no attempt: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
-- BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the seven below, `kept` included, prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
+- BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the eight below prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
 - BODY-131: `tried` and `before` (`none` if nothing before) must be one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid but for BODY-160.
 - BODY-132: The ending keys `outcome`, `ended_on`, `why`, `evidence`, `reopens_when` come all together or none; some prints `body malformed: attempt: attempt lacks <missing keys>: ...`, exit `2`.
-- BODY-133: `outcome` is `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced`, exit `2` (see E-BODY-23).
+- BODY-133: `outcome` is `kept`, `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be kept, taken_back, dropped, or replaced`, exit `2`.
 - BODY-134: `ended_on` is a TOML local date; a string, datetime or number prints `body malformed: attempt.ended_on: ...`, exit `2`. The grammar reads no clock: a date in the future is valid.
 - BODY-135: A blank or non-string `why`, or a blank or multi-line `reopens_when`, prints `body malformed: attempt.<key>: attempt.<key> must be a non-empty string` (`one-line string` for `reopens_when`), exit `2`.
 - BODY-136: `evidence` is an array of one or more non-blank one-line strings; anything else prints `body malformed: attempt.evidence: attempt.evidence must be an array of one or more ...`, exit `2`.
+- BODY-170: `kept` with `shown = { line = <N> }`, `<N>` as BODY-174 accepts it, prints `body ok`, exit `0`; a write renders `shown` so, as the table's last key, byte-stable (see E-BODY-31).
+- BODY-171: `outcome = "kept"` without `shown` prints `body malformed: attempt.shown: attempt.shown is required beside outcome kept`, exit `2` (see E-BODY-31).
+- BODY-172: `shown` beside any other outcome, or in a running attempt, prints `body malformed: attempt.shown: attempt.shown belongs only to outcome kept`, exit `2` (see E-BODY-31).
+- BODY-173: Beside `kept`, a `shown` that is no table of one positive-integer key `line` prints `body malformed: attempt.shown: attempt.shown must be a table whose one key line is a positive integer`, exit `2`.
+- BODY-174: `line` is accepted exactly when the block's `[[expectation]]` entry at that 1-based index (as `aco rulings` prints it) carries `via = "board"`: ruled on the board, with a letter or `other` (ABRD-78).
+- BODY-175: Any other `line` prints `body malformed: attempt.shown.line: attempt.shown.line <N> names no line of this item ruled on the board`, exit `2` (see E-BODY-31).
+- BODY-176: BODY-175 covers an index past the end, a yes/no, withdrawn, open or returned line, and a line ruled with `via` `chat` or `default`.
 - BODY-137: Any write of the block keeps the `[attempt]` table key for key and value for value, after `[step]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
 - BODY-158: An `[attempt]` without the ending keys runs, one with them has ended; aco's refusal to close, land, release or store a running attempt names its subject, `is`, and BODY-159's phrase.
 - BODY-159: The refusal phrase is `an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item`.
@@ -401,7 +408,7 @@ Two cards, one kind each. A card that chooses the work ("Which does aco build ne
 - A rewrite of one block field never changes a byte outside the fence, but it does re-render the whole block interior canonically: schema key order, TOML-safe quoting, the fence's own newline convention.
 - No reader guesses through a defect: a malformed body is refused by name, never treated as an empty or partial block.
 - No reader maps one line form onto the other: a yes/no line and an option line are each read at their own index, and `yes` never reads as `A`.
-- BODY-160, BODY-162, LANDCMD-101, LAND-97, REL-76 and REL-77 are tripwires for cooperative agents, not boundaries (overnightworks/marketplace#1191 line 1). They catch aco closing, landing or releasing a running attempt. A close on the forge's page, a merge outside `aco land` that the forge closes, and a hand write of the state ref are not stopped; the next read of such a state-ref item refuses it by BODY-160. The boundary is agents under their own OS user (platform#885), not built.
+- BODY-160, BODY-162, BODY-171..BODY-176, LANDCMD-101, LAND-97, REL-76, REL-77, OUTCOME-16, OUTCOME-17 and OUTCOME-19 are tripwires for cooperative agents, not boundaries (overnightworks/marketplace#1191 line 1). They catch aco closing, landing or releasing a running attempt, and ending or storing an attempt as kept without a board answer on a line of the same item. Three things pass: a hand-typed `via = "board"`, a board answer on a card that did not show the attempt (the rule proves an answer on this item's card, not what the card showed), and a hand edit that moves the lines so that `shown.line` names another board-ruled line. A close on the forge's page, a merge outside `aco land` that the forge closes, and a hand write of the state ref are not stopped; the next read of such a state-ref item refuses it by BODY-160. The boundary is agents under their own OS user (platform#885), not built.
 - A said-twice record holds one event: its cause, one pointer, its day, the role that recorded it and one quote with its source; no key describes the person quoted.
 - aco checks the form of `[caller]`, never whether its kind is true: the kind is the typing head's judgement, read against the body's Caller section.
 
@@ -1256,7 +1263,7 @@ BODY
 exit 2
 ````
 
-### E-BODY-23 — an attempt that ended, and one with an outcome beside the three
+### E-BODY-23 — an attempt that ended, and one with an unknown outcome
 
 Setup: bare-remote, `storage = "github"`.
 
@@ -1290,14 +1297,14 @@ done_when = "The record is kept."
 [attempt]
 tried = "A weekly digest by mail."
 before = "none"
-outcome = "kept"
+outcome = "finished"
 ended_on = 2026-11-20
 why = "Nobody opened it."
 evidence = ["The open count over four weeks was zero."]
 reopens_when = "A reader asks for it."
 ```
 BODY
-2> body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced
+2> body malformed: attempt.outcome: attempt.outcome must be kept, taken_back, dropped, or replaced
 exit 2
 ````
 
@@ -1499,3 +1506,14 @@ BODY
 2> body malformed: caller.kind: caller.kind must be operator, person, incident, ruling, or agent
 exit 2
 ````
+
+### E-BODY-31 — a kept attempt and the line that showed it
+
+Setup: bare-remote, `storage = "github"`; E-BODY-12's card, ruled `A` on 2026-10-28 with its hash and `via = "board"`, as line 1, beside E-BODY-23's ended `[attempt]` with `outcome = "kept"` and `shown = { line = 1 }` prints `body ok`, exit `0`. With `via = "chat"` it prints
+
+````console
+2> body malformed: attempt.shown.line: attempt.shown.line 1 names no line of this item ruled on the board
+exit 2
+````
+
+Without `shown` it prints `body malformed: attempt.shown: attempt.shown is required beside outcome kept`, and with `outcome = "dropped"` and `shown` it prints `body malformed: attempt.shown: attempt.shown belongs only to outcome kept`, exit `2` each.

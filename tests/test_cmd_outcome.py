@@ -49,7 +49,7 @@ _end = partial(end_attempt, "7")
 
 @pytest.mark.usefixtures("github_world")
 class TestEnded:
-    @pytest.mark.parametrize("outcome", item_attempt.OUTCOMES)
+    @pytest.mark.parametrize("outcome", item_attempt.UNSHOWN_OUTCOMES)
     def test_an_open_attempt_takes_each_outcome_and_the_label_follows_the_write(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -202,14 +202,14 @@ def test_a_refused_outcome_names_its_reason_and_writes_nothing(
 
 @pytest.mark.usefixtures("github_world")
 class TestUsage:
-    @pytest.mark.parametrize("outcome", ["kept", "taken-back", ""])
-    def test_a_word_outside_the_three_is_refused_naming_them_before_any_read(
+    @pytest.mark.parametrize("outcome", ["taken-back", ""])
+    def test_a_word_outside_the_four_is_refused_naming_them_before_any_read(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         outcome: str,
     ) -> None:
-        """Spec: OUTCOME-02 -- `kept` and a misspelling refuse as the parser does."""
+        """Spec: OUTCOME-02 -- a misspelling refuses as the parser does."""
         client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
         result = _end(capsys, outcome=outcome)
         assert result.status == 2
@@ -261,7 +261,7 @@ class TestUsage:
         """Spec: OUTCOME-15 -- `aco --help` names the command, `aco outcome --help` its flags."""
         top = run_cli(["--help"], capsys)
         own = run_cli(["outcome", "--help"], capsys)
-        flags = ("--why", "--evidence", "--reopens-when", "--ended-on", "--json")
+        flags = ("--why", "--evidence", "--reopens-when", "--ended-on", "--shown-line", "--json")
         option_lines = own.stdout.partition("\noptions:\n")[2]
         described = [
             re.search(rf"^ +{flag}(?: [A-Z]+)? {{2,}}\S", option_lines, re.MULTILINE) is not None

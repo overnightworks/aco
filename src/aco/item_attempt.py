@@ -1,7 +1,8 @@
 """The one typed `attempt` table of an item's `aco` block: what was tried and what came
 before it and, once the attempt ended, its outcome with the day, the why, the evidence
-and what would reopen it. The ending keys come all together or not at all. The grammar
-reads no clock: a date in the future passes here."""
+and what would reopen it. The ending keys come all together or not at all. A kept attempt
+also names the line of the item he ruled on the board. The grammar reads no clock: a date
+in the future passes here."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -10,7 +11,7 @@ from enum import StrEnum
 from typing import cast
 
 from .card_rules import is_non_blank_text, is_one_line_text
-from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
+from .expectation_grammar import NOT_A_LOCAL_DATE, is_board_ruled_line, one_of
 from .toml_text import toml_string
 
 ATTEMPT_KEY = "attempt"
@@ -22,12 +23,16 @@ ENDED_ON_KEY = "ended_on"
 WHY_KEY = "why"
 EVIDENCE_KEY = "evidence"
 REOPENS_WHEN_KEY = "reopens_when"
+SHOWN_KEY = "shown"
+SHOWN_LINE_KEY = "line"
 _OPEN_KEYS = (TRIED_KEY, BEFORE_KEY)
 _ENDING_KEYS = (OUTCOME_KEY, ENDED_ON_KEY, WHY_KEY, EVIDENCE_KEY, REOPENS_WHEN_KEY)
-_KNOWN_KEYS = frozenset((*_OPEN_KEYS, *_ENDING_KEYS))
+_KNOWN_KEYS = frozenset((*_OPEN_KEYS, *_ENDING_KEYS, SHOWN_KEY))
 
 
-OUTCOMES = ("taken_back", "dropped", "replaced")
+KEPT = "kept"
+UNSHOWN_OUTCOMES = ("taken_back", "dropped", "replaced")
+OUTCOMES = (KEPT, *UNSHOWN_OUTCOMES)
 
 
 _OUTCOME_NAMES = one_of(OUTCOMES)
@@ -83,6 +88,36 @@ def _as_table(value: object) -> dict[str, object]:
     return cast("dict[str, object]", value)
 
 
+def _shown_line(shown: object) -> int | None:
+    """The line of a `shown` that is a table whose one key is a positive integer `line`."""
+    if not isinstance(shown, dict) or set(shown) != {SHOWN_LINE_KEY}:
+        return None
+    line = shown[SHOWN_LINE_KEY]
+    return line if type(line) is int and line >= 1 else None
+
+
+def _shown_defects(
+    data: Mapping[str, object], table: Mapping[str, object]
+) -> list[tuple[str, str]]:
+    """The refusals of `shown`: required beside `kept`, allowed nowhere else, and then a
+    table naming a line of the item that he ruled on the board."""
+    field = f"{ATTEMPT_KEY}.{SHOWN_KEY}"
+    kept = table.get(OUTCOME_KEY) == KEPT
+    if SHOWN_KEY not in table:
+        return [(field, f"{field} is required beside outcome {KEPT}")] if kept else []
+    if not kept:
+        return [(field, f"{field} belongs only to outcome {KEPT}")]
+    line = _shown_line(table[SHOWN_KEY])
+    if line is None:
+        return [
+            (field, f"{field} must be a table whose one key {SHOWN_LINE_KEY} is a positive integer")
+        ]
+    if not is_board_ruled_line(data, line):
+        line_field = f"{field}.{SHOWN_LINE_KEY}"
+        return [(line_field, f"{line_field} {line} names no line of this item ruled on the board")]
+    return []
+
+
 def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `attempt`, none when it is absent."""
     if ATTEMPT_KEY not in data:
@@ -97,6 +132,7 @@ def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
         if (key in table or key in _OPEN_KEYS) and not is_valid(table.get(key))
     ]
     defects.extend(_partial_ending_defects(table))
+    defects.extend(_shown_defects(data, table))
     defects.extend(
         (f"{ATTEMPT_KEY}.{key}", f"unknown key {ATTEMPT_KEY}.{key}")
         for key in sorted(set(table) - _KNOWN_KEYS)
@@ -105,6 +141,11 @@ def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
 
 
 def _rendered_value(value: object) -> str:
+    if isinstance(value, dict):
+        entries = ", ".join(f"{key} = {_rendered_value(entry)}" for key, entry in value.items())
+        return "{ " + entries + " }"
+    if isinstance(value, int):
+        return str(value)
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, list):
@@ -123,7 +164,7 @@ def render_attempt(data: Mapping[str, object]) -> list[str]:
         f"[{ATTEMPT_KEY}]",
         *(
             f"{key} = {_rendered_value(table[key])}"
-            for key in (*_OPEN_KEYS, *_ENDING_KEYS)
+            for key in (*_OPEN_KEYS, *_ENDING_KEYS, SHOWN_KEY)
             if key in table
         ),
     ]
@@ -179,17 +220,21 @@ def closed_attempt_defects(data: Mapping[str, object], *, closed: bool) -> list[
 
 @dataclass(frozen=True)
 class Ending:
-    """How an attempt ended: the five ending keys' values."""
+    """How an attempt ended: the five ending keys' values and, for a kept attempt, the line
+    that showed it."""
 
     outcome: str
     ended_on: date
     why: str
     evidence: tuple[str, ...]
     reopens_when: str
+    shown_line: int | None = None
 
 
 def ended_attempt(table: Mapping[str, object], ending: Ending) -> dict[str, object]:
-    """`table` with the five ending keys written; every other key stays."""
+    """`table` with the five ending keys written and `shown` when the ending names a line;
+    every other key stays."""
+    shown = {} if ending.shown_line is None else {SHOWN_KEY: {SHOWN_LINE_KEY: ending.shown_line}}
     return {
         **table,
         OUTCOME_KEY: ending.outcome,
@@ -197,4 +242,5 @@ def ended_attempt(table: Mapping[str, object], ending: Ending) -> dict[str, obje
         WHY_KEY: ending.why,
         EVIDENCE_KEY: list(ending.evidence),
         REOPENS_WHEN_KEY: ending.reopens_when,
+        **shown,
     }
