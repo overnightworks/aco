@@ -47,6 +47,15 @@ KILL_LINE = (
     "switch it on as quality's docs/runbooks/merge.md, Rollback, says\n"
 )
 REAL_GIT = shutil.which("git") or "git"
+CAP = (0.8, 0.2)
+KILLED_ENDING = f"was ended by signal {signal.SIGKILL.value}"
+CAP_KILLED_DOOR = Door(
+    stdout=ROWS.stdout,
+    stderr=ROWS.stderr,
+    message=ROWS.message,
+    hang=True,
+    on_interrupt=OnInterrupt.IGNORE,
+)
 
 
 def not_merged(ending: str) -> str:
@@ -57,9 +66,9 @@ def not_merged(ending: str) -> str:
     )
 
 
-def merged_through_the_door(code: int) -> str:
+def merged_through_the_door(ending: str) -> str:
     return (
-        f"ERROR: pull request #{NUMBER} merged through quality merge, which exited {code}; "
+        f"ERROR: pull request #{NUMBER} merged through quality merge, which {ending}; "
         "do what its next: lines say, quality_gate first\n"
     )
 
@@ -71,22 +80,22 @@ def may_still_be_merging(detail: str) -> str:
     )
 
 
-def unreadable_after_failure(code: int, detail: str) -> str:
+def unreadable_after_failure(ending: str, detail: str) -> str:
     return (
-        f"ERROR: pull request #{NUMBER} may still be merging ({detail}); quality merge exited "
-        f"{code}; do what its next: lines say, quality_gate first, "
+        f"ERROR: pull request #{NUMBER} may still be merging ({detail}); quality merge "
+        f"{ending}; do what its next: lines say, quality_gate first, "
         f"then re-run aco land {NUMBER} --head <sha>, not quality merge\n"
     )
 
 
-def follow_up_after_failure(step: str, detail: str, code: int = 0) -> str:
+def follow_up_after_failure(step: str, detail: str, ending: str = "") -> str:
     recovery = (
         f"MERGED pull request #{NUMBER} as {MERGE}; follow-up incomplete: {step} ({detail}); "
         f"re-run aco land {NUMBER} --head <sha>"
     )
-    if code == 0:
+    if not ending:
         return f"ERROR: {recovery}\n"
-    gate = f"quality merge exited {code}; do what its next: lines say, quality_gate first"
+    gate = f"quality merge {ending}; do what its next: lines say, quality_gate first"
     return f"ERROR: {recovery}; {gate}\n"
 
 
@@ -310,7 +319,7 @@ class TestLandThroughTheDoor:
                         stdout=ROWS.stdout, stderr=ROWS.stderr, exit_status=1, message=ROWS.message
                     ),
                     status=2,
-                    refusal=merged_through_the_door(1),
+                    refusal=merged_through_the_door("exited 1"),
                 ),
                 id="a-door-that-exits-1-yet-merged-releases-then-says-so",
             ),
@@ -320,7 +329,7 @@ class TestLandThroughTheDoor:
                         stdout=ROWS.stdout, stderr=ROWS.stderr, exit_status=2, message=ROWS.message
                     ),
                     status=2,
-                    refusal=merged_through_the_door(2),
+                    refusal=merged_through_the_door("exited 2"),
                 ),
                 id="a-door-that-exits-2-with-the-pull-request-merged-releases-then-says-so",
             ),
@@ -358,7 +367,7 @@ class TestLandThroughTheDoor:
                     door=replace(ROWS, exit_status=1),
                     read_back_error=forge.ForgeTransientError("HTTP 502"),
                     status=2,
-                    refusal=unreadable_after_failure(1, "HTTP 502"),
+                    refusal=unreadable_after_failure("exited 1", "HTTP 502"),
                     released=False,
                 ),
                 id="a-door-that-exits-1-and-an-unreadable-pull-request-name-the-gate",
@@ -377,7 +386,9 @@ class TestLandThroughTheDoor:
                     door=replace(ROWS, exit_status=1),
                     delete_error=forge.ForgeError("branch protected"),
                     status=2,
-                    refusal=follow_up_after_failure("delete-branch", "branch protected", 1),
+                    refusal=follow_up_after_failure(
+                        "delete-branch", "branch protected", "exited 1"
+                    ),
                     released=False,
                 ),
                 id="a-door-that-exits-1-yet-merged-keeps-its-gate-line-when-a-later-step-fails",
@@ -394,7 +405,9 @@ class TestLandThroughTheDoor:
                     ),
                     delete_error=forge.ForgeError("branch protected"),
                     status=130,
-                    refusal=follow_up_after_failure("delete-branch", "branch protected", 1),
+                    refusal=follow_up_after_failure(
+                        "delete-branch", "branch protected", "exited 1"
+                    ),
                     released=False,
                     interrupts=1,
                 ),
@@ -486,13 +499,48 @@ class TestLandThroughTheDoor:
                         hang=True,
                         on_interrupt=OnInterrupt.IGNORE,
                     ),
-                    cap=(0.8, 0.2),
+                    cap=CAP,
                     status=2,
-                    refusal=KILL_LINE + not_merged(f"was ended by signal {signal.SIGKILL.value}"),
+                    refusal=KILL_LINE + not_merged(KILLED_ENDING),
                     released=False,
                     interrupts=1,
                 ),
                 id="a-door-the-cap-kills-names-the-runbook-and-nothing-is-merged",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=CAP_KILLED_DOOR,
+                    cap=CAP,
+                    status=2,
+                    refusal=KILL_LINE + merged_through_the_door(KILLED_ENDING),
+                    interrupts=1,
+                ),
+                id="a-door-the-cap-kills-after-it-merged-says-so-by-signal",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=replace(CAP_KILLED_DOOR, merges=False),
+                    read_back_error=forge.ForgeTransientError("HTTP 502"),
+                    cap=CAP,
+                    status=2,
+                    refusal=KILL_LINE + unreadable_after_failure(KILLED_ENDING, "HTTP 502"),
+                    released=False,
+                    interrupts=1,
+                ),
+                id="a-door-the-cap-kills-and-an-unreadable-pull-request-names-the-signal",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=CAP_KILLED_DOOR,
+                    delete_error=forge.ForgeError("branch protected"),
+                    cap=CAP,
+                    status=2,
+                    refusal=KILL_LINE
+                    + follow_up_after_failure("delete-branch", "branch protected", KILLED_ENDING),
+                    released=False,
+                    interrupts=1,
+                ),
+                id="a-door-the-cap-kills-after-it-merged-names-the-signal-when-a-later-step-fails",
             ),
         ],
         indirect=True,

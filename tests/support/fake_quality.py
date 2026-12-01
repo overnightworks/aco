@@ -34,8 +34,6 @@ calls_file.write_text(json.dumps([*calls, sys.argv[1:]]))
 
 
 def finish():
-    if script["merges"]:
-        (directory / "merged").touch()
     sys.exit(script["exit_status"])
 
 
@@ -47,6 +45,8 @@ def on_interrupt(number, frame):
 
 
 signal.signal(signal.SIGINT, on_interrupt)
+if script["merges"]:
+    (directory / "merged").touch()
 sys.stdout.write(script["stdout"])
 sys.stdout.flush()
 sys.stderr.write(script["stderr"])
@@ -68,8 +68,9 @@ class OnInterrupt(StrEnum):
 @dataclass(frozen=True)
 class Door:
     """What one run of `quality merge` does: the text it writes, the signals it sends its
-    parent, whether it then runs until it is interrupted or killed, whether it merges and the
-    status it exits with. A SIGINT ends it with that status (`EXIT`) or changes nothing."""
+    parent, whether it then runs until it is interrupted or killed, whether it merges (before it
+    writes or hangs) and the status it exits with. A SIGINT ends it with that status (`EXIT`) or
+    changes nothing."""
 
     stdout: str = ""
     stderr: str = ""
