@@ -33,19 +33,19 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `[record]` under `storage = "state-ref"` | BODY-16..BODY-20 | — | — |
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
-| `step` valid or defective | BODY-122..BODY-128 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `attempt` valid or defective | BODY-129..BODY-137 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
-| option line defective | BODY-69..BODY-84, BODY-86, BODY-87, BODY-90, BODY-91, BODY-93, BODY-101, BODY-102, BODY-107, BODY-108, BODY-139, BODY-140 | BODY-50 | BODY-52 |
-| complete option line, open or ruled | BODY-85, BODY-89, BODY-138 | — | — |
+| option line defective | BODY-69..BODY-84, BODY-86, BODY-87, BODY-90, BODY-91, BODY-93, BODY-101, BODY-102, BODY-107, BODY-108, BODY-139, BODY-140, BODY-142 | BODY-50 | BODY-52 |
+| complete option line, open or ruled | BODY-85, BODY-89, BODY-138, BODY-141 | — | — |
 | option line ruled `other` | BODY-92 | — | — |
 | an open option line with its head | BODY-94 | — | — |
 | an open or returned option line breaking line 14's card rules | BODY-95..BODY-99 | BODY-50 | BODY-52 |
 | an open or returned option line keeping them, a ruled line | BODY-100 | — | — |
 | a ruled option line without `asked_on`, and the card hash with or without it | BODY-103 | — | — |
-| a rewrite of a block carrying expectation lines | BODY-88 | — | — |
+| a rewrite of a block carrying expectation lines | BODY-88, BODY-143 | — | — |
 | a withdrawn line | BODY-104 | — | — |
 | a withdrawn line defective | BODY-105, BODY-106 | BODY-50 | BODY-52 |
 | `[[slice]]` defective | BODY-43..BODY-48, BODY-65 | BODY-50 | BODY-52 |
@@ -138,7 +138,7 @@ otherwise one carrying `option` is an option line; any other is a ruled yes/no
 line, read-only history judged by BODY-26..BODY-42. Its keys, in the order a rewrite
 writes them:
 
-- `text`, then `asked_on` (a TOML local date: today's UTC date when the head asked the line, as `ruled_on` is dated, required until it is ruled, never covered by the card hash; the head writes it with the card, or the `ask` tool writes today's UTC date, and aco never changes it, and a line sent back and asked again carries the day it is asked again), then the decided state `ruling`, `ruled_on`, `card_hash`, `via` (all four, or none while open), and `other` exactly when `ruling` is `other`, then `returned_on` and an optional `returned_note` while the line is open and with its head;
+- `text`, then `asked_on` (a TOML local date: today's UTC date when the head asked the line, as `ruled_on` is dated, required until it is ruled, never covered by the card hash; the head writes it with the card, or the `ask` tool writes today's UTC date, and aco never changes it, and a line sent back and asked again carries the day it is asked again), then optionally `asked_by` (the role that asked, an opaque one-line name, never covered by the card hash, kept on a ruled line), then the decided state `ruling`, `ruled_on`, `card_hash`, `via` (all four, or none while open), and `other` exactly when `ruling` is `other`, then `returned_on` and an optional `returned_note` while the line is open and with its head;
 - `question`, `problem`, `decision_kind`, `area`, `topic`, `recommended`, `reason`, each required, and `picture` (TODAY) with its `caption`, each optional, then `recording` (the content hash of a stored recording the card presents) with its `rollback` (what is rolled back if he rejects the recording), optional and valid only together (BODY-138..BODY-140);
 - 2 to 4 `[[expectation.option]]` tables, each `name`, `effect`, then at most one of `picture` with an optional `caption` and `same_as_today = true`, then `notice`, `cost`, `undo`, `undo_how`, `contract`.
 
@@ -159,7 +159,7 @@ one decision in two to five words, for example `Song stays open`.
 The options' letters are `A`..`D` by position and never stored; `<L>` below
 is the present letters, for example `A, B`. A line ruled `other` is bound by
 `other`, not by its `text` or options. Inside one entry the refusals print
-in this order: `text`, `asked_on`, decided state (BODY-108 right after its `ruled_on`), line keys, options, pictures, picture
+in this order: `text`, `asked_on`, `asked_by`, decided state (BODY-108 right after its `ruled_on`), line keys, options, pictures, picture
 budget, unknown keys, the card rules of BODY-95..BODY-99, and last BODY-87, only when no
 other refusal fired.
 
@@ -231,9 +231,12 @@ other refusal fired.
 - BODY-138: A line carrying `recording` and `rollback`, open, returned or ruled, prints `body ok`, exit `0`; both keys are in the card hash (see E-BODY-24).
 - BODY-139: `recording` without `rollback` prints `body malformed: expectation[0].rollback: expectation[0].rollback is required beside recording`, exit `2`; so does `rollback` alone, ruled or not (see E-BODY-24).
 - BODY-140: A `recording` that is no content hash prints `body malformed: expectation[0].recording: expectation[0].recording must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-24).
+- BODY-141: An option line carrying `asked_by`, a non-blank one-line string, open, returned or ruled, prints `body ok`, exit `0`; its card hash is the same with and without the key (see E-BODY-25).
+- BODY-142: An `asked_by` that is no non-blank one-line string prints `body malformed: expectation[0].asked_by: expectation[0].asked_by must be a non-empty one-line string`, exit `2` (see E-BODY-25).
+- BODY-143: Every rewrite that keeps a line's state keeps its `asked_by` value for value, right after its `asked_on`, on a ruled line too (see E-BODY-25).
 
 The card hash belongs to option lines and covers every key listed above except
-the decided state. It never covers the item title, the index, `asked_on`, `ruling`, `ruled_on`,
+the decided state. It never covers the item title, the index, `asked_on`, `asked_by`, `ruling`, `ruled_on`,
 `card_hash`, `via`, `other`, `returned_on` or `returned_note`, and it reads parsed values, so TOML quoting, key order and line
 endings cannot change it.
 
@@ -325,6 +328,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-126: `[step]` with `purpose`, `paste` and `expected`, each a non-empty string, is valid even when `paste` spans lines: `aco check -` prints `body ok`, exit `0`.
 - BODY-127: A `[step]` that holds `paste` and also `actions` or `answer` prints `body malformed: step.<key>: unknown key step.<key>`, exit `2` (see E-BODY-22).
 - BODY-128: Any write of the block that neither answers nor takes back the step keeps its `[step]` table of either form key for key and value for value, so a rewrite never drops a key.
+- BODY-144: `[step]` of either form with `asked_by`, a non-blank one-line string, as a key of its own prints `body ok`, exit `0`; a rewrite keeps it as the table's last key (see E-BODY-26).
+- BODY-145: A `[step]` whose `asked_by` is no non-blank one-line string prints `body malformed: step.asked_by: step.asked_by must be a non-empty one-line string`, exit `2` (see E-BODY-26).
 
 ## `attempt`, a trial item's what was tried and how it ended
 
@@ -1270,3 +1275,63 @@ exit 2
 ````
 
 Its `card_hash` once ruled differs from E-BODY-10's; the same card with its two keys swapped has the same hash.
+
+### E-BODY-25 — the role that asked an option line
+
+Setup: bare-remote, `storage = "github"`; E-BODY-10's body
+
+````console
+$ aco check - <<'BODY'
+<E-BODY-10's body, with this line after its `asked_on`>
+asked_by = "chief"
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+<E-BODY-10's body, with this line after its `asked_on`>
+asked_by = "two\nlines"
+BODY
+2> body malformed: expectation[0].asked_by: expectation[0].asked_by must be a non-empty one-line string
+exit 2
+````
+
+With the `ruling`, `ruled_on`, `card_hash` and `via` of E-BODY-17 the first body still prints `body ok`: its `card_hash` is the one E-BODY-10 states.
+
+### E-BODY-26 — the role that asked a step
+
+Setup: bare-remote, `storage = "github"`
+
+````console
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Open."
+next = "Rotate the key."
+done_when = "It is rotated."
+
+[step]
+purpose = "The old key leaked."
+paste = "make rotate"
+expected = "A new key shows."
+asked_by = "chief"
+```
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Open."
+next = "Rotate the key."
+done_when = "It is rotated."
+
+[step]
+purpose = "The old key leaked."
+actions = "Open the link."
+expected = "A new key shows."
+asked_by = " "
+```
+BODY
+2> body malformed: step.asked_by: step.asked_by must be a non-empty one-line string
+exit 2
+````

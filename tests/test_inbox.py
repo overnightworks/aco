@@ -320,6 +320,12 @@ def _listed(table: dict[str, object] | None, step: str = "Rotate.") -> dict[str,
             id="command",
         ),
         pytest.param(
+            {**_PASTE, "asked_by": "chief"},
+            "Rotate.",
+            {**_NO_CARD, **_PASTE, "form": "paste", "paste_kind": "command"},
+            id="stored-role-is-not-listed",
+        ),
+        pytest.param(
             {**_PASTE, "paste": "https://example.test/run"},
             "Rotate.",
             {**_NO_CARD, **_PASTE, "paste": "https://example.test/run", "form": "paste"}

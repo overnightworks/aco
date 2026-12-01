@@ -28,6 +28,9 @@ FILE_EXTENSIONS = (
 )
 LINE_TEXT_KEYS = ("question", "problem", "caption", "area", "topic", "reason", "rollback")
 OPTION_TEXT_KEYS = ("name", "effect", "caption", "notice", "cost", "undo_how")
+# The key naming the role that asked: beside `asked_on` on an option line, a key of its own in a
+# step table.
+ASKED_BY = "asked_by"
 PROBLEM_MAXIMUM_WORDS = 20
 STEP_MAXIMUM_WORDS = 15
 OPTION_NAME_MINIMUM_WORDS = 2
@@ -97,6 +100,12 @@ def is_non_blank_text(value: object) -> TypeGuard[str]:
 def is_one_line_text(value: object) -> bool:
     """Whether `value` is a non-blank string that `has_line_control` accepts."""
     return is_non_blank_text(value) and not has_line_control(value)
+
+
+def asked_by_defect(value: object) -> str | None:
+    """Why `value` is no `asked_by`, the opaque one-line role name of an option line or a
+    step table that asked; `None` when it is one."""
+    return None if is_one_line_text(value) else "must be a non-empty one-line string"
 
 
 def _length_reasons(key: str, text: str) -> Iterator[str]:

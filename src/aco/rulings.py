@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from . import body, expectation_grammar, expectations, protocol, workboard
+from .card_rules import ASKED_BY
 
 
 @dataclass(frozen=True)
@@ -112,10 +113,10 @@ def _yes_no_card_json(line: expectations.YesNoLine) -> dict[str, object]:
 
 
 def line_json(line: expectations.ExpectationLine) -> dict[str, object]:
-    """RUL-10, RUL-12..RUL-17, RUL-19, RUL-23: a yes/no line keeps its original keys; an
-    option line adds `form`, `asked_on`, the current and the stored card hash, how it was
-    decided, whether it is with its head, then its card; a withdrawn line carries no
-    `ruling` key, which would read as open."""
+    """RUL-10, RUL-12..RUL-17, RUL-19, RUL-28, RUL-23: a yes/no line keeps its original keys; an
+    option line adds `form`, `asked_on` (`asked_by` after it when stored), the current and the
+    stored card hash, how it was decided, whether it is with its head, then its card; a
+    withdrawn line carries no `ruling` key, which would read as open."""
     if isinstance(line, expectations.WithdrawnLine):
         return {
             "index": line.index,
@@ -137,6 +138,7 @@ def line_json(line: expectations.ExpectationLine) -> dict[str, object]:
         "form": line.form.value,
         "text": shared["text"],
         expectation_grammar.ASKED_ON: None if line.asked_on is None else line.asked_on.isoformat(),
+        **_present_pairs((ASKED_BY, line.asked_by)),
         "ruling": shared["ruling"],
         "ruled_on": shared["ruled_on"],
         "card_hash": line.card_hash,
@@ -154,7 +156,9 @@ def line_json(line: expectations.ExpectationLine) -> dict[str, object]:
 def _line_text(line: expectations.ExpectationLine) -> str:
     state = expectations.expectation_line_state(line)
     summary = protocol.terminal_text(expectations.expectation_line_summary(line))
-    return f"  {line.index} {state}: {summary}"
+    asked_by = line.asked_by if isinstance(line, expectations.OptionLine) else None
+    role = "" if asked_by is None else f" (asked by {asked_by})"
+    return f"  {line.index} {state}{role}: {summary}"
 
 
 def row_json(row: Row) -> dict[str, object]:

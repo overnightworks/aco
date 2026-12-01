@@ -20,7 +20,7 @@ from enum import StrEnum
 from typing import NamedTuple, cast
 
 from .card_picture import _expectation_picture_defect
-from .card_rules import card_rule_defects
+from .card_rules import ASKED_BY, asked_by_defect, card_rule_defects
 from .toml_text import toml_multiline_string, toml_string
 
 
@@ -217,6 +217,7 @@ _OPTION_LINE_DECISION_KEYS = ("ruling", "ruled_on", "card_hash", "via")
 # Everything an option line says about its state, in rendering order after `text`.
 _OPTION_LINE_STATE_KEYS = (
     ASKED_ON,
+    ASKED_BY,
     *_OPTION_LINE_DECISION_KEYS,
     OTHER,
     RETURNED_ON,
@@ -510,14 +511,22 @@ def _asked_on_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect
     return _field_defect(path, None if type(entry[ASKED_ON]) is date else NOT_A_LOCAL_DATE)
 
 
+def _asked_by_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect]:
+    """`asked_by` is optional, on a ruled line too, and an opaque one-line role name."""
+    if ASKED_BY not in entry:
+        return []
+    return _field_defect(f"{prefix}.{ASKED_BY}", asked_by_defect(entry[ASKED_BY]))
+
+
 def _option_line_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect]:
     """An option line's defects after `text`, in the fixed order: decided
-    asked day, decided state, line keys, options, pictures, picture budget,
+    asked day and role, decided state, line keys, options, pictures, picture budget,
     unknown keys, card rules."""
     options = entry[_OPTION_TABLES]
     letters = _present_letters(options)
     return [
         *_asked_on_defects(prefix, entry),
+        *_asked_by_defects(prefix, entry),
         *_option_line_decision_defects(prefix, entry, letters),
         *_option_line_key_defects(prefix, entry, letters),
         *_options_defects(prefix, options),
@@ -682,7 +691,7 @@ def _rendered_present(table: Mapping[str, object], keys: tuple[str, ...]) -> lis
 
 def render_expectations(data: Mapping[str, object]) -> list[str]:
     """Every `[[expectation]]` entry in canonical order (BODY-88): `text`,
-    a withdrawn line's `withdrawn_on`, `asked_on`, the decided state,
+    a withdrawn line's `withdrawn_on`, `asked_on`, `asked_by`, the decided state,
     `other`, the open line's `returned_on` and
     `returned_note`, the card keys of its form, then each option table;
     a key is written only when present, and a line's own keys always come

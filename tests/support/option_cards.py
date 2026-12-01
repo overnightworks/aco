@@ -22,14 +22,17 @@ RULED_KEYS = (
 )
 
 
+ASKED_ON = "asked_on = 2026-08-20\n"
+
+
 def card_head(*edits: tuple[str, str]) -> str:
     """The line keys of the open card the item body shows, `edits` applied."""
     head = (
         "[[expectation]]\n"
         'text = "Ein Klick auf den Ursprungs-Link springt in der App: die Version klappt auf, '
         'der Take ist markiert, der Song bleibt offen."\n'
-        "asked_on = 2026-08-20\n"
-        'question = "Soll dein Song beim Sprung zum Ursprungs-Take offen bleiben?"\n'
+        + ASKED_ON
+        + 'question = "Soll dein Song beim Sprung zum Ursprungs-Take offen bleiben?"\n'
         'problem = "Klickst du den Link zum Ursprungs-Take, ist dein geöffneter Song weg."\n'
         'picture = """\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80">'
         '<style>.b{fill:#fff;stroke:#555}</style><rect class="b" x="1" y="1" width="198" '
@@ -42,6 +45,11 @@ def card_head(*edits: tuple[str, str]) -> str:
         'reason = "Behebt den Verlust; Strg- und Mittelklick bleiben normale Links."\n'
     )
     return apply_edits(head, edits)
+
+
+def with_role(value: str = '"chief"') -> tuple[str, str]:
+    """The `card_head` edit that puts the role that asked, `asked_by`, after `asked_on`."""
+    return (ASKED_ON, f"{ASKED_ON}asked_by = {value}\n")
 
 
 def card_option_a(*edits: tuple[str, str]) -> str:
@@ -159,9 +167,9 @@ RETURNED_ON = "returned_on = 2026-10-28\n"
 RETURNED_NOTE = 'returned_note = "Was kostet B im Betrieb?"\n'
 
 
-def returned_card(keys: str = RETURNED_ON + RETURNED_NOTE) -> str:
-    """The open option line with `keys` between its text and its card keys."""
-    return card(card_head(("question = ", keys + "question = ")))
+def returned_card(keys: str = RETURNED_ON + RETURNED_NOTE, *edits: tuple[str, str]) -> str:
+    """The open option line with `keys` between its text and its card keys, `edits` applied."""
+    return card(card_head(("question = ", keys + "question = "), *edits))
 
 
 STALE_CARD_HASH = "sha256:" + "0" * 64
