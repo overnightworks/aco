@@ -1,8 +1,0 @@
-claim_id = "3613e48cd2484df68b6bfc856220d91b"
-agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
-role = "builder"
-base = "96ec620df4e2b42cfc7628b706ddfca652ffbf67"
-branch = "claude/issue-1139-root-scan-reads-only-direct-children"
-scope = ["README.md", "specs/mcp.spec.md", "specs/serve.spec.md", "src/aco/repositories.py", "tests/board/test_board_cli.py", "tests/test_cmd_mcp.py", "tests/test_repositories.py"]
-opened_commit = "720028c37bf5e4001b7ae0c3ee99df8d9af0f55b"
-whole_reason = "One rule is stated in one scan, two specs, the README and the one test module that pins it; changing fewer would leave a sentence that contradicts the code."
