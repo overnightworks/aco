@@ -47,7 +47,7 @@ class LaneWorktree(Enum):
 
 class ReviewedHead(Enum):
     FULL = "full"
-    UPPERCASE_PREFIX = "uppercase-prefix"
+    UPPERCASE = "uppercase"
 
 
 class DefaultBranch(Enum):
@@ -250,11 +250,7 @@ def world(
 
 
 def land(world: MergeWorld, capsys: pytest.CaptureFixture[str]):
-    head = (
-        world.head[:7].upper()
-        if world.case.reviewed is ReviewedHead.UPPERCASE_PREFIX
-        else world.head
-    )
+    head = world.head.upper() if world.case.reviewed is ReviewedHead.UPPERCASE else world.head
     arguments = ["land", "12", "--head", head, *world.case.arguments]
     capsys.readouterr()
     return run_cli(arguments, capsys)
@@ -347,8 +343,8 @@ class TestLandMerge:
                 id="unknown-settles-to-clean-and-the-reviewed-head-lands",
             ),
             pytest.param(
-                MergeCase(Landed(), reviewed=ReviewedHead.UPPERCASE_PREFIX),
-                id="uppercase-prefix-matches",
+                MergeCase(Landed(), reviewed=ReviewedHead.UPPERCASE),
+                id="uppercase-full-sha-matches",
             ),
             pytest.param(
                 MergeCase(
