@@ -101,7 +101,7 @@ def test_the_refusal_of_a_running_attempt_names_its_sentence_in_the_json_envelop
         pytest.param(hand_written(OPEN_TABLE), forge.ItemState.CLOSED, id="closed-by-the-forge"),
     ],
 )
-def test_an_item_that_is_no_running_attempt_is_released_as_before(
+def test_an_item_not_found_open_and_running_is_released_as_before(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     github_clone: Path,
@@ -109,8 +109,9 @@ def test_an_item_that_is_no_running_attempt_is_released_as_before(
     body: str,
     state: forge.ItemState,
 ) -> None:
-    """Spec: BODY-158, REL-23, REL-76 -- an ended attempt, no table, a body the grammar refuses
-    and an item the forge closed release, the claim gone."""
+    """Spec: BODY-158, REL-23, REL-76 -- an open item with an ended attempt, no table or a body
+    the grammar refuses, and a running attempt the forge already closed, release; the claim
+    is gone."""
     _merged_github_item(monkeypatch, github_clone, bare_remote, body, state)
 
     result = _release(capsys)

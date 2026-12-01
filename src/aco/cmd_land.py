@@ -239,8 +239,8 @@ def _land_preflight(
     In order: the reviewed head `--head` names, readiness (neither a local git read), the
     pull request's own
     shape, its head's board configuration against this checkout's own
-    (LANDCMD-22..24), then the named item's live open state --
-    LANDCMD-08 before claim validation --
+    (LANDCMD-22..24), then the named item's live open state and its attempt --
+    LANDCMD-08, then LANDCMD-101, before claim validation --
     then `claims_provider`, the local read of `refs/aco/state` (`run` read it before, for the
     stored runs), and finally this session's own authorization against the
     exact claim just proven to exist (`cmd_release.authorize_releaser`, `release`'s
