@@ -285,28 +285,21 @@ def _counts(
     }
 
 
-def _sample_figure(sequence: Sequence[RunAdded | None]) -> lane_record.Sample | None:
-    """`taken` when a known record states it; else unknown where a run is lost or a known record
-    states no sample; else `skipped` when one states it, else `none`."""
-    stated = [None if element is None else element.record.sample for element in sequence]
-    if lane_record.Sample.TAKEN in stated:
-        return lane_record.Sample.TAKEN
-    if None in stated:
-        return None
-    return (
-        lane_record.Sample.SKIPPED
-        if lane_record.Sample.SKIPPED in stated
-        else lane_record.Sample.NONE
-    )
+def _combined[Figure](
+    stated: Collection[Figure | None], precedence: Sequence[Figure | None]
+) -> Figure | None:
+    """The first of `precedence` a known record states, `None` standing for a lost run or a
+    record that states nothing: LANREC-109's one rule for the sample and the re-cut."""
+    return next(figure for figure in precedence if figure in stated)
 
 
-def _recut_figure(sequence: Sequence[RunAdded | None]) -> bool | None:
-    """`True` when a known record states it; else unknown where a run is lost or a known record
-    states no re-cut; else `False`."""
-    stated = [None if element is None else element.record.recut for element in sequence]
-    if True in stated:
-        return True
-    return None if None in stated else False
+_SAMPLE_PRECEDENCE = (
+    lane_record.Sample.TAKEN,
+    None,
+    lane_record.Sample.SKIPPED,
+    lane_record.Sample.NONE,
+)
+_RECUT_PRECEDENCE = (True, None, False)
 
 
 def lane_figures(runs: RunsFile) -> lane_record.LaneFigures:
@@ -325,8 +318,14 @@ def lane_figures(runs: RunsFile) -> lane_record.LaneFigures:
         experiment=tags.pop() if len(tags) == 1 and None not in sequence else None,
         counts=_counts(sequence),
         verdicts=tuple(judged for record in known for judged in record.verdicts),
-        sample=_sample_figure(sequence),
-        recut=_recut_figure(sequence),
+        sample=_combined(
+            [None if element is None else element.record.sample for element in sequence],
+            _SAMPLE_PRECEDENCE,
+        ),
+        recut=_combined(
+            [None if element is None else element.record.recut for element in sequence],
+            _RECUT_PRECEDENCE,
+        ),
     )
 
 
