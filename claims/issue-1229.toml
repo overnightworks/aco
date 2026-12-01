@@ -1,0 +1,8 @@
+claim_id = "342113b284504203a76d2d63044a3948"
+agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
+role = "builder"
+base = "be7fdcadf6f2cd7dd5c2b43e4da8f29339dbf3ed"
+branch = "claude/issue-1229-one-read-lists-what-was-tried"
+scope = ["README.md", "docs/ARCHITECTURE.md", "pyproject.toml", "quality/baseline.toml", "specs/mcp.spec.md", "src/aco/attempts.py", "src/aco/cmd_mcp.py", "src/aco/inbox.py", "src/aco/mcp_server.py", "src/aco/mcp_tools.py", "tests/support/attempt_tables.py", "tests/support/mcp_echoes.py", "tests/test_attempts.py", "tests/test_cmd_mcp.py", "tests/test_cmd_mcp_attempts.py", "tests/test_mcp_server.py", "tests/test_mcp_server_answer_step.py"]
+opened_commit = "bc69c2a664c18f0516b66ca5487361d4788ebf2a"
+whole_reason = "The projection, the tool that serves it, its spec lines and the three shared extractions are one read contract; split, a tool would list rows no spec states, or a projection would wait for a caller."
