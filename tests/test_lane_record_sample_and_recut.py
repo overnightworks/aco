@@ -8,10 +8,6 @@ from aco.lane_record import FindingStage, LaneOutcome, LaneRecord, Sample, Stage
 OUTCOME_LINE = "lane_outcome: landed"
 
 
-def message_of(*lines: str) -> str:
-    return "\n".join(["release lane", "", OUTCOME_LINE, *lines])
-
-
 @pytest.mark.parametrize(
     ("sample", "recut", "expected"),
     [
@@ -86,7 +82,9 @@ def test_the_sample_and_the_recut_read_back_each_alone(
     lines: tuple[str, ...], sample: Sample | None, recut: bool | None
 ) -> None:
     """Spec: LANREC-111."""
-    record = parse_record(message_of(*lines))
+    message = "\n".join(["release lane", "", OUTCOME_LINE, *lines])
+
+    record = parse_record(message)
 
     assert record is not None
     assert (record.sample, record.recut) == (sample, recut)
