@@ -15,6 +15,7 @@ from . import (
     claim_json,
     forge,
     github,
+    item_attempt,
     item_handover,
     landed_worktree,
     lane_record,
@@ -216,15 +217,27 @@ def _verify_merged_release(
     )
 
 
+def refuse_running_attempt(number: int, reference: forge.ItemReference) -> None:
+    """LANDCMD-101 and REL-76: an open work item whose attempt still runs is neither landed
+    nor closed by a release."""
+    refusal = item_attempt.missing_outcome(
+        body.parse_body(reference.body or "").attempt, f"work item #{number}"
+    )
+    if refusal is not None:
+        raise protocol.ClaimUnavailableError(refusal)
+
+
 def _pending_landing_close(
     client: github.GitHubForge, identity: protocol.ClaimIdentity, pull_request: int
 ) -> tuple[_MergedLandingClose | None, forge.ItemReference | None]:
     """The still-open item a verified landing leaves for `run` to close, or `None`, and the
-    read that told it; an issue-less lane has neither."""
+    read that told it; an issue-less lane has neither. An open item whose attempt still runs
+    refuses before the close, its claim live (REL-76)."""
     if isinstance(identity, protocol.LaneIdentity):
         return None, None
     reference = board_read.fetch_issue_reference(client, identity.issue)
     if reference.state is forge.ItemState.OPEN:
+        refuse_running_attempt(identity.issue, reference)
         return _MergedLandingClose(identity.issue, pull_request), reference
     if reference.state is not forge.ItemState.CLOSED:
         raise protocol.ClaimUnavailableError(

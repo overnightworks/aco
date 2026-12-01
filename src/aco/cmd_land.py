@@ -206,14 +206,19 @@ def _refuse_land_head_config(
         raise protocol.ClaimUnavailableError(refusal)
 
 
-def _refuse_closed_item(client: github.GitHubForge, structural: workboard.Classification) -> None:
-    """LANDCMD-08: the work item a pull request names must still be open."""
+def _refuse_unlandable_item(
+    client: github.GitHubForge, structural: workboard.Classification
+) -> None:
+    """LANDCMD-08: the work item a pull request names must still be open; LANDCMD-101: its
+    attempt must not run."""
     if isinstance(structural, workboard.WorkItemClassification):
-        reference = board_read.fetch_issue_reference(client, structural.item.number)
+        number = structural.item.number
+        reference = board_read.fetch_issue_reference(client, number)
         if reference.state is not forge.ItemState.OPEN:
             raise protocol.ClaimUnavailableError(
-                f"work item #{structural.item.number} is not open; it cannot be landed"
+                f"work item #{number} is not open; it cannot be landed"
             )
+        cmd_release.refuse_running_attempt(number, reference)
 
 
 def _land_preflight(
@@ -259,7 +264,7 @@ def _land_preflight(
     if isinstance(structural, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
     _refuse_land_head_config(client, readiness, context.run.config)
-    _refuse_closed_item(client, structural)
+    _refuse_unlandable_item(client, structural)
     observed = claims_provider()
     defect = policy.classification_defect(
         context,

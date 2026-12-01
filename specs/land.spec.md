@@ -66,6 +66,7 @@ order `merge`, `squash`, `rebase`.
 | pull request's own shape (classification line, cross-repository head, target branch) invalid | LANDCMD-07 (LAND-06..13, 32, 91, cited) |
 | the head removes `<path>`, changes `storage` or `canonical_remote` in it, or carries an invalid one | LANDCMD-22, LANDCMD-23, LANDCMD-24 |
 | named work item not open | LANDCMD-08 |
+| named work item open, its attempt running | LANDCMD-101 |
 | classification's own claim/parent/closing defect | LANDCMD-09 (LAND-14..28, LAND-70..77, LAND-79, LAND-87..90, cited) |
 | claim held by another agent or role | LANDCMD-10 |
 | the authorized claim stores no run and no `--record` is given | LANDCMD-78 (LANREC-100, LANREC-101, cited) |
@@ -139,6 +140,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-23: A head changing `storage` or `canonical_remote` in `<path>` refuses `pull request #<n> changes <setting> in <path>; aco land cannot release its claim across that change`, exit `2`.
 - LANDCMD-24: A head `<path>` the pin's own validator refuses prints `pull request #<n> carries an invalid <path>: <detail>`, exit `2`.
 - LANDCMD-08: A classified work item that is not open refuses `work item #<n> is not open; it cannot be landed`, exit `2`; an issue-less pull request skips this check.
+- LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
 - LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-87..90): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent or role, no coordinator override, refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.
 - LANDCMD-78: After LANDCMD-10 and before LANDCMD-11, a claim storing no run, without `--record`, refuses as LANREC-100, exit `2`; a rerun finding the pull request merged or queued skips it (LANDCMD-18, 69).
@@ -297,6 +299,18 @@ $ aco land 57 --head <sha>
 2> ERROR: pull request #57 is not open; it cannot be landed
 exit 2
 ```
+
+### E-LANDCMD-101 — a work item whose attempt still runs refuses before the merge
+
+Setup: bare-remote, fake `gh`, pull request `#57` open and green, naming work item `#12`, whose `aco` block carries an `[attempt]` table without its ending keys
+
+```console
+$ aco land 57 --head <sha>
+2> ERROR: work item #12 is an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item
+exit 2
+```
+
+Nothing is merged, closed or released and the claim stands. After `aco outcome 12 <outcome> ...` the same command lands the pull request.
 
 ### E-LANDCMD-74 — a draft pull request refuses and names the step that readies it
 
