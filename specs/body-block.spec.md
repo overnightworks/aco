@@ -348,7 +348,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-160: Under `storage = "state-ref"`, a `[record]` with `state = "closed"` beside a running `[attempt]` prints `body malformed: attempt: a closed item is` and BODY-159's phrase, exit `2`.
 - BODY-161: A closed `[record]` beside an ended `[attempt]`, or an open one beside a running `[attempt]`, prints `body ok`, exit `0` (see E-BODY-29).
 - BODY-162: Under `state-ref`, `aco item close` or `aco item edit` that would store BODY-160's defect refuses it before any write: by ITEM-74 for a piped closed `[record]`, else in ITEM-52's frame.
-- The subjects BODY-158 names are `work item #<n>` (land, release) and `a closed item` (a state-ref read).
+- The subjects BODY-158 names are `work item #<n>` (land, release) and `a closed item` (a state-ref read); `item_attempt.missing_outcome` owns both.
 
 ## `said_twice`, the record that the operator had to explain something again
 
