@@ -532,7 +532,7 @@ def require_landable_verdicts(verdicts: tuple[JudgedVerdict, ...], reviewed: str
             "the lane record states no review or gate verdict, so it judged no head to land"
         )
     last = verdicts[-1]
-    if not last.sha.startswith(reviewed):
+    if last.sha != reviewed:
         raise protocol.ClaimUnavailableError(
             f"the lane record's last verdict judged {last.sha}, not the reviewed {reviewed}"
         )
