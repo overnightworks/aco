@@ -661,7 +661,13 @@ def card_hash(entry: Mapping[str, object]) -> str:
     covered = _present_values(entry, ("text", *OPTION_LINE_KEYS))
     options = cast(list[Mapping[str, object]], entry[_OPTION_TABLES])
     covered["options"] = [_present_values(option, OPTION_KEYS) for option in options]
-    canonical = json.dumps(covered, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return canonical_hash(covered)
+
+
+def canonical_hash(value: Mapping[str, object]) -> str:
+    """The `content_hash` of `value` as compact, key-sorted JSON in UTF-8: the one
+    canonical-JSON hash of a card and of a quoted record."""
+    canonical = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return content_hash(canonical.encode("utf-8"))
 
 

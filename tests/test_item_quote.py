@@ -114,3 +114,21 @@ def test_the_render_picks_the_string_form_reads_back_equal_and_no_line_can_close
     assert not [line for line in rendered.splitlines() if line.lstrip().startswith(("```", "~~~"))]
     text_line = rendered.splitlines()[2]
     assert text_line.startswith('text = """') == is_multiline
+
+
+def test_the_words_table_hashes_text_and_source_as_compact_key_sorted_json() -> None:
+    """Spec: BODY-158"""
+    # sha256 of {"source":"chat of 2026-11-30","text":"Das sagte ich schon, schön."} in UTF-8.
+    by_hand = "sha256:b983a79ea31b15bfcf736cb75710bb3ab3e42593222b6bb3d495c0f1234a8a13"
+
+    table = item_quote.quote_table("Das sagte ich schon, schön.", "chat of 2026-11-30")
+
+    assert table["hash"] == by_hand
+
+
+def test_the_words_table_keeps_the_text_as_given_and_passes_its_own_rules() -> None:
+    """Spec: BODY-158, BODY-154"""
+    table = item_quote.quote_table(FENCE_TEXT, "chat with the head")
+
+    assert table["text"] == FENCE_TEXT
+    assert _defects(table) == []

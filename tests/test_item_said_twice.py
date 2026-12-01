@@ -10,7 +10,7 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from mcp_echoes import without
 from said_twice_tables import FENCE_TEXT, RECORD, WORDS, hand_written
 
-from aco import body, item_said_twice
+from aco import body, item_quote, item_said_twice
 
 ONE_LINE = "must be a non-empty one-line string"
 CAUSE_REASON = "must be not_written, not_found, or not_followed"
@@ -191,3 +191,30 @@ def test_the_render_reads_back_value_for_value_with_the_text_unstripped() -> Non
 def test_a_block_without_the_table_renders_no_line() -> None:
     """Spec: BODY-146"""
     assert item_said_twice.render_said_twice({}) == []
+
+
+@pytest.mark.parametrize(
+    ("recorded_by", "keys"),
+    [
+        pytest.param("chief", ["cause", "concerns", "said_on", "recorded_by", "words"], id="role"),
+        pytest.param(None, ["cause", "concerns", "said_on", "words"], id="no-role"),
+    ],
+)
+def test_the_built_table_passes_the_grammar_and_names_the_role_only_when_given(
+    recorded_by: str | None, keys: list[str]
+) -> None:
+    """Spec: BODY-147, BODY-150, BODY-158"""
+    told = item_said_twice.SaidTwice(
+        "Explained the release steps again",
+        "not_found",
+        "example/repo#12, line 1",
+        FENCE_TEXT,
+        "chat with the head",
+        None,
+    )
+
+    table = item_said_twice.said_twice_table(told, date(2026, 11, 20), recorded_by)
+
+    assert item_said_twice.said_twice_defects({"said_twice": table}) == []
+    assert list(table) == keys
+    assert table["words"] == item_quote.quote_table(FENCE_TEXT, "chat with the head")
