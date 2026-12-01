@@ -1,0 +1,8 @@
+claim_id = "662716e5344643e89308f80b8afc649b"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "13a4203c29c9604ea04ece4c44e7718062ca70de"
+branch = "claude/issue-1131-aco-check-refuses-a-malformed-ahead-list"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "scripts/vulture_whitelist.py", "specs/ahead-of-caller.spec.md", "specs/check.spec.md", "specs/land.spec.md", "specs/landing-grammar.spec.md", "src/aco/forge.py", "src/aco/policy.py", "src/aco/state_board.py", "tests/support/board_forge.py", "tests/support/github_fixtures.py", "tests/test_ahead_of_caller.py", "tests/test_cli.py", "tests/test_cmd_check_ahead_of_caller.py", "tests/test_cmd_land_ahead_of_caller.py", "tests/test_policy_ahead_of_caller.py"]
+opened_commit = "b8c306878346e4c5173071b65bcbe67c79ac66ce"
+whole_reason = "The rule, the port read it needs, its fakes and stubs, and the specs that cite the refusal change together, or the port, a fake or a spec disagrees with what aco check and aco land refuse."
