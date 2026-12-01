@@ -281,7 +281,7 @@ def test_a_members_items_without_a_readable_block_are_passed_over_and_left_as_th
     [recorded] = _results(monkeypatch, said_twice_line(1))
 
     assert recorded["structuredContent"]["item"] == 4
-    assert [here.stored_body(2), here.stored_body(3)] == untouched
+    assert untouched == [here.stored_body(2), here.stored_body(3)]
 
 
 @pytest.mark.parametrize(
