@@ -367,6 +367,15 @@ def add(runs: RunsFile, *, run: str, added: RunAdded, label: str) -> Merged:
     return Merged(runs, changed=False)
 
 
+def require_misses_within_blocking(runs: RunsFile) -> None:
+    """Refuse runs whose summed misses at a stage exceed their summed blocking findings; counts a
+    lost run makes unknown are not judged."""
+    try:
+        lane_record.require_misses_within_blocking(lane_figures(runs).counts)
+    except lane_record.RecordFileError as error:
+        raise RunsRefusedError(str(error)) from error
+
+
 def require_ran_stages_run(record: lane_record.LaneRecordFile, ran: Sequence[RoutingStage]) -> None:
     """Refuse a `--ran` stage whose slot in the record is `none`."""
     for stage in ran:

@@ -136,7 +136,7 @@ class JudgedVerdict:
 @dataclass(frozen=True)
 class LaneRecordFile:
     """What a lane record file states (`specs/lane-record.spec.md`, LANREC-30..LANREC-37 and
-    LANREC-48, LANREC-49), read once: the file is never stored."""
+    LANREC-48), read once: the file is never stored."""
 
     stages: Mapping[RoutingStage, str]
     fix_rounds: Mapping[FindingStage, int]
@@ -166,6 +166,17 @@ class LaneRecordFile:
             )
             for stage in FindingStage
         }
+
+
+def require_misses_within_blocking(counts: Mapping[FindingStage, StageCounts]) -> None:
+    """Refuse a whole run whose known misses at a stage exceed its known blocking findings."""
+    for stage, stage_counts in counts.items():
+        if (
+            stage_counts.misses is not None
+            and stage_counts.blocking is not None
+            and stage_counts.misses > stage_counts.blocking
+        ):
+            raise RecordFileError(f"misses.{stage} exceeds blocking.{stage}")
 
 
 @dataclass(frozen=True)
@@ -612,7 +623,7 @@ def _record_file(raw: object) -> LaneRecordFile:
     fields = _members(raw, "the record", _RECORD_FIELDS, _OPTIONAL_RECORD_FIELDS)
     fix_rounds = _counts_by_stage(fields["fix_rounds"], "fix_rounds")
     blocking = _counts_by_stage(fields["blocking"], "blocking")
-    misses = _misses(fields, blocking)
+    misses = _misses(fields)
     return LaneRecordFile(
         stages=_stage_choices(fields["stages"]),
         fix_rounds=fix_rounds,
@@ -680,16 +691,10 @@ def _counts_by_stage(value: object, where: str) -> dict[FindingStage, int]:
     return counts
 
 
-def _misses(
-    fields: Mapping[str, object], blocking: Mapping[FindingStage, int]
-) -> dict[FindingStage, int] | None:
+def _misses(fields: Mapping[str, object]) -> dict[FindingStage, int] | None:
     if "misses" not in fields:
         return None
-    misses = _counts_by_stage(fields["misses"], "misses")
-    for stage in FindingStage:
-        if misses[stage] > blocking[stage]:
-            raise RecordFileError(f"misses.{stage} exceeds blocking.{stage}")
-    return misses
+    return _counts_by_stage(fields["misses"], "misses")
 
 
 def _verdicts(value: object) -> tuple[JudgedVerdict, ...]:

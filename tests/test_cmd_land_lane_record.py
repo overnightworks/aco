@@ -14,7 +14,11 @@ from github_fixtures import (
     serve_forge,
 )
 from landing_refusals import refusal_observations
-from lane_record_fixtures import land_arguments_with_record
+from lane_record_fixtures import (
+    land_arguments_with_record,
+    lane_record_object,
+    write_lane_record_file,
+)
 from queue_forge import LANDS, QueueForge
 
 from aco import cmd_land_queue, forge, protocol
@@ -150,3 +154,26 @@ def test_an_adopted_lane_without_a_record_file_refuses_before_any_write(
 
     sentence = no_lane_record(str(claim.claim_id), world.head)
     assert (result.status, result.stderr, world.effects()) == (2, f"ERROR: {sentence}\n", before)
+
+
+def test_a_landing_with_a_record_file_whose_misses_exceed_its_blocking_refuses_and_merges_nothing(
+    lane: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-49, LANREC-31. Example: E-LANREC-11."""
+    approval = [{"stage": "review", "verdict": "approve", "sha": lane.head}]
+    record = write_lane_record_file(
+        tmp_path,
+        lane_record_object(
+            verdicts=approval,
+            blocking={"review": 0, "gate": 0, "ci": 1, "test": 0},
+            misses={"review": 0, "gate": 0, "ci": 2, "test": 0},
+        ),
+    )
+
+    result = run_cli(["land", str(NUMBER), "--head", lane.head, "--record", str(record)], capsys)
+
+    assert (result.status, result.stderr, lane.forge.landings[NUMBER].merged) == (
+        2,
+        f"ERROR: lane record {record} is invalid: misses.ci exceeds blocking.ci\n",
+        False,
+    )
