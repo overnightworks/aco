@@ -1,0 +1,8 @@
+claim_id = "0cef4d51971c47b296c4879280d746f8"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "1298777bb2493b0a8af1a688c74db5d3b82f5597"
+branch = "claude/issue-1203-an-item-names-its-caller-kind"
+scope = ["pyproject.toml", "quality/baseline.toml", "specs/body-block.spec.md", "specs/item.spec.md", "src/aco/body.py", "src/aco/cli.py", "src/aco/cmd_item.py", "src/aco/cmd_item_edit.py", "src/aco/item_caller.py", "src/aco/item_tables.py", "tests/test_body_outside_tables.py", "tests/test_body_said_twice.py", "tests/test_body_tables.py", "tests/test_cmd_check_said_twice.py", "tests/test_cmd_check_tables.py", "tests/test_cmd_item_base.py", "tests/test_cmd_item_body_check.py", "tests/test_cmd_item_caller.py", "tests/test_cmd_item_edit_caller.py", "tests/test_cmd_item_printed_wording.py", "tests/test_cmd_item_turn.py", "tests/test_item_caller.py"]
+opened_commit = "503508f4236c6908b8f6f38ad5404cc43f640f66"
+whole_reason = "The table cannot land without its two writers, the spec that defines its kinds and the one narrow-field table that keeps body.py, cli.py and the edit command from a third copy; split, either a grammar no command writes ships or capped files grow."
