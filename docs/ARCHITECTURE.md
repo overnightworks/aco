@@ -40,7 +40,7 @@ flowchart LR
     Port --> StateBoard["state-ref item store<br/>state_board.py"]
     Mcp -->|"ask and read_rulings: the nearest rulings, first hundred hits"| Search["ruling search port<br/>forge.py, github_search.py"]
     Board["board (aco serve)<br/>board/, frontend/"]
-    Mcp["aco mcp --direct, one process per message<br/>cmd_mcp.py, mcp_server.py, installed_code.py"]
+    Mcp["aco mcp --direct, one process per message<br/>cmd_mcp.py, mcp_server.py, mcp_tools.py, installed_code.py"]
     Relay["aco mcp (relay)<br/>cmd_mcp.py, mcp_relay.py"] -->|"each message to a fresh process"| Mcp
     Mcp --> Repos
     Mcp --> Inbox
