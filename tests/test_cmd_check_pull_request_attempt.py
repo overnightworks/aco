@@ -15,8 +15,9 @@ from check_pull_request_fixtures import (
     PullRequestCase,
     PullRequestCheck,
     PullRequestWorld,
+    accepted_with_parent,
     declares,
-    refused,
+    refused_with_parent,
     rendered,
 )
 from cli_fixtures import run_cli
@@ -33,14 +34,6 @@ RUNNING_PARENT = (
     f"closes parent {PARENT} although it is an attempt without its outcome: record it with "
     "aco outcome once it ended; while it runs, its work goes on a child or another item"
 )
-
-
-def accepted_with_parent(body: str, parent: ParentWorld) -> PullRequestCase:
-    return declares(body, f"Work-Item: {WORK_ITEM}", 5, PullRequestWorld(parent=parent))
-
-
-def refused_with_parent(body: str, message: str, parent: ParentWorld) -> PullRequestCase:
-    return refused(body, message, 5, PullRequestWorld(parent=parent))
 
 
 ACCEPTANCES = {
@@ -111,19 +104,11 @@ REFUSALS = {
 }
 
 
-@pytest.mark.parametrize(("case", "flags"), rendered(ACCEPTANCES))
-def test_a_landing_leaves_a_parent_whose_attempt_runs_open(
+@pytest.mark.parametrize(("case", "flags"), rendered({**ACCEPTANCES, **REFUSALS}))
+def test_a_landing_leaves_a_running_parent_open_and_refuses_to_close_it(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-21, LAND-22, LAND-28, LAND-96, CHECK-01"""
-    check_pull_request(case, flags)
-
-
-@pytest.mark.parametrize(("case", "flags"), rendered(REFUSALS))
-def test_a_landing_that_closes_a_parent_whose_attempt_runs_is_refused(
-    case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
-) -> None:
-    """Spec: LAND-21, LAND-79, LAND-93, LAND-97, CHECK-01"""
+    """Spec: LAND-21, LAND-22, LAND-28, LAND-79, LAND-93, LAND-96, LAND-97, CHECK-01"""
     check_pull_request(case, flags)
 
 

@@ -23,11 +23,6 @@ PARENT_ID = "aco-000004"
 CHILD_ID = "aco-000005"
 
 
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
-
-
 def stored_file(kind: str, table: dict[str, object] | None, *, parent: str | None = None) -> bytes:
     """The stored file of an open item of `kind` carrying `table` as its `[attempt]`, if any."""
     record = item_record(title="Karte", state="open", kind=kind, parent=parent)
@@ -44,6 +39,8 @@ def seed(
     worktree: Path,
     files: dict[str, bytes],
 ) -> None:
+    """Seeds `files` on the state ref under a commit identity every later git call keeps."""
+    set_git_identity(monkeypatch)
     seed_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, files)
 
 

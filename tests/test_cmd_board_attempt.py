@@ -2,12 +2,11 @@
 and no key for the attempt (BOARD-67, BOARD-68)."""
 
 import json
-from pathlib import Path
 
 import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE
 from board_fixtures import board_issue, complete_contract, container_with_children
-from cli_fixtures import freeze_cli_now, run_cli
+from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 
 from aco.body import ItemKind

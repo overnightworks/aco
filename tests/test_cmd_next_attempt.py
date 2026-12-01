@@ -50,9 +50,14 @@ def task(
     )
 
 
-def serve(monkeypatch: pytest.MonkeyPatch, *issues: workboard.Issue) -> None:
+def serve(
+    monkeypatch: pytest.MonkeyPatch,
+    *issues: workboard.Issue,
+    children: dict[int, workboard.ChildList] | None = None,
+) -> None:
+    """Serves a fake forge with `issues` as its board and `children` by parent number."""
     freeze_cli_now(monkeypatch)
-    serve_forge(monkeypatch, FakeForge(board_issues=issues))
+    serve_forge(monkeypatch, FakeForge(board_issues=issues, children=children or {}))
 
 
 def skipped_reasons(payload: dict[str, object]) -> list[tuple[int, str]]:
@@ -230,8 +235,7 @@ def test_a_childless_container_whose_attempt_runs_is_never_closable(
     container, children = container_with_children(
         7, closed=1, body=complete_contract("keiner", **block_entries)
     )
-    freeze_cli_now(monkeypatch)
-    serve_forge(monkeypatch, FakeForge(board_issues=(container,), children={7: children}))
+    serve(monkeypatch, container, children={7: children})
 
     payload = json.loads(run_cli(["next", "--json"], capsys).stdout)
 
