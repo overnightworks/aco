@@ -1,0 +1,8 @@
+claim_id = "ddfb5dc60d7e432f9c047d3a5ab31cba"
+agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
+role = "builder"
+base = "2dcad698cc9c9cef7b9c1240c534a2bc7bc4a261"
+branch = "claude/issue-1219-every-reader-sees-the-callers-kind"
+scope = ["README.md", "pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "specs/board.spec.md", "specs/mcp.spec.md", "src/aco/board_caller.py", "src/aco/body.py", "src/aco/cmd_board.py", "src/aco/inbox.py", "src/aco/item_caller.py", "src/aco/workboard.py", "tests/support/board_fixtures.py", "tests/support/caller_world.py", "tests/test_cli.py", "tests/test_cmd_board_caller.py", "tests/test_cmd_mcp_startable.py"]
+opened_commit = "a695e7dd77bce77200005b50f74e108526725b98"
+whole_reason = "The kind's read, its walk, the board's two keys and read_startable's key are one reader contract the slice row names together; split, one reader would show a kind the other lacks."
