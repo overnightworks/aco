@@ -360,7 +360,7 @@ Setup: a file `lane-record.json` stating `"blocking": {"review": 3, "gate": 0, "
 ```console
 $ aco lane-record check lane-record.json
 lane record lane-record.json is valid
-$ aco land 57 --record lane-record.json
+$ aco land 57 --head <head> --record lane-record.json
 ERROR: lane record lane-record.json is invalid: misses.ci exceeds blocking.ci
 exit 2
 $ aco lane-record add 42 lane-record.json --run run-2 --end-tip <sha> --ran build
