@@ -50,7 +50,7 @@ The list of code built ahead of its caller: one entry per piece of code, naming 
 
 ## Never
 
-- The list never blocks `aco land`, `aco check` or `aco status`; red only shows in `aco next`.
+- A red entry and a malformed list on the trunk never block `aco land`, `aco check` or `aco status`; they show only in `aco next`. Only a pull request that lists the file and leaves it malformed at its head is refused, by `aco check <pr>` and `aco land` (LAND-94).
 - The reading never writes anything.
 
 ## Examples
