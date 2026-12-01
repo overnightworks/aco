@@ -94,7 +94,7 @@ order `merge`, `squash`, `rebase`.
 | the rules or the queue state cannot be read | LANDCMD-70 |
 | the door path runs | LANDCMD-82, LANDCMD-88, LANDCMD-90, LANDCMD-91, LANDCMD-94, LANDCMD-99 |
 | `quality` is missing or cannot start | LANDCMD-83 |
-| the door ends, the pull request open | LANDCMD-84 |
+| the door ends, the pull request open | LANDCMD-84, LANDCMD-100 |
 | the door ends | LANDCMD-85, LANDCMD-95, LANDCMD-96 |
 | the door ends, the pull request merged after a nonzero exit | LANDCMD-86, LANDCMD-97 |
 | a signal reaches `aco land` while the door runs | LANDCMD-87, LANDCMD-98 |
@@ -196,7 +196,7 @@ The door is `quality merge`, which merges a pull request whose required `quality
 - LANDCMD-82: After LANDCMD-11, `aco land` runs `quality merge <owner>/<repo>#<n> --head <actual>` once, with no dry run and nothing on stdin.
 - LANDCMD-94: The door's stdout and stderr reach the terminal unread, its rows, `error:` and `next:` lines whole.
 - LANDCMD-83: A `quality` that cannot start refuses `pull request #<n> was not merged: quality merge could not start (<reason>); install quality, then re-run aco land <n> --head <sha>`, exit `2` (E-LANDCMD-83).
-- LANDCMD-84: Open after `<code>` other than `0`, it refuses `pull request #<n> was not merged: quality merge exited <code>; <what to do>` (E-LANDCMD-84), exit `2`, claim kept; where a signal ended the door, `exited <code>` reads `was ended by signal <n>` there and in LANDCMD-96, LANDCMD-86 and LANDCMD-97.
+- LANDCMD-84: Open after `<code>` other than `0`, it refuses `pull request #<n> was not merged: quality merge exited <code>; <what to do>` (E-LANDCMD-84), exit `2`, claim kept.
 - LANDCMD-85: The pull request is read once after every end of the door, exit `1` included, since quality exits `1` on an error that may follow its merge.
 - LANDCMD-95: Open after exit `0`, or unreadable after it, it refuses as LANDCMD-71.
 - LANDCMD-96: Unreadable after another exit it refuses `pull request #<n> may still be merging (<error>); quality merge exited <code>; <what to do>`, exit `2` (E-LANDCMD-85); `<what to do>` is LANDCMD-84's.
@@ -204,6 +204,7 @@ The door is `quality merge`, which merges a pull request whose required `quality
 - LANDCMD-97: A step among those that fails refuses with its own LANDCMD-15 line followed by `; quality merge exited <code>; do what its next: lines say, quality_gate first`, as a re-run runs no door (LANDCMD-89).
 - LANDCMD-87: The door runs in a session of its own; the first SIGINT or SIGTERM `aco land` receives meanwhile reaches it as one SIGINT, never a second.
 - LANDCMD-98: After such a signal the door's lines print as usual and the exit status is `130`, also where a step after the merge fails (LANDCMD-86).
+- LANDCMD-100: Where a signal ended the door, `exited <code>` reads `was ended by signal <n>` in LANDCMD-84, LANDCMD-96, LANDCMD-86 and LANDCMD-97.
 - LANDCMD-90: A door still running after 1200 seconds gets the one SIGINT unless a signal already sent it, and its process group is killed 60 seconds after that.
 - LANDCMD-91: A killed door prints `quality merge was killed after <seconds> s; quality_gate may still be off on <owner>/<repo>; switch it on as quality's docs/runbooks/merge.md, Rollback, says`.
 - LANDCMD-99: LANDCMD-91's line goes to stderr, before LANDCMD-85's read.

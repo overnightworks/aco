@@ -1,6 +1,6 @@
 """`aco land` where only the quality gate's own checks are red: the merge goes through
 `quality merge`, whose rows reach the terminal whole and whose ending the pull request, read
-once, decides (`specs/land.spec.md`, LANDCMD-79 to LANDCMD-99), against a fake `quality`."""
+once, decides (`specs/land.spec.md`, LANDCMD-79 to LANDCMD-100), against a fake `quality`."""
 
 import shutil
 import signal
@@ -503,7 +503,7 @@ class TestLandThroughTheDoor:
         """Spec: LANDCMD-79, LANDCMD-80, LANDCMD-81, LANDCMD-82, LANDCMD-83, LANDCMD-84,
         LANDCMD-85, LANDCMD-86, LANDCMD-87, LANDCMD-88, LANDCMD-90, LANDCMD-91,
         LANDCMD-92, LANDCMD-93, LANDCMD-94, LANDCMD-95, LANDCMD-96, LANDCMD-97,
-        LANDCMD-98, LANDCMD-99, LAND-69, and LANDCMD-03, LANDCMD-05,
+        LANDCMD-98, LANDCMD-99, LANDCMD-100, LAND-69, and LANDCMD-03, LANDCMD-05,
         LANDCMD-06 as the door path leaves them."""
         capfd.readouterr()
 
