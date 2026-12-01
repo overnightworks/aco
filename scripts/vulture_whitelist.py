@@ -123,6 +123,7 @@ _board_item_for_vulture = BoardItem(
     actionable=False,
     actionable_reason=None,
     waits_on_operator=False,
+    closes_ended_attempt=False,
     terminal_actionable_reason=None,
     read_state=BodyReadState.VALID,
     childless_verdict=None,

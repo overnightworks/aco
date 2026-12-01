@@ -141,6 +141,8 @@ def board_payload(board: workboard.Board) -> dict[str, object]:
             # `waiting_on_operator` is `next`'s own projection;
             # board.spec names no such per-item `--json` key.
             item.pop("waits_on_operator")
+            # `closes_ended_attempt` feeds `next`'s `close:` only; board.spec names no such key.
+            item.pop("closes_ended_attempt")
             _project_blocker_references(item, "open_blockers", repository)
             container = item["container"]
             if container is not None:

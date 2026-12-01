@@ -339,3 +339,13 @@ def check_pull_request(
         assert observed == expected
 
     return check
+
+
+def accepted_with_parent(body: str, parent: ParentWorld) -> PullRequestCase:
+    return declares(body, f"Work-Item: {WORK_ITEM}", 5, PullRequestWorld(parent=parent))
+
+
+def refused_with_parent(
+    body: str, message: str, parent: ParentWorld, forge_requests: int = 5
+) -> PullRequestCase:
+    return refused(body, message, forge_requests, PullRequestWorld(parent=parent))

@@ -23,9 +23,11 @@ from check_pull_request_fixtures import (
     PullRequestCase,
     PullRequestCheck,
     PullRequestWorld,
+    accepted_with_parent,
     declares,
     outside,
     refused,
+    refused_with_parent,
     rendered,
     unavailable,
 )
@@ -489,16 +491,6 @@ def test_a_pull_request_changing_a_path_its_claim_does_not_cover_is_refused(
 ) -> None:
     """Spec: LAND-87, LAND-88, LAND-74, LAND-77, LAND-90, CHECK-01"""
     check_pull_request(case, flags)
-
-
-def accepted_with_parent(body: str, parent: ParentWorld) -> PullRequestCase:
-    return declares(body, f"Work-Item: {WORK_ITEM}", 5, PullRequestWorld(parent=parent))
-
-
-def refused_with_parent(
-    body: str, message: str, parent: ParentWorld, forge_requests: int = 5
-) -> PullRequestCase:
-    return refused(body, message, forge_requests, PullRequestWorld(parent=parent))
 
 
 CLOSES_ITEM_AND_PARENT = f"Work-Item: #72\n\nCloses #72\nCloses #{PARENT_ISSUE}"

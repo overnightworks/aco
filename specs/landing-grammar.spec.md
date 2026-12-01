@@ -69,10 +69,11 @@ through git's trailer parsing with that block cut off (LAND-83, LAND-84).
 | `No-Item:` PR carrying a closing reference | — | LAND-17 | — | — |
 | missing/extra closing reference | — | LAND-18, LAND-19 | — | — |
 | non-closing landing keyword (`Implements #n`) | — | LAND-20 | — | — |
-| last open child, no uncut row | — | LAND-21 | — | — |
+| last open child, no uncut row and no hold | — | LAND-21 | — | — |
+| last open child, parent a running attempt, no uncut row and no LAND-92 hold | — | LAND-96, LAND-97 | — | — |
 | last open child, parent holds an open or returned option line or an operator `wait` | — | LAND-92 | — | — |
 | last open child, an uncut row remains | — | LAND-22, LAND-79 | — | — |
-| other open children, parent `Next` non-empty, parent also named for closing | — | LAND-19, LAND-79 | — | — |
+| other open children, parent `Next` non-empty, parent also named for closing | — | LAND-19, LAND-79, LAND-97 | — | — |
 | other open children, no `Next` line | — | LAND-24 | — | — |
 | other open children, `Next` line non-empty | — | LAND-25 | — | — |
 | an open sub-issue in another repository | — | LAND-86 | — | — |
@@ -159,20 +160,22 @@ sentence>`, not restated.
 
 The refusals apply in this order, the first match winning: the parent's own
 defects (LAND-26, LAND-27), then LAND-24 (also when `next` is empty), then LAND-18,
-then LAND-79, LAND-92 and LAND-21, and only then LAND-19.
+then LAND-79, LAND-92, LAND-96 and LAND-21, and only then LAND-19.
 
-- LAND-21: A last-child landing whose parent holds no uncut `[[slice]]` row and no hold (LAND-92) closes it: omitting that refuses `closes the last open child of parent <ref>; close the parent too`, exit `2`.
+- LAND-21: A last-child landing whose parent holds no uncut `[[slice]]` row and no hold (LAND-92, LAND-96) closes it, else refuses `closes the last open child of parent <ref>; close the parent too`, exit `2`.
 - LAND-23 (retired).
-- LAND-22: The same landing, when the parent still holds an uncut `[[slice]]` row (or LAND-92 applies), may pass without closing the parent: exit `0`.
+- LAND-22: The same landing, when the parent still holds an uncut `[[slice]]` row (or LAND-92 or LAND-96 applies), may pass without closing the parent: exit `0`.
 - LAND-79: A landing closing a parent that still holds an uncut `[[slice]]` row refuses `closes parent <ref> although its body still holds an uncut slice row; cut it or delete the row first`, exit `2`.
 - LAND-92: A last-child landing whose parent holds no uncut `[[slice]]` row but an open or returned option line, or an `operator` wait, may pass without closing the parent: exit `0` (E-LAND-92).
 - LAND-93: Closing a LAND-92 parent refuses `closes parent <ref> although it still holds an open option line or an operator wait; rule the line or answer the step first`, exit `2` (E-LAND-92).
+- LAND-96: A last-child landing whose parent holds no uncut `[[slice]]` row and no LAND-92 hold but is a running attempt (BODY-158) may pass without closing it: exit `0` (E-LAND-96).
+- LAND-97: A landing closing a parent whose `[attempt]` runs (BODY-158), last child or not, refuses `closes parent <ref> although it is` and BODY-159's phrase, exit `2`; LAND-79 and LAND-93 go first.
 - LAND-24: A landing leaving other open children behind, with no parent `Next` line, refuses `leaves parent <ref> open with <n> other open child/children, whose body carries no Next line`, exit `2`.
 - LAND-25: The same landing, when the parent's `Next` line is non-empty, passes without closing the parent: exit `0`.
 - LAND-86: An open sub-issue of the parent in another repository counts as another open child: closing the last local child is no last-child landing (LAND-21 does not fire) and LAND-24 applies.
 - LAND-26: A parent whose own body reads as malformed refuses `has parent <ref> with a <body defect sentence>`, exit `2`, before the last-child rule runs; a valid but incomplete parent proceeds to it.
 - LAND-27: A recorded parent whose own kind is not `container` refuses `has parent <ref> of kind <kind>, which is not a container; only a container holds children`, exit `2`.
-- LAND-28: A recorded parent in another repository sets no parent requirement (LAND-21, LAND-22, LAND-24..LAND-27, LAND-79, LAND-92, LAND-93 do not apply): the landing neither must nor may close it, exit `0`.
+- LAND-28: A recorded parent in another repository sets no parent requirement (LAND-21, LAND-22, LAND-24..LAND-27, LAND-79, LAND-92/93/96/97 do not apply): the landing neither must nor may close it, exit `0`.
 
 ## What `release --merged` requires
 
@@ -343,6 +346,18 @@ exit 2
 ```
 
 The body `Work-Item: #42\n\nCloses #42` passes with exit `0`: the parent stays open for the operator's answer.
+
+### E-LAND-96 — closing a parent whose attempt still runs
+
+Setup: bare-remote, fake `gh`, parent `#5` a container whose `[attempt]` runs, with one open child `#42`, no uncut `[[slice]]` row and no option line; pull request `#57` merged, body `Work-Item: #42\n\nCloses #42\nCloses #5`
+
+```console
+$ aco check 57
+2> REFUSED: pull request #57 closes parent <owner>/<repo>#5 although it is an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item
+exit 2
+```
+
+The body `Work-Item: #42\n\nCloses #42` passes with exit `0`, and the parent stays open (LAND-96). After `aco outcome 5 dropped …` the second body refuses LAND-21's sentence, and the first body passes. While the attempt runs, a second open child `#43` and a `Next` line on `#5` leave the first body refusing the same sentence (LAND-97).
 
 ### E-LAND-47 — a merge landing closes its item and releases the claim under state-ref
 

@@ -21,9 +21,9 @@
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1534
-"src/aco/workboard.py" = 2619
+"src/aco/workboard.py" = 2590
 "tests/support/cli_fixtures.py" = 888
-"tests/test_board.py" = 3370
+"tests/test_board.py" = 3316
 "tests/test_checkout.py" = 2037
 "tests/test_cli.py" = 11851
 "tests/test_cmd_adopt.py" = 1418
@@ -199,7 +199,6 @@ uncited = [
     "BODY-46",
     "BODY-47",
     "BODY-48",
-    "BODY-50",
     "BODY-51",
     "BODY-53",
     "BODY-54",
@@ -457,21 +456,17 @@ uncited = [
     "MCP-86",
     "MCP-87",
     "MCP-88",
-    "NEXT-05",
     "NEXT-10",
     "NEXT-12",
     "NEXT-14",
     "NEXT-19",
-    "NEXT-20",
     "NEXT-23",
     "NEXT-24",
-    "NEXT-28",
     "NEXT-31",
     "NEXT-32",
     "NEXT-34",
     "NEXT-35",
     "NEXT-40",
-    "NEXT-43",
     "NEXT-44",
     "NEXT-61",
     "OUT-07",
