@@ -261,26 +261,21 @@ def test_a_line_that_is_not_ruled_or_not_found_in_a_tracked_member_item_is_left_
     assert (structured["rulings"], structured["more"]) == ([], 0)
 
 
-def _fail_search(index: board_forge.SearchIndex) -> None:
-    index.fail("the forge is down")
-
-
-def _incomplete_search(index: board_forge.SearchIndex) -> None:
-    index.mark_incomplete()
-
-
-def _nothing_to_set_up(index: board_forge.SearchIndex) -> None:
-    """The search works; the question is what it cannot search."""
-
-
 @pytest.mark.parametrize(
     ("arrange", "question", "sentence"),
     [
-        pytest.param(_fail_search, _QUESTION, "the forge is down", id="forge-error"),
-        pytest.param(_incomplete_search, _QUESTION, "incomplete", id="incomplete"),
-        pytest.param(_nothing_to_set_up, "Is it ok?", "no word of 4 characters", id="no-long-word"),
         pytest.param(
-            _nothing_to_set_up, _LONG_QUESTION, "runs past 256 characters", id="query-too-long"
+            lambda index: index.fail("the forge is down"),
+            _QUESTION,
+            "the forge is down",
+            id="forge-error",
+        ),
+        pytest.param(
+            board_forge.SearchIndex.mark_incomplete, _QUESTION, "incomplete", id="incomplete"
+        ),
+        pytest.param(lambda index: None, "Is it ok?", "no word of 4 characters", id="no-long-word"),
+        pytest.param(
+            lambda index: None, _LONG_QUESTION, "runs past 256 characters", id="query-too-long"
         ),
     ],
 )
