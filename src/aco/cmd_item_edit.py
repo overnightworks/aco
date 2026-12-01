@@ -1,5 +1,6 @@
 """`aco item edit` (`specs/item.spec.md`): the whole-body replacement against `--base`, the
-narrow writes of the block fields in `BLOCK_FIELDS` and the narrow `--kind` write."""
+narrow writes of the block fields in `BLOCK_FIELDS` and of `--now-append`, and the narrow
+`--kind` write."""
 # ruff: noqa: T201 - the item command writes its result lines to stdout
 
 import argparse
@@ -9,7 +10,17 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import board_read, body, decide, forge, protocol, report, state_board, workboard
+from . import (
+    board_read,
+    body,
+    decide,
+    expectation_grammar,
+    forge,
+    protocol,
+    report,
+    state_board,
+    workboard,
+)
 from .cmd_item_common import (
     ItemReason,
     PartialWriteError,
@@ -67,6 +78,44 @@ BLOCK_FIELDS = (
 )
 
 
+# `--kind`'s targets: an item turns container with its first child and back to task once
+# none is open.
+_ITEM_EDIT_KINDS = (body.ItemKind.TASK.value, body.ItemKind.CONTAINER.value)
+_NOW_APPEND_FLAG = "--now-append"
+
+
+def add_edit_flags(edit: argparse.ArgumentParser) -> None:
+    """The flags of `item edit` that exclude one another: each narrow write's flag (the
+    block fields, `--kind`, `--now-append`) and `--base`, the whole-body replacement's."""
+    one_field = edit.add_mutually_exclusive_group()
+    refuses_stdin = "reads no stdin; a piped or redirected body is refused"
+    for flag, noun, choices, metavar in (
+        *((f.flag, f.noun, f.choices, f.metavar) for f in BLOCK_FIELDS),
+        ("--kind", "kind", _ITEM_EDIT_KINDS, None),
+    ):
+        help_text = f"set only this item's {noun} (any storage); {refuses_stdin}"
+        one_field.add_argument(flag, choices=choices, metavar=metavar, help=help_text)
+    one_field.add_argument(
+        _NOW_APPEND_FLAG,
+        metavar="TEXT",
+        help=f"append one sentence to this item's now (any storage); {refuses_stdin}",
+    )
+    one_field.add_argument(
+        "--base",
+        metavar="HASH",
+        type=expectation_grammar.hash_argument,
+        help="the body hash item show --json printed; the stdin body then replaces the whole body",
+    )
+
+
+def appended_now(now: str, text: str) -> str:
+    """`now` with `text` after one space, an empty `now` taking `text` alone; a `now` that
+    already is `text` or ends with a space and `text` stays as it is."""
+    if not now:
+        return text
+    return now if f" {now}".endswith(f" {text}") else f"{now} {text}"
+
+
 def _refuse_a_body_on_stdin(command: str) -> None:
     """Refuses, before any write, a body `command` would otherwise drop
     unread: it reads no stdin, so a file or pipe there carrying
@@ -76,15 +125,17 @@ def _refuse_a_body_on_stdin(command: str) -> None:
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`aco item edit ITEM`: with a block field's flag (`BLOCK_FIELDS`) or `--kind`, a
-    narrow write of only that one field (both storages); with none, the item's whole body
-    replaced from stdin against `--base`, the hash `item show --json` printed. Every
+    """`aco item edit ITEM`: with a block field's flag (`BLOCK_FIELDS`), `--now-append` or
+    `--kind`, a narrow write of only that one field (both storages); with none, the item's
+    whole body replaced from stdin against `--base`, the hash `item show --json` printed. Every
     refusal is `precondition_failed` except a malformed piped body (`body_invalid`, with
     `check -`'s own `defects`), a stale base (`stale`) and a write the forge's check
     answers (ITEM-76)."""
     for field in BLOCK_FIELDS:
         if getattr(parsed, field.key) is not None:
             return _cmd_item_edit_field(parsed, context, field)
+    if parsed.now_append is not None:
+        return _cmd_item_edit_now_append(parsed, context)
     if parsed.kind is not None:
         return _cmd_item_edit_kind(parsed, context)
     return _cmd_item_edit_body(parsed, context)
@@ -208,10 +259,63 @@ def _replace_whole_body(
         return _WholeBodyEdit(outcome, decide.body_hash(new_body))
 
 
+@dataclass(frozen=True)
+class _NarrowWrite:
+    """One narrow `item edit` flag: `value` is the checked argument, read before the item
+    when `checked_before_read` and inside its turn otherwise; `changed` gives, from the
+    fresh block data and that value, what the block stores under `key` and what is
+    printed."""
+
+    flag: str
+    key: str
+    value: Callable[[], str]
+    checked_before_read: bool
+    changed: Callable[[dict[str, object], str], tuple[object, str]]
+
+
 def _cmd_item_edit_field(parsed: argparse.Namespace, context: RunContext, field: BlockField) -> int:
     """`aco item edit ITEM --size S|M|L`, `--whole REASON` or `--caller KIND`: the one
-    block-field write, over the generic `ForgeWriter.update_item_body` both `github`
-    and `state-ref` already implement -- unlike the whole-body `item edit`
+    block-field write."""
+    return _cmd_item_edit_narrow(
+        parsed,
+        context,
+        _NarrowWrite(
+            field.flag,
+            field.key,
+            lambda: field.checked(getattr(parsed, field.key)),
+            False,
+            lambda _data, value: (field.block_value(value), value),
+        ),
+    )
+
+
+def _cmd_item_edit_now_append(parsed: argparse.Namespace, context: RunContext) -> int:
+    """`aco item edit ITEM --now-append TEXT`: `TEXT` joins the block's `now` (ITEM-90)."""
+
+    def appended(data: dict[str, object], text: str) -> tuple[object, str]:
+        now = appended_now(str(data["now"]), text)
+        return now, now
+
+    return _cmd_item_edit_narrow(
+        parsed,
+        context,
+        _NarrowWrite(
+            _NOW_APPEND_FLAG,
+            "now",
+            lambda: protocol.outbound_text(
+                parsed.now_append, _NOW_APPEND_FLAG, maximum=protocol.REASON_MAX_LENGTH
+            ),
+            True,
+            appended,
+        ),
+    )
+
+
+def _cmd_item_edit_narrow(
+    parsed: argparse.Namespace, context: RunContext, narrow: _NarrowWrite
+) -> int:
+    """The one narrow block write, over the generic `ForgeWriter.update_item_body` both
+    `github` and `state-ref` already implement -- unlike the whole-body `item edit`
     above, this works under `storage = "github"` too, since it patches only
     the block's own top-level key (never `[record]`, a
     `state-ref`-only table BODY-15 refuses under `github`) and leaves every
@@ -219,16 +323,19 @@ def _cmd_item_edit_field(parsed: argparse.Namespace, context: RunContext, field:
     as `precondition_failed`, except a write the forge's check answers (ITEM-66), which
     reports `overwritten` or `not_verified`."""
     as_json = parsed.json
-    command = f"item edit {field.flag}"
+    command = f"item edit {narrow.flag}"
     try:
         _refuse_a_body_on_stdin(command)
         number = parsed.item
+        early = narrow.value() if narrow.checked_before_read else None
         with _item_turn(context, number, command) as fresh:
-            value = field.checked(getattr(parsed, field.key))
-            new_data = {**fresh.located.data, field.key: field.block_value(value)}
+            value = early if early is not None else narrow.value()
+            stored, printed = narrow.changed(fresh.located.data, value)
+            new_data = {**fresh.located.data, narrow.key: stored}
             outcome = write_block_data(context.forge_writer, fresh, new_data)
-        written = {field.key: value}
-        _print_item_edit_field_result(number, written, fresh.storage, outcome, as_json=as_json)
+        _print_item_edit_field_result(
+            number, {narrow.key: printed}, fresh.storage, outcome, as_json=as_json
+        )
         return 0
     except forge.ForgeBodyWrittenError as error:
         return report.refuse_checked_write(error, as_json=as_json)
@@ -272,7 +379,9 @@ def _print_item_edit_field_result(
     if as_json:
         report.emit_json(True, outcome, item=number, **written)
     else:
-        fields = " ".join(f"{key}={value}" for key, value in written.items())
+        fields = " ".join(
+            f"{key}={protocol.terminal_text(value)}" for key, value in written.items()
+        )
         print(f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} {fields}")
 
 

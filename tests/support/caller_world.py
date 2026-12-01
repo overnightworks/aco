@@ -1,5 +1,6 @@
 """A board under either storage that the `--caller` tests of `aco item new` and `aco item edit`
-share: the checkout, the one open item they seed, and the bodies the board stores, read back
+and the `--now-append` tests of `aco item edit` share: the checkout, the one open item they seed,
+and the bodies the board stores, read back
 through the world's own door (the fake forge's stores, or `aco item show`)."""
 
 import json
@@ -8,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from board_fixtures import block_body
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
@@ -22,7 +23,7 @@ STATE_REF_ITEM = "aco-000001"
 @dataclass(frozen=True)
 class CallerWorld:
     """What a test drives: `seed` stores the open item `item` holding the given prose above a
-    valid block, its `[caller]` kind when one is given; `stored` is the body `item` holds and
+    valid block, its `[caller]` kind and its `now` when given; `stored` is the body `item` holds and
     `created` the body of the item an `item new` printed the id for; `item_count` counts the
     items the board holds."""
 
@@ -39,11 +40,16 @@ def _caller_table(kind: str | None) -> str:
     return "" if kind is None else f'\n[caller]\nkind = "{kind}"\n'
 
 
+def _block_toml(now: str) -> str:
+    entries = {"version": 1, "now": now, "next": "X", "done_when": "D"}
+    return "".join(f"{key} = {json.dumps(value)}\n" for key, value in entries.items())
+
+
 def _github_world(monkeypatch: pytest.MonkeyPatch) -> CallerWorld:
     client = serve_forge(monkeypatch, FakeForge())
 
-    def seed(prose: str, kind: str | None = None) -> None:
-        held = block_body(MINIMAL_BLOCK_TOML + _caller_table(kind), before=f"{prose}\n\n")
+    def seed(prose: str, kind: str | None = None, now: str = "N") -> None:
+        held = block_body(_block_toml(now) + _caller_table(kind), before=f"{prose}\n\n")
         client.issue_references[GITHUB_ITEM] = forge.ItemReference(
             forge.ItemState.OPEN, "Claims", held
         )
@@ -71,8 +77,8 @@ def _state_ref_world(
     def shown(item_id: str) -> str:
         return json.loads(run_cli(["item", "show", item_id, "--json"], capsys).stdout)["body"]
 
-    def seed(prose: str, kind: str | None = None) -> None:
-        held = state_ref_body(prose, _caller_table(kind))
+    def seed(prose: str, kind: str | None = None, now: str = "N") -> None:
+        held = state_ref_body(prose, _caller_table(kind), block_toml=_block_toml(now))
         seed_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, {f"{STATE_REF_ITEM}.md": held.encode()}
         )
@@ -106,3 +112,9 @@ def caller_world(
     bare_remote = request.getfixturevalue("bare_remote")
     worktree = request.getfixturevalue("worktree")
     return _state_ref_world(monkeypatch, tmp_path, bare_remote, worktree, capsys)
+
+
+def updated_at(stored: str) -> object:
+    """The `record.updated_at` a stored body holds, none for a body without a `[record]`."""
+    record = body.locate_block(stored).data.get("record")
+    return None if record is None else record["updated_at"]  # type: ignore[index]
