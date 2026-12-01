@@ -244,7 +244,7 @@ def test_a_malformed_attempt_names_its_body_defect_not_an_attempt_reason(
         ),
     ],
 )
-def test_a_childless_container_whose_attempt_runs_is_never_closable(
+def test_a_childless_container_is_closable_only_when_its_attempt_ended_and_no_row_waits(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     block_entries: dict[str, Any],
