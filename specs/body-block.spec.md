@@ -336,7 +336,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 
 - BODY-129: A block with no `[attempt]` table is valid and no attempt: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
 - BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the seven below, `kept` included, prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
-- BODY-131: `tried` and `before` (`none` if nothing before) are required one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid (BODY-160).
+- BODY-131: `tried` and `before` (`none` if nothing before) must be one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid but for BODY-160.
 - BODY-132: The ending keys `outcome`, `ended_on`, `why`, `evidence`, `reopens_when` come all together or none; some prints `body malformed: attempt: attempt lacks <missing keys>: ...`, exit `2`.
 - BODY-133: `outcome` is `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced`, exit `2` (see E-BODY-23).
 - BODY-134: `ended_on` is a TOML local date; a string, datetime or number prints `body malformed: attempt.ended_on: ...`, exit `2`. The grammar reads no clock: a date in the future is valid.

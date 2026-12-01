@@ -134,7 +134,7 @@ claim and closes its reopened item.
 - REL-39: A canonical `<remote>` with no URL configured refuses before any write: `cannot determine the trunk: canonical remote '<remote>' is not configured`, exit `2` (see E-REL-18).
 - REL-17: `release --merged` under `storage = "state-ref"` reads `<sha|empty>` against the local trunk walk, never a pull request or forge (LAND-47, LAND-52, LAND-56, LAND-59, `specs/landing-grammar.spec.md`).
 - REL-60: Under `storage = "github"`, `--merged` takes only a bare ASCII number of at most 18 digits; else it refuses `--merged requires a pull request number under storage = github`, exit `2` (see E-REL-27).
-- REL-23: Under `github`, `release` never refuses on the item's body contract, unlike issue-mode `claim` (BODY-52); it reads only an open item's attempt stage (REL-76). Under `state-ref` PIN-15, REL-77.
+- REL-23: Under `github`, `release` never refuses on the body contract, unlike issue-mode `claim` (BODY-52); it reads only an open item's attempt stage (REL-76). Under `state-ref`, PIN-15 and REL-77 refuse.
 - REL-76: Under `github`, a `--merged` release whose open work item is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase before the close, exit `2`, the claim live (see E-REL-35).
 - REL-77: Under `state-ref`, `--merged <sha>` on a running attempt refuses as BODY-162 before any write, the claim live; after `aco outcome` the same release passes.
 
