@@ -147,3 +147,17 @@ def api_pull_request(**overrides: object) -> dict[str, object]:
         "merged_at": "2026-09-05T10:00:00Z",
         "merge_commit_sha": MERGE_COMMIT_SHA,
     } | overrides
+
+
+def sub_issues(numbers: range) -> str:
+    """One page of a sub-issue listing: a row per number."""
+    rows = [
+        {
+            "number": number,
+            "repository_url": f"https://api.github.com/repos/{REPOSITORY}",
+            "state": "open",
+            "title": "T",
+        }
+        for number in numbers
+    ]
+    return json.dumps(rows)

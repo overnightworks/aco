@@ -4,6 +4,7 @@ non-zero on the 304 that means unchanged."""
 
 import json
 from collections.abc import Callable
+from http import HTTPStatus
 
 from . import forge, github_failure, github_head
 
@@ -12,8 +13,6 @@ type ResponseRunner = Callable[..., tuple[str, int]]
 its decoded output and exit status, whatever that status is."""
 
 _PURPOSE = "GitHub board probe"
-_CHANGED = 200
-_NOT_MODIFIED = 304
 _CLOSED = "closed"
 _OPEN = "open"
 _NEWEST_UPDATED = "issues?state=all&sort=updated&direction=desc&per_page=1"
@@ -60,9 +59,9 @@ class GitHubBoardProbe:
         )
         head, body = github_head.split_answer(decoded)
         status = github_head.status(head)
-        if status == _NOT_MODIFIED and token is not None:
+        if status == HTTPStatus.NOT_MODIFIED and token is not None:
             return forge.ProbeAnswer(changed=False, token=token)
-        if status != _CHANGED:
+        if status != HTTPStatus.OK:
             raise github_failure.nonzero_exit_failure(decoded, exit_status, _PURPOSE)
         etag = github_head.header(head, "etag")
         if etag is None:
