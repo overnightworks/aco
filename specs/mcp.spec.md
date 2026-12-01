@@ -227,7 +227,7 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-134: `said_on` is the day given, else today's UTC date; a day after today's UTC date is a tool error and nothing is written.
 - MCP-135: `words` is stored exactly as given, never stripped; `title`, `concerns` and `source` are stripped before use and before the grammar judges them.
 - MCP-136: The tool stamps `hash` as BODY-169 defines it and `recorded_by` from `ACO_ROLE` (MCP-104), none without a role; neither is an argument.
-- MCP-137: An unknown argument, a non-string value, a `said_on` that is no `YYYY-MM-DD` day, or a blank or multi-line `title` is a tool error naming each; nothing is read.
+- MCP-137: An unknown argument, a non-string value, a text that is not encodable as UTF-8, a `said_on` that is no `YYYY-MM-DD` day, or a blank or multi-line `title` is a tool error naming each; nothing is read.
 - MCP-138: A value BODY-148 to BODY-155 refuse is a tool error naming every defect in the grammar's words; nothing is read or written.
 - MCP-139: A member's valid item, open or labelled `said-twice`, whose words carry the same `hash` is the same call: it answers that item and its `cause`, `created` false; others are passed over (E-MCP-30).
 - MCP-140: Such a record still open gets the label and the close again, and a closed one is left as it is, so a repeat finishes a call that failed after the create.

@@ -77,6 +77,22 @@ def test_the_tool_is_a_repeatable_write_that_destroys_nothing() -> None:
         pytest.param(
             {"said_on": "20261201"}, "said_on must be a day written YYYY-MM-DD", id="day-compact"
         ),
+        pytest.param(
+            {"title": "a\ud800"}, "title must be text encodable as UTF-8", id="title-surrogate"
+        ),
+        pytest.param(
+            {"concerns": "a\ud800"},
+            "concerns must be text encodable as UTF-8",
+            id="concerns-surrogate",
+        ),
+        pytest.param(
+            {"words": "x" * 50 + "\ud800"},
+            "words must be text encodable as UTF-8",
+            id="words-surrogate",
+        ),
+        pytest.param(
+            {"source": "a\ud800"}, "source must be text encodable as UTF-8", id="source-surrogate"
+        ),
         pytest.param({"title": " \n "}, "title must not be blank", id="title-blank"),
         pytest.param({"title": "one\ntwo"}, "title must be one line", id="title-two-lines"),
     ],

@@ -699,15 +699,20 @@ def _step_defects(arguments: Mapping[str, object]) -> list[str]:
 
 def _record_said_twice_defects(arguments: Mapping[str, object]) -> list[str]:
     """Every defect of `record_said_twice`'s arguments: an unknown key, a missing required
-    key, a value that is no string, a `said_on` that is no `YYYY-MM-DD` day, a blank or
-    multi-line `title`. What the grammar refuses of the other values, and whether the
-    repository exists, is the writer's to judge."""
+    key, a value that is no string or no UTF-8 text, a `said_on` that is no `YYYY-MM-DD`
+    day, a blank or multi-line `title`. What the grammar refuses of the other values, and
+    whether the repository exists, is the writer's to judge."""
     defects = [f"unknown argument: {key}" for key in arguments if key not in _SAID_TWICE_KEYS]
     defects.extend(f"{key} is required" for key in _SAID_TWICE_REQUIRED if key not in arguments)
     defects.extend(
         f"{key} must be a string"
         for key in _SAID_TWICE_KEYS
         if key in arguments and not isinstance(arguments[key], str)
+    )
+    defects.extend(
+        f"{key} must be text encodable as UTF-8"
+        for key in _SAID_TWICE_REQUIRED
+        if _unencodable(arguments.get(key))
     )
     said_on = arguments.get(item_said_twice.SAID_ON_KEY)
     if isinstance(said_on, str) and card_rules.written_day(said_on) is None:
@@ -761,6 +766,17 @@ def _stripped_text(arguments: Mapping[str, object], key: str) -> str:
     """The stripped string `key` holds, empty when it is none, which no rule refuses."""
     value = arguments.get(key)
     return value.strip() if isinstance(value, str) else ""
+
+
+def _unencodable(value: object) -> bool:
+    """Whether `value` is a string that cannot be written as UTF-8, a lone surrogate."""
+    if not isinstance(value, str):
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return True
+    return False
 
 
 def _is_blank(arguments: Mapping[str, object], key: str) -> bool:
