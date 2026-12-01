@@ -4,7 +4,7 @@ as `read_attempts` answers them."""
 from typing import cast
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE, body_defects, hand_written
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
 
 from aco import attempts, body, forge, inbox, item_attempt, workboard
@@ -76,10 +76,8 @@ def test_a_labelled_item_whose_block_does_not_read_lists_its_defects_with_empty_
     [row] = _rows(open_issues=(unreadable,))
 
     assert row["defects"] == [
-        body.body_defect_text(body.ContractDefect(*defect))
-        for defect in body_defects(_UNREADABLE_BODY)
+        "body malformed: attempt.before: attempt.before must be a non-empty one-line string"
     ]
-    assert row["defects"] != []
     assert (row["tried"], row["before"], row["outcome"]) == (None, None, None)
 
 

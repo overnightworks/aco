@@ -187,14 +187,23 @@ class SaidTwiceRecord:
     """The item's `said_twice` table."""
 
 
+def valid_block_data(
+    issue: workboard.Issue, *, storage: body.Storage
+) -> Mapping[str, object] | None:
+    """The block data of `issue`, `None` unless its body reads as valid."""
+    if body.parse_body(issue.body, storage=storage).read_state is not body.BodyReadState.VALID:
+        return None
+    return body.locate_block(issue.body).data
+
+
 def _said_twice_table_of(
     issue: workboard.Issue, *, storage: body.Storage
 ) -> Mapping[str, object] | None:
     """The `said_twice` table of `issue`, `None` unless its body reads as valid and holds one."""
-    if body.parse_body(issue.body, storage=storage).read_state is not body.BodyReadState.VALID:
+    data = valid_block_data(issue, storage=storage)
+    if data is None:
         return None
-    table = body.locate_block(issue.body).data.get(item_said_twice.SAID_TWICE_KEY)
-    return cast("Mapping[str, object] | None", table)
+    return cast("Mapping[str, object] | None", data.get(item_said_twice.SAID_TWICE_KEY))
 
 
 @dataclass(frozen=True)

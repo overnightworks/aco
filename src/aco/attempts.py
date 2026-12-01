@@ -40,7 +40,7 @@ def _row(
         "number": issue.number,
         "title": issue.title,
         "url": inbox.item_url(repository, issue.number, storage=storage),
-        "state": "open" if listed.is_open else "closed",
+        "state": (forge.ItemState.OPEN if listed.is_open else forge.ItemState.CLOSED).value,
         "defects": defects,
         **{key: _json_value(table.get(key)) for key in _TABLE_KEYS},
     }
@@ -53,12 +53,13 @@ def attempt_rows(
     labelled `attempt` whose block does not read, with its defects; newest first."""
     rows: list[dict[str, object]] = []
     for item in listed:
-        parsed = body.parse_body(item.issue.body, storage=storage)
-        if parsed.read_state is body.BodyReadState.VALID:
-            table = item_attempt.attempt_table(body.locate_block(item.issue.body).data)
+        data = inbox.valid_block_data(item.issue, storage=storage)
+        if data is not None:
+            table = item_attempt.attempt_table(data)
             if table is not None:
                 rows.append(_row(item, table, [], repository=repository, storage=storage))
         elif workboard.has_label(item.issue.labels, item_attempt.ATTEMPT_LABEL):
+            parsed = body.parse_body(item.issue.body, storage=storage)
             defects = [body.body_defect_text(defect) for defect in parsed.contract.defects]
             rows.append(_row(item, {}, defects, repository=repository, storage=storage))
     return sorted(rows, key=lambda row: cast("int", row["number"]), reverse=True)
@@ -67,9 +68,11 @@ def attempt_rows(
 def attempts_json(rows: list[dict[str, object]]) -> dict[str, object]:
     """Every open row and the newest `CLOSED_BOUND` closed ones of `rows`, with `more`, the
     closed ones left out."""
-    closed = [row for row in rows if row["state"] == "closed"]
+    closed = [row for row in rows if row["state"] == forge.ItemState.CLOSED.value]
     kept_closed = closed[:CLOSED_BOUND]
-    listed = [row for row in rows if row["state"] == "open" or row in kept_closed]
+    listed = [
+        row for row in rows if row["state"] == forge.ItemState.OPEN.value or row in kept_closed
+    ]
     return {"attempts": listed, "more": len(closed) - len(kept_closed)}
 
 

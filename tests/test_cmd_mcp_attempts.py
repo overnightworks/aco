@@ -72,7 +72,10 @@ def _github_board() -> _CountingForge:
 def _add_state_ref_board(fleet: Fleet) -> None:
     checkout = fleet.add("b", FakeForge(), _STATE_REF_CONFIG)
     ended = state_ref_attempt_file(ENDED_TABLE, closed=True)
-    push_item_tree(fleet.bare_parent / "b.git", checkout, {"aco-000001.md": ended})
+    running = state_ref_attempt_file(OPEN_TABLE)
+    push_item_tree(
+        fleet.bare_parent / "b.git", checkout, {"aco-000001.md": ended, "aco-000002.md": running}
+    )
 
 
 def _read_attempts(monkeypatch: pytest.MonkeyPatch, line: str = _READ_ATTEMPTS) -> dict[str, Any]:
@@ -117,7 +120,10 @@ def test_every_board_is_answered_with_its_attempts_and_the_one_refused_with_the_
             },
             {
                 "repository": "example/b",
-                "attempts": [_attempt_row(1, "Karte", url=None, state="closed", **_ENDING)],
+                "attempts": [
+                    _attempt_row(2, "Karte", url=None),
+                    _attempt_row(1, "Karte", url=None, state="closed", **_ENDING),
+                ],
                 "more": 0,
             },
             {"repository": "example/c", "unavailable": FORGE_DOWN},

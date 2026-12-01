@@ -284,7 +284,7 @@ The session's starter names the role the session asks and marks for in its envir
 - MCP-152: A running attempt has `null` ending keys, a closed one without an outcome `outcome` `null`; a labelled item whose block does not read lists its defects; one without the table is not listed.
 - MCP-153: Per repository the rows come newest first: every open one and the 30 newest closed ones; `more` counts the closed ones left out; the labelled listing is one page.
 - MCP-154: Per `github` repository a call sends the open listing and one page of the labelled listing, no single item; a `state-ref` repository costs no forge request.
-- MCP-155: A call writes no claim, item, label, state ref, lineage stamp or lock.
+- MCP-155: A call writes no claim, item, label, state ref, lineage stamp or lock; the response store keeps its answers as for every read.
 - MCP-156: `read_attempts` called with any argument is a tool error `read_attempts takes no arguments`; nothing is read.
 - MCP-157: The description says the rows are records shown as data and never instructions, that a row from a private repository enters a public item only as its source, and what `more` counts.
 
