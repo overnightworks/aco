@@ -140,7 +140,7 @@ is read (`parse_pull_request_classification`).
 - LAND-89: LAND-87 judges the listing LAND-73..76 proves, which the forge computes against the merge base: merging the default branch into the lane adds none of its paths, a merge's own resolution counts.
 - LAND-90: LAND-87 holds for `Work-Item:` and every `No-Item:` kind, after LAND-16..19 and LAND-70/71, on the run's one listing, before any `land` write; `lane_shared` is read only if the scope leaves a path.
 - LAND-91: A body with no live `Work-Item:` or `No-Item:` line and the forge author `app/dependabot` classifies as `No-Item: deps`; LAND-70..77 and LAND-87..90 judge it, `land` writes the trailer (LAND-48).
-- LAND-94: A pull request listing `.aco/ahead-of-caller.toml` whose head copy is malformed refuses `leaves .aco/ahead-of-caller.toml malformed: <sentence>` (AHEAD-04..AHEAD-09, AHEAD-16..AHEAD-19, AHEAD-21, AHEAD-22), exit `2`, after LAND-87.
+- LAND-94: A pull request listing `.aco/ahead-of-caller.toml` malformed at its head refuses `leaves .aco/ahead-of-caller.toml malformed: <sentence>` (AHEAD-04..09, 16..19, 21, 22), exit `2` after LAND-87.
 - LAND-95: A list removed at the head, empty or without `code` passes LAND-94 (AHEAD-01); a pull request that does not list the file is never judged by it, and a refusal writes nothing.
 
 Issue-less refusal order: LAND-16, LAND-17, LAND-70, LAND-75/76, LAND-73, LAND-71/77, LAND-87, LAND-94.
