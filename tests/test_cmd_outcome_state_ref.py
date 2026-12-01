@@ -16,6 +16,7 @@ from attempt_tables import (
     TOMORROW,
     YESTERDAY,
     end_attempt,
+    missing_outcome_sentence,
     state_ref_attempt_file,
     stored_attempt,
 )
@@ -97,14 +98,18 @@ def test_the_end_defaults_to_today_and_may_be_earlier(
 
 @pytest.mark.usefixtures("seeded")
 @pytest.mark.parametrize("seeded", [CLOSED_ATTEMPT], indirect=True, ids=["closed"])
-def test_a_closed_item_takes_its_outcome_in_the_same_turn_and_stays_closed(
-    capsys: pytest.CaptureFixture[str],
+def test_a_hand_closed_running_attempt_reads_malformed_and_takes_no_outcome(
+    bare_remote: Path, worktree: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: OUTCOME-07 -- the ending lands on a closed item, whose state is not touched."""
+    """Spec: OUTCOME-07, OUTCOME-11 -- under `state-ref` no closed item runs: `item show` and
+    `aco outcome` refuse it as malformed (BODY-160), and nothing is written."""
+    before = stored_item_file(bare_remote, worktree, ITEM_ID)
+    shown = run_cli(["item", "show", ITEM_ID], capsys)
     result = _end(capsys)
-    shown = json.loads(run_cli(["item", "show", ITEM_ID, "--json"], capsys).stdout)
-    assert (result.status, result.stdout) == (0, f"ENDED {ITEM_ID} dropped {TODAY}\n")
-    assert (shown["state"], _shown_attempt(capsys)["outcome"]) == ("closed", "dropped")
+    sentence = f"body malformed: attempt: {missing_outcome_sentence('a closed item')}"
+    assert (shown.status, sentence in shown.stderr) == (2, True)
+    assert (result.status, sentence in result.stderr) == (2, True)
+    assert stored_item_file(bare_remote, worktree, ITEM_ID) == before
 
 
 @pytest.mark.usefixtures("seeded")

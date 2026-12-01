@@ -37,7 +37,7 @@ item's own number, a printed `#<n>` its `storage = "github"` form and the item i
 - OUTCOME-04: `--why`, `--evidence` (repeatable, kept in order) and `--reopens-when` are required; a value the table's grammar refuses (BODY-135, BODY-136) refuses with its sentence, exit `2`.
 - OUTCOME-05: An item whose block holds no `[attempt]` table refuses `<label> is no attempt: its block holds no attempt table`, `exit 2`, its bytes unchanged (see E-OUTCOME-03).
 - OUTCOME-06: An attempt that already ended refuses `<label> already ended as <outcome> on <date>`, exit `2`, nothing written; only the five ending keys count; S5's form adds words to it.
-- OUTCOME-07: A closed item, either storage, takes its outcome like an open one and stays as closed; the command repairs a close made by hand before the outcome.
+- OUTCOME-07: Under `github` a closed item takes its outcome like an open one and stays closed, which repairs a close on the forge's page; under `state-ref` no closed item runs (BODY-160).
 - OUTCOME-08: Under `github` the label `attempt` is set after the body write (ITEM-83); under `state-ref` no label is called.
 - OUTCOME-09: A label the forge will not set keeps the ending: exit `2`, `partial_write` with `written` and `failed` (ITEM-85), naming `gh issue edit <n> --add-label attempt` (see E-OUTCOME-04).
 - OUTCOME-10: The ending is written in the item's turn (RULE-40), the item read afresh under its lock; the command answers no card, so it leaves the item's wait signal (WAIT-12) alone.

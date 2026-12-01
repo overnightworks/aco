@@ -46,3 +46,14 @@ def outside_headers(body: str, tables: Iterable[str]) -> tuple[OutsideHeader, ..
         for index, match in matches
         if match is not None
     )
+
+
+def outside_header_defects(
+    body: str, tables: Iterable[str], block: str
+) -> tuple[tuple[str, str], ...]:
+    """One `(field, message)` finding per header of `outside_headers`, in body order: the
+    `block` never reads it, so the board would not show it."""
+    return tuple(
+        (block, f"{found.header} on line {found.line} is outside the {block} block")
+        for found in outside_headers(body, tables)
+    )

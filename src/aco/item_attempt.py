@@ -6,6 +6,7 @@ reads no clock: a date in the future passes here."""
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 from typing import cast
 
 from .card_rules import is_non_blank_text, is_one_line_text
@@ -136,6 +137,44 @@ def attempt_table(data: Mapping[str, object]) -> dict[str, object] | None:
 def has_ended(table: Mapping[str, object]) -> bool:
     """Whether the table carries its ending, which comes with all five keys or none."""
     return OUTCOME_KEY in table
+
+
+class AttemptStage(StrEnum):
+    """Where an item's attempt stands: its ending keys are absent or present."""
+
+    RUNNING = "running"
+    ENDED = "ended"
+
+
+OUTCOME_MISSING = (
+    "an attempt without its outcome: record it with aco outcome once it ended; "
+    "while it runs, its work goes on a child or another item"
+)
+_CLOSED_ITEM = "a closed item"
+
+
+def attempt_stage(data: Mapping[str, object]) -> AttemptStage | None:
+    """The stage of the `attempt` table of a block `attempt_defects` has found valid, none
+    when the block has no table."""
+    table = attempt_table(data)
+    if table is None:
+        return None
+    return AttemptStage.ENDED if has_ended(table) else AttemptStage.RUNNING
+
+
+def missing_outcome(stage: AttemptStage | None, subject: str) -> str | None:
+    """The sentence that refuses to close, land or release `subject` while its attempt
+    runs, none for any other stage."""
+    return f"{subject} is {OUTCOME_MISSING}" if stage is AttemptStage.RUNNING else None
+
+
+def closed_attempt_defects(data: Mapping[str, object], *, closed: bool) -> list[tuple[str, str]]:
+    """The `(field, message)` refusal of a closed item whose attempt runs; none for an open
+    item, an absent table or a table `attempt_defects` already refuses."""
+    if not closed or attempt_defects(data):
+        return []
+    sentence = missing_outcome(attempt_stage(data), _CLOSED_ITEM)
+    return [] if sentence is None else [(ATTEMPT_KEY, sentence)]
 
 
 @dataclass(frozen=True)
