@@ -127,7 +127,7 @@ def test_the_handlers_in_place_before_the_run_are_back_after_it(
 
     process.run_attached(COMMAND, interrupt_after=NEVER, kill_after=NEVER)
 
-    assert (signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)) == before
+    assert before == (signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM))
 
 
 def test_the_command_writes_to_the_streams_of_this_process(
