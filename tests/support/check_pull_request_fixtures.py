@@ -61,6 +61,7 @@ class PullRequestWorld:
     lane_shared: tuple[str, ...] = ()
     listing: forge.PullRequestChanges | forge.ForgeError = README_LISTING
     parent: ParentWorld | None = None
+    ahead_of_caller: str | None = None
     author: str = "ada"
     author_is_dependency_bot: bool = False
 
@@ -316,6 +317,7 @@ def check_pull_request(
                 landings={12: case.world.landing(case.body)},
                 changes_by_number={12: case.world.listing},
                 default_branch_name=case.world.default_branch,
+                head_list=case.world.ahead_of_caller,
                 parents=parent_of_work_item(case.world.parent),
                 children=children_of_parent(case.world.parent),
             ),
