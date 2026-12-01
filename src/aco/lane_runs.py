@@ -383,10 +383,18 @@ def require_ran_stages_run(record: lane_record.LaneRecordFile, ran: Sequence[Rou
             raise RunsRefusedError(f"the record's stage {stage} is none, which --ran contradicts")
 
 
-def _holder_sentence(action: RunsAction, label: str, session: str, holder: str) -> str:
-    return f"only the holder may {action} {label} (holder={holder!r}, this session={session!r})"
+def _holder_sentence(
+    action: RunsAction, label: str, session: str, takeover: Callable[[str], str], holder: str
+) -> str:
+    return (
+        f"only the holder may {action} {label}; take the claim over with `{takeover(holder)}` "
+        f"(holder={holder!r}, this session={session!r})"
+    )
 
 
-def holder_refusal(action: RunsAction, label: str, *, session: str) -> Callable[[str], str]:
-    """The refusal of `session` as a non-holder of `label`, as a function of the holder."""
-    return partial(_holder_sentence, action, label, session)
+def holder_refusal(
+    action: RunsAction, label: str, *, session: str, takeover: Callable[[str], str]
+) -> Callable[[str], str]:
+    """The refusal of `session` as a non-holder of `label`, as a function of the holder;
+    `takeover` is the command that takes a claim over from the holder it is given."""
+    return partial(_holder_sentence, action, label, session, takeover)
