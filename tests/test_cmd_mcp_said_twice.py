@@ -65,7 +65,7 @@ def test_a_call_opens_one_task_labelled_and_closed_whose_block_passes_check(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: MCP-133, MCP-136, E-MCP-29"""
+    """Spec: MCP-133, MCP-136. Example: E-MCP-29."""
     if role is not None:
         monkeypatch.setenv(ROLE_ENV, role)
 
@@ -159,7 +159,7 @@ def test_title_concerns_and_source_are_stripped_and_the_words_stay_as_given(
 def test_the_same_call_again_answers_the_closed_record_and_writes_nothing(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: MCP-139, MCP-140, E-MCP-30"""
+    """Spec: MCP-139, MCP-140. Example: E-MCP-30."""
     after_first: list[list[tuple[str, int | None]]] = []
 
     first, again = _results(
@@ -226,7 +226,7 @@ def test_the_same_words_with_another_title_cause_or_concerns_are_refused_naming_
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Spec: MCP-141, E-MCP-30"""
+    """Spec: MCP-141. Example: E-MCP-30."""
     after_first: list[list[tuple[str, int | None]]] = []
 
     _, refused = _results(
