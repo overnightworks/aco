@@ -496,6 +496,9 @@ def startable_payload(
         for item in board.items
         if isinstance(action := workboard.container_next_action(item), workboard.CutSliceAction)
     }
+    callers = {
+        item.number: None if item.caller is None else item.caller.kind for item in board.items
+    }
     return {
         "startable": [
             {
@@ -505,6 +508,7 @@ def startable_payload(
                 "size": item.size,
                 "priority_bucket": item.priority_bucket,
                 "next": item.contract.next,
+                "caller": callers[item.number],
             }
             for item in board.ready_now
         ],
@@ -514,6 +518,7 @@ def startable_payload(
                 "index": uncut.rows[0].index,
                 "title": uncut.rows[0].title,
                 "rows": len(uncut.rows),
+                "caller": callers[uncut.item],
             }
             for uncut in board.uncut
             if uncut.item in cut_containers

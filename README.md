@@ -127,8 +127,8 @@ his words, answering the item that stands when the same call repeats
 A session started with `ACO_ROLE` in its environment has `ask`, `step` and `record_said_twice` store that role
 as `asked_by` (`recorded_by` for the record), and `read_inbox` lists it (`specs/mcp.spec.md`).
 The read-only tool `read_startable` returns, for each of those repositories,
-every startable item in rank order, every container `aco next` would cut and the
-due recurring audits, or why its board could not be read.
+every startable item in rank order with its caller's kind, every container `aco next` would cut and
+the due recurring audits, or why its board could not be read.
 The read-only tool `read_rulings` takes a question and quotes up to eight of the
 lines the operator ruled that come nearest to its words, across the same
 repositories and closed items too, each with its source; a session calls it before

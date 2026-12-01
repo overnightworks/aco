@@ -40,3 +40,11 @@ def render_caller(data: Mapping[str, object]) -> list[str]:
         return []
     kind = cast("Mapping[str, str]", data[CALLER_KEY])[KIND_KEY]
     return ["", f"[{CALLER_KEY}]", f"{KIND_KEY} = {toml_string(kind)}"]
+
+
+def caller_kind(data: Mapping[str, object]) -> str | None:
+    """The kind of the `caller` table of a block `caller_defects` has found valid, none when
+    the block has no table."""
+    if CALLER_KEY not in data:
+        return None
+    return cast("Mapping[str, str]", data[CALLER_KEY])[KIND_KEY]

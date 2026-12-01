@@ -203,6 +203,7 @@ def test_every_startable_item_is_listed_in_rank_order_and_an_empty_board_answers
         "size": "M",
         "priority_bucket": "unlabelled",
         "next": "Do the work.",
+        "caller": None,
     } in answered["example/busy"]["startable"]
     assert answered["example/idle"] == {
         "repository": "example/idle",
@@ -221,8 +222,34 @@ def test_a_container_with_uncut_slices_and_a_due_audit_are_named(
 
     answered = _by_repository(_read_startable(monkeypatch))["example/busy"]
 
-    assert answered["uncut"] == [{"item": 9, "index": 1, "title": "First slice", "rows": 2}]
+    assert answered["uncut"] == [
+        {"item": 9, "index": 1, "title": "First slice", "rows": 2, "caller": None}
+    ]
     assert answered["audits_due"] == ["scenario"]
+
+
+def test_a_startable_row_and_an_uncut_row_carry_the_kind_of_their_item_or_container(
+    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-147, MCP-148 -- a typed and an untyped item, a typed and an untyped container."""
+    typed_work = board_issue(7, "Typed", complete_contract("Do it.", caller={"kind": "operator"}))
+    plain_work = board_issue(8, "Plain", complete_contract("Do it too."))
+    typed_epic = replace(
+        _uncut_container(9, "Typed epic"),
+        body=complete_contract(
+            "Cut it.", slice=slice_entries("First slice"), caller={"kind": "operator"}
+        ),
+    )
+    plain_epic = _uncut_container(10, "Plain epic")
+    fleet.add("typed", FakeForge(board_issues=(typed_work, plain_work, typed_epic, plain_epic)))
+
+    answered = _by_repository(_read_startable(monkeypatch))["example/typed"]
+
+    assert {row["number"]: row["caller"] for row in answered["startable"]} == {
+        7: "operator",
+        8: None,
+    }
+    assert {row["item"]: row["caller"] for row in answered["uncut"]} == {9: "operator", 10: None}
 
 
 @pytest.mark.parametrize("hold", _held_container_forges())
@@ -234,7 +261,9 @@ def test_uncut_lists_only_the_containers_next_would_cut(
 
     answered = _by_repository(_read_startable(monkeypatch))["example/held"]
 
-    assert answered["uncut"] == [{"item": 10, "index": 1, "title": "First slice", "rows": 1}]
+    assert answered["uncut"] == [
+        {"item": 10, "index": 1, "title": "First slice", "rows": 1, "caller": None}
+    ]
 
 
 def test_a_repository_whose_board_is_refused_is_unavailable_with_the_sentence_beside_the_others(

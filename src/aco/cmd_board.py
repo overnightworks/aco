@@ -90,6 +90,14 @@ def _project_uncut_row_scope(finding: dict[str, object]) -> None:
             del row["scope"]
 
 
+def _project_caller(item: dict[str, object]) -> None:
+    """One item's `caller` after `asdict`, a `{kind, item}` dict or `None`, flattened into
+    `caller` and `caller_item`, both `null` for an item with no kind (BOARD-69)."""
+    caller = cast("_JsonObject | None", item.pop("caller"))
+    item["caller"] = None if caller is None else caller["kind"]
+    item["caller_item"] = None if caller is None else caller["item"]
+
+
 def _project_landing_row(row: dict[str, object]) -> None:
     """One `LandingRow`'s JSON shape: `committed_at` turned to
     ISO text like every other board timestamp, and `evidence` -- a nested
@@ -144,6 +152,7 @@ def board_payload(board: workboard.Board) -> dict[str, object]:
             # `closes_ended_attempt` feeds `next`'s `close:` only; board.spec names no such key.
             item.pop("closes_ended_attempt")
             _project_blocker_references(item, "open_blockers", repository)
+            _project_caller(item)
             container = item["container"]
             if container is not None:
                 _project_foreign_children(container)
