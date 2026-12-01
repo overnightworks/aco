@@ -165,9 +165,9 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
   patches size = "L" only; every other field, including the body outside it, is untouched
   ```
 - ITEM-90: `item edit --now-append TEXT` appends TEXT to the block's `now` after one space, an empty `now` taking TEXT alone; reads no stdin, works under both storages; state-ref also bumps `record.updated_at`.
-- ITEM-65: `--size`, `--whole`, `--caller` and `--now-append` run in the item's turn (RULE-40): a held lock prints RULE-42's line; one they cannot take refuses as RULE-41, `reason: "precondition_failed"` (see E-ITEM-17).
-- ITEM-66: A `--size`, `--whole`, `--caller` or `--now-append` write the body check answers (OUT-10) prints its sentence, exit `2`, `--json` OUT-11's `reason` and `kept`, not ITEM-17's; the field is written (see E-ITEM-18).
-- ITEM-50: `--size`, `--whole`, `--caller`, `--now-append`, `--kind`, `--base` exclude one another: argparse refuses a second, `argument <second>: not allowed with argument <first>`, exit `2`; so does a non-ITEM-70 `--base`.
+- ITEM-65: `--size`/`--whole`/`--caller`/`--now-append` run in RULE-40's item turn: a held lock prints RULE-42's line; one they cannot take refuses as RULE-41, `reason: "precondition_failed"` (see E-ITEM-17).
+- ITEM-66: A `--size`/`--whole`/`--caller`/`--now-append` write the body check answers (OUT-10) prints its sentence, exit `2`, `--json` OUT-11's `reason`, `kept`, not ITEM-17's; the field is set (see E-ITEM-18).
+- ITEM-50: `--size`/`--whole`/`--caller`/`--now-append`/`--kind`/`--base` clash: argparse refuses a second, `argument <second>: not allowed with argument <first>`, exit `2`; so does a non-ITEM-70 `--base`.
 - ITEM-51: A socket, terminal, `/dev/null` or closed stdin on `--kind`, `--size`, `--whole`, `--caller` or `--now-append` passes unread, as an agent harness hands a socket when nothing was piped.
 
 ## `item close`
@@ -181,7 +181,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 - ITEM-42: That item's `record.title`, while it still reads as a non-empty string, joins ITEM-33's twin search as an open item's title.
 - ITEM-53: Beside a malformed item, `item close` refuses only if it is its item, its parent, or a child, and `item edit --kind` only if it is its item or a child; any other malformed item stops neither (PIN-29).
 - ITEM-54: For ITEM-53 and the board's child counts alike, a malformed item whose `[record]`, or its `parent`, does not read is an open child of every Container; one read without a parent is no child.
-- ITEM-38: Reading that item itself (`item show`, `item close`, `item edit --size`/`--whole`/`--caller`/`--now-append`/`--kind`) refuses PIN-14/PIN-15's sentence, then the repair clause of E-ITEM-10 (naming `--base`).
+- ITEM-38: Reading that item (`item show`, `item close`, `item edit --size`/`--whole`/`--caller`/`--now-append`/`--kind`) refuses PIN-14/PIN-15's sentence, then E-ITEM-10's repair clause (naming `--base`).
 - ITEM-77: `item show --json` of that item adds `body_hash` before `message`, over its stored bytes (a file that is not UTF-8 too), the base `item edit` compares under the lock (see E-ITEM-10).
 - ITEM-39: `aco item edit <id> --base HASH < BODY` on that item takes BODY's complete `[record]` as the item's own, `updated_at` moved to now; BODY without a `[record]` refuses as ITEM-38 (see E-ITEM-10).
 - ITEM-40: That `[record]`'s `parent` or `blocked_by` naming a missing item refuses PIN-16/PIN-17's sentence, a malformed one or the item itself ITEM-38's, before any write.
@@ -236,8 +236,8 @@ whole-body `item edit`.
 | ITEM-64 | `--size`, `--whole`, `--caller` or `--kind` naming the value already set | `UNCHANGED #<n> <field>=<value>` | `--json`: `reason: "unchanged"`, ITEM-22/24/47/88's keys; exit `0`, and writes nothing |
 | ITEM-88 | `item edit --caller KIND` writes only `[caller]`, reads no stdin, either storage, as ITEM-21 does `size` | `EDITED #<n> caller=<kind>` | `--json`: `reason: "edited"`, `item`, `caller` |
 | ITEM-91 | `item edit --now-append TEXT` prints the `now` written, display controls escaped as ITEM-56 shows them | `EDITED #<n> now=<now>` | `--json`: `reason: "edited"`, `item`, `now` (as stored) |
-| ITEM-92 | A TEXT that is empty, has a leading or trailing blank, holds a line break, TAB or display control, or is over 512 characters | `--now-append must be one bounded non-empty line` | exit `2`, before the item is read |
-| ITEM-93 | Under `storage = "github"` a body without a valid aco block, no block or a block without `now` included | `#<n> <body defect sentence>; item edit --now-append needs a valid aco block` | exit `2`, nothing written; under state-ref ITEM-38 answers |
+| ITEM-92 | A TEXT that is empty, padded with a blank, holding a line break, TAB or display control, or over 512 characters | `--now-append must be one bounded non-empty line` | exit `2`, before any read |
+| ITEM-93 | Under `github`, a body without a valid aco block (none, or no `now`) | `#<n> <body defect sentence>; item edit --now-append needs a valid aco block` | exit `2`, nothing written; state-ref: ITEM-38 |
 | ITEM-94 | A `now` that already is TEXT or ends with one space and TEXT | `UNCHANGED #<n> now=<now>` | `--json`: `reason: "unchanged"`, ITEM-91's keys; exit `0`, and writes nothing |
 | ITEM-41 | That `[record]` naming `state = "closed"` | `a repair records state = "open"; close <id> afterwards with aco item close <id>` | before any write |
 
