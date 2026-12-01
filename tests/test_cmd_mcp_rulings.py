@@ -355,5 +355,6 @@ def test_a_call_changes_no_body_label_or_ref_of_the_repository(
 
     _read(monkeypatch)
 
-    assert (here.stored_body(2), real_git(here.directory, "for-each-ref").stdout) == before
+    after = (here.stored_body(2), real_git(here.directory, "for-each-ref").stdout)
+    assert after == before
     assert here.body_writes() == []
