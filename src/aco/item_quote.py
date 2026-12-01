@@ -1,0 +1,60 @@
+"""The words table of a record that quotes the operator: his `text` verbatim, its `source` and
+its content `hash`. Only the form of the hash is checked here; nothing compares it with the
+text. The text is never stripped or normalised: a rewrite writes it as it was read."""
+
+from collections.abc import Mapping
+from typing import cast
+
+from .card_rules import is_non_blank_text, is_one_line, is_one_line_text
+from .expectation_grammar import content_hash_defect
+from .toml_text import toml_multiline_string, toml_string
+
+TEXT_KEY = "text"
+SOURCE_KEY = "source"
+HASH_KEY = "hash"
+_KNOWN_KEYS = frozenset((TEXT_KEY, SOURCE_KEY, HASH_KEY))
+
+
+# Each key beside the check its value passes and the sentence that refuses it.
+_VALUE_RULES = (
+    (TEXT_KEY, is_non_blank_text, "must be a non-empty string"),
+    (SOURCE_KEY, is_one_line_text, "must be a non-empty one-line string"),
+)
+
+
+def quote_defects(parent: Mapping[str, object], key: str, path: str) -> list[tuple[str, str]]:
+    """The `(field, message)` refusals of the words table `parent[key]` found at `path`:
+    a missing or non-table value, then `text`, `source`, `hash` and the other keys sorted."""
+    value = parent.get(key)
+    if not isinstance(value, dict):
+        return [(path, f"{path} must be a table")]
+    table = cast("dict[str, object]", value)
+    defects = [
+        (f"{path}.{name}", f"{path}.{name} {reason}")
+        for name, is_valid, reason in _VALUE_RULES
+        if not is_valid(table.get(name))
+    ]
+    hash_reason = content_hash_defect(table.get(HASH_KEY))
+    if hash_reason is not None:
+        defects.append((f"{path}.{HASH_KEY}", f"{path}.{HASH_KEY} {hash_reason}"))
+    defects.extend(
+        (f"{path}.{name}", f"unknown key {path}.{name}")
+        for name in sorted(set(table) - _KNOWN_KEYS)
+    )
+    return defects
+
+
+def _rendered_text(text: str) -> str:
+    return toml_string(text) if is_one_line(text) else toml_multiline_string(text)
+
+
+def render_quote(table: Mapping[str, object], path: str) -> list[str]:
+    """The block lines of a words table `quote_defects` has found valid, under the header
+    `[path]`."""
+    return [
+        "",
+        f"[{path}]",
+        f"{TEXT_KEY} = {_rendered_text(cast(str, table[TEXT_KEY]))}",
+        f"{SOURCE_KEY} = {toml_string(table[SOURCE_KEY])}",
+        f"{HASH_KEY} = {toml_string(table[HASH_KEY])}",
+    ]
