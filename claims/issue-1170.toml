@@ -1,0 +1,8 @@
+claim_id = "236ef5ad4f05491a8178f62401663e2f"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "13a4203c29c9604ea04ece4c44e7718062ca70de"
+branch = "claude/issue-1170-the-record-file-parser-moves-out"
+scope = ["pyproject.toml", "src/aco/cmd_land.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_release.py", "src/aco/lane_record.py", "src/aco/lane_record_file.py", "src/aco/lane_runs.py", "src/aco/release_record.py", "tests/support/lane_record_fixtures.py", "tests/support/lane_record_runs_world.py", "tests/support/lane_run_entries.py", "tests/test_lane_record.py", "tests/test_lane_record_check.py", "tests/test_lane_record_risk_class.py", "tests/test_lane_runs.py", "tests/test_release_record.py"]
+opened_commit = "5d337bceaf66f8672de0eabcc0cc6bb782655dc0"
+whole_reason = "The record-file reader moves out of lane_record in one change with every importer; a half move leaves an import cycle or a red import contract."
