@@ -262,12 +262,14 @@ def _replace_whole_body(
 @dataclass(frozen=True)
 class _NarrowWrite:
     """One narrow `item edit` flag: `value` is the checked argument, read before the item
-    is; `changed` gives, from the fresh block data and that value, what the block stores
-    under `key` and what is printed."""
+    when `checked_before_read` and inside its turn otherwise; `changed` gives, from the
+    fresh block data and that value, what the block stores under `key` and what is
+    printed."""
 
     flag: str
     key: str
     value: Callable[[], str]
+    checked_before_read: bool
     changed: Callable[[dict[str, object], str], tuple[object, str]]
 
 
@@ -281,6 +283,7 @@ def _cmd_item_edit_field(parsed: argparse.Namespace, context: RunContext, field:
             field.flag,
             field.key,
             lambda: field.checked(getattr(parsed, field.key)),
+            False,
             lambda _data, value: (field.block_value(value), value),
         ),
     )
@@ -302,6 +305,7 @@ def _cmd_item_edit_now_append(parsed: argparse.Namespace, context: RunContext) -
             lambda: protocol.outbound_text(
                 parsed.now_append, _NOW_APPEND_FLAG, maximum=protocol.REASON_MAX_LENGTH
             ),
+            True,
             appended,
         ),
     )
@@ -323,8 +327,9 @@ def _cmd_item_edit_narrow(
     try:
         _refuse_a_body_on_stdin(command)
         number = parsed.item
-        value = narrow.value()
+        early = narrow.value() if narrow.checked_before_read else None
         with _item_turn(context, number, command) as fresh:
+            value = early if early is not None else narrow.value()
             stored, printed = narrow.changed(fresh.located.data, value)
             new_data = {**fresh.located.data, narrow.key: stored}
             outcome = write_block_data(context.forge_writer, fresh, new_data)

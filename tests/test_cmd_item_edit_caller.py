@@ -109,3 +109,16 @@ def test_an_item_without_a_block_is_refused_as_a_size_edit_is(
 
     assert (typed.status, typed.stderr) == (2, sized.stderr.replace("--size", "--caller"))
     assert client.item_bodies == {}
+
+
+@pytest.mark.usefixtures("github_world")
+def test_an_invalid_whole_on_a_missing_item_is_refused_as_the_missing_item(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: ITEM-24 -- a flag's value is checked after the item is read."""
+    serve_forge(monkeypatch, FakeForge())
+
+    sized = run_cli(["item", "edit", "72", "--size", "L"], capsys)
+    whole = run_cli(["item", "edit", "72", "--whole", ""], capsys)
+
+    assert (whole.status, whole.stderr) == (2, sized.stderr.replace("--size", "--whole"))
