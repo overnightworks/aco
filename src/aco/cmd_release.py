@@ -18,7 +18,7 @@ from . import (
     item_attempt,
     item_handover,
     landed_worktree,
-    lane_record,
+    lane_record_file,
     protocol,
     release_record,
     report,
@@ -392,7 +392,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     are `invalid_usage`) is caught here and reported as `precondition_failed`."""
     as_json = parsed.json
     try:
-        lane_record.require_abandoned_release(parsed.record, parsed.abandoned)
+        lane_record_file.require_abandoned_release(parsed.record, parsed.abandoned)
         release_transition(parsed, context, _release_branch_for(parsed))
     except protocol.ClaimError as error:
         # Only a refusal that names an item needs the storage, so a refusal that does not

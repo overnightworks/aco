@@ -16,7 +16,7 @@ from lane_record_fixtures import lane_record_object, write_lane_record_file
 from lane_run_entries import commit_runs_file
 from store_fixtures import lane_trailers
 
-from aco import body, lane_record, lane_runs, protocol, state_runs, store
+from aco import body, lane_record_file, lane_runs, protocol, state_runs, store
 from aco.routing_line import RoutingStage
 
 TRUNK_FILES = ("src/widget.py",)
@@ -227,15 +227,15 @@ def routing_trailers_of(remote: Path) -> tuple[str, ...]:
     return tuple(line for line in lane_trailers(remote) if not line.startswith(MEASURED))
 
 
-def record_stating(**changes: object) -> lane_record.LaneRecordFile:
+def record_stating(**changes: object) -> lane_record_file.LaneRecordFile:
     """The lane record file of `lane_record_object` with `changes`, parsed; a change to `None`
     leaves the field out."""
     content = lane_record_object(**changes)
     stated = {name: value for name, value in content.items() if value is not None}
-    return lane_record.parse_record_file(json.dumps(stated).encode())
+    return lane_record_file.parse_record_file(json.dumps(stated).encode())
 
 
-def chained_runs(*records: lane_record.LaneRecordFile | None) -> lane_runs.RunsFile:
+def chained_runs(*records: lane_record_file.LaneRecordFile | None) -> lane_runs.RunsFile:
     """Runs that each follow the one before and ran `STAGES_RAN` with their record; a run whose
     record is `None` is begun and not added."""
     entries: list[lane_runs.RunEntry] = []

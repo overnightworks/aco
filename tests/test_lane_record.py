@@ -38,9 +38,9 @@ from aco.lane_record import (
     ReleasedLane,
     compute_record,
     parse_record,
-    parse_record_file,
     released_issue,
 )
+from aco.lane_record_file import parse_record_file
 from aco.routing_line import parse_routing_line
 
 ROUTING_TRAILERS = (

@@ -8,7 +8,7 @@ from cli_fixtures import real_git
 from lane_record_fixtures import four, lane_record_object, marked
 from store_fixtures import publish_claims_from_a_second_clone
 
-from aco import lane_record, lane_runs, protocol, store
+from aco import lane_record_file, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
 END_TIP = "b" * 40
@@ -34,7 +34,7 @@ def added(
         **{"stages": marked(marker), "misses": four(0, 0, 0, 0), **changes}
     )
     stated = {name: value for name, value in content.items() if value is not None}
-    record = lane_record.parse_record_file(json.dumps(stated).encode())
+    record = lane_record_file.parse_record_file(json.dumps(stated).encode())
     stored = lane_runs.RunAdded(END_TIP, tuple(RoutingStage(stage) for stage in ran), record)
     return lane_runs.RunEntry(run, start_tip, follows, stored)
 
