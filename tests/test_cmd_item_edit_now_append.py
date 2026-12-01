@@ -56,24 +56,36 @@ def test_the_json_names_the_item_and_the_now_as_stored(
     assert envelope["now"] == f"N {SENTENCE}"
 
 
-@pytest.mark.parametrize(
-    "control", [pytest.param("\x1b", id="escape"), pytest.param("\u202e", id="bidi-override")]
-)
-def test_the_printed_now_escapes_a_display_control_and_the_json_keeps_the_stored_bytes(
-    control: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
+DISPLAY_CONTROLS = [
+    pytest.param("\x1b", "\\x1b", id="escape"),
+    pytest.param("\u202e", "\\u202e", id="bidi-override"),
+]
+
+
+@pytest.mark.parametrize(("control", "printed_escape"), DISPLAY_CONTROLS)
+def test_the_printed_now_escapes_a_display_control(
+    control: str, printed_escape: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: ITEM-91 -- the printed `now` shows a display control as its escape; `--json` carries
-    the `now` as stored."""
+    """Spec: ITEM-91 -- the printed `now` shows a display control as its escape."""
+    caller_world.seed(PROSE, now=f"N{control}")
+
+    printed = run_cli(["item", "edit", caller_world.item, "--now-append", "Done."], capsys)
+
+    assert printed.stdout == f"EDITED {caller_world.label} now=N{printed_escape} Done.\n"
+
+
+@pytest.mark.parametrize(("control", "printed_escape"), DISPLAY_CONTROLS)
+def test_the_json_now_keeps_the_stored_bytes_of_a_display_control(
+    control: str, printed_escape: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: ITEM-91 -- `--json` carries the `now` as stored."""
     held = f"N{control}"
     caller_world.seed(PROSE, now=held)
 
-    printed = run_cli(["item", "edit", caller_world.item, "--now-append", "Done."], capsys)
     json_run = run_cli(
         ["item", "edit", caller_world.item, "--now-append", "Done.", "--json"], capsys
     )
 
-    escaped = control.encode("unicode_escape").decode()
-    assert printed.stdout == f"EDITED {caller_world.label} now=N{escaped} Done.\n"
     assert json.loads(json_run.stdout)["now"] == f"{held} Done."
     assert body.locate_block(caller_world.stored()).data["now"] == f"{held} Done."
 

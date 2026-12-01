@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from board_fixtures import block_body
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
@@ -41,7 +41,8 @@ def _caller_table(kind: str | None) -> str:
 
 
 def _block_toml(now: str) -> str:
-    return MINIMAL_BLOCK_TOML.replace('now = "N"', f"now = {json.dumps(now)}")
+    entries = {"version": 1, "now": now, "next": "X", "done_when": "D"}
+    return "".join(f"{key} = {json.dumps(value)}\n" for key, value in entries.items())
 
 
 def _github_world(monkeypatch: pytest.MonkeyPatch) -> CallerWorld:
