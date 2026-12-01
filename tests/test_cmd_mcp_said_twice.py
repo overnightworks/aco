@@ -18,8 +18,8 @@ from mcp_lines import (
     call_line,
     child_environment,
     result_text,
-    run_mcp,
     said_twice_line,
+    serve_mcp,
 )
 from said_twice_tables import HASHED_WORDS, hand_written
 
@@ -45,9 +45,7 @@ pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config"
 
 def _results(monkeypatch: pytest.MonkeyPatch, *steps: str | Callable[[], None]) -> list[Any]:
     """The result of every line `aco mcp` answers to `steps`, which must end with exit code 0."""
-    exit_code, replies = run_mcp(monkeypatch, *steps)
-    assert exit_code == 0
-    return [reply["result"] for reply in replies]
+    return [reply["result"] for reply in serve_mcp(monkeypatch, *steps)]
 
 
 def _count(checkout: board_forge.BoardForge, operation: board_forge.ForgeOperation) -> int:
