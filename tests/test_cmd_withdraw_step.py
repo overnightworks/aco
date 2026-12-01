@@ -92,18 +92,26 @@ class TestStepWithdrawn:
             pytest.param(None, id="no-table"),
         ],
     )
+    @pytest.mark.parametrize(
+        "typed_reason",
+        [
+            pytest.param(REASON, id="plain-reason"),
+            pytest.param(f"  {REASON}  ", id="reason-with-surrounding-blanks"),
+        ],
+    )
     def test_the_wait_the_table_and_the_label_go_and_every_other_byte_stays(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         step: dict[str, str] | None,
+        typed_reason: str,
     ) -> None:
         """Spec: WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27, Never 8 --
         one body write of exactly the body read, `next` kept and `now` the head's sentence,
         the label removed after it, a step of any stored form."""
         raw = _stepped(step)
         client = serve_forge(monkeypatch, _served(raw))
-        result = run_cli(["withdraw", "7", "--step", "--reason", REASON], capsys)
+        result = run_cli(["withdraw", "7", "--step", "--reason", typed_reason], capsys)
         written = client.item_bodies[7]
         assert (result.status, result.stdout, result.stderr) == (0, "WITHDRAWN #7 step\n", "")
         assert body.locate_block(written).data == _withdrawn_data()

@@ -224,6 +224,9 @@ $ aco withdraw 7 --step --json
 2> ERROR: --step needs --reason, one line of text
 {"ok": false, "reason": "invalid_usage", "message": "--step needs --reason, one line of text"}
 exit 2
+$ aco withdraw 7 --step --reason "ran it\nthen more"
+2> ERROR: --reason must be one bounded line of text
+exit 2
 $ aco withdraw 7 --line 2 --reason "ran it"
 2> ERROR: --reason belongs to --step
 exit 2
