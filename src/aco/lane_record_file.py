@@ -13,6 +13,7 @@ from .lane_record import (
     JudgedVerdict,
     LaneFigures,
     RiskClass,
+    Sample,
     StageCounts,
     Verdict,
     VerdictStage,
@@ -39,6 +40,8 @@ class LaneRecordFile:
     verdicts: tuple[JudgedVerdict, ...]
     risk: RiskClass | None
     experiment: str | None
+    sample: Sample | None
+    recut: bool | None
 
     def figures(self) -> LaneFigures:
         """The figures the file states, as those of a lane computed from stored runs are."""
@@ -48,6 +51,8 @@ class LaneRecordFile:
             experiment=self.experiment,
             counts=self.stage_counts(),
             verdicts=self.verdicts,
+            sample=self.sample,
+            recut=self.recut,
         )
 
     def stage_counts(self) -> Mapping[FindingStage, StageCounts]:
@@ -75,7 +80,7 @@ def require_misses_within_blocking(counts: Mapping[FindingStage, StageCounts]) -
 
 RECORD_FILE_VERSION = 1
 _RECORD_FIELDS = ("version", "stages", "fix_rounds", "blocking", "verdicts")
-_OPTIONAL_RECORD_FIELDS = ("risk", "misses", "experiment")
+_OPTIONAL_RECORD_FIELDS = ("risk", "misses", "experiment", "sample", "recut")
 _VERDICT_FIELDS = ("stage", "verdict", "sha")
 
 
@@ -143,6 +148,8 @@ def _record_file(raw: object) -> LaneRecordFile:
         verdicts=_verdicts(fields["verdicts"]),
         risk=_optional_risk(fields),
         experiment=_optional_tag(fields, "experiment"),
+        sample=_optional_sample(fields),
+        recut=_optional_recut(fields),
     )
 
 
@@ -245,6 +252,25 @@ def _optional_risk(fields: Mapping[str, object]) -> RiskClass | None:
     if not isinstance(risk, str) or risk not in RiskClass:
         raise RecordFileError(f"risk must be {' or '.join(RiskClass)}")
     return RiskClass(risk)
+
+
+def _optional_sample(fields: Mapping[str, object]) -> Sample | None:
+    if "sample" not in fields:
+        return None
+    sample = fields["sample"]
+    if not isinstance(sample, str) or sample not in Sample:
+        *leading, last = Sample
+        raise RecordFileError(f"sample must be {', '.join(leading)} or {last}")
+    return Sample(sample)
+
+
+def _optional_recut(fields: Mapping[str, object]) -> bool | None:
+    if "recut" not in fields:
+        return None
+    recut = fields["recut"]
+    if not isinstance(recut, bool):
+        raise RecordFileError("recut must be true or false")
+    return recut
 
 
 def require_abandoned_release(record: LaneRecordFile | None, abandoned: str | None) -> None:

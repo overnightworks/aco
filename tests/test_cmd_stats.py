@@ -19,7 +19,14 @@ from store_fixtures import (
 )
 
 from aco import lane_measure, store, workboard
-from aco.lane_record import FindingStage, LaneOutcome, LaneRecord, ProductionSize, StageCounts
+from aco.lane_record import (
+    FindingStage,
+    LaneOutcome,
+    LaneRecord,
+    ProductionSize,
+    Sample,
+    StageCounts,
+)
 from aco.routing_line import RoutingLine, RoutingStage
 
 UNUSED_TAG = "tag:unused"
@@ -28,14 +35,19 @@ UNKNOWN_STAGE_FIGURES = {
     "fix_rounds": {"total": None, "n": 0, "unknown": 1},
     "misses": {"total": None, "n": 0, "unknown": 1},
 }
+UNKNOWN_TOTAL = {"total": None, "n": 0, "unknown": 1}
 
 
 def unknown_risk_block(lanes: int) -> list[str]:
-    """The `(none)` block of `lanes` landed lanes that state no per-stage figure."""
+    """The `(none)` block of `lanes` landed lanes that state no per-stage figure, sample or
+    re-cut."""
     lines = [f"  risk (none): lanes {lanes} (landed {lanes}, abandoned 0)"]
     for stage in FINDING_STAGES:
         lines.append(f"    fix_rounds_{stage}: total unknown, n 0, unknown {lanes}")
         lines.append(f"    misses_{stage}: total unknown, n 0, unknown {lanes}")
+    lines.append(f"    sample: unknown {lanes}")
+    lines.append(f"    leak: total unknown, n 0, unknown {lanes}")
+    lines.append(f"    recuts: total unknown, n 0, unknown {lanes}")
     return lines
 
 
@@ -244,6 +256,9 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
                 "lanes": 1,
                 "outcomes": {"landed": 1, "abandoned": 0},
                 "stages": {stage: UNKNOWN_STAGE_FIGURES for stage in FINDING_STAGES},
+                "sample": {"choices": {}, "unknown": 1},
+                "leak": UNKNOWN_TOTAL,
+                "recuts": UNKNOWN_TOTAL,
             }
         ],
     }
@@ -264,8 +279,9 @@ def stage_counts(
 
 @pytest.fixture
 def recorded_with_risks(recorded: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """`recorded` plus a material lane, a normal lane that states no misses and a lane whose
-    record states no risk, all released in December."""
+    """`recorded` plus a material lane that took no sample and a re-cut, a normal lane that states
+    no misses, a lane whose record states no risk and a normal lane whose sample was taken and
+    that follows no re-cut, all released in December."""
     december = (
         (
             at("2026-12-01T12:00:00"),
@@ -274,6 +290,8 @@ def recorded_with_risks(recorded: Path, bare_remote: Path, monkeypatch: pytest.M
                 wall_seconds=100,
                 risk="material",
                 counts=stage_counts((2, 0, 1, 0), (3, 0, 1, 0), (0, 0, 1, 0)),
+                sample=Sample.NONE,
+                recut=True,
             ),
         ),
         (
@@ -286,6 +304,17 @@ def recorded_with_risks(recorded: Path, bare_remote: Path, monkeypatch: pytest.M
             ),
         ),
         (at("2026-12-03T12:00:00"), LaneRecord(LaneOutcome.LANDED, wall_seconds=70)),
+        (
+            at("2026-12-04T12:00:00"),
+            LaneRecord(
+                LaneOutcome.LANDED,
+                wall_seconds=80,
+                risk="normal",
+                counts=stage_counts((0, 1, 0, 0), (0, 1, 0, 0), None),
+                sample=Sample.TAKEN,
+                recut=False,
+            ),
+        ),
     )
     for released_at, lane in december:
         message = release_message(lane.trailers())
@@ -303,14 +332,14 @@ def test_a_group_prints_one_block_per_risk_class_with_totals_per_stage(
     assert (status, stderr) == (0, "")
     assert [line for line in blocks if line.startswith("  risk ")] == [
         "  risk material: lanes 1 (landed 1, abandoned 0)",
-        "  risk normal: lanes 1 (landed 0, abandoned 1)",
+        "  risk normal: lanes 2 (landed 1, abandoned 1)",
         "  risk (none): lanes 1 (landed 1, abandoned 0)",
     ]
     assert [line for line in blocks if line.startswith("    ") and "_ci:" in line] == [
         "    fix_rounds_ci: total 1, n 1, unknown 0",
         "    misses_ci: total 1, n 1, unknown 0",
-        "    fix_rounds_ci: total 0, n 1, unknown 0",
-        "    misses_ci: total unknown, n 0, unknown 1",
+        "    fix_rounds_ci: total 0, n 2, unknown 0",
+        "    misses_ci: total unknown, n 0, unknown 2",
         "    fix_rounds_ci: total unknown, n 0, unknown 1",
         "    misses_ci: total unknown, n 0, unknown 1",
     ]
@@ -325,7 +354,7 @@ def test_json_lists_the_risk_blocks_with_their_stage_totals(
     risks = json.loads(stdout)["a"]["risks"]
     assert [(block["risk"], block["lanes"], block["outcomes"]) for block in risks] == [
         ("material", 1, {"landed": 1, "abandoned": 0}),
-        ("normal", 1, {"landed": 0, "abandoned": 1}),
+        ("normal", 2, {"landed": 1, "abandoned": 1}),
         (None, 1, {"landed": 1, "abandoned": 0}),
     ]
     assert list(risks[0]["stages"]) == list(FINDING_STAGES)
@@ -333,7 +362,132 @@ def test_json_lists_the_risk_blocks_with_their_stage_totals(
         "fix_rounds": {"total": 1, "n": 1, "unknown": 0},
         "misses": {"total": 1, "n": 1, "unknown": 0},
     }
-    assert risks[1]["stages"]["ci"]["misses"] == {"total": None, "n": 0, "unknown": 1}
+    assert risks[1]["stages"]["ci"]["misses"] == {"total": None, "n": 0, "unknown": 2}
+
+
+def test_a_risk_blocks_sample_leak_and_recuts_print_after_its_stage_lines(
+    recorded_with_risks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: STATS-28, STATS-29, STATS-30, STATS-32. Example: E-STATS-06."""
+    status, stdout, stderr = stats(capsys, "2026-12-01..2026-12-31", UNUSED_TAG)
+
+    first_group = stdout.partition("\nB ")[0].splitlines()
+    assert (status, stderr) == (0, "")
+    assert [
+        line for line in first_group if line.startswith(("    sample:", "    leak:", "    recuts:"))
+    ] == [
+        "    sample: none 1, unknown 0",
+        "    leak: —",
+        "    recuts: total 1, n 1, unknown 0",
+        "    sample: taken 1, unknown 1",
+        "    leak: total 1, n 1, unknown 1",
+        "    recuts: total 0, n 1, unknown 1",
+        "    sample: unknown 1",
+        "    leak: total unknown, n 0, unknown 1",
+        "    recuts: total unknown, n 0, unknown 1",
+    ]
+
+
+def test_json_states_each_blocks_sample_leak_and_recuts_with_a_null_leak_for_material(
+    recorded_with_risks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: STATS-31, STATS-32."""
+    _status, stdout, _stderr = stats(capsys, "2026-12-01..2026-12-31", UNUSED_TAG, "--json")
+
+    risks = json.loads(stdout)["a"]["risks"]
+    assert [
+        (block["risk"], block["sample"], block["leak"], block["recuts"]) for block in risks
+    ] == [
+        (
+            "material",
+            {"choices": {"none": 1}, "unknown": 0},
+            None,
+            {"total": 1, "n": 1, "unknown": 0},
+        ),
+        (
+            "normal",
+            {"choices": {"taken": 1}, "unknown": 1},
+            {"total": 1, "n": 1, "unknown": 1},
+            {"total": 0, "n": 1, "unknown": 1},
+        ),
+        (None, {"choices": {}, "unknown": 1}, UNKNOWN_TOTAL, UNKNOWN_TOTAL),
+    ]
+    assert [list(block)[-3:] for block in risks] == [["sample", "leak", "recuts"]] * 3
+
+
+@pytest.mark.parametrize(
+    ("trailers", "sample", "leak", "recuts"),
+    [
+        pytest.param(
+            ("lane_sample: taken",),
+            {"choices": {"taken": 1}, "unknown": 0},
+            {"total": None, "n": 0, "unknown": 1},
+            UNKNOWN_TOTAL,
+            id="a-taken-sample-without-the-gates-blocking-count-leaves-the-leak-unknown",
+        ),
+        pytest.param(
+            ("lane_sample: taken", "lane_blocking_gate: 2", "lane_recut: no"),
+            {"choices": {"taken": 1}, "unknown": 0},
+            {"total": 2, "n": 1, "unknown": 0},
+            {"total": 0, "n": 1, "unknown": 0},
+            id="a-taken-sample-adds-the-gates-blocking-count",
+        ),
+        pytest.param(
+            ("lane_sample: skipped", "lane_blocking_gate: 2"),
+            {"choices": {"skipped": 1}, "unknown": 0},
+            {"total": None, "n": 0, "unknown": 0},
+            UNKNOWN_TOTAL,
+            id="a-skipped-sample-adds-nothing-to-the-leak",
+        ),
+        pytest.param(
+            ("lane_sample: none", "lane_blocking_gate: 2"),
+            {"choices": {"none": 1}, "unknown": 0},
+            {"total": None, "n": 0, "unknown": 0},
+            UNKNOWN_TOTAL,
+            id="no-sample-due-adds-nothing-to-the-leak",
+        ),
+        pytest.param(
+            ("lane_blocking_gate: 2",),
+            {"choices": {}, "unknown": 1},
+            {"total": None, "n": 0, "unknown": 1},
+            UNKNOWN_TOTAL,
+            id="a-lane-without-a-sample-leaves-the-leak-unknown",
+        ),
+        pytest.param(
+            ("lane_sample: maybe", "lane_recut: true", "lane_blocking_gate: 2"),
+            {"choices": {}, "unknown": 1},
+            {"total": None, "n": 0, "unknown": 1},
+            UNKNOWN_TOTAL,
+            id="values-the-writer-never-writes-are-unknown",
+        ),
+        pytest.param(
+            ("lane_sample: taken", "lane_recut: yes", "lane_recut: yes", "lane_blocking_gate: 2"),
+            {"choices": {"taken": 1}, "unknown": 0},
+            {"total": 2, "n": 1, "unknown": 0},
+            UNKNOWN_TOTAL,
+            id="a-doubled-recut-is-unknown-alone",
+        ),
+    ],
+)
+def test_a_lane_counts_unknown_for_the_figure_its_line_makes_unreadable_alone(
+    clone: Path,
+    bare_remote: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    trailers: tuple[str, ...],
+    sample: dict[str, object],
+    leak: dict[str, object],
+    recuts: dict[str, object],
+) -> None:
+    """Spec: STATS-28, STATS-29, STATS-30, STATS-31. Example: E-STATS-06."""
+    publish_claims_from_a_second_clone(clone, bare_remote, ())
+    message = release_message(("lane_outcome: landed", "lane_risk: normal", *trailers))
+    push_release_commit(monkeypatch, clone, bare_remote, message, at("2026-12-10T12:00:00"))
+
+    _status, stdout, _stderr = stats(capsys, "2026-12-10..2026-12-10", UNUSED_TAG, "--json")
+
+    block = json.loads(stdout)["a"]["risks"][0]
+    assert (block["sample"], block["leak"], block["recuts"]) == (sample, leak, recuts)
 
 
 def test_a_group_no_lane_selects_prints_no_risk_block(

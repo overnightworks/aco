@@ -3,7 +3,8 @@ storages: the trailers come from the runs, `--record` beside them refuses, and a
 changed after the release read it refuses (`specs/lane-record.spec.md`, "Stored runs")."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -54,20 +55,29 @@ def world(lane_record_runs_world: World) -> World:
     return lane_record_runs_world
 
 
-def store_one_run(world: World, capsys: pytest.CaptureFixture[str]) -> str:
-    """Run one stored with the claim, ending at a real commit; its end tip."""
+def store_one_run(world: World, capsys: pytest.CaptureFixture[str], **stated: object) -> str:
+    """Run one stored with the claim, ending at a real commit, its record stating `stated` over
+    the valid one; its end tip."""
     end_tip = commit_on(world.directory, "one.txt")
     world.run(capsys, *begin_arguments(world, FIRST_RUN))
-    world.run(capsys, *add_arguments(world, FIRST_RUN, end_tip=end_tip))
+    record = world.record_file(**stated)
+    world.run(capsys, *add_arguments(world, FIRST_RUN, file=record, end_tip=end_tip))
     return end_tip
 
 
-def store_two_runs(world: World, capsys: pytest.CaptureFixture[str]) -> None:
-    """Two runs with the same record, the second following the first."""
-    first_end = store_one_run(world, capsys)
+def store_two_runs(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    first: Mapping[str, object] | None = None,
+    second: Mapping[str, object] | None = None,
+) -> None:
+    """Two runs, the second following the first, each with its record stating the changes given
+    over the valid one."""
+    first_end = store_one_run(world, capsys, **(first or {}))
     second_end = commit_on(world.directory, "two.txt")
     world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", first_end))
-    world.run(capsys, *add_arguments(world, SECOND_RUN, end_tip=second_end))
+    record = world.record_file(**(second or {}))
+    world.run(capsys, *add_arguments(world, SECOND_RUN, file=record, end_tip=second_end))
 
 
 def abandon(
@@ -95,6 +105,48 @@ def test_two_stored_runs_write_the_summed_trailers_and_the_runs_file_goes(
     assert (status, stderr) == (0, "")
     assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
     assert world.runs_files() == []
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        pytest.param(
+            {"sample": "none"},
+            {"sample": "taken"},
+            ("lane_sample: taken",),
+            id="taken-wins-over-none",
+        ),
+        pytest.param(
+            {"recut": True}, {}, ("lane_recut: yes",), id="a-recut-wins-over-an-omitting-record"
+        ),
+        pytest.param(
+            {"sample": "none", "recut": False},
+            {"sample": "skipped", "recut": False},
+            ("lane_sample: skipped", "lane_recut: no"),
+            id="skipped-over-none-and-no-recut-in-both",
+        ),
+        pytest.param(
+            {"sample": "none", "recut": False},
+            {},
+            (),
+            id="a-record-that-omits-them-leaves-no-line",
+        ),
+    ],
+)
+def test_two_stored_runs_write_the_sample_and_the_recut_their_records_state(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    first: dict[str, object],
+    second: dict[str, object],
+    expected: tuple[str, ...],
+) -> None:
+    """Spec: LANREC-108, LANREC-109."""
+    store_two_runs(world, capsys, first, second)
+
+    status, _stdout, stderr = abandon(world, capsys, "stopped")
+
+    assert (status, stderr) == (0, "")
+    assert routing_trailers_of(world.remote) == (*SUMMED_TRAILERS, *expected)
 
 
 @pytest.mark.parametrize(
@@ -171,11 +223,22 @@ def store_a_begun_run(world: World, capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def store_a_second_run_that_does_not_follow(
-    world: World, capsys: pytest.CaptureFixture[str]
+    world: World, capsys: pytest.CaptureFixture[str], **stated: object
 ) -> None:
-    store_one_run(world, capsys)
+    store_one_run(world, capsys, **stated)
     world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", "f" * 40))
     world.run(capsys, *add_arguments(world, SECOND_RUN))
+
+
+def lines_of_a_lost_second_run(*figures: str) -> tuple[str, ...]:
+    """The lines a lane with a lost second run writes: its known stages and risk, then `figures`."""
+    return (
+        "lane_build: sonnet-5.5/high",
+        "lane_review: opus-5.5/medium",
+        "lane_land: haiku-5.5/low",
+        "lane_risk: normal",
+        *figures,
+    )
 
 
 @pytest.mark.parametrize(
@@ -184,13 +247,18 @@ def store_a_second_run_that_does_not_follow(
         pytest.param(store_a_begun_run, (), id="a-run-begun-and-never-added"),
         pytest.param(
             store_a_second_run_that_does_not_follow,
-            (
-                "lane_build: sonnet-5.5/high",
-                "lane_review: opus-5.5/medium",
-                "lane_land: haiku-5.5/low",
-                "lane_risk: normal",
-            ),
+            lines_of_a_lost_second_run(),
             id="a-second-run-that-does-not-follow",
+        ),
+        pytest.param(
+            partial(store_a_second_run_that_does_not_follow, sample="taken", recut=True),
+            lines_of_a_lost_second_run("lane_sample: taken", "lane_recut: yes"),
+            id="a-known-run-that-states-taken-and-a-recut",
+        ),
+        pytest.param(
+            partial(store_a_second_run_that_does_not_follow, sample="none", recut=False),
+            lines_of_a_lost_second_run(),
+            id="a-known-run-that-states-none-and-no-recut",
         ),
     ],
 )
@@ -200,7 +268,7 @@ def test_a_lane_with_a_lost_run_writes_the_stage_lines_the_rules_know_and_no_cou
     arrange: Callable[[World, pytest.CaptureFixture[str]], object],
     expected: tuple[str, ...],
 ) -> None:
-    """Spec: LANREC-94. Example: E-LANREC-19."""
+    """Spec: LANREC-94, LANREC-108, LANREC-109. Example: E-LANREC-19."""
     arrange(world, capsys)
 
     status, _stdout, stderr = abandon(world, capsys, ROUTING)

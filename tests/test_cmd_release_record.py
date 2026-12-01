@@ -50,6 +50,16 @@ def record_with_build_none() -> dict[str, object]:
             LANE_RECORD_TRAILERS_WITHOUT_MISSES,
             id="a-file-without-misses-writes-no-misses-line",
         ),
+        pytest.param(
+            lane_record_object(sample="taken", recut=True),
+            (*LANE_RECORD_TRAILERS, "lane_sample: taken", "lane_recut: yes"),
+            id="a-file-that-states-taken-and-a-recut-writes-both-after-the-misses",
+        ),
+        pytest.param(
+            record_without_misses() | {"sample": "none", "recut": False},
+            (*LANE_RECORD_TRAILERS_WITHOUT_MISSES, "lane_sample: none", "lane_recut: no"),
+            id="a-file-that-states-none-and-no-recut-writes-both-without-misses",
+        ),
     ],
 )
 def test_an_abandoned_release_with_a_record_file_leaves_the_files_figures_not_the_reasons(
@@ -61,8 +71,8 @@ def test_an_abandoned_release_with_a_record_file_leaves_the_files_figures_not_th
     content: dict[str, object],
     expected_trailers: tuple[str, ...],
 ) -> None:
-    """Spec: LANREC-41, LANREC-42, LANREC-43, LANREC-50, LANREC-105 -- the reason's routing line
-    is not read."""
+    """Spec: LANREC-41, LANREC-42, LANREC-43, LANREC-50, LANREC-105, LANREC-108 -- the reason's
+    routing line is not read."""
     stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     record = write_lane_record_file(tmp_path, content)

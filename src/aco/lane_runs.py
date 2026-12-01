@@ -214,10 +214,10 @@ def record_object(record: lane_record_file.LaneRecordFile) -> dict[str, object]:
     if record.misses is not None:
         stored["misses"] = {str(stage): count for stage, count in record.misses.items()}
     stored["verdicts"] = verdict_objects(record.verdicts)
-    for name in ("risk", "experiment"):
-        tag = getattr(record, name)
-        if tag is not None:
-            stored[name] = tag
+    for name in ("risk", "experiment", "sample", "recut"):
+        stated = getattr(record, name)
+        if stated is not None:
+            stored[name] = stated
     return stored
 
 
@@ -285,6 +285,30 @@ def _counts(
     }
 
 
+def _sample_figure(sequence: Sequence[RunAdded | None]) -> lane_record.Sample | None:
+    """`taken` when a known record states it; else unknown where a run is lost or a known record
+    states no sample; else `skipped` when one states it, else `none`."""
+    stated = [None if element is None else element.record.sample for element in sequence]
+    if lane_record.Sample.TAKEN in stated:
+        return lane_record.Sample.TAKEN
+    if None in stated:
+        return None
+    return (
+        lane_record.Sample.SKIPPED
+        if lane_record.Sample.SKIPPED in stated
+        else lane_record.Sample.NONE
+    )
+
+
+def _recut_figure(sequence: Sequence[RunAdded | None]) -> bool | None:
+    """`True` when a known record states it; else unknown where a run is lost or a known record
+    states no re-cut; else `False`."""
+    stated = [None if element is None else element.record.recut for element in sequence]
+    if True in stated:
+        return True
+    return None if None in stated else False
+
+
 def lane_figures(runs: RunsFile) -> lane_record.LaneFigures:
     """The figures of the lane the stored `runs` make up, for a lane with at least one entry:
     which stages a run ran comes from its `ran`, never from its record's slots, and aco counts no
@@ -301,6 +325,8 @@ def lane_figures(runs: RunsFile) -> lane_record.LaneFigures:
         experiment=tags.pop() if len(tags) == 1 and None not in sequence else None,
         counts=_counts(sequence),
         verdicts=tuple(judged for record in known for judged in record.verdicts),
+        sample=_sample_figure(sequence),
+        recut=_recut_figure(sequence),
     )
 
 

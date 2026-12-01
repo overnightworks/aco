@@ -8,7 +8,7 @@ from lane_record_fixtures import UNKNOWN, four
 from lane_run_entries import START_TIP, added, begun, not_following
 
 from aco import lane_record, lane_runs
-from aco.lane_record import FindingStage
+from aco.lane_record import FindingStage, Sample
 from aco.routing_line import RoutingStage
 
 ALL_STAGES = ("build", "fix", "review", "test", "gate")
@@ -296,6 +296,101 @@ def test_the_experiment_is_the_tag_every_known_record_states_when_no_run_is_lost
     figures = figures_of(*entries)
 
     assert figures.experiment == expected
+
+
+@pytest.mark.parametrize(
+    ("entries", "sample", "recut"),
+    [
+        pytest.param(
+            (added("one", "build", sample="taken", recut=True),),
+            Sample.TAKEN,
+            True,
+            id="one-run-that-states-both",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="none", recut=False),
+                added("two", "review", sample="taken", recut=True),
+            ),
+            Sample.TAKEN,
+            True,
+            id="a-later-run-that-states-taken-and-a-recut-wins",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="taken", recut=True),
+                added("two", "review", sample="none", recut=False),
+            ),
+            Sample.TAKEN,
+            True,
+            id="an-earlier-run-that-states-taken-and-a-recut-wins",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="taken", recut=True),
+                added("two", "review", sample=None, recut=None),
+            ),
+            Sample.TAKEN,
+            True,
+            id="taken-and-a-recut-win-over-a-record-that-omits-them",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="taken", recut=True),
+                not_following("two", "review", sample=None, recut=None),
+            ),
+            Sample.TAKEN,
+            True,
+            id="taken-and-a-recut-win-over-a-lost-run",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="none", recut=False),
+                added("two", "review", sample=None, recut=None),
+            ),
+            UNKNOWN,
+            UNKNOWN,
+            id="a-record-that-omits-them-leaves-the-others-unknown",
+        ),
+        pytest.param(
+            (added("one", "build", sample="skipped", recut=False), begun("two")),
+            UNKNOWN,
+            UNKNOWN,
+            id="a-lost-run-leaves-the-others-unknown",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="none", recut=False),
+                added("two", "review", sample="skipped", recut=False),
+            ),
+            Sample.SKIPPED,
+            False,
+            id="skipped-over-none-and-no-recut",
+        ),
+        pytest.param(
+            (
+                added("one", "build", sample="none", recut=False),
+                added("two", "review", sample="none", recut=False),
+            ),
+            Sample.NONE,
+            False,
+            id="none-in-every-run-and-no-recut",
+        ),
+        pytest.param(
+            (added("one", "build", sample="none", recut=None),),
+            Sample.NONE,
+            UNKNOWN,
+            id="a-sample-stated-without-a-recut",
+        ),
+    ],
+)
+def test_the_sample_and_the_recut_are_taken_or_true_if_any_known_record_states_it(
+    entries: tuple[lane_runs.RunEntry, ...], sample: Sample | None, recut: bool | None
+) -> None:
+    """Spec: LANREC-109."""
+    figures = figures_of(*entries)
+
+    assert (figures.sample, figures.recut) == (sample, recut)
 
 
 @pytest.mark.parametrize(

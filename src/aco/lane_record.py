@@ -56,6 +56,8 @@ class LaneTrailerKey(StrEnum):
     MISSES_GATE = "lane_misses_gate"
     MISSES_CI = "lane_misses_ci"
     MISSES_TEST = "lane_misses_test"
+    SAMPLE = "lane_sample"
+    RECUT = "lane_recut"
 
 
 class FindingStage(StrEnum):
@@ -82,6 +84,18 @@ class RiskClass(StrEnum):
 
     MATERIAL = "material"
     NORMAL = "normal"
+
+
+class Sample(StrEnum):
+    """Whether the lane's final gate ran as the sample: `taken` for the sample or the re-check an
+    earlier run owed, `skipped` when the sampled look gave no verdict, `none` when none was due."""
+
+    TAKEN = "taken"
+    SKIPPED = "skipped"
+    NONE = "none"
+
+
+_RECUT_WORDS = MappingProxyType({True: "yes", False: "no"})
 
 
 def _stage_key(stage: RoutingStage) -> LaneTrailerKey:
@@ -140,6 +154,8 @@ class LaneFigures:
     experiment: str | None
     counts: Mapping[FindingStage, StageCounts]
     verdicts: tuple[JudgedVerdict, ...]
+    sample: Sample | None
+    recut: bool | None
 
     def routing_line(self) -> RoutingLine:
         """The routing figures a release writes: the stage lines that are known, and the totals
@@ -158,6 +174,8 @@ UNKNOWN_FIGURES = LaneFigures(
     experiment=None,
     counts=MappingProxyType(dict.fromkeys(FindingStage, StageCounts(None, None, None))),
     verdicts=(),
+    sample=None,
+    recut=None,
 )
 
 
@@ -185,6 +203,8 @@ class LaneRecord:
     routing: RoutingLine | None = None
     risk: str | None = None
     counts: Mapping[FindingStage, StageCounts] = MappingProxyType({})
+    sample: Sample | None = None
+    recut: bool | None = None
 
     def trailers(self) -> tuple[str, ...]:
         """The `key: value` lines of every known figure, in the spec's order."""
@@ -219,6 +239,10 @@ class LaneRecord:
             (_BLOCKING_KEYS[stage], counts.blocking) for stage, counts in self.counts.items()
         ]
         figures += [(_MISSES_KEYS[stage], counts.misses) for stage, counts in self.counts.items()]
+        figures.append((LaneTrailerKey.SAMPLE, self.sample))
+        figures.append(
+            (LaneTrailerKey.RECUT, None if self.recut is None else _RECUT_WORDS[self.recut])
+        )
         return tuple(f"{key}: {value}" for key, value in figures if value is not None)
 
 
@@ -257,6 +281,8 @@ def compute_record(
         routing=stated.routing_line(),
         risk=stated.risk,
         counts=stated.counts,
+        sample=stated.sample,
+        recut=stated.recut,
     )
 
 
@@ -443,6 +469,8 @@ def parse_record(message: str) -> LaneRecord | None:
         routing=_recorded_routing(values),
         risk=_recorded_risk(values),
         counts=_recorded_counts(values),
+        sample=_recorded_sample(values),
+        recut=_recorded_recut(values),
     )
 
 
@@ -494,6 +522,16 @@ def _recorded_routing(values: Mapping[LaneTrailerKey, str]) -> RoutingLine:
 def _recorded_risk(values: Mapping[LaneTrailerKey, str]) -> str | None:
     risk = values.get(LaneTrailerKey.RISK, "")
     return risk if EXPERIMENT_TAG.fullmatch(risk) else None
+
+
+def _recorded_sample(values: Mapping[LaneTrailerKey, str]) -> Sample | None:
+    sample = values.get(LaneTrailerKey.SAMPLE, "")
+    return Sample(sample) if sample in Sample else None
+
+
+def _recorded_recut(values: Mapping[LaneTrailerKey, str]) -> bool | None:
+    word = values.get(LaneTrailerKey.RECUT)
+    return next((stated for stated, text in _RECUT_WORDS.items() if text == word), None)
 
 
 def _stage_count(text: str | None) -> int | None:

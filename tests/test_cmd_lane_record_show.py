@@ -181,9 +181,26 @@ def test_one_run_that_ran_build_and_review_shows_its_record_and_the_lane_compute
             "verdicts": stated["verdicts"],
             "risk": "normal",
             "experiment": "builder-sonnet",
+            "sample": None,
+            "recut": None,
         },
     }
     assert list(shown) == ENVELOPE_KEYS
+
+
+def test_a_run_that_states_a_sample_shows_it_in_its_record_and_in_the_lane_with_a_null_recut(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-110, LANREC-85."""
+    play(world, capsys, Step(FIRST_RUN, changes={"sample": "taken"}))
+
+    shown = shown_json(world, capsys)
+    printed = show(world, capsys)[1]
+
+    stated = cast(dict[str, object], shown_runs(shown)[0]["record"])
+    assert (stated["sample"], "recut" in stated) == ("taken", False)
+    assert (pick(shown, "lane.sample"), pick(shown, "lane.recut")) == ("taken", None)
+    assert printed.splitlines()[-1].endswith('"sample":"taken","recut":null}')
 
 
 def assert_shown(
