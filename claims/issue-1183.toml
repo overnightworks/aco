@@ -1,5 +1,5 @@
 claim_id = "4834221521384f6ab27311e93dc26e89"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
 role = "builder"
 base = "96ec620df4e2b42cfc7628b706ddfca652ffbf67"
 branch = "claude/issue-1183-misses-judged-over-the-whole-run"
