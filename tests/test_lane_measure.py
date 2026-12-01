@@ -19,7 +19,14 @@ from aco.lane_measure import (
     parse_group,
     remaining_work,
 )
-from aco.lane_record import FindingStage, LaneOutcome, LaneRecord, RecordedLane, StageCounts
+from aco.lane_record import (
+    FindingStage,
+    LaneOutcome,
+    LaneRecord,
+    RecordedLane,
+    Sample,
+    StageCounts,
+)
 from aco.routing_line import RoutingLine
 
 NOVEMBER = DateRange(date(2026, 11, 1), date(2026, 11, 30))
@@ -236,9 +243,22 @@ def lane_of_risk(
     risk: str | None,
     counts: dict[FindingStage, StageCounts] | None = None,
     outcome: LaneOutcome = LaneOutcome.LANDED,
+    *,
+    sample: Sample | None = None,
+    recut: bool | None = None,
 ) -> RecordedLane:
-    record = LaneRecord(outcome, risk=risk, counts={} if counts is None else counts)
+    record = LaneRecord(
+        outcome,
+        risk=risk,
+        counts={} if counts is None else counts,
+        sample=sample,
+        recut=recut,
+    )
     return RecordedLane(RELEASED_AT, record)
+
+
+def gate_blocking(findings: int) -> dict[FindingStage, StageCounts]:
+    return {FindingStage.GATE: StageCounts(0, findings)}
 
 
 def block_summaries(lanes: list[RecordedLane]) -> list[tuple[str | None, int]]:
@@ -306,3 +326,89 @@ def test_a_stage_total_sums_the_known_values_and_counts_the_lanes_that_state_non
         (None, 0, 3),
         (None, 0, 3),
     ]
+
+
+def test_a_block_counts_each_stated_sample_and_the_lanes_that_state_none() -> None:
+    """Spec: STATS-28."""
+    lanes = [
+        lane_of_risk("normal", sample=Sample.TAKEN),
+        lane_of_risk("normal", sample=Sample.TAKEN),
+        lane_of_risk("normal", sample=Sample.NONE),
+        lane_of_risk("normal", sample=Sample.SKIPPED),
+        lane_of_risk("normal"),
+    ]
+
+    sample = measure(NOVEMBER, lanes).risks[0].sample
+
+    assert (dict(sample.counts), sample.unknown) == (
+        {Sample.TAKEN: 2, Sample.NONE: 1, Sample.SKIPPED: 1},
+        1,
+    )
+
+
+@pytest.mark.parametrize(
+    ("lanes", "expected"),
+    [
+        pytest.param(
+            [
+                lane_of_risk("normal", gate_blocking(3), sample=Sample.TAKEN),
+                lane_of_risk("normal", gate_blocking(1), sample=Sample.TAKEN),
+                lane_of_risk("normal", sample=Sample.TAKEN),
+                lane_of_risk("normal", gate_blocking(5)),
+                lane_of_risk("normal", gate_blocking(9), sample=Sample.SKIPPED),
+                lane_of_risk("normal", gate_blocking(9), sample=Sample.NONE),
+            ],
+            (4, 2, 2),
+            id="taken-lanes-sum-and-unknown-ones-count",
+        ),
+        pytest.param(
+            [lane_of_risk("normal", gate_blocking(2), sample=Sample.NONE)],
+            (None, 0, 0),
+            id="no-taken-or-unknown-lane-has-no-total",
+        ),
+    ],
+)
+def test_the_leak_sums_the_gate_findings_of_the_taken_lanes_and_counts_the_unknown_ones(
+    lanes: list[RecordedLane], expected: tuple[int | None, int, int]
+) -> None:
+    """Spec: STATS-29."""
+    leak = measure(NOVEMBER, lanes).risks[0].leak
+
+    assert leak is not None
+    counted = (leak.total, leak.n, leak.unknown)
+
+    assert counted == expected
+
+
+def test_a_material_block_has_no_leak_whatever_its_lanes_state() -> None:
+    """Spec: STATS-32."""
+    lanes = [lane_of_risk("material", gate_blocking(2), sample=Sample.TAKEN)]
+
+    assert measure(NOVEMBER, lanes).risks[0].leak is None
+
+
+@pytest.mark.parametrize(
+    ("lanes", "expected"),
+    [
+        pytest.param(
+            [
+                lane_of_risk("normal", recut=True),
+                lane_of_risk("normal", recut=False),
+                lane_of_risk("normal", recut=True),
+                lane_of_risk("normal"),
+            ],
+            (2, 3, 1),
+            id="a-recut-counts-one-a-none-zero-and-an-unstated-lane-unknown",
+        ),
+        pytest.param([lane_of_risk("normal")], (None, 0, 1), id="no-stating-lane-has-no-total"),
+    ],
+)
+def test_the_recuts_count_a_stated_recut_as_one_and_a_stated_none_as_zero(
+    lanes: list[RecordedLane], expected: tuple[int | None, int, int]
+) -> None:
+    """Spec: STATS-30."""
+    recuts = measure(NOVEMBER, lanes).risks[0].recuts
+
+    counted = (recuts.total, recuts.n, recuts.unknown)
+
+    assert counted == expected

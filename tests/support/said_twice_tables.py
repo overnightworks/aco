@@ -10,7 +10,7 @@ WORDS: dict[str, object] = {
     "source": "chat with the head",
     "hash": HASH,
 }
-# Words whose hash was computed by hand from the sentence of BODY-163 (sha256 of the compact,
+# Words whose hash was computed by hand from the sentence of BODY-169 (sha256 of the compact,
 # key-sorted UTF-8 JSON of text and source), with a non-ASCII letter that must stay as it is.
 HASHED_WORDS: dict[str, str] = {
     "text": "Das sagte ich schon, schön.",

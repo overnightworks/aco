@@ -203,7 +203,7 @@ def test_a_block_without_the_table_renders_no_line() -> None:
 def test_the_built_table_passes_the_grammar_and_names_the_role_only_when_given(
     recorded_by: str | None, keys: list[str]
 ) -> None:
-    """Spec: BODY-147, BODY-150, BODY-163"""
+    """Spec: BODY-147, BODY-150, BODY-169"""
     told = item_said_twice.SaidTwice(
         "Explained the release steps again",
         "not_found",

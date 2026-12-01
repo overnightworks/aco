@@ -3,7 +3,6 @@
 The case ids are the rows' ids. The forge is the only fake; `storage = "state-ref"` rows run
 on a real checkout and a bare `file://` remote."""
 
-import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -25,7 +24,7 @@ from cli_fixtures import (
 )
 from github_fixtures import FakeForge, serve_forge
 from item_base import CURRENT_BASE, with_current_base
-from store_fixtures import item_record, seed_state_ref_checkout
+from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import body, forge, store
 
@@ -73,13 +72,6 @@ def refused(sentence: str) -> str:
     return f"ERROR: {sentence}\n"
 
 
-def state_ref_body(prose: str, **record: object) -> str:
-    """A valid state-ref item body whose `[record]` is `record` over a task's defaults."""
-    fields = {"title": "Karte", "state": "open", "kind": "task"} | record
-    data = {**tomllib.loads(MINIMAL_BLOCK_TOML), "record": item_record(**fields)}  # type: ignore[arg-type]
-    return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
-
-
 NEW = ("item", "new", "--title", "Write the docs")
 EDIT_TASK = ("item", "edit", str(TASK_ITEM))
 EDIT_CHILD = ("item", "edit", CHILD_ID)
@@ -95,6 +87,14 @@ ROWS = {
         (*NEW, "--size", "M"),
         refused("""--size "M" contradicts the piped block's size = "S\""""),
         stdin=PIPED_BODY,
+    ),
+    "ITEM-89": Row(
+        (*NEW, "--caller", "operator"),
+        refused(
+            '--caller { kind = "operator" } contradicts the piped block\'s '
+            'caller = { kind = "incident" }'
+        ),
+        stdin=complete_contract("Ship it.", caller={"kind": "incident"}),
     ),
     "ITEM-29-not-open": Row(
         (*NEW, "--parent", "81"), refused("#81 is not an open container"), stdin=PIPED_BODY
@@ -156,6 +156,17 @@ ROWS = {
         status=0,
         writes=True,
     ),
+    "ITEM-88": Row(
+        (*EDIT_TASK, "--caller", "ruling"),
+        stdout=f"EDITED #{TASK_ITEM} caller=ruling\n",
+        status=0,
+        writes=True,
+    ),
+    "ITEM-49": Row(
+        (*EDIT_TASK, "--caller", "ruling"),
+        refused("item edit --caller reads no stdin; drop the redirect"),
+        stdin=PIPED_BODY,
+    ),
     "ITEM-47": Row(
         (*EDIT_TASK, "--kind", "container"),
         stdout=f"EDITED #{TASK_ITEM} kind=container\n",
@@ -167,6 +178,13 @@ ROWS = {
         stdout=f"UNCHANGED {CHILD_ID} size=S\n",
         status=0,
         first=(*EDIT_CHILD, *TWICE),
+        world=World.STATE_REF,
+    ),
+    "ITEM-64-caller": Row(
+        (*EDIT_CHILD, "--caller", "agent"),
+        stdout=f"UNCHANGED {CHILD_ID} caller=agent\n",
+        status=0,
+        first=(*EDIT_CHILD, "--caller", "agent"),
         world=World.STATE_REF,
     ),
     "ITEM-48": Row(
@@ -274,6 +292,8 @@ def test_the_command_prints_the_sentence_of_each_row(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """Spec: ITEM-89 -- a flag whose block value is a table, against a piped table; every other
+    row is named by its case id."""
     written = request.getfixturevalue(row.world)
     if row.first is not None:
         run_cli(list(row.first), capsys)

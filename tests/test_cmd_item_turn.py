@@ -1,4 +1,4 @@
-"""`aco item edit --size` and `--whole` write the item's body in the item's turn
+"""`aco item edit --size`, `--whole` and `--caller` write the item's body in the item's turn
 (`specs/item.spec.md` ITEM-65), on the real checkout of a GitHub-hosted board. The
 forge is the only fake."""
 
@@ -24,6 +24,7 @@ OTHER_WHOLE_EDIT = ("--whole", "the adapters share no lock")
 FIELD_EDITS = [
     pytest.param(SIZE_EDIT, id="size"),
     pytest.param(WHOLE_EDIT, id="whole"),
+    pytest.param(("--caller", "incident"), id="caller"),
 ]
 TWO_DIFFERENT_EDITS = [
     pytest.param(SIZE_EDIT, OTHER_SIZE_EDIT, id="size"),

@@ -214,10 +214,10 @@ def record_object(record: lane_record_file.LaneRecordFile) -> dict[str, object]:
     if record.misses is not None:
         stored["misses"] = {str(stage): count for stage, count in record.misses.items()}
     stored["verdicts"] = verdict_objects(record.verdicts)
-    for name in ("risk", "experiment"):
-        tag = getattr(record, name)
-        if tag is not None:
-            stored[name] = tag
+    for name in ("risk", "experiment", "sample", "recut"):
+        stated = getattr(record, name)
+        if stated is not None:
+            stored[name] = stated
     return stored
 
 
@@ -285,6 +285,23 @@ def _counts(
     }
 
 
+def _combined[Figure](
+    stated: Collection[Figure | None], precedence: Sequence[Figure | None]
+) -> Figure | None:
+    """The first of `precedence` a known record states, `None` standing for a lost run or a
+    record that states nothing: LANREC-109's one rule for the sample and the re-cut."""
+    return next(figure for figure in precedence if figure in stated)
+
+
+_SAMPLE_PRECEDENCE = (
+    lane_record.Sample.TAKEN,
+    None,
+    lane_record.Sample.SKIPPED,
+    lane_record.Sample.NONE,
+)
+_RECUT_PRECEDENCE = (True, None, False)
+
+
 def lane_figures(runs: RunsFile) -> lane_record.LaneFigures:
     """The figures of the lane the stored `runs` make up, for a lane with at least one entry:
     which stages a run ran comes from its `ran`, never from its record's slots, and aco counts no
@@ -301,6 +318,14 @@ def lane_figures(runs: RunsFile) -> lane_record.LaneFigures:
         experiment=tags.pop() if len(tags) == 1 and None not in sequence else None,
         counts=_counts(sequence),
         verdicts=tuple(judged for record in known for judged in record.verdicts),
+        sample=_combined(
+            [None if element is None else element.record.sample for element in sequence],
+            _SAMPLE_PRECEDENCE,
+        ),
+        recut=_combined(
+            [None if element is None else element.record.recut for element in sequence],
+            _RECUT_PRECEDENCE,
+        ),
     )
 
 

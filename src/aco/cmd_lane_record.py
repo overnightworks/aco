@@ -457,6 +457,8 @@ def _lane_object(figures: lane_record.LaneFigures) -> dict[str, object]:
         "verdicts": lane_runs.verdict_objects(figures.verdicts),
         "risk": figures.risk,
         "experiment": figures.experiment,
+        "sample": figures.sample,
+        "recut": figures.recut,
     }
 
 

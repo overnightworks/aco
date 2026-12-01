@@ -8,6 +8,7 @@ from attempt_tables import (
     ENDED_TABLE,
     ENDING_KEYS,
     OPEN_TABLE,
+    body_defects,
     hand_written,
     missing_outcome_sentence,
 )
@@ -25,12 +26,6 @@ def _lacks(missing: str) -> tuple[str, str]:
         f"attempt lacks {missing}: the ending keys outcome, ended_on, why, evidence, "
         "and reopens_when come all together or none",
     )
-
-
-def _defects(raw_body: str) -> list[tuple[str, str]]:
-    parsed = body.parse_body(raw_body)
-    assert parsed.read_state is not body.BodyReadState.VALID
-    return [(defect.field, defect.message) for defect in parsed.contract.defects]
 
 
 @pytest.mark.parametrize(
@@ -97,7 +92,7 @@ def test_an_attempt_without_what_was_tried_or_what_came_before_is_refused(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
     """Spec: BODY-131"""
-    assert _defects(hand_written(table)) == expected
+    assert body_defects(hand_written(table)) == expected
 
 
 @pytest.mark.parametrize("missing", ENDING_KEYS)
@@ -107,14 +102,16 @@ def test_an_attempt_with_four_of_the_five_ending_keys_is_refused_naming_the_miss
     """Spec: BODY-132"""
     table = without(ENDED_TABLE, missing)
 
-    assert _defects(hand_written(table)) == [_lacks(missing)]
+    assert body_defects(hand_written(table)) == [_lacks(missing)]
 
 
 def test_an_attempt_with_one_of_the_five_ending_keys_is_refused_naming_the_four_missing() -> None:
     """Spec: BODY-132"""
     table = {**OPEN_TABLE, "why": "Because."}
 
-    assert _defects(hand_written(table)) == [_lacks("outcome, ended_on, evidence, reopens_when")]
+    assert body_defects(hand_written(table)) == [
+        _lacks("outcome, ended_on, evidence, reopens_when")
+    ]
 
 
 @pytest.mark.parametrize(
@@ -130,7 +127,7 @@ def test_an_outcome_beside_the_three_is_refused_naming_them(outcome: object) -> 
     """Spec: BODY-133. Example: E-BODY-23."""
     table = {**ENDED_TABLE, "outcome": outcome}
 
-    assert _defects(hand_written(table)) == [
+    assert body_defects(hand_written(table)) == [
         ("attempt.outcome", "attempt.outcome must be taken_back, dropped, or replaced")
     ]
 
@@ -147,7 +144,7 @@ def test_an_ended_on_that_is_no_local_date_is_refused(ended_on: object) -> None:
     """Spec: BODY-134"""
     table = {**ENDED_TABLE, "ended_on": ended_on}
 
-    assert _defects(hand_written(table)) == [
+    assert body_defects(hand_written(table)) == [
         ("attempt.ended_on", "attempt.ended_on must be a TOML local date")
     ]
 
@@ -169,7 +166,7 @@ def test_a_blank_why_or_reopening_is_refused(key: str, value: object, sentence: 
     """Spec: BODY-135"""
     table = {**ENDED_TABLE, key: value}
 
-    assert _defects(hand_written(table)) == [(f"attempt.{key}", sentence)]
+    assert body_defects(hand_written(table)) == [(f"attempt.{key}", sentence)]
 
 
 @pytest.mark.parametrize(
@@ -187,7 +184,7 @@ def test_evidence_without_one_pointer_line_is_refused(evidence: object) -> None:
     """Spec: BODY-136"""
     table = {**ENDED_TABLE, "evidence": evidence}
 
-    assert _defects(hand_written(table)) == [
+    assert body_defects(hand_written(table)) == [
         (
             "attempt.evidence",
             "attempt.evidence must be an array of one or more non-empty one-line strings",
@@ -221,7 +218,7 @@ def test_a_key_beside_the_seven_is_refused_by_name(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
     """Spec: BODY-130"""
-    assert _defects(hand_written(table)) == expected
+    assert body_defects(hand_written(table)) == expected
 
 
 @pytest.mark.parametrize(
@@ -230,7 +227,7 @@ def test_a_key_beside_the_seven_is_refused_by_name(
 )
 def test_an_attempt_that_is_no_table_is_refused(line: str) -> None:
     """Spec: BODY-130"""
-    assert _defects(block_body(MINIMAL_BLOCK_TOML + line + "\n")) == [
+    assert body_defects(block_body(MINIMAL_BLOCK_TOML + line + "\n")) == [
         ("attempt", "attempt must be a table")
     ]
 

@@ -220,13 +220,13 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 
 ## Recording that he had to explain again
 
-`record_said_twice` records one event: the operator had to explain something a second time. The block's `said_twice` table is the record's grammar (BODY-146 to BODY-157 and BODY-163).
+`record_said_twice` records one event: the operator had to explain something a second time. The block's `said_twice` table is the record's grammar (BODY-146 to BODY-157 and BODY-169).
 
 - MCP-132: `record_said_twice` takes `repository`, `title`, `cause`, `concerns`, `words`, `source`, each a string, and optionally `said_on`, a `YYYY-MM-DD` day.
 - MCP-133: It opens one task titled `title` whose block carries `[said_twice]` and its words, labels it `said-twice`, closes it, and answers `repository`, `item`, `created` true, `cause` (E-MCP-29).
 - MCP-134: `said_on` is the day given, else today's UTC date; a day after today's UTC date is a tool error and nothing is written.
 - MCP-135: `words` is stored exactly as given, never stripped; `title`, `concerns` and `source` are stripped before use and before the grammar judges them.
-- MCP-136: The tool stamps `hash` as BODY-163 defines it and `recorded_by` from `ACO_ROLE` (MCP-104), none without a role; neither is an argument.
+- MCP-136: The tool stamps `hash` as BODY-169 defines it and `recorded_by` from `ACO_ROLE` (MCP-104), none without a role; neither is an argument.
 - MCP-137: An unknown argument, a non-string value, a `said_on` that is no `YYYY-MM-DD` day, or a blank or multi-line `title` is a tool error naming each; nothing is read.
 - MCP-138: A value BODY-148 to BODY-155 refuse is a tool error naming every defect in the grammar's words; nothing is read or written.
 - MCP-139: A member's valid item, open or labelled `said-twice`, whose words carry the same `hash` is the same call: it answers that item and its `cause`, `created` false; others are passed over (E-MCP-30).

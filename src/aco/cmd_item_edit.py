@@ -1,9 +1,10 @@
-"""`aco item edit` (`specs/item.spec.md`): the whole-body replacement against `--base` and
-the narrow `--size`, `--whole` and `--kind` writes."""
+"""`aco item edit` (`specs/item.spec.md`): the whole-body replacement against `--base`, the
+narrow writes of the block fields in `BLOCK_FIELDS` and the narrow `--kind` write."""
 # ruff: noqa: T201 - the item command writes its result lines to stdout
 
 import argparse
 import os
+from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,7 +20,51 @@ from .cmd_item_common import (
     refuse_partial_write,
     state_ref_board,
 )
+from .item_caller import CALLER_KEY, CALLER_KINDS, KIND_KEY
 from .session import RunContext
+
+
+def _as_given(value: str) -> str:
+    return value
+
+
+@dataclass(frozen=True)
+class BlockField:
+    """A block field a flag sets alone, on `item new` and on `item edit`. `key` is the
+    block key, the parsed attribute, the flag's name and the `--json` key; `checked` bounds
+    the flag's value and gives what is printed; `block_value` is what the block stores."""
+
+    key: str
+    noun: str
+    new_help: str
+    choices: tuple[str, ...] | None = None
+    metavar: str | None = None
+    checked: Callable[[str], str] = _as_given
+    block_value: Callable[[str], object] = _as_given
+
+    @property
+    def flag(self) -> str:
+        return f"--{self.key}"
+
+
+BLOCK_FIELDS = (
+    BlockField("size", "size class", "this item's size class; default none", tuple(body.Size)),
+    BlockField(
+        "whole",
+        "whole reason",
+        "one sentence justifying this item's own wide scope, stored in its body; "
+        "claim/start read it as --whole's own fallback when the call itself names none",
+        metavar="REASON",
+        checked=body.bounded_whole_reason,
+    ),
+    BlockField(
+        CALLER_KEY,
+        "caller kind",
+        "the kind of caller this item serves; default unknown",
+        CALLER_KINDS,
+        block_value=lambda kind: {KIND_KEY: kind},
+    ),
+)
 
 
 def _refuse_a_body_on_stdin(command: str) -> None:
@@ -31,18 +76,17 @@ def _refuse_a_body_on_stdin(command: str) -> None:
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`aco item edit ITEM`: with `--size`, `--whole`, or `--kind`, a narrow write of
-    only that one field (both storages); with none, the item's whole body replaced
-    from stdin against `--base`, the hash `item show --json` printed. Every refusal is
-    `precondition_failed` except a malformed piped body (`body_invalid`, with `check -`'s
-    own `defects`), a stale base (`stale`) and a write the forge's check answers (ITEM-76)."""
-    for value, narrow_edit in (
-        (parsed.size, _cmd_item_edit_size),
-        (parsed.whole, _cmd_item_edit_whole),
-        (parsed.kind, _cmd_item_edit_kind),
-    ):
-        if value is not None:
-            return narrow_edit(parsed, context)
+    """`aco item edit ITEM`: with a block field's flag (`BLOCK_FIELDS`) or `--kind`, a
+    narrow write of only that one field (both storages); with none, the item's whole body
+    replaced from stdin against `--base`, the hash `item show --json` printed. Every
+    refusal is `precondition_failed` except a malformed piped body (`body_invalid`, with
+    `check -`'s own `defects`), a stale base (`stale`) and a write the forge's check
+    answers (ITEM-76)."""
+    for field in BLOCK_FIELDS:
+        if getattr(parsed, field.key) is not None:
+            return _cmd_item_edit_field(parsed, context, field)
+    if parsed.kind is not None:
+        return _cmd_item_edit_kind(parsed, context)
     return _cmd_item_edit_body(parsed, context)
 
 
@@ -164,27 +208,27 @@ def _replace_whole_body(
         return _WholeBodyEdit(outcome, decide.body_hash(new_body))
 
 
-_ITEM_EDIT_SIZE_COMMAND = "item edit --size"
-
-
-def _cmd_item_edit_size(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`aco item edit ITEM --size S|M|L`: the one item-size
-    write, over the generic `ForgeWriter.update_item_body` both `github`
+def _cmd_item_edit_field(parsed: argparse.Namespace, context: RunContext, field: BlockField) -> int:
+    """`aco item edit ITEM --size S|M|L`, `--whole REASON` or `--caller KIND`: the one
+    block-field write, over the generic `ForgeWriter.update_item_body` both `github`
     and `state-ref` already implement -- unlike the whole-body `item edit`
     above, this works under `storage = "github"` too, since it patches only
-    the block's own top-level `size` key (never `[record]`, a
+    the block's own top-level key (never `[record]`, a
     `state-ref`-only table BODY-15 refuses under `github`) and leaves every
     other byte untouched. Every refusal reports through the shared envelope
     as `precondition_failed`, except a write the forge's check answers (ITEM-66), which
     reports `overwritten` or `not_verified`."""
     as_json = parsed.json
+    command = f"item edit {field.flag}"
     try:
-        _refuse_a_body_on_stdin(_ITEM_EDIT_SIZE_COMMAND)
+        _refuse_a_body_on_stdin(command)
         number = parsed.item
-        with _item_turn(context, number, _ITEM_EDIT_SIZE_COMMAND) as fresh:
-            new_data = {**fresh.located.data, "size": parsed.size}
+        with _item_turn(context, number, command) as fresh:
+            value = field.checked(getattr(parsed, field.key))
+            new_data = {**fresh.located.data, field.key: field.block_value(value)}
             outcome = write_block_data(context.forge_writer, fresh, new_data)
-        _print_item_edit_size_result(number, parsed.size, fresh.storage, outcome, as_json=as_json)
+        written = {field.key: value}
+        _print_item_edit_field_result(number, written, fresh.storage, outcome, as_json=as_json)
         return 0
     except forge.ForgeBodyWrittenError as error:
         return report.refuse_checked_write(error, as_json=as_json)
@@ -217,51 +261,19 @@ def _narrow_edit_word(outcome: ItemReason) -> str:
     return outcome.value.upper()
 
 
-def _print_item_edit_size_result(
-    number: int, size: str, storage: body.Storage, outcome: ItemReason, *, as_json: bool
+def _print_item_edit_field_result(
+    number: int,
+    written: dict[str, str],
+    storage: body.Storage,
+    outcome: ItemReason,
+    *,
+    as_json: bool,
 ) -> None:
     if as_json:
-        report.emit_json(True, outcome, item=number, size=size)
+        report.emit_json(True, outcome, item=number, **written)
     else:
-        print(f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} size={size}")
-
-
-_ITEM_EDIT_WHOLE_COMMAND = "item edit --whole"
-
-
-def _cmd_item_edit_whole(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`aco item edit ITEM --whole REASON`: the one item-whole
-    write, mirroring `_cmd_item_edit_size` over the same generic
-    `ForgeWriter.update_item_body` -- works under `storage = "github"` too,
-    since it patches only the block's own top-level `whole` key and leaves
-    every other byte untouched. Every refusal reports through the shared
-    envelope as `precondition_failed`, except a write the forge's check answers (ITEM-66),
-    which reports `overwritten` or `not_verified`."""
-    as_json = parsed.json
-    try:
-        _refuse_a_body_on_stdin(_ITEM_EDIT_WHOLE_COMMAND)
-        number = parsed.item
-        with _item_turn(context, number, _ITEM_EDIT_WHOLE_COMMAND) as fresh:
-            reason = body.bounded_whole_reason(parsed.whole)
-            new_data = {**fresh.located.data, "whole": reason}
-            outcome = write_block_data(context.forge_writer, fresh, new_data)
-        _print_item_edit_whole_result(number, reason, fresh.storage, outcome, as_json=as_json)
-        return 0
-    except forge.ForgeBodyWrittenError as error:
-        return report.refuse_checked_write(error, as_json=as_json)
-    except protocol.ClaimError as error:
-        return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
-
-
-def _print_item_edit_whole_result(
-    number: int, reason: str, storage: body.Storage, outcome: ItemReason, *, as_json: bool
-) -> None:
-    if as_json:
-        report.emit_json(True, outcome, item=number, whole=reason)
-    else:
-        print(
-            f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} whole={reason}"
-        )
+        fields = " ".join(f"{key}={value}" for key, value in written.items())
+        print(f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} {fields}")
 
 
 _ITEM_EDIT_KIND_COMMAND = "item edit --kind"
