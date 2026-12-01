@@ -70,7 +70,8 @@ def test_earlier_equals_what_read_rulings_gives_for_the_cards_question_area_and_
     here.put_item(2, board_forge.item_body(_ruled_entry()))
     here.put_item(3, board_forge.item_body(_line("bleiben")))
     board_forge.search_index().include(here)
-    words = f"{_QUESTION} Song-Seite Sprung zum Ursprungs-Take"
+    card = ask_card(question=_QUESTION, problem=_PROBLEM)
+    words = f"{_QUESTION} {card['area']} {card['topic']}"
     read = call_line(2, "read_rulings", {"question": words})
 
     [asked, rulings] = serve_mcp(monkeypatch, _ask(1), read)
