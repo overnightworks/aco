@@ -109,3 +109,22 @@ def missing_outcome_sentence(subject: str) -> str:
         f"{subject} is an attempt without its outcome: record it with aco outcome once it "
         "ended; while it runs, its work goes on a child or another item"
     )
+
+
+def ended_attempt_toml(outcome: str, shown: str | None = None) -> str:
+    """The raw TOML keys of an ended `[attempt]` with `outcome`, then `shown = <shown>` as the
+    table's last key when given, written as a person types it."""
+    keys = (
+        'tried = "A top role."\nbefore = "none"\n'
+        f'outcome = "{outcome}"\nended_on = 2026-11-01\nwhy = "It was shown."\n'
+        'evidence = ["commit 89c3f5041"]\nreopens_when = "Never."\n'
+    )
+    return keys if shown is None else f"{keys}shown = {shown}\n"
+
+
+def attempt_beside_lines(attempt_toml: str, *lines: str) -> str:
+    """A body whose `[attempt]` is the raw TOML `attempt_toml`, ahead of the `[[expectation]]`
+    `lines` in the order given."""
+    return block_body(
+        MINIMAL_BLOCK_TOML + "\n[attempt]\n" + attempt_toml + "".join(f"\n{line}" for line in lines)
+    )

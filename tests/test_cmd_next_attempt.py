@@ -193,14 +193,15 @@ def test_a_malformed_attempt_names_its_body_defect_not_an_attempt_reason(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: BODY-50, NEXT-36 -- a body that does not read has no attempt stage."""
-    serve(monkeypatch, task(73, "Malformed", {"attempt": {**OPEN_TABLE, "outcome": "kept"}}))
+    serve(monkeypatch, task(73, "Malformed", {"attempt": {**OPEN_TABLE, "outcome": "finished"}}))
 
     payload = json.loads(run_cli(["next", "--json"], capsys).stdout)
 
     (number, reason), *rest = skipped_reasons(payload)
     assert (number, reason, rest) == (
         73,
-        "body malformed: attempt.outcome: attempt.outcome must be taken_back, dropped, or replaced",
+        "body malformed: attempt.outcome: "
+        "attempt.outcome must be kept, taken_back, dropped, or replaced",
         [],
     )
 

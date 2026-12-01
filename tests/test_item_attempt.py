@@ -117,18 +117,18 @@ def test_an_attempt_with_one_of_the_five_ending_keys_is_refused_naming_the_four_
 @pytest.mark.parametrize(
     "outcome",
     [
-        pytest.param("kept", id="kept"),
+        pytest.param("finished", id="unknown-word"),
         pytest.param("Dropped", id="misspelt"),
         pytest.param(1, id="number"),
         pytest.param(["dropped"], id="array"),
     ],
 )
-def test_an_outcome_beside_the_three_is_refused_naming_them(outcome: object) -> None:
+def test_an_outcome_beside_the_four_is_refused_naming_them(outcome: object) -> None:
     """Spec: BODY-133. Example: E-BODY-23."""
     table = {**ENDED_TABLE, "outcome": outcome}
 
     assert body_defects(hand_written(table)) == [
-        ("attempt.outcome", "attempt.outcome must be taken_back, dropped, or replaced")
+        ("attempt.outcome", "attempt.outcome must be kept, taken_back, dropped, or replaced")
     ]
 
 
@@ -196,9 +196,6 @@ def test_evidence_without_one_pointer_line_is_refused(evidence: object) -> None:
     ("table", "expected"),
     [
         pytest.param(
-            {**OPEN_TABLE, "shown": 1}, [("attempt.shown", "unknown key attempt.shown")], id="shown"
-        ),
-        pytest.param(
             {**ENDED_TABLE, "kept": "yes"},
             [("attempt.kept", "unknown key attempt.kept")],
             id="kept",
@@ -214,7 +211,7 @@ def test_evidence_without_one_pointer_line_is_refused(evidence: object) -> None:
         ),
     ],
 )
-def test_a_key_beside_the_seven_is_refused_by_name(
+def test_a_key_beside_the_eight_is_refused_by_name(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
     """Spec: BODY-130"""

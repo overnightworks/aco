@@ -251,6 +251,17 @@ def is_open_line(entry: Mapping[str, object]) -> bool:
     return "ruling" not in entry and not is_withdrawn_line(entry)
 
 
+def is_board_ruled_line(data: Mapping[str, object], line: int) -> bool:
+    """Whether the block's `[[expectation]]` entry at the 1-based `line`, the index `aco
+    rulings` prints, carries `via = "board"`: he ruled it on the board. Only a ruled option
+    line carries `via`, so every other line and an index past the end answer no."""
+    entries = data.get("expectation", [])
+    if not isinstance(entries, list) or not 1 <= line <= len(entries):
+        return False
+    entry = entries[line - 1]
+    return isinstance(entry, Mapping) and entry.get("via") == RulingVia.BOARD
+
+
 def _field_defect(path: str, reason: str | None) -> list[FieldDefect]:
     return [] if reason is None else [FieldDefect(path, f"{path} {reason}")]
 

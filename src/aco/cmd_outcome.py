@@ -34,7 +34,7 @@ _ENDING_TEXT_FLAGS = (
 
 def add_parser(commands: usage.Subcommands, name: str) -> None:
     parser = commands.add_parser(
-        name, help="record how an attempt ended: taken back, dropped or replaced"
+        name, help="record how an attempt ended: kept, taken back, dropped or replaced"
     )
     parser.add_argument(
         "item", type=workboard.parse_item_reference, help="the item whose attempt ended"
@@ -53,6 +53,12 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         type=_ended_on,
         metavar="DATE",
         help="the day it ended as YYYY-MM-DD, not after today; default today (UTC)",
+    )
+    parser.add_argument(
+        "--shown-line",
+        type=int,
+        metavar="N",
+        help="for kept: the line of this item he ruled on the board",
     )
     report.add_json_flag(parser)
 
@@ -79,7 +85,8 @@ class AlreadyEndedError(protocol.ClaimError):
 
 
 class InvalidEndingError(protocol.ClaimError):
-    """OUTCOME-04, OUTCOME-03: an ending the grammar or the clock refuses."""
+    """OUTCOME-04, OUTCOME-03, OUTCOME-16, OUTCOME-17, OUTCOME-19: an ending the command line,
+    the grammar or the clock refuses."""
 
 
 # Each refusal's `--json` `reason`, by its type; any other refusal is a forge that failed,
@@ -102,8 +109,20 @@ def _ending(parsed: argparse.Namespace, today: date) -> item_attempt.Ending:
             f"--ended-on {ended_on} is after today's UTC date {today}; "
             "an attempt cannot end later than today"
         )
+    kept = parsed.outcome == item_attempt.KEPT
+    if kept and parsed.shown_line is None:
+        raise InvalidEndingError(
+            f"{item_attempt.KEPT} needs --shown-line N, the line of this item he ruled on the board"
+        )
+    if parsed.shown_line is not None and not kept:
+        raise InvalidEndingError(f"--shown-line belongs only to the outcome {item_attempt.KEPT}")
     return item_attempt.Ending(
-        parsed.outcome, ended_on, parsed.why, tuple(parsed.evidence), parsed.reopens_when
+        parsed.outcome,
+        ended_on,
+        parsed.why,
+        tuple(parsed.evidence),
+        parsed.reopens_when,
+        parsed.shown_line,
     )
 
 
@@ -120,10 +139,11 @@ def _ended_data(fresh: decide.FreshItem, ending: item_attempt.Ending) -> dict[st
             f"on {table[item_attempt.ENDED_ON_KEY]}"
         )
     ended = item_attempt.ended_attempt(table, ending)
-    defects = item_attempt.attempt_defects({item_attempt.ATTEMPT_KEY: ended})
+    data = {**fresh.located.data, item_attempt.ATTEMPT_KEY: ended}
+    defects = item_attempt.attempt_defects(data)
     if defects:
         raise InvalidEndingError(defects[0][1])
-    return {**fresh.located.data, item_attempt.ATTEMPT_KEY: ended}
+    return data
 
 
 def _emit_ended(
