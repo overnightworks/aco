@@ -93,6 +93,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-04: One message is one line holding one JSON object. Unparsable JSON is answered error `-32700`; an array (no batching), another JSON value or a non-request object, error `-32600`; each with a null `id`.
 - MCP-05: A message without an `id` is a notification and is never answered; an empty line is skipped.
 - MCP-06: `initialize` is answered with the client's `protocolVersion` if `2025-11-25` or `2025-06-18`, else `2025-11-25`, plus `tools`, `serverInfo` (`aco`, its version), `instructions` naming all six tools.
+- MCP-102: The `instructions` and `read_inbox`'s description say the inbox is the head's tool, the head being the session the operator talks to, and that a delegated step never calls it; the other tools' descriptions say nothing of it.
 - MCP-07: `ping` is answered with the empty result.
 - MCP-08: `tools/list` lists `read_inbox`, `read_startable` (`readOnlyHint` true), `ask` (`destructiveHint` false), `record_answer`, `step`, `answer_step` (`destructiveHint` true); rest `readOnlyHint` false.
 - MCP-78: `ask`, `record_answer` and `step` are listed with `idempotentHint` true, `answer_step` with `idempotentHint` false.
@@ -224,6 +225,7 @@ A head that asks a card is shown what the operator already ruled in the card's a
 - It never answers a refusal as an empty inbox: a missing config file, a bad root and finding no repository are tool errors (MCP-15, MCP-16).
 - It never prints anything but protocol messages on standard output (MCP-20).
 - It never answers a notification (MCP-05).
+- It never refuses a delegated step's `read_inbox`: a tool call cannot tell a head from a helper, so MCP-102 is an aid for cooperative agents.
 - The process the host starts never answers a tool itself: every answer but a failure's (MCP-82) is a fresh process's (MCP-81).
 - `read_inbox` never lists a line that is with its head or already decided (MCP-12); `ask` answers a line that stands whatever its state (MCP-22).
 - `ask` never applies an earlier ruling and never fails for its search (MCP-61, MCP-62); `earlier` is no proof that no ruling exists (MCP-63, MCP-64).

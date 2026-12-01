@@ -65,6 +65,16 @@ def test_the_instructions_name_every_tool_the_server_lists() -> None:
     assert named == set(_tools())
 
 
+def test_the_instructions_and_read_inbox_name_the_head_as_the_inbox_reader() -> None:
+    """Spec: MCP-102"""
+    instructions = serve(rpc_request("initialize"))["result"]["instructions"]
+    description = _tools()["read_inbox"]["description"]
+
+    for text in (instructions, description):
+        assert re.search(r"head's tool.*delegated step never calls", text) is not None
+    assert "delegated step" not in _tools()["ask"]["description"]
+
+
 def test_initialize_without_params_still_answers() -> None:
     result = serve(rpc_request("initialize"))["result"]
 
