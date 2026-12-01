@@ -31,9 +31,7 @@ RUNNING_PHRASE = (
 )
 
 
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
+pytestmark = pytest.mark.usefixtures("github_world")
 
 
 def task(
@@ -53,6 +51,7 @@ def task(
 
 
 def serve(monkeypatch: pytest.MonkeyPatch, *issues: workboard.Issue) -> None:
+    freeze_cli_now(monkeypatch)
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
 
 
@@ -231,6 +230,7 @@ def test_a_childless_container_whose_attempt_runs_is_never_closable(
     container, children = container_with_children(
         7, closed=1, body=complete_contract("keiner", **block_entries)
     )
+    freeze_cli_now(monkeypatch)
     serve_forge(monkeypatch, FakeForge(board_issues=(container,), children={7: children}))
 
     payload = json.loads(run_cli(["next", "--json"], capsys).stdout)

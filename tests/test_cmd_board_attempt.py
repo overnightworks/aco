@@ -18,9 +18,7 @@ RUNNING_PHRASE = (
 )
 
 
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
+pytestmark = pytest.mark.usefixtures("github_world")
 
 
 def rows_by_number(capsys: pytest.CaptureFixture[str]) -> dict[int, dict[str, object]]:
