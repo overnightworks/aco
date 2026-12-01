@@ -185,7 +185,7 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 
 ## Multiple repositories
 
-- ABRD-14: `aco serve` serves each checkout that is a direct child of the config file's `root` tracking `.aco/board.toml`, labelled `owner/repo`, one per forge repository (first sorted path); it takes no `--repo`.
+- ABRD-14: `aco serve` serves each checkout directly under the config file's `root` tracking `.aco/board.toml`, labelled `owner/repo`, one per forge repository (first sorted path); it takes no `--repo`.
 - ABRD-15: `GET /api/board` answers once any repo's read succeeded; a repo whose read fails or times out carries its own sentence and no items (E-ABRD-06); the page shows it per ABRD-101.
 - ABRD-16: A decision or step answer naming a `repo` the scan does not find is refused `bad request: decision` (`bad request: step` for a step) before any forge request (see E-ABRD-07).
 - ABRD-17: The one write turn (ABRD-03) spans every configured repo: a decision for one repo never writes while another repo's decision is being written (see E-ABRD-07).

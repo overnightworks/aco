@@ -116,7 +116,7 @@ def test_a_session_lists_the_tool_and_reads_the_waiting_lines_of_every_repositor
     root: Path,
 ) -> None:
     repository_with_card(root / "here", 1, "Here")
-    elsewhere = repository_with_card(root / "group" / "elsewhere", 2, "Elsewhere")
+    elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
     ruled = {**open_option_entry(), "ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
     elsewhere.put_item(3, board_forge.item_body(ruled), title="Ruled")
 
@@ -152,7 +152,7 @@ def test_a_session_lists_read_startable_read_only_and_reads_every_repository_in_
     root: Path,
 ) -> None:
     repository_with_card(root / "here", 1, "Here")
-    repository_with_card(root / "group" / "elsewhere", 2, "Elsewhere")
+    repository_with_card(root / "elsewhere", 2, "Elsewhere")
 
     with _started() as child:
         child.ask(1, "initialize", {"protocolVersion": "2025-06-18"})
