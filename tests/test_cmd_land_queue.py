@@ -52,7 +52,7 @@ class Pin(StrEnum):
     OTHER_HEAD = "other head"
 
 
-OTHER_HEAD = "abcdef0"
+OTHER_HEAD = "f" * 40
 
 
 def pinned_other_head(queued_head: str) -> str:

@@ -20,7 +20,7 @@ and conclusion, `<path>` the board configuration `.aco/board.toml`,
 and `canonical_remote` (`priority_labels`, `idea_label`, and
 `merge_method` may change), `<title>` the pull request's own title, a "head" the pull request's own head commit read during
 preflight, `<actual>` that head's full sha, and `<reviewed>` the head its reviewers saw, the `--head` value lowercased: its
-full sha or a prefix of at least 7 hex digits. "Checks" is every check run GitHub reports for the head sha
+full sha. "Checks" is every check run GitHub reports for the head sha
 (every page of `check-runs`), keeping the newest run (highest id) of each check
 name, plus every combined-status context
 (`commits/<actual>/status`; an external context such as SonarCloud counts);
@@ -44,7 +44,7 @@ order `merge`, `squash`, `rebase`.
 | state \ trigger | `aco land <n>` |
 |---|---|
 | `<n>` below 1 | LANDCMD-44 |
-| `--head` not 7 to 40 hex digits | LANDCMD-33 |
+| `--head` not 40 hex digits | LANDCMD-33 |
 | no `--head` given | LANDCMD-32 |
 | `<path>` absent from this checkout | PIN-32 (cited) |
 | `<path>` present but untracked or ignored | PIN-01 (cited) |
@@ -52,7 +52,7 @@ order `merge`, `squash`, `rebase`.
 | `--coordinator-override` without `--role coordinator` | LANDCMD-19 |
 | `--record <file>` malformed, or its last verdict not the `--head` or not an approval, or no risk class | LANDCMD-77 (LANREC-31, LANREC-38..LANREC-40, LANREC-44, LANREC-99, cited) |
 | the claims on the head branch store runs: unreadable, beside `--record`, or no approval of `--head`, or no risk class | LANDCMD-77 (LANREC-97, LANREC-98, LANREC-99, cited) |
-| the head no longer starts with `<reviewed>` | LANDCMD-31 |
+| the head is not `<reviewed>` | LANDCMD-31 |
 | pull request not open | LANDCMD-02 |
 | pull request is a draft | LANDCMD-74 |
 | the default branch adopts the quality gate and the completed checks hold no `quality / verdict` | LANDCMD-43 |
@@ -113,12 +113,12 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-51: A merged or queued pull request from another repository refuses `pull request #<n> proposes a branch of <repo>; cross-repository pull requests are not classified`, exit `2`, nothing written.
 - LANDCMD-52: LANDCMD-50 and LANDCMD-51 refuse after the first read, before LANDCMD-02 (a queued or queue-merged one: after the reads of LANDCMD-69); LANDCMD-50 shows `<branch>` escaped, cut to 200 characters.
 - LANDCMD-53: LANDCMD-51 comes before LANDCMD-11 and after LANDCMD-50, and the wait of LANDCMD-69 after both; a first run meets the same sentence at LANDCMD-07 (LAND-12).
-- LANDCMD-33: A `--head` that is not 7 to 40 hex digits refuses `--head must be 7 to 40 hex digits`, exit `2`, at the argument parse: before any read, PIN-32, or LANDCMD-01, on a rerun too (E-LANDCMD-33).
+- LANDCMD-33: A `--head` that is not 40 hex digits refuses `--head must be the full 40-digit sha`, exit `2`, at the argument parse: before any read, PIN-32, or LANDCMD-01, on a rerun too (E-LANDCMD-33).
 - LANDCMD-44: An integer `<n>` below 1 refuses `argument pull_request: <n> is not a positive number`, exit `2`, at the argument parse, before any read.
 - LANDCMD-01: Under `storage = "state-ref"`, `aco land <n>` refuses `aco land is a github command; storage = state-ref has no pull requests to land`, exit `2`, before any read.
 - LANDCMD-19: `--coordinator-override` without `--role coordinator` refuses (CLAIM-39's sentence), exit `2`, at `aco land`'s own entry -- before any read, so also before a rerun skips the rest of preflight.
 - LANDCMD-77: `--record` is checked before any merge or write, a rerun too: LANREC-31 at parse, LANREC-38, 39, 44, 99 after LANDCMD-19, LANREC-98 and the runs' 99 after LANDCMD-50; it writes its record (LANREC-42).
-- LANDCMD-31: `--head <reviewed>` refuses `pull request #<n> head is <actual>, not the reviewed <reviewed>; review the new head before landing`, exit `2`, unless the head starts with `<reviewed>` (E-LANDCMD-31).
+- LANDCMD-31: `--head <reviewed>` refuses `pull request #<n> head is <actual>, not the reviewed <reviewed>; review the new head before landing`, exit `2`, unless the head equals `<reviewed>` (E-LANDCMD-31).
 - LANDCMD-32: Without `--head`, `aco land` refuses `aco land needs --head <sha>, the head the reviewers saw: it merges only that state`, exit `2`, before any read, on a rerun too (LANDCMD-18, 76).
 - LANDCMD-02: A pull request that is not open refuses `pull request #<n> is not open; it cannot be landed`, exit `2`.
 - LANDCMD-74: A draft pull request refuses `pull request #<n> is a draft; mark it ready with gh pr ready <n>`, exit `2`, after LANDCMD-02 and before LANDCMD-43, on the queue path (LANDCMD-60) too (E-LANDCMD-74).
@@ -181,7 +181,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-67: A pull request closed after such a removal refuses `pull request #<n> was removed from the merge queue and closed (<reason>)`, exit `2`; `<reason>` is GitHub's or `no reason recorded`.
 - LANDCMD-68: A queue state read that fails while waiting refuses `reading the merge queue state of pull request #<n> failed (<error>); re-run aco land <n> --head <sha>`, exit `2`, claim kept.
 - LANDCMD-69: A rerun reads the queue state before the preflight: queued, it waits (LANDCMD-65) unless LANDCMD-76 refuses, writing nothing; merged, it releases (LANDCMD-18); else it preflights.
-- LANDCMD-76: A queued rerun (LANDCMD-69) whose `--head` is no prefix of its head refuses `pull request #<n> is queued at head <queued>, not the pinned <pinned>; the queue lands the queued head`, exit `2`.
+- LANDCMD-76: A queued rerun (LANDCMD-69) whose `--head` is not its head refuses `pull request #<n> is queued at head <queued>, not the pinned <pinned>; the queue lands the queued head`, exit `2`.
 - LANDCMD-70: LANDCMD-60's preflight follows LANDCMD-69's reads; the branch rules are read once, serving LANDCMD-42 without a queue; a failed read refuses as LANDCMD-46 (`its merge rules`, `its merge queue state`).
 
 ## Merge, through the quality door
@@ -274,17 +274,17 @@ Setup: bare-remote, fake `gh`
 
 ```console
 $ aco land 57 --head main
-2> ERROR: --head must be 7 to 40 hex digits
+2> ERROR: --head must be the full 40-digit sha
 exit 2
 ```
 
 ### E-LANDCMD-31 — a head that moved past the reviewed one refuses before any write
 
-Setup: bare-remote, fake `gh`, pull request `#57` open, its head `1f23527c0ffee0ddba11ab1e5eed5ca1ab1edeed`, `<reviewed>` `9a6383f`
+Setup: bare-remote, fake `gh`, pull request `#57` open, its head `1f23527c0ffee0ddba11ab1e5eed5ca1ab1edeed`, `<reviewed>` `9a6383f1c0ffee0ddba11ab1e5eed5ca1ab1e5ed`
 
 ```console
-$ aco land 57 --head 9a6383f
-2> ERROR: pull request #57 head is 1f23527c0ffee0ddba11ab1e5eed5ca1ab1edeed, not the reviewed 9a6383f; review the new head before landing
+$ aco land 57 --head 9a6383f1c0ffee0ddba11ab1e5eed5ca1ab1e5ed
+2> ERROR: pull request #57 head is 1f23527c0ffee0ddba11ab1e5eed5ca1ab1edeed, not the reviewed 9a6383f1c0ffee0ddba11ab1e5eed5ca1ab1e5ed; review the new head before landing
 exit 2
 ```
 

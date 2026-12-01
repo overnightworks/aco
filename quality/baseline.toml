@@ -13,7 +13,7 @@
 "check_status.check" = 19
 
 [file_lines]
-"src/aco/body.py" = 1141
+"src/aco/body.py" = 1137
 "src/aco/checkout.py" = 2019
 "src/aco/cli.py" = 810
 "src/aco/cmd_claim.py" = 1132
@@ -560,7 +560,6 @@ uncited = [
 "tests/support/wait_fixtures.py" = { helpers = 1 }
 "tests/test_board.py" = { twins = 5 }
 "tests/test_board_read_graphql_exhausted.py" = { helpers = 1 }
-"tests/test_body_attempt.py" = { helpers = 1 }
 "tests/test_body_outside_tables.py" = { twins = 1 }
 "tests/test_card_picture.py" = { twins = 2 }
 "tests/test_checkout.py" = { twins = 1 }

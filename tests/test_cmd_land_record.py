@@ -40,17 +40,6 @@ def test_a_landing_with_a_record_writes_the_record_s_trailers(
     assert trailers[-len(LANE_RECORD_TRAILERS) :] == LANE_RECORD_TRAILERS
 
 
-def test_a_landing_with_a_record_accepts_a_prefix_of_the_judged_head(
-    lane: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: LANREC-38 -- `--head` is a full sha or a prefix of at least 7 digits."""
-    record = write_lane_record_file(tmp_path, lane_record_object(verdicts=verdict_on(lane.head)))
-
-    result = run_cli(["land", "12", "--head", lane.head[:8], "--record", str(record)], capsys)
-
-    assert (result.status, result.stderr) == (0, "")
-
-
 @pytest.mark.parametrize("merged", [False, True], ids=["first-run", "rerun"])
 def test_a_landing_whose_record_judged_another_head_refuses_before_any_write(
     lane: LaneLandingWorld,

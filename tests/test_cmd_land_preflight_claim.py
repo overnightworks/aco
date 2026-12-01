@@ -720,7 +720,7 @@ class TestLandItemAndClaim:
                     "an explicit coordinator override (holder='Grok "
                     "(builder)', this session='Ada (builder)')",
                     intents=(replace(ITEM_CLAIM, agent="Grok"),),
-                    arguments=("--keep-worktree", "--head", "A1B2C3D"),
+                    arguments=("--keep-worktree", "--head", MERGE_COMMIT_SHA.upper()),
                     changes_reads=(12,),
                 ),
                 id="foreign-claim-keeps-the-reviewed-head",
