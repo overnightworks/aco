@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import (
     checkout,
+    item_handover,
     lane_record,
     lane_runs,
     protocol,
@@ -248,7 +249,7 @@ class _ClaimRuns:
     context: RunContext
     claim: protocol.ActiveClaim
     agent: str
-    action: lane_runs.RunsAction
+    holder_refusal: Callable[[str], str]
     label: str
     runs: lane_runs.RunsFile
     stored: protocol.ObjectId | None
@@ -260,7 +261,7 @@ class _ClaimRuns:
             expected=self.stored,
             new_oid=store.hash_blob(self.context.toplevel, lane_runs.serialize_runs(runs)),
             operation_id=uuid.uuid4().hex,
-            holder_refusal=lane_runs.holder_refusal(self.action, self.label, session=self.agent),
+            holder_refusal=self.holder_refusal,
             stale_refusal=protocol.stale_runs_sentence(self.label),
         )
         subject = store.transition_subject(_COMMIT_SUBJECT, self.claim.identity, self.claim.branch)
@@ -285,6 +286,18 @@ class _LiveClaim:
     claim: protocol.ActiveClaim
     label: str
     stored: protocol.ObjectId | None
+    item_label: protocol.ItemLabel
+
+    def holder_refusal(self, action: lane_runs.RunsAction, session: str) -> Callable[[str], str]:
+        """The refusal of `session` as a non-holder of this claim, as a function of the holder."""
+        return lane_runs.holder_refusal(
+            action,
+            self.label,
+            session=session,
+            takeover=lambda holder: item_handover.handover_route(
+                self.claim.identity, self.claim.branch, holder, self.item_label
+            ),
+        )
 
 
 def _require_one_target(parsed: argparse.Namespace) -> None:
@@ -308,7 +321,12 @@ def _live_claim(parsed: argparse.Namespace, context: RunContext) -> _LiveClaim:
         )
     except protocol.ClaimError as error:
         raise lane_runs.RunsRefusedError(str(error)) from error
-    return _LiveClaim(claim, label, context.observation.runs.get(claim.claim_id))
+    return _LiveClaim(
+        claim,
+        label,
+        context.observation.runs.get(claim.claim_id),
+        workboard.item_labeller(storage),
+    )
 
 
 def _open_runs(
@@ -317,12 +335,11 @@ def _open_runs(
     """The runs of the item's claim, for the session `agent` that holds it; any other refuses
     before the stored runs are read."""
     live = _live_claim(parsed, context)
+    refusal = live.holder_refusal(action, agent)
     if live.claim.agent != agent:
-        raise lane_runs.RunsRefusedError(
-            lane_runs.holder_refusal(action, live.label, session=agent)(live.claim.agent)
-        )
+        raise lane_runs.RunsRefusedError(refusal(live.claim.agent))
     runs = _stored_runs(context, live)
-    return _ClaimRuns(context, live.claim, agent, action, live.label, runs, live.stored)
+    return _ClaimRuns(context, live.claim, agent, refusal, live.label, runs, live.stored)
 
 
 def _stored_runs(context: RunContext, live: _LiveClaim) -> lane_runs.RunsFile:
