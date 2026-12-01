@@ -19,6 +19,9 @@ _REPO_MESSAGE = "aco stats reads this checkout's own state ref; --repo does not 
 _SIDE_NAMES = ("A", "B")
 _UNKNOWN = "unknown"
 _NO_RISK = "(none)"
+_STAGE_INDENT = "  "
+_RISK_INDENT = "    "
+_NO_LEAK = f"{_RISK_INDENT}leak: —"
 
 
 class _StatsReason(StrEnum):
@@ -59,6 +62,9 @@ def _risk_json(block: RiskBlock) -> dict[str, object]:
             }
             for stage, figures in block.stages.items()
         },
+        "sample": _stage_json(block.sample),
+        "leak": None if block.leak is None else _total_json(block.leak),
+        "recuts": _total_json(block.recuts),
     }
 
 
@@ -75,13 +81,13 @@ def _side_json(side: SideStats) -> dict[str, object]:
 
 def _figure_text(name: str, figure: Figure) -> str:
     median = _UNKNOWN if figure.median is None else figure.median
-    return f"  {name}: median {median}, n {figure.n}, unknown {figure.unknown}"
+    return f"{_STAGE_INDENT}{name}: median {median}, n {figure.n}, unknown {figure.unknown}"
 
 
-def _stage_text(name: str, choices: StageChoices) -> str:
+def _stage_text(name: str, choices: StageChoices, indent: str) -> str:
     ranked = sorted(choices.counts.items(), key=lambda choice: (-choice[1], choice[0]))
     counted = [f"{choice} {count}" for choice, count in ranked]
-    return f"  {name}: {', '.join([*counted, f'{_UNKNOWN} {choices.unknown}'])}"
+    return f"{indent}{name}: {', '.join([*counted, f'{_UNKNOWN} {choices.unknown}'])}"
 
 
 def _lanes_text(lanes: int, outcomes: Mapping[LaneOutcome, int]) -> str:
@@ -91,17 +97,28 @@ def _lanes_text(lanes: int, outcomes: Mapping[LaneOutcome, int]) -> str:
 
 def _total_text(name: str, total: StageTotal) -> str:
     shown = _UNKNOWN if total.total is None else total.total
-    return f"    {name}: total {shown}, n {total.n}, unknown {total.unknown}"
+    return f"{_RISK_INDENT}{name}: total {shown}, n {total.n}, unknown {total.unknown}"
 
 
 def _risk_text(block: RiskBlock) -> list[str]:
     lines = [
-        f"  risk {_NO_RISK if block.risk is None else block.risk}: "
+        f"{_STAGE_INDENT}risk {_NO_RISK if block.risk is None else block.risk}: "
         f"{_lanes_text(block.lanes, block.outcomes)}"
     ]
     for stage, figures in block.stages.items():
-        lines.append(_total_text(f"fix_rounds_{stage.value}", figures.fix_rounds))
-        lines.append(_total_text(f"misses_{stage.value}", figures.misses))
+        lines.extend(
+            (
+                _total_text(f"fix_rounds_{stage.value}", figures.fix_rounds),
+                _total_text(f"misses_{stage.value}", figures.misses),
+            )
+        )
+    lines.extend(
+        (
+            _stage_text("sample", block.sample, _RISK_INDENT),
+            _NO_LEAK if block.leak is None else _total_text("leak", block.leak),
+            _total_text("recuts", block.recuts),
+        )
+    )
     return lines
 
 
@@ -109,7 +126,10 @@ def _side_text(name: str, side: SideStats) -> list[str]:
     return [
         f"{name} {side.group}: {_lanes_text(side.lanes, side.outcomes)}",
         *(_figure_text(figure.value, side.figures[figure]) for figure in side.figures),
-        *(_stage_text(stage.value, choices) for stage, choices in side.stages.items()),
+        *(
+            _stage_text(stage.value, choices, _STAGE_INDENT)
+            for stage, choices in side.stages.items()
+        ),
         *(line for block in side.risks for line in _risk_text(block)),
     ]
 

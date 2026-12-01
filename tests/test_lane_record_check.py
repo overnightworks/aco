@@ -50,6 +50,14 @@ VALID_RECORDS = [
     pytest.param(record_text_with("stages", "fix", "grok-4.6/high"), id="a-fix-stage-that-ran"),
     pytest.param(record_text_with("blocking", "ci", 999), id="the-largest-count"),
     pytest.param(record_text_with("stages", "build", "none"), id="a-build-stage-no-agent-ran"),
+    *(
+        pytest.param(json.dumps(lane_record_object(sample=sample)), id=f"a-sample-{sample}")
+        for sample in ("taken", "skipped", "none")
+    ),
+    *(
+        pytest.param(json.dumps(lane_record_object(recut=recut)), id=f"a-recut-{recut}")
+        for recut in (True, False)
+    ),
 ]
 
 MALFORMED_RECORDS = [
@@ -234,6 +242,22 @@ MALFORMED_RECORDS = [
             ("no-string", 1),
         )
     ),
+    *(
+        pytest.param(
+            json.dumps(lane_record_object(sample=sample)),
+            "sample must be taken, skipped or none",
+            id=f"a-sample-of-{name}",
+        )
+        for name, sample in (("another-word", "maybe"), ("a-number", 1), ("null", None))
+    ),
+    *(
+        pytest.param(
+            json.dumps(lane_record_object(recut=recut)),
+            "recut must be true or false",
+            id=f"a-recut-of-{name}",
+        )
+        for name, recut in (("a-word", "yes"), ("a-number", 1), ("null", None))
+    ),
     pytest.param(
         json.dumps(lane_record_object(experiment="x" * 41)),
         "experiment must be 1 to 40 lowercase letters, digits and `-`",
@@ -247,7 +271,7 @@ def test_a_valid_record_file_is_accepted_and_left_as_it_is(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
 ) -> None:
     """Spec: LANREC-30, LANREC-32, LANREC-33, LANREC-34, LANREC-35, LANREC-36,
-    LANREC-37, LANREC-48, LANREC-49, LANREC-105. Example: E-LANREC-11."""
+    LANREC-37, LANREC-48, LANREC-49, LANREC-105, LANREC-107. Example: E-LANREC-11."""
     path = tmp_path / "lane-record.json"
     path.write_text(text, encoding="utf-8")
 
@@ -266,7 +290,7 @@ def test_a_malformed_record_file_is_refused_with_its_defect(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, defect: str
 ) -> None:
     """Spec: LANREC-31, LANREC-32, LANREC-33, LANREC-34, LANREC-35, LANREC-36,
-    LANREC-37, LANREC-48, LANREC-104. Example: E-LANREC-23."""
+    LANREC-37, LANREC-48, LANREC-104, LANREC-107. Example: E-LANREC-23."""
     path = tmp_path / "lane-record.json"
     path.write_text(text, encoding="utf-8")
 
