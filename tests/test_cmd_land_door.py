@@ -49,9 +49,9 @@ KILL_LINE = (
 REAL_GIT = shutil.which("git") or "git"
 
 
-def not_merged(code: int) -> str:
+def not_merged(ending: str) -> str:
     return (
-        f"ERROR: pull request #{NUMBER} was not merged: quality merge exited {code}; "
+        f"ERROR: pull request #{NUMBER} was not merged: quality merge {ending}; "
         "do what its next: lines say, quality_gate first, "
         f"then re-run aco land {NUMBER} --head <sha>, not quality merge\n"
     )
@@ -328,7 +328,7 @@ class TestLandThroughTheDoor:
                 DoorCase(
                     door=Door(stdout=ROWS.stdout, stderr=ROWS.stderr, exit_status=1, merges=False),
                     status=2,
-                    refusal=not_merged(1),
+                    refusal=not_merged("exited 1"),
                     released=False,
                 ),
                 id="a-door-that-refuses-with-the-pull-request-open-merges-nothing",
@@ -457,7 +457,7 @@ class TestLandThroughTheDoor:
                         signal_parent=(signal.SIGINT, signal.SIGTERM),
                     ),
                     status=130,
-                    refusal=not_merged(1),
+                    refusal=not_merged("exited 1"),
                     released=False,
                     interrupts=1,
                 ),
@@ -488,7 +488,7 @@ class TestLandThroughTheDoor:
                     ),
                     cap=(0.8, 0.2),
                     status=2,
-                    refusal=KILL_LINE + not_merged(-signal.SIGKILL),
+                    refusal=KILL_LINE + not_merged(f"was ended by signal {signal.SIGKILL.value}"),
                     released=False,
                     interrupts=1,
                 ),

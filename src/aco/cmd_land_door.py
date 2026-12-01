@@ -29,12 +29,12 @@ _NOT_STARTED = (
 )
 _GATE_FIRST = "do what its next: lines say, quality_gate first"
 _WHAT_TO_DO = _GATE_FIRST + ", then re-run aco land {number} --head <sha>, not quality merge"
-_NOT_MERGED = "pull request #{number} was not merged: quality merge exited {code}; " + _WHAT_TO_DO
+_NOT_MERGED = "pull request #{number} was not merged: quality merge {ending}; " + _WHAT_TO_DO
 _MERGED_AFTER_FAILURE = (
-    "pull request #{number} merged through quality merge, which exited {code}; " + _GATE_FIRST
+    "pull request #{number} merged through quality merge, which {ending}; " + _GATE_FIRST
 )
 _UNREADABLE_AFTER_FAILURE = (
-    "pull request #{number} may still be merging ({foreign}); quality merge exited {code}; "
+    "pull request #{number} may still be merging ({foreign}); quality merge {ending}; "
     + _WHAT_TO_DO
 )
 _STILL_OPEN_AFTER_SUCCESS = "quality merge exited 0 and the pull request is still open"
@@ -42,6 +42,13 @@ _KILL_LINE = (
     "quality merge was killed after {seconds:.0f} s; quality_gate may still be off on "
     "{repository}; switch it on as quality's docs/runbooks/merge.md, Rollback, says"
 )
+
+
+def _ending(exit_status: int) -> str:
+    """How the door ended: a negative status is the signal that ended it, never an exit code."""
+    if exit_status < 0:
+        return f"was ended by signal {-exit_status}"
+    return f"exited {exit_status}"
 
 
 class InterruptedLandingError(protocol.ClaimUnavailableError):
@@ -148,14 +155,16 @@ def _read_back(
         if code == 0:
             raise cmd_land_merge.pending_refusal(number, str(error)) from error
         sentence = report.refusal_around_foreign_text(
-            _UNREADABLE_AFTER_FAILURE, str(error), number=number, code=code
+            _UNREADABLE_AFTER_FAILURE, str(error), number=number, ending=_ending(code)
         )
         raise protocol.ClaimUnavailableError(sentence) from error
     commit = cmd_land_merge.merged_commit(read, head_sha)
     if commit is not None:
         return DoorMerge(number, commit, result.signalled, code)
     if code != 0:
-        raise protocol.ClaimUnavailableError(_NOT_MERGED.format(number=number, code=code))
+        raise protocol.ClaimUnavailableError(
+            _NOT_MERGED.format(number=number, ending=_ending(code))
+        )
     raise cmd_land_merge.pending_refusal(number, _STILL_OPEN_AFTER_SUCCESS)
 
 
@@ -189,7 +198,9 @@ def ending_status(door: DoorMerge | None) -> int:
     if door is None:
         return 0
     if door.exit_status != 0:
-        sentence = _MERGED_AFTER_FAILURE.format(number=door.number, code=door.exit_status)
+        sentence = _MERGED_AFTER_FAILURE.format(
+            number=door.number, ending=_ending(door.exit_status)
+        )
         raise _refusal(sentence, signalled=door.signalled)
     return INTERRUPTED_EXIT_STATUS if door.signalled else 0
 
@@ -202,5 +213,5 @@ def follow_up_refusal(
     reached the door."""
     sentence = str(follow_up)
     if door.exit_status != 0:
-        sentence += f"; quality merge exited {door.exit_status}; {_GATE_FIRST}"
+        sentence += f"; quality merge {_ending(door.exit_status)}; {_GATE_FIRST}"
     return _refusal(sentence, signalled=door.signalled)
