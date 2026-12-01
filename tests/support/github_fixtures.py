@@ -29,7 +29,7 @@ from store_fixtures import (
     state_ref_tip,
 )
 
-from aco import body, cmd_land_door, forge, github, protocol, store, workboard
+from aco import ahead_of_caller, body, cmd_land_door, forge, github, protocol, store, workboard
 from aco.workboard import IssueDependency, MergeMethod
 
 WORK_ITEM_ISSUE = 72
@@ -207,6 +207,7 @@ class FakeForge:
     merge_rules_reads: list[str] = field(default_factory=list)
     deleted_branches: list[str] = field(default_factory=list)
     head_board_config: str | None = ""
+    head_list: str | None = None
     file_reads: list[tuple[Path, str]] = field(default_factory=list)
     quality_config: str | None = None
     quality_config_at_other_refs: str | None = None
@@ -386,10 +387,10 @@ class FakeForge:
         self.deleted_branches.append(branch)
 
     def file_at_commit(self, path: Path, sha: str) -> str | None:
-        """This fake's mirror of `GitHubForge.file_at_commit`: every pull request head
-        carries `head_board_config` as its board configuration -- by default an empty one,
-        which pins exactly what an unconfigured checkout does -- and `None` removes it.
-        Each read's path and commit land in `file_reads`."""
+        """This fake's mirror of `GitHubForge.file_at_commit`: every pull request head carries
+        `head_board_config` (empty by default) and `head_list` (the list of code built ahead
+        of its caller) as its files, `None` removing one. Each read's path and commit land in
+        `file_reads`."""
         self._run()
         if path == cmd_land_door.QUALITY_CONFIG_PATH:
             self.quality_config_reads.append(sha)
@@ -399,7 +400,7 @@ class FakeForge:
                 return self.quality_config
             return self.quality_config_at_other_refs
         self.file_reads.append((path, sha))
-        return self.head_board_config
+        return self.head_list if path == Path(ahead_of_caller.LIST_PATH) else self.head_board_config
 
     def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
         self._run()

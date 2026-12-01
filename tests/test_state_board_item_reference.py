@@ -1,7 +1,9 @@
 """The state-ref adapter's single-item read."""
 
 import hashlib
+from pathlib import Path
 
+import pytest
 from board_fixtures import block_body
 from store_fixtures import item_record
 
@@ -111,3 +113,11 @@ def test_a_listed_child_names_its_parent_without_reading_it() -> None:
             board.repository.path, items.item_number(_ITEM_ID)
         ),
     }
+
+
+def test_a_state_ref_board_reads_no_file_at_a_commit() -> None:
+    board = _board({})
+    notes = Path("notes.txt")
+
+    with pytest.raises(forge.ForgeUnsupportedError, match="no pull request landings"):
+        board.file_at_commit(notes, "a" * 40)
