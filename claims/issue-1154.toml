@@ -1,8 +1,0 @@
-claim_id = "a96299d816cb4e46b8c5b5ecb465706c"
-agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
-role = "builder"
-base = "13a4203c29c9604ea04ece4c44e7718062ca70de"
-branch = "claude/issue-1154-aco-land-head-takes-only-a-full-sha"
-scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "specs/adopt.spec.md", "specs/land.spec.md", "specs/lane-record.spec.md", "src/aco/cli.py", "src/aco/cmd_land.py", "src/aco/cmd_land_queue.py", "src/aco/forge.py", "src/aco/lane_record.py", "tests/test_cli.py", "tests/test_cmd_land_after_merge_rerun.py", "tests/test_cmd_land_merge.py", "tests/test_cmd_land_preflight.py", "tests/test_cmd_land_preflight_claim.py", "tests/test_cmd_land_queue.py", "tests/test_cmd_land_record.py", "tests/test_forge.py", "tests/test_lane_record_risk_class.py"]
-opened_commit = "0b78b41e86798bf4655534a2d62388ff9f33a498"
-whole_reason = "The full-sha pin, its refusal and every comparison and spec sentence that read it as a prefix change together, or the command, the queue and the lane-record check disagree on what a pin names."
