@@ -1,7 +1,0 @@
-claim_id = "a462d010b837405386f210a4d880a285"
-agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
-role = "builder"
-base = "3b2954245c913fccadcc36226982c2b3c1223834"
-branch = "docs/land-spec-head-release"
-scope = ["specs/land.spec.md"]
-opened_commit = "1aad1c26265f9b5171c68673589d1f7d5c483534"
