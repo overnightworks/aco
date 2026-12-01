@@ -283,7 +283,7 @@ def _is_bounded_line(value: str, maximum: int) -> bool:
     )
 
 
-def _required_text(payload: dict[str, object], key: str, *, maximum: int = 512) -> str:
+def _required_text(payload: dict[str, object], key: str, *, maximum: int) -> str:
     value = payload.get(key)
     if not isinstance(value, str):
         raise InvalidClaimMarkerError(f"claim marker field {key!r} must be text")
