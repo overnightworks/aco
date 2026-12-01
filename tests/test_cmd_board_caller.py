@@ -50,32 +50,29 @@ def _typed(contract_next: str, kind: str | None, *, malformed: bool = False) -> 
     return complete_contract(contract_next, **entries)
 
 
+def _typed_container(
+    number: int, open_children: tuple[int, ...], kind: str | None, *, malformed: bool = False
+) -> tuple[workboard.Issue, workboard.ChildList]:
+    return container_with_children(
+        number,
+        closed=0,
+        open_children=open_children,
+        body=_typed("Cut.", kind, malformed=malformed),
+    )
+
+
 def _forge_of_every_case() -> FakeForge:
     """`#30` types `operator` over `#31` (untyped), `#32` (`agent`), `#35` (untyped, over `#36`),
     `#37` (a non-member's, `person`, over `#38`), `#39` (malformed, over `#40`) and `#41`
     (`ruling`, over `#42`, untyped); `#33` is a non-member's standalone `operator`; `#50` and
     `#51` list each other; `#31` is landed."""
-    top, top_children = container_with_children(
-        30, closed=0, open_children=(31, 32, 35, 37, 39, 41), body=_typed("Cut.", "operator")
-    )
-    untyped, untyped_children = container_with_children(
-        35, closed=0, open_children=(36,), body=_typed("Cut.", None)
-    )
-    stranger, stranger_children = container_with_children(
-        37, closed=0, open_children=(38,), body=_typed("Cut.", "person")
-    )
-    malformed, malformed_children = container_with_children(
-        39, closed=0, open_children=(40,), body=_typed("Cut.", "agent", malformed=True)
-    )
-    nearer, nearer_children = container_with_children(
-        41, closed=0, open_children=(42,), body=_typed("Cut.", "ruling")
-    )
-    first, first_children = container_with_children(
-        50, closed=0, open_children=(51,), body=_typed("Cut.", None)
-    )
-    second, second_children = container_with_children(
-        51, closed=0, open_children=(50,), body=_typed("Cut.", None)
-    )
+    top, top_children = _typed_container(30, (31, 32, 35, 37, 39, 41), "operator")
+    untyped, untyped_children = _typed_container(35, (36,), None)
+    stranger, stranger_children = _typed_container(37, (38,), "person")
+    malformed, malformed_children = _typed_container(39, (40,), "agent", malformed=True)
+    nearer, nearer_children = _typed_container(41, (42,), "ruling")
+    first, first_children = _typed_container(50, (51,), None)
+    second, second_children = _typed_container(51, (50,), None)
     members = (top, untyped, nearer, malformed, first, second)
     tasks = (
         board_issue(31, "Task 31", _typed("Ship 31.", None), kind=ItemKind.TASK),
