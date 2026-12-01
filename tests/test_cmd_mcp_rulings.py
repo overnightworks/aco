@@ -12,7 +12,12 @@ from aco_board_fixtures import board_checkout
 from cli_fixtures import real_git
 from discovery_fixtures import repository_with_card
 from mcp_lines import call_line, serve_mcp
-from option_cards import open_option_entry, returned_option_entry
+from option_cards import (
+    RECORDING_DIGEST,
+    ROLLBACK_TEXT,
+    open_option_entry,
+    returned_option_entry,
+)
 
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
 
@@ -117,6 +122,20 @@ def test_a_ruled_option_line_is_quoted_with_its_source_in_the_briefs_cut(
         stored["topic"],
         "A",
     )
+    assert (quote["question"], quote["text"]) == (stored["question"], stored["text"])
+
+
+def test_a_line_that_presented_a_recording_is_quoted_with_its_recording_and_rollback_whole(
+    here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-121, MCP-122."""
+    presented = _backup_entry(recording=RECORDING_DIGEST, rollback=ROLLBACK_TEXT)
+    here.put_item(2, board_forge.item_body(presented))
+    board_forge.search_index().include(here)
+
+    [quote] = _read(monkeypatch)["structuredContent"]["rulings"]
+
+    assert (quote["recording"], quote["rollback"]) == (RECORDING_DIGEST, ROLLBACK_TEXT)
 
 
 def test_a_line_ruled_in_the_operators_own_words_is_quoted_with_those_words(
@@ -207,19 +226,37 @@ def test_more_than_eight_lines_give_eight_quotes_and_the_count_of_the_rest(
     )
 
 
-def _open_line(here: board_forge.BoardForge, root: Path) -> board_forge.BoardForge:
+def test_a_result_past_the_hundred_hits_is_no_error_and_its_total_is_the_forges_count(
+    here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-114."""
+    for number in range(2, 122):
+        here.put_item(number, board_forge.item_body(_backup_entry()))
+    board_forge.search_index().include(here)
+
+    result = _read(monkeypatch)
+
+    structured = result["structuredContent"]
+    assert (result["isError"], len(structured["rulings"]), structured["searched"]["total"]) == (
+        False,
+        8,
+        121,
+    )
+
+
+def _open_line(here: board_forge.BoardForge, _root: Path) -> board_forge.BoardForge:
     entry = open_option_entry() | {"question": "Should the backup run nightly?"}
     here.put_item(2, board_forge.item_body(entry))
     return here
 
 
-def _returned_line(here: board_forge.BoardForge, root: Path) -> board_forge.BoardForge:
+def _returned_line(here: board_forge.BoardForge, _root: Path) -> board_forge.BoardForge:
     entry = returned_option_entry() | {"question": "Should the backup run nightly?"}
     here.put_item(2, board_forge.item_body(entry))
     return here
 
 
-def _withdrawn_line(here: board_forge.BoardForge, root: Path) -> board_forge.BoardForge:
+def _withdrawn_line(here: board_forge.BoardForge, _root: Path) -> board_forge.BoardForge:
     entry = {"text": "Run the backup nightly", "withdrawn_on": date(2026, 10, 1)}
     here.put_item(2, board_forge.item_body(entry))
     return here

@@ -100,11 +100,19 @@ def _within_limit(query: str) -> str:
     return query
 
 
-def _answer(line: expectations.OptionLine, ruling: expectations.OptionRuling) -> str:
+def _chosen(
+    line: expectations.OptionLine, ruling: expectations.OptionRuling
+) -> expectations.OtherAnswer | expectations.CardOption:
+    """The operator's own words or the option the ruling chose."""
     answer = ruling.answer
     if isinstance(answer, expectations.OtherAnswer):
-        return answer.text
-    return {option.letter: option.name for option in line.options}[answer]
+        return answer
+    return next(option for option in line.options if option.letter == answer)
+
+
+def _answer(line: expectations.OptionLine, ruling: expectations.OptionRuling) -> str:
+    chosen = _chosen(line, ruling)
+    return chosen.text if isinstance(chosen, expectations.OtherAnswer) else chosen.name
 
 
 def _ruled_lines(item: forge.RulingItem, repository: str, area: str) -> Iterator[EarlierLine]:
@@ -128,8 +136,9 @@ def _ruled_lines(item: forge.RulingItem, repository: str, area: str) -> Iterator
             )
 
 
-def _order(line: EarlierLine) -> tuple[int, str, int, int]:
-    return (-line.ruled_on.toordinal(), line.repository, -line.item, line.index)
+def _order(ruled_on: date, repository: str, item: int, index: int) -> tuple[int, str, int, int]:
+    """Newest ruling day first, then repository, item descending, line."""
+    return (-ruled_on.toordinal(), repository, -item, index)
 
 
 def _members_items(
@@ -165,7 +174,7 @@ def recall(
             for line in _ruled_lines(item, repository, area)
             if line.key != asked
         ),
-        key=_order,
+        key=lambda line: _order(line.ruled_on, line.repository, line.item, line.index),
     )
     return Recall(tuple(kept[:LINE_LIMIT]), len(kept[LINE_LIMIT:]))
 
@@ -252,12 +261,12 @@ def _spoken(line: expectations.RuledLine) -> tuple[str, ...]:
     """The words of `line` that its rank reads."""
     if isinstance(line, expectations.YesNoLine):
         return (line.question or "", line.text)
-    answer = cast(expectations.OptionRuling, line.decision).answer
-    if isinstance(answer, expectations.OtherAnswer):
-        ruled = (answer.text,)
-    else:
-        chosen = next(option for option in line.options if option.letter == answer)
-        ruled = (chosen.name, chosen.effect)
+    chosen = _chosen(line, cast(expectations.OptionRuling, line.decision))
+    ruled = (
+        (chosen.text,)
+        if isinstance(chosen, expectations.OtherAnswer)
+        else (chosen.name, chosen.effect)
+    )
     return (line.question, line.text, *ruled, line.area, line.topic)
 
 
@@ -336,10 +345,7 @@ def nearest(result: forge.RulingHits, *, question: str, tracked: Iterable[str]) 
     sharing.sort(
         key=lambda scored: (
             -scored[0],
-            -scored[1].ruled_on.toordinal(),
-            scored[1].repository,
-            -scored[1].item,
-            scored[1].index,
+            *_order(scored[1].ruled_on, scored[1].repository, scored[1].item, scored[1].index),
         )
     )
     return Nearest(tuple(quote for _, quote in sharing[:QUOTE_LIMIT]), len(sharing[QUOTE_LIMIT:]))
