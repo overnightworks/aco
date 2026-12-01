@@ -276,9 +276,7 @@ def github_items(monkeypatch: pytest.MonkeyPatch, row: Row, github_world: Path) 
             TASK_ITEM: forge.ItemReference(
                 forge.ItemState.OPEN, "Task about to hold slices", STORED
             ),
-            NO_BLOCK_ITEM: forge.ItemReference(
-                forge.ItemState.OPEN, "Claims", NO_BLOCK.decode()
-            ),
+            NO_BLOCK_ITEM: forge.ItemReference(forge.ItemState.OPEN, "Claims", NO_BLOCK.decode()),
             999: forge.ItemReference(forge.ItemState.MISSING),
         },
     )
