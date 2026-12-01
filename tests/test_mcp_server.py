@@ -65,6 +65,31 @@ def test_the_instructions_name_every_tool_the_server_lists() -> None:
     assert named == set(_tools())
 
 
+def test_the_instructions_and_read_inbox_name_the_head_as_the_inbox_reader() -> None:
+    """Spec: MCP-102"""
+    instructions = serve(rpc_request("initialize"))["result"]["instructions"]
+    description = _tools()["read_inbox"]["description"]
+
+    for text in (instructions, description):
+        assert re.search(r"head's tool.*delegated step never calls", text) is not None
+
+
+def test_the_instructions_make_the_head_the_subject_of_the_operator_facing_tools() -> None:
+    """Spec: MCP-103"""
+    instructions = serve(rpc_request("initialize"))["result"]["instructions"]
+
+    assert "Any agent" not in instructions.split("read_startable")[0]
+    assert re.search(r"The head also puts a decision card .*with ask", instructions) is not None
+
+
+def test_the_other_tools_say_nothing_of_the_head_only_line() -> None:
+    """Spec: MCP-102"""
+    others = {name: tool for name, tool in _tools().items() if name != "read_inbox"}
+
+    assert len(others) == 5
+    assert [name for name, tool in others.items() if "delegated step" in tool["description"]] == []
+
+
 def test_initialize_without_params_still_answers() -> None:
     result = serve(rpc_request("initialize"))["result"]
 
