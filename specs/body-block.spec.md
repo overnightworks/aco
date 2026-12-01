@@ -231,7 +231,7 @@ other refusal fired.
 - BODY-138: A line carrying `recording` and `rollback`, open, returned or ruled, prints `body ok`, exit `0`; both keys are in the card hash (see E-BODY-24).
 - BODY-139: `recording` without `rollback` prints `body malformed: expectation[0].rollback: expectation[0].rollback is required beside recording`, exit `2`; so does `rollback` alone, ruled or not (see E-BODY-24).
 - BODY-140: A `recording` that is no content hash prints `body malformed: expectation[0].recording: expectation[0].recording must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-24).
-- BODY-141: An option line carrying `asked_by`, one line of 1 to 512 characters with no space around it, open, returned or ruled, prints `body ok`, exit `0`; its card hash is the same with and without the key (see E-BODY-25).
+- BODY-141: An option line carrying `asked_by`, an unpadded line of 1 to 512 characters, open, returned or ruled, prints `body ok`, exit `0`; its card hash is the same with and without the key (see E-BODY-25).
 - BODY-142: Any other `asked_by` prints `body malformed: expectation[0].asked_by: expectation[0].asked_by must be one unpadded non-empty line of at most 512 characters`, exit `2` (see E-BODY-25).
 - BODY-143: Every rewrite that keeps a line's state keeps its `asked_by` value for value, right after its `asked_on`, on a ruled line too (see E-BODY-25).
 
