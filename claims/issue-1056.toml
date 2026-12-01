@@ -1,0 +1,7 @@
+claim_id = "3e0be0a5388a4bf1a7cd9e3586950743"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "c848ba50e8557d5b69d0784b0bc5e00e600e42e8"
+branch = "claude/issue-1056-aco-mcp-says-read-inbox-is-the-head-s-to"
+scope = ["specs/mcp.spec.md", "src/aco/mcp_server.py", "tests/test_mcp_server.py"]
+opened_commit = "818ff4101ec9b5f58d74acc0ba70292a768b46bd"
