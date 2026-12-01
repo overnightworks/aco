@@ -3,6 +3,6 @@ agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
 role = "builder"
 base = "d2c6a50b2b3fe9ae4486f4fa76187679fadf36c9"
 branch = "claude/issue-1129-a-head-withdraws-a-step-with-its-reason"
-scope = ["specs/withdraw.spec.md", "src/aco/cmd_withdraw.py", "src/aco/decide.py", "src/aco/item_step.py", "tests/test_cmd_withdraw.py", "tests/test_cmd_withdraw_step.py"]
+scope = ["specs/withdraw.spec.md", "src/aco/cmd_withdraw.py", "src/aco/decide.py", "src/aco/item_step.py", "tests/conftest.py", "tests/test_cmd_withdraw.py", "tests/test_cmd_withdraw_step.py"]
 opened_commit = "a72f15c7b7d0a0e9039669d9bffc2a2ea0ff67a7"
 whole_reason = "The flag, the now sentence, the write that carries it and the spec sentences that pin the printed command are one change."
