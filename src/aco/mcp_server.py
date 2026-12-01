@@ -73,12 +73,19 @@ _METHOD_NOT_FOUND: Final = -32601
 _INTERNAL_ERROR: Final = -32603
 _INVALID_PARAMS: Final = -32602
 
+_HEAD_ONLY: Final = (
+    "The operator's inbox is the head's tool, the head being the session the operator talks to. "
+    "A delegated step never calls it; its brief opens with "
+    '"This is a delegated step started by a head".'
+)
 _INSTRUCTIONS: Final = (
-    "Read the decisions and the steps waiting on the operator across every repository on "
-    f"this machine with {READ_INBOX}, put a decision card of your own on an item with {ASK}, "
-    f"record the answer the operator gave in this chat with {RECORD_ANSWER}, and mark a step "
-    f"only the operator can take with {STEP}; record the operator's chat answer to such a step "
-    f"with {ANSWER_STEP}. Read what can start on every board with {READ_STARTABLE}."
+    f"{_HEAD_ONLY} The head reads the decisions and the steps waiting on the operator across "
+    f"every repository on this machine with {READ_INBOX}. "
+    f"The head also puts a decision card of its own on an item with {ASK}, "
+    f"records the answer the operator gave in this chat with {RECORD_ANSWER}, and marks a step "
+    f"only the operator can take with {STEP}; it records the operator's chat answer to such a "
+    f"step with {ANSWER_STEP}. Any session reads what can start on every board with "
+    f"{READ_STARTABLE}."
 )
 _REPOSITORY: Final = "repository"
 _REPOSITORY_DESCRIPTION: Final = "the repository as read_inbox lists it, owner/repo"
@@ -229,7 +236,8 @@ _TOOLS: Final = (
             "The option lines and the steps that wait on the operator, across every repository "
             "found under the configured root: each item with its waiting lines, each item "
             "whose wait names the operator with its step, the repositories that could not be read, "
-            "and the checkouts that could not be scanned."
+            "and the checkouts that could not be scanned. "
+            f"{_HEAD_ONLY}"
         ),
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
         "annotations": {"readOnlyHint": True},
