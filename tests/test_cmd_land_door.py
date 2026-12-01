@@ -492,13 +492,7 @@ class TestLandThroughTheDoor:
             ),
             pytest.param(
                 DoorCase(
-                    door=Door(
-                        stdout=ROWS.stdout,
-                        stderr=ROWS.stderr,
-                        merges=False,
-                        hang=True,
-                        on_interrupt=OnInterrupt.IGNORE,
-                    ),
+                    door=replace(CAP_KILLED_DOOR, merges=False),
                     cap=CAP,
                     status=2,
                     refusal=KILL_LINE + not_merged(KILLED_ENDING),
