@@ -12,6 +12,8 @@ from store_fixtures import path_without_gh
 
 from aco import repositories
 
+_REMOTE = "https://github.com/owner/project"
+
 pytestmark = pytest.mark.usefixtures("isolated_global_git_config")
 
 
@@ -70,7 +72,7 @@ def _untracked_board_configuration(directory: Path) -> None:
 def test_a_checkout_tracking_the_board_configuration_is_found_under_its_forge_name(
     tmp_path: Path,
 ) -> None:
-    found = board_checkout(tmp_path / "group" / "deep" / "project")
+    found = board_checkout(tmp_path / "project")
 
     discovery = repositories.discover(tmp_path)
 
@@ -105,12 +107,12 @@ def test_a_linked_worktree_is_not_found_beside_its_checkout(tmp_path: Path) -> N
     assert _directories(discovery) == [main.directory]
 
 
-def test_the_walk_follows_no_symlink_and_stops_at_each_checkout(tmp_path: Path) -> None:
+def test_a_symlinked_directory_and_a_clone_inside_a_checkout_are_not_found(tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     board_checkout(outside / "linked-to")
     root = tmp_path / "root"
     root.mkdir()
-    (root / "alias").symlink_to(outside, target_is_directory=True)
+    (root / "alias").symlink_to(outside / "linked-to", target_is_directory=True)
     kept = board_checkout(root / "kept")
     nested = kept.directory / "vendor" / "nested"
     board_checkout(nested)
@@ -121,22 +123,54 @@ def test_the_walk_follows_no_symlink_and_stops_at_each_checkout(tmp_path: Path) 
 
 
 def test_among_clones_of_one_repository_the_first_sorted_path_wins(tmp_path: Path) -> None:
-    second = board_checkout(tmp_path / "b" / "project")
-    first = board_checkout(tmp_path / "a" / "project")
+    _tracked_checkout(tmp_path / "project-b", remote=_REMOTE)
+    _tracked_checkout(tmp_path / "project-a", remote=_REMOTE)
 
     discovery = repositories.discover(tmp_path)
 
-    assert _directories(discovery) == [first.directory]
-    assert second.repository == first.repository
+    assert _directories(discovery) == [tmp_path / "project-a"]
+
+
+def test_a_clone_below_a_folder_of_the_root_is_never_taken(tmp_path: Path) -> None:
+    _tracked_checkout(tmp_path / "tmp" / "project" / "1", remote=_REMOTE)
+    _tracked_checkout(tmp_path / "zz-project", remote=_REMOTE)
+
+    discovery = repositories.discover(tmp_path)
+
+    assert _directories(discovery) == [tmp_path / "zz-project"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
+def test_an_unreadable_directory_below_a_folder_of_the_root_is_never_listed(
+    tmp_path: Path,
+) -> None:
+    kept = board_checkout(tmp_path / "kept")
+    closed = tmp_path / "tmp" / "deep" / "closed"
+    closed.mkdir(parents=True)
+    closed.chmod(0)
+    try:
+        discovery = repositories.discover(tmp_path)
+    finally:
+        closed.chmod(0o700)
+
+    assert _directories(discovery) == [kept.directory]
+    assert discovery.unavailable == ()
+
+
+def test_the_root_is_no_checkout_even_when_it_holds_a_git_directory(tmp_path: Path) -> None:
+    _git_directory_only(tmp_path)
+
+    with pytest.raises(repositories.NoRepositoriesFoundError, match=str(tmp_path)):
+        repositories.discover(tmp_path)
 
 
 def test_repositories_are_listed_in_label_order_not_path_order(tmp_path: Path) -> None:
-    board_checkout(tmp_path / "a" / "zebra")
-    board_checkout(tmp_path / "b" / "apple")
+    _tracked_checkout(tmp_path / "a", remote="https://github.com/owner/zebra")
+    _tracked_checkout(tmp_path / "b", remote="https://github.com/owner/apple")
 
     discovery = repositories.discover(tmp_path)
 
-    assert _labels(discovery) == ["board-forge/apple", "board-forge/zebra"]
+    assert _labels(discovery) == ["owner/apple", "owner/zebra"]
 
 
 @pytest.mark.parametrize(
@@ -210,7 +244,7 @@ def test_a_remote_url_the_github_pattern_misses_is_read_without_asking_gh(
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
-def test_a_directory_the_walk_cannot_open_is_unavailable_with_its_path(tmp_path: Path) -> None:
+def test_a_direct_child_that_cannot_be_opened_is_unavailable_with_its_path(tmp_path: Path) -> None:
     kept = board_checkout(tmp_path / "kept")
     closed = tmp_path / "closed"
     closed.mkdir()
@@ -222,6 +256,20 @@ def test_a_directory_the_walk_cannot_open_is_unavailable_with_its_path(tmp_path:
 
     assert _directories(discovery) == [kept.directory]
     assert [entry.directory for entry in discovery.unavailable] == [closed]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
+def test_a_root_that_cannot_be_listed_is_unavailable_with_its_path(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    board_checkout(root / "kept")
+    root.chmod(0)
+    try:
+        discovery = repositories.discover(root)
+    finally:
+        root.chmod(0o700)
+
+    assert [entry.directory for entry in discovery.unavailable] == [root]
 
 
 def test_a_root_holding_no_checkout_is_refused_by_name(tmp_path: Path) -> None:

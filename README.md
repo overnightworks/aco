@@ -93,7 +93,7 @@ request or unreadable (`specs/ahead-of-caller.spec.md`).
 `aco board --json` projects the open work board read-only for agents and
 scripts. `aco serve [--port N]` (default: `board_port` beside `root` in the
 config file, else a free port) serves the open
-expectation lines of every checkout under the `root` in `~/.config/aco/config.toml`
+expectation lines of every checkout directly under the `root` in `~/.config/aco/config.toml`
 (`root = "<absolute path>"`; `$XDG_CONFIG_HOME` when absolute) that tracks
 `.aco/board.toml`, one per forge repository and rescanned on every read, as decision cards on 127.0.0.1
 (an item's open option lines are one card, decided by a letter per line, Accept all,
