@@ -743,8 +743,8 @@ def require_abandoned_release(record: LaneRecordFile | None, abandoned: str | No
 
 
 def require_landable_record(record: LaneRecordFile | None, reviewed: str) -> None:
-    """Refuse a landing whose lane record file judged another commit than `reviewed` (a full
-    sha or a prefix of one), whose last verdict is not an approval, or that states no risk
+    """Refuse a landing whose lane record file judged another commit than `reviewed`, whose
+    last verdict is not an approval, or that states no risk
     class: nothing is merged or written for it. A landing without a record file has nothing to
     compare."""
     if record is not None:
@@ -769,7 +769,7 @@ def require_landable_verdicts(verdicts: tuple[JudgedVerdict, ...], reviewed: str
             "the lane record states no review or gate verdict, so it judged no head to land"
         )
     last = verdicts[-1]
-    if not last.sha.startswith(reviewed):
+    if last.sha != reviewed:
         raise protocol.ClaimUnavailableError(
             f"the lane record's last verdict judged {last.sha}, not the reviewed {reviewed}"
         )

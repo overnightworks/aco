@@ -398,13 +398,13 @@ def github_clone(clone: Path, bare_remote: Path) -> Path:
 
 
 @pytest.fixture
-def worktree(tmp_path: Path) -> Path:
-    """An ordinary git checkout used as this test's client worktree, its
-    commit made under the identity `set_git_identity` set.
+def worktree(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """An ordinary git checkout used as this test's client worktree, its commit made
+    under `set_git_identity`.
 
-    Independent of `bare_remote`: store operations reach the remote by path,
-    never by a configured `origin`, so this repo's own history is unrelated
-    to the state ref it reads and writes."""
+    Independent of `bare_remote`: store operations reach the remote by path, never by
+    a configured `origin`, so its history is unrelated to the state ref it reads and writes."""
+    set_git_identity(monkeypatch)
     checkout = tmp_path / "worktree"
     checkout.mkdir()
     real_git(checkout, "init", "-b", "main")

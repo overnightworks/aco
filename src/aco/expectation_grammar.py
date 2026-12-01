@@ -294,7 +294,9 @@ def _partial_decision_defect(prefix: str, entry: dict[str, object]) -> FieldDefe
     return FieldDefect(f"{prefix}.{missing}", f"{prefix} is ruled without {missing}")
 
 
-def _content_hash_defect(value: object) -> str | None:
+def content_hash_defect(value: object) -> str | None:
+    """Why `value` is no content hash, `sha256:` and 64 lowercase hex digits; `None` when it is
+    one. Only its form is checked."""
     if isinstance(value, str) and _CONTENT_HASH_PATTERN.fullmatch(value):
         return None
     return _NOT_A_CONTENT_HASH
@@ -374,7 +376,7 @@ def _option_line_decision_defects(
     return [
         *_field_defect(f"{prefix}.ruling", _ruling_defect(letters)(entry["ruling"])),
         *_field_defect(f"{prefix}.ruled_on", ruled_on_reason or _ruled_before_asked(entry)),
-        *_field_defect(f"{prefix}.card_hash", _content_hash_defect(entry["card_hash"])),
+        *_field_defect(f"{prefix}.card_hash", content_hash_defect(entry["card_hash"])),
         *_field_defect(f"{prefix}.via", _member_defect(tuple(RulingVia))(entry["via"])),
         *_other_defects(prefix, entry),
         *_returned_defects(prefix, entry, open_line=False),
@@ -388,7 +390,7 @@ def _option_line_key_defects(
         "question": _expectation_question_defect,
         DECISION_KIND: _member_defect(tuple(DecisionKind)),
         RECOMMENDED: _letter_defect(letters),
-        RECORDING: _content_hash_defect,
+        RECORDING: content_hash_defect,
     }
     defects: list[FieldDefect] = []
     for key in OPTION_LINE_KEYS:

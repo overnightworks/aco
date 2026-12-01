@@ -764,7 +764,7 @@ class TestLandAfterMergeRerun:
                 id="merge-trailer-survives-body-edit",
             ),
             pytest.param(
-                RerunCase(arguments=("--head", "0000000")), id="squash-rerun-on-recorded-head"
+                RerunCase(arguments=("--head", "0" * 40)), id="squash-rerun-on-recorded-head"
             ),
         ],
         indirect=True,
