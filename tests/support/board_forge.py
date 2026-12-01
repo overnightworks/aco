@@ -540,10 +540,6 @@ class SearchIndex:
         """Every query searched so far, in order."""
         return self._state().queries
 
-    def search(self, query: str) -> forge.RulingSearchResult:
-        items, incomplete = self._found(query)
-        return forge.RulingSearchResult(items, complete=not incomplete)
-
     def read_hits(self, query: str) -> forge.RulingHits:
         """The first hundred items found, with the count of all of them as total."""
         items, incomplete = self._found(query)

@@ -1,18 +1,17 @@
-"""The earlier rulings of a card's area and the nearest rulings of a question
-(`specs/mcp.spec.md`), free of any process or network call: the query a forge's
-search takes, and the ruled lines kept from what that search found."""
+"""The operator's nearest rulings for a question or a card
+(`specs/mcp.spec.md`), free of any process or network call: the words and the
+query a forge's search takes, and the ruled lines ranked from what it found."""
 
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import cast
 
 from . import expectations, forge, protocol
 
-LINE_LIMIT = 5
 QUERY_LIMIT = 256
 """The whole query, qualifiers included, is held to the forge's 256-character limit."""
 _WORD = re.compile(r"[^\W_]+")
@@ -24,8 +23,8 @@ _BM25_K1 = 1.2
 _BM25_B = 0.75
 
 
-class RecallUnavailableError(protocol.ClaimError):
-    """The earlier rulings of an area cannot be answered completely."""
+class RulingsUnavailableError(protocol.ClaimError):
+    """The nearest rulings cannot be answered completely."""
 
 
 @dataclass(frozen=True)
@@ -35,33 +34,6 @@ class LineKey:
     repository: str
     item: int
     index: int
-
-
-@dataclass(frozen=True)
-class EarlierLine:
-    """One earlier ruling: the line's place, its item's title, the question, the
-    ruled option's name or the operator's own words, the day and the way."""
-
-    repository: str
-    item: int
-    index: int
-    title: str
-    question: str
-    answer: str
-    ruled_on: date
-    via: str
-
-    @property
-    def key(self) -> LineKey:
-        return LineKey(self.repository, self.item, self.index)
-
-
-@dataclass(frozen=True)
-class Recall:
-    """The newest `LINE_LIMIT` lines kept and how many more were kept."""
-
-    lines: tuple[EarlierLine, ...]
-    more: int
 
 
 def owners_of(labels: Iterable[str]) -> tuple[str, ...]:
@@ -77,26 +49,9 @@ def owners_of(labels: Iterable[str]) -> tuple[str, ...]:
     )
 
 
-def search_query(area: str, owners: Iterable[str]) -> str:
-    """The query for the ruled lines of `area` in issue bodies of `owners`: one
-    phrase of the word `area` and the area's lowercased letter and digit words,
-    so no character of the area acts as an operator, and one qualifier per
-    owner. Raises `RecallUnavailableError` for an area without such a word, no
-    owner, or a query over the forge's length limit."""
-    words = _WORD.findall(area.lower())
-    qualifiers = [f"user:{owner}" for owner in sorted(set(owners))]
-    if not words:
-        raise RecallUnavailableError("the card's area holds no letter or digit word to search for")
-    if not qualifiers:
-        raise RecallUnavailableError("no tracked repository names an owner to search")
-    return _within_limit(
-        " ".join((f'"area {" ".join(words)}"', "in:body", "is:issue", *qualifiers))
-    )
-
-
 def _within_limit(query: str) -> str:
     if len(query) > QUERY_LIMIT:
-        raise RecallUnavailableError(f"the search query runs past {QUERY_LIMIT} characters")
+        raise RulingsUnavailableError(f"the search query runs past {QUERY_LIMIT} characters")
     return query
 
 
@@ -108,32 +63,6 @@ def _chosen(
     if isinstance(answer, expectations.OtherAnswer):
         return answer
     return next(option for option in line.options if option.letter == answer)
-
-
-def _answer(line: expectations.OptionLine, ruling: expectations.OptionRuling) -> str:
-    chosen = _chosen(line, ruling)
-    return chosen.text if isinstance(chosen, expectations.OtherAnswer) else chosen.name
-
-
-def _ruled_lines(item: forge.RulingItem, repository: str, area: str) -> Iterator[EarlierLine]:
-    """The option lines of `item`, which `repository` names, that are ruled and
-    whose area equals `area` without regard to case."""
-    for line in expectations.expectation_lines(item.body):
-        if (
-            isinstance(line, expectations.OptionLine)
-            and line.decision is not None
-            and line.area.casefold() == area.casefold()
-        ):
-            yield EarlierLine(
-                repository,
-                item.number,
-                line.index,
-                item.title,
-                line.question,
-                _answer(line, line.decision),
-                line.decision.ruled_on,
-                line.decision.via.value,
-            )
 
 
 def _order(ruled_on: date, repository: str, item: int, index: int) -> tuple[int, str, int, int]:
@@ -154,50 +83,6 @@ def _members_items(
     }
 
 
-def recall(
-    result: forge.RulingSearchResult,
-    *,
-    area: str,
-    tracked: Iterable[str],
-    asked: LineKey,
-) -> Recall:
-    """The ruled lines of `area` among the items of `result` that a member wrote
-    in a `tracked` repository, `asked` left out, newest ruling day first, the
-    newest `LINE_LIMIT` of them. Raises `RecallUnavailableError` for an
-    incomplete result, whose newest line may be missing."""
-    if not result.complete:
-        raise RecallUnavailableError("the forge's search result is incomplete")
-    kept = sorted(
-        (
-            line
-            for (repository, _), item in _members_items(result.items, tracked).items()
-            for line in _ruled_lines(item, repository, area)
-            if line.key != asked
-        ),
-        key=lambda line: _order(line.ruled_on, line.repository, line.item, line.index),
-    )
-    return Recall(tuple(kept[:LINE_LIMIT]), len(kept[LINE_LIMIT:]))
-
-
-def earlier_json(found: Recall) -> dict[str, object]:
-    """The keys `earlier` and `earlier_more` of the `ask` answer."""
-    return {
-        "earlier": [
-            {
-                "repository": line.repository,
-                "item": line.item,
-                "title": line.title,
-                "question": line.question,
-                "answer": line.answer,
-                "ruled_on": line.ruled_on.isoformat(),
-                "via": line.via,
-            }
-            for line in found.lines
-        ],
-        "earlier_more": found.more,
-    }
-
-
 def question_words(question: str) -> tuple[str, ...]:
     """The distinct letter and digit words of `question` of three characters or
     more, lowercased, in the order they first appear."""
@@ -215,20 +100,38 @@ def search_words(question: str) -> tuple[str, ...]:
     return tuple(sorted(long_words, key=len, reverse=True)[:_SEARCH_WORD_LIMIT])
 
 
+@dataclass(frozen=True)
+class SearchTexts:
+    """The texts a read of rulings takes: `search`, whose words the forge is
+    asked for, and `rank`, whose words order what it found."""
+
+    search: str
+    rank: str
+
+    @classmethod
+    def of_question(cls, question: str) -> SearchTexts:
+        return cls(question, question)
+
+    @classmethod
+    def of_card(cls, line: expectations.OptionLine) -> SearchTexts:
+        search = " ".join((line.question, line.area, line.topic))
+        return cls(search, f"{search} {line.problem}")
+
+
 def rulings_query(words: Sequence[str], owners: Iterable[str]) -> str:
     """The query for the ruled lines in issue bodies of the one owner that hold
-    any of `words`, in the forge's grouped form. Raises `RecallUnavailableError`
+    any of `words`, in the forge's grouped form. Raises `RulingsUnavailableError`
     for no word, no owner, owners that are more than one, or a query over the
     forge's length limit."""
     distinct = sorted(set(owners))
     if not words:
-        raise RecallUnavailableError(
+        raise RulingsUnavailableError(
             f"the question holds no word of {_SEARCH_WORD_MINIMUM} characters or more to search for"
         )
     if not distinct:
-        raise RecallUnavailableError("no tracked repository names an owner to search")
+        raise RulingsUnavailableError("no tracked repository names an owner to search")
     if len(distinct) > 1:
-        raise RecallUnavailableError(
+        raise RulingsUnavailableError(
             f"the tracked repositories sit under {len(distinct)} owners "
             f"({', '.join(distinct)}); only one owner is searched"
         )
@@ -310,14 +213,16 @@ def _scores(terms: Sequence[str], documents: Sequence[Sequence[str]]) -> list[fl
     ]
 
 
-def nearest(result: forge.RulingHits, *, question: str, tracked: Iterable[str]) -> Nearest:
+def nearest(
+    result: forge.RulingHits, *, rank: str, tracked: Iterable[str], asked: LineKey | None
+) -> Nearest:
     """The ruled lines among the items of `result` that a member wrote in a
-    `tracked` repository and that share a word of `question`, nearest first by
-    BM25 over the lines found, ties newest ruling day first, then repository,
-    item descending, line; the first `QUOTE_LIMIT`. Raises
-    `RecallUnavailableError` for an incomplete result."""
+    `tracked` repository and that share a word of `rank`, `asked` left out,
+    nearest first by BM25 over the lines found, ties newest ruling day first,
+    then repository, item descending, line; the first `QUOTE_LIMIT`. Raises
+    `RulingsUnavailableError` for an incomplete result."""
     if not result.complete:
-        raise RecallUnavailableError("the forge's search result is incomplete")
+        raise RulingsUnavailableError("the forge's search result is incomplete")
     found = [
         (
             Quote(
@@ -332,10 +237,11 @@ def nearest(result: forge.RulingHits, *, question: str, tracked: Iterable[str]) 
         )
         for (repository, _), item in _members_items(result.items, tracked).items()
         for line, briefed in expectations.ruled_lines_briefed(item.body)
+        if LineKey(repository, item.number, line.index) != asked
     ]
     if not found:
         return Nearest((), 0)
-    terms = question_words(question)
+    terms = question_words(rank)
     scores = _scores(terms, [words for _, words in found])
     sharing = [
         (score, quote)

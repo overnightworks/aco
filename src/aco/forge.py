@@ -284,16 +284,6 @@ class RulingItem:
 
 
 @dataclass(frozen=True)
-class RulingSearchResult:
-    """What a search for rulings found. `complete` is False when the forge
-    marked the result incomplete or holds more hits than it hands out; `items`
-    then holds only what was read."""
-
-    items: tuple[RulingItem, ...]
-    complete: bool
-
-
-@dataclass(frozen=True)
 class RulingHits:
     """The first hits of a search for rulings, in the forge's best-match order,
     and the `total` the forge counts for the query. `complete` is False when the
@@ -307,11 +297,6 @@ class RulingHits:
 class RulingSearch(Protocol):
     """A search for ruling items across the owners a query names, apart from
     `ForgeReader`, which is bound to one repository."""
-
-    def search(self, query: str) -> RulingSearchResult:
-        """Every page of the forge's answer to `query`. Raises `ForgeError`
-        when the forge cannot answer."""
-        ...
 
     def read_hits(self, query: str) -> RulingHits:
         """The first hundred hits of `query`, which may use the forge's grouped
