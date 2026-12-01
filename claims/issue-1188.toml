@@ -1,0 +1,8 @@
+claim_id = "a8835b5334dd4bf8a793fc254b4815b1"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "9ee3e389ade07adbb3da55619c3601ddc1d2be94"
+branch = "claude/issue-1188-ask-shows-the-same-list-and-the-exact-ar"
+scope = ["docs/ARCHITECTURE.md", "specs/mcp.spec.md", "src/aco/cmd_mcp.py", "src/aco/earlier_rulings.py", "src/aco/forge.py", "src/aco/github_search.py", "src/aco/mcp_server.py", "src/aco/session.py", "tests/support/board_fixtures.py", "tests/support/board_forge.py", "tests/test_cmd_mcp_earlier.py", "tests/test_cmd_mcp_rulings.py", "tests/test_earlier_rulings.py", "tests/test_github_search.py", "tests/test_mcp_server.py"]
+opened_commit = "5875cd5d0d7ea3cc4ad47d10dc5fa3cea8ea5271"
+whole_reason = "One read replaces the other: ask's list moves onto the owner of read_rulings, and the exact-area path goes with its port method, adapter, fakes, spec sentences and tests, which cannot land apart."
