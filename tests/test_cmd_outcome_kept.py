@@ -59,6 +59,19 @@ def test_a_kept_attempt_writes_the_shown_line_and_the_label_and_the_body_passes_
 
 
 @pytest.mark.usefixtures("github_world")
+def test_the_success_envelope_names_the_item_the_kept_outcome_and_the_day(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: OUTCOME-12 -- `--json` prints reason `ended`, item, outcome and ended_on."""
+    _serve(monkeypatch)
+    result = _kept(capsys, "--shown-line", "2", "--json")
+    assert (result.status, json.loads(result.stdout)) == (
+        0,
+        {"ok": True, "reason": "ended", "item": 7, "outcome": "kept", "ended_on": str(TODAY)},
+    )
+
+
+@pytest.mark.usefixtures("github_world")
 @pytest.mark.parametrize(
     ("outcome", "flags", "message"),
     [
