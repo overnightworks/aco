@@ -112,6 +112,7 @@ layers = [
     "recurring_audit",
     "items | expectations",
     "body",
+    "item_tables",
     "item_wait | item_handover | item_step | item_attempt | body_planned | body_outside",
     "recordings",
     "expectation_grammar | body_fence | trunk_message",
