@@ -116,7 +116,7 @@ layers = [
     "items | expectations",
     "body",
     "item_tables",
-    "item_wait | item_handover | item_step | item_attempt | item_said_twice | body_planned | body_outside",
+    "item_wait | item_handover | item_step | item_attempt | item_said_twice | item_caller | body_planned | body_outside",
     "item_quote",
     "recordings",
     "card_contract",

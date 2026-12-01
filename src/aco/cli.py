@@ -23,6 +23,7 @@ from . import (
     cmd_fleet_plans,
     cmd_handover,
     cmd_item,
+    cmd_item_edit,
     cmd_land,
     cmd_lane_record,
     cmd_mcp,
@@ -71,10 +72,6 @@ WHOLE_HELP = (
     "one sentence why this wide scope does not split; required for more than "
     "three paths, any directory, or, once the repository has at least twelve "
     "versioned files, more than a quarter of them"
-)
-ITEM_WHOLE_HELP = (
-    "one sentence justifying this item's own wide scope, stored in its body; "
-    "claim/start read it as --whole's own fallback when the call itself names none"
 )
 NOT_A_TWIN_HELP = "create even though an open or recently closed issue carries a similar title"
 START_DESCRIPTION = (
@@ -522,12 +519,10 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         action="append",
         help="a repository-relative path; repeat --scope for more than one path",
     )
-    new.add_argument(
-        "--size",
-        choices=tuple(body.Size),
-        help="this item's size class; default none",
-    )
-    new.add_argument("--whole", metavar="REASON", help=ITEM_WHOLE_HELP)
+    for field in cmd_item_edit.BLOCK_FIELDS:
+        new.add_argument(
+            field.flag, choices=field.choices, metavar=field.metavar, help=field.new_help
+        )
     new.add_argument("--not-a-twin", action="store_true", help=NOT_A_TWIN_HELP)
     report.add_json_flag(new)
     show = item_commands.add_parser(
@@ -547,12 +542,11 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
     )
     one_field = edit.add_mutually_exclusive_group()
     refuses_stdin = "reads no stdin; a piped or redirected body is refused"
-    for flag, field, choices, metavar in (
-        ("--size", "size class", tuple(body.Size), None),
-        ("--whole", "whole reason", None, "REASON"),
+    for flag, noun, choices, metavar in (
+        *((f.flag, f.noun, f.choices, f.metavar) for f in cmd_item_edit.BLOCK_FIELDS),
         ("--kind", "kind", ITEM_EDIT_KINDS, None),
     ):
-        help_text = f"set only this item's {field} (any storage); {refuses_stdin}"
+        help_text = f"set only this item's {noun} (any storage); {refuses_stdin}"
         one_field.add_argument(flag, choices=choices, metavar=metavar, help=help_text)
     one_field.add_argument(
         "--base",
