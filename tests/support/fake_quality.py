@@ -110,13 +110,21 @@ class FakeQuality:
         raise AssertionError("the fake quality never became ready")
 
     def cap_clock(self, interrupt_after: float, kill_after: float) -> Callable[[], float]:
-        """A clock for `process.run_attached` that reaches the interrupt cap only once the door is
-        ready and the kill grace only once it logged a SIGINT, whatever the machine's speed."""
+        """A clock for `process.run_attached` that starts at 0, however late its first reading
+        comes, and reaches the interrupt cap only once the door is ready. It passes the kill grace
+        only for a door that ignores SIGINT and logged one, so a door that exits on it is never
+        killed, whatever the machine's speed."""
+        started = False
 
         def now() -> float:
-            if not self.ready:
+            nonlocal started
+            if not started or not self.ready:
+                started = True
                 return 0.0
-            return interrupt_after if self.interrupts() == 0 else interrupt_after + kill_after
+            ignored_interrupt = (
+                self.door.on_interrupt is OnInterrupt.IGNORE and self.interrupts() > 0
+            )
+            return interrupt_after + kill_after if ignored_interrupt else interrupt_after
 
         return now
 
