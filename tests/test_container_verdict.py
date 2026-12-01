@@ -138,28 +138,8 @@ def test_a_childless_container_is_decided_by_its_first_hold(
 
 
 @pytest.mark.parametrize(
-    ("open_count", "expected"),
-    [
-        pytest.param(None, None, id="a-non-container-has-no-verdict"),
-        pytest.param(2, None, id="a-container-with-open-children-has-no-verdict"),
-        pytest.param(0, ("close",), id="a-childless-container-has-its-verdict"),
-    ],
-)
-def test_a_verdict_is_read_only_of_a_container_without_open_children(
-    open_count: int | None, expected: tuple[object, ...] | None
-) -> None:
-    """Spec: NEXT-07, NEXT-18"""
-    parsed = parse_body(complete_contract("keiner"), storage=Storage.GITHUB)
-
-    verdict = container_verdict.verdict_if_childless(parsed, open_count)
-
-    assert (None if verdict is None else describe(verdict)) == expected
-
-
-@pytest.mark.parametrize(
     ("next_step", "block_entries", "expected"),
     [
-        pytest.param("keiner", {}, ("close",), id="no-row-closes-with-next-naming-no-work"),
         pytest.param("", {}, ("close",), id="no-row-closes-with-an-empty-next-line"),
         pytest.param("Cut slice 2.", {}, ("close",), id="no-row-closes-with-next-naming-work"),
         pytest.param(

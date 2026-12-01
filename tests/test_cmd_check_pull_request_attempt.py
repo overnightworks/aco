@@ -105,7 +105,7 @@ REFUSALS = {
 
 
 @pytest.mark.parametrize(("case", "flags"), rendered({**ACCEPTANCES, **REFUSALS}))
-def test_a_landing_leaves_a_running_parent_open_and_refuses_to_close_it(
+def test_a_landing_reads_its_parents_attempt_before_requiring_or_refusing_its_close(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
     """Spec: LAND-21, LAND-22, LAND-28, LAND-79, LAND-93, LAND-96, LAND-97, CHECK-01"""
