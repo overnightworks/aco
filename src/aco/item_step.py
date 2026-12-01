@@ -233,3 +233,9 @@ def answered_now(step: str, result: StepResult, today: date, channel: AnswerChan
     else:
         outcome = f"Fehlgeschlagen: {result.note}"
     return f'The operator answered "{step}" {channel} on {today.isoformat()}: {outcome}'
+
+
+def withdrawn_now(step: str, today: date, reason: str) -> str:
+    """The `now` of an item whose `step` a head took back on `today` for `reason`; it
+    starts with `The head`, where an operator's answer starts with `The operator`."""
+    return f'The head withdrew the step "{step}" on {today.isoformat()}: {reason}'

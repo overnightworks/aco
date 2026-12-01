@@ -8,7 +8,6 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from board_fixtures import searchless
 from cli_fixtures import FROZEN_CLI_NOW, run_cli, track_board_config
 from github_fixtures import FakeForge, serve_forge
 from option_cards import (
@@ -22,7 +21,7 @@ from option_cards import (
     ruled_card,
 )
 
-from aco import board_read, body, forge, github, session, store
+from aco import board_read, body, forge, github, store
 from aco.expectation_grammar import WITHDRAWN_ON
 
 WITHDRAWN_LINE = '[[expectation]]\ntext = "Zurück"\nwithdrawn_on = 2026-08-01\n'
@@ -62,16 +61,6 @@ def tombstone(entry: dict[str, object]) -> dict[str, object]:
 def surrounding_bytes(raw: str) -> tuple[str, str]:
     located = body.locate_block(raw)
     return raw[: located.content_start], raw[located.content_end :]
-
-
-@pytest.fixture
-def frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The run's clock, `RunContext.today`, reads the frozen day; nothing else is patched."""
-    monkeypatch.setattr(
-        session,
-        "run_context",
-        lambda repo: searchless(repo, build_forge=session._build_forge, today=FROZEN_CLI_NOW.date),
-    )
 
 
 @pytest.mark.usefixtures("github_world")
@@ -410,12 +399,12 @@ def test_the_parser_refuses_before_the_command(
     assert (result.status, result.stderr.splitlines()[-1]) == (2, sentence)
 
 
-@pytest.mark.parametrize("flag", ["--line", "--step", "--json"])
+@pytest.mark.parametrize("flag", ["--line", "--step", "--reason", "--json"])
 def test_help_names_each_flag_with_a_help_line(
     capsys: pytest.CaptureFixture[str], flag: str
 ) -> None:
-    """Spec: WITHDRAW-23, the intro -- `--line`, `--step` and `--json`, each with its own
-    help line."""
+    """Spec: WITHDRAW-23, the intro -- `--line`, `--step`, `--reason` and `--json`, each with its
+    own help line."""
     lines = [line.strip() for line in run_cli(["withdraw", "--help"], capsys).stdout.splitlines()]
     entry = next(index for index, line in enumerate(lines) if line.split()[:1] == [flag])
     invocation_and_help = re.split(r"\s{2,}", lines[entry], maxsplit=1)

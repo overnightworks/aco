@@ -455,28 +455,32 @@ class NoStepError(protocol.ClaimError):
 
 @dataclass(frozen=True)
 class StepWithdrawn:
-    """The step a head took back, as its `wait` named it, and why the label of the step
-    could not be removed, when it could not."""
+    """The step a head took back, as its `wait` named it, the `now` written for it, and why
+    the label of the step could not be removed, when it could not."""
 
     step: str
+    now: str
     label_note: str | None
 
 
-def withdraw_step(context: RunContext, fresh: FreshItem) -> StepWithdrawn:
-    """Takes back the step of the fresh item: its `wait` and `step` table go, every other
-    field and byte is kept, and the item stays open and its signal untouched (WITHDRAW-20).
-    The body is written once; only after a write that stands is the label removed (a state-ref
-    item has none). Raises `NoStepError` before the write unless the item's `wait` names the
-    operator, and the forge's own error for a write that was not verified, leaving the label."""
+def withdraw_step(context: RunContext, fresh: FreshItem, reason: str) -> StepWithdrawn:
+    """Takes back the step of the fresh item: its `wait` and `step` table go and `now` says
+    the head withdrew it for `reason`, every other field and byte is kept, and the item stays
+    open and its signal untouched (WITHDRAW-20). The body is written once; only after a
+    write that stands is the label removed (a state-ref item has none). Raises `NoStepError`
+    before the write unless the item's `wait` names the operator, and the forge's own error for
+    a write that was not verified, leaving the label."""
     wait = item_wait.parse_wait(fresh.located.data)
     if not item_wait.waits_on_operator(wait):
         raise NoStepError(
             f"{workboard.item_label(fresh.number, fresh.storage)} waits on no step of the operator"
         )
-    _committed(context, fresh, body.replace_block(fresh.body, fresh.located, _without_step(fresh)))
+    now = item_step.withdrawn_now(wait.step, context.today(), reason)
+    withdrawn = {**_without_step(fresh), "now": now}
+    _committed(context, fresh, body.replace_block(fresh.body, fresh.located, withdrawn))
     if fresh.storage is not body.Storage.GITHUB:
-        return StepWithdrawn(wait.step, None)
-    return StepWithdrawn(wait.step, _unlabelled_as_a_step(context.forge_writer, fresh.number))
+        return StepWithdrawn(wait.step, now, None)
+    return StepWithdrawn(wait.step, now, _unlabelled_as_a_step(context.forge_writer, fresh.number))
 
 
 def answer_step(
