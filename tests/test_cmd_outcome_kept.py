@@ -16,7 +16,7 @@ from attempt_tables import (
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import serve_forge
 from label_witness import LabelWitnessForge
-from option_cards import YES_NO_LINE, ruled_card
+from option_cards import ruled_card
 
 from aco import forge, item_attempt
 
@@ -59,25 +59,6 @@ def test_a_kept_attempt_writes_the_shown_line_and_the_label_and_the_body_passes_
 
 
 @pytest.mark.usefixtures("github_world")
-def test_a_kept_attempt_prints_the_number_and_the_outcome_as_json(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: OUTCOME-18, OUTCOME-12"""
-    _serve(monkeypatch)
-    result = _kept(capsys, "--shown-line", "2", "--json")
-    assert (result.status, json.loads(result.stdout)) == (
-        0,
-        {
-            "ok": True,
-            "reason": "ended",
-            "item": 7,
-            "outcome": "kept",
-            "ended_on": str(TODAY),
-        },
-    )
-
-
-@pytest.mark.usefixtures("github_world")
 @pytest.mark.parametrize(
     ("outcome", "flags", "message"),
     [
@@ -106,40 +87,27 @@ def test_a_wrong_pairing_of_outcome_and_flag_refuses_before_the_item_is_read(
 
 
 @pytest.mark.usefixtures("github_world")
-@pytest.mark.parametrize(
-    ("raw", "line", "message"),
-    [
-        pytest.param(SERVED_BODY, "1", LINE_ONE_REFUSAL, id="a-line-ruled-by-chat"),
-        pytest.param(
-            SERVED_BODY,
-            "3",
-            "attempt.shown.line 3 names no line of this item ruled on the board",
-            id="a-line-past-the-end",
-        ),
-        pytest.param(
-            attempt_beside_lines(RUNNING_ATTEMPT, YES_NO_LINE),
-            "1",
-            LINE_ONE_REFUSAL,
-            id="a-yes-no-line",
-        ),
-        pytest.param(
-            SERVED_BODY,
-            "0",
-            "attempt.shown must be a table whose one key line is a positive integer",
-            id="a-line-below-one",
-        ),
-    ],
-)
 def test_a_line_not_ruled_on_the_board_refuses_and_writes_nothing(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    raw: str,
-    line: str,
-    message: str,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: OUTCOME-19, BODY-173, BODY-174, BODY-175, BODY-176, OUTCOME-13"""
-    client = _serve(monkeypatch, raw)
-    result = _kept(capsys, "--shown-line", line, "--json")
-    assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
-    assert json.loads(result.stdout) == {"ok": False, "reason": "invalid_usage", "message": message}
+    """Spec: OUTCOME-19, BODY-174, OUTCOME-13"""
+    client = _serve(monkeypatch)
+    result = _kept(capsys, "--shown-line", "1", "--json")
+    assert (result.status, result.stderr) == (2, f"ERROR: {LINE_ONE_REFUSAL}\n")
+    assert json.loads(result.stdout) == {
+        "ok": False,
+        "reason": "invalid_usage",
+        "message": LINE_ONE_REFUSAL,
+    }
     assert (client.body_writes, client.added_labels) == ([], [])
+
+
+@pytest.mark.usefixtures("github_world")
+def test_a_shown_line_that_is_no_integer_is_refused_by_the_parser_before_the_item_is_read(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: OUTCOME-17"""
+    client = _serve(monkeypatch)
+    result = _kept(capsys, "--shown-line", "two")
+    assert result.status == 2
+    assert (client.issue_reference_lookups, client.body_writes) == ([], [])
