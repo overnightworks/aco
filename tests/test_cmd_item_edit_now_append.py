@@ -74,9 +74,15 @@ def test_the_printed_now_escapes_a_display_control(
     assert printed.stdout == f"EDITED {caller_world.label} now=N{printed_escape} Done.\n"
 
 
-@pytest.mark.parametrize(("control", "printed_escape"), DISPLAY_CONTROLS)
+@pytest.mark.parametrize(
+    "control",
+    [
+        pytest.param("\x1b", id="escape"),
+        pytest.param("\u202e", id="bidi-override"),
+    ],
+)
 def test_the_json_now_keeps_the_stored_bytes_of_a_display_control(
-    control: str, printed_escape: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
+    control: str, caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: ITEM-91 -- `--json` carries the `now` as stored."""
     held = f"N{control}"
