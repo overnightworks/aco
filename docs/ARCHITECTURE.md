@@ -182,13 +182,13 @@ release commits; it writes nothing and asks no forge
 ### The GitHub call record
 
 Every `gh` call an aco process starts leaves one JSON line in `github-calls.jsonl` under the
-state directory: the command, the repository, the quota the call spends (core, GraphQL, search
-or none) and how it ended. `github_calls.py` owns it, and `github.py` records at the two places
-that start `gh`. `github_failure.py` owns the quota of a call and derives from it the limit a
-refusal names. The record is always on and needs no setting, because the sessions worth
-measuring run for hours: one append is cheap against a `gh` process, and a past window can be
-read after the fact. Two files of at most 32 MiB each bound it. A failed write costs the command
-one warning and nothing else (`specs/github-calls.spec.md`).
+state directory: the command, the repository, the quota the call spends (core, GraphQL or search)
+and how it ended. `github_calls.py` owns it, and `github.py` records at the two places that start
+`gh`. `github_failure.py` owns the quota of a call and derives from it the limit a refusal names.
+The record is always on and needs no setting, because the sessions worth measuring run for hours:
+one append is cheap against a `gh` process, and a past window can be read after the fact. Two
+files of at most 32 MiB each bound it. A failed write costs the command one warning and nothing
+else (`specs/github-calls.spec.md`).
 
 ### The GitHub response store
 
@@ -197,12 +197,16 @@ primary rate limit, while one `gh` login's 5000 calls an hour are shared by ever
 machine. `github_responses.py` keeps the answer of each plain `gh api <path>` read, with its ETag,
 under the cache directory (`XDG_CACHE_HOME`), and `github.py`'s one `gh` chokepoint asks again with
 `If-None-Match`; the kept answer stands in for a 304's missing body. Only a 200 is kept, and only a
-call of exactly one path, perhaps `-i` and a `--jq` filter; writes, GraphQL, search and any call with
-a header of its own pass through. The store never answers without asking, so deleting it changes no
-result, and it has no setting. A 304 carries no `Link` header, so a listing page that holds a full
-`per_page` and names no next page is read once more without a condition (`github_paging.py`); the
-parser that counts its rows lives there for that reason. `whole_file.py` is the one owner of a write
-readers see whole, shared with the recording store and the lineage stamp (`specs/github-responses.spec.md`).
+call of exactly one path, perhaps `-i` and a `--jq` filter; every `gh api` call carries `-i`, so a
+refusal keeps its head, whose `X-RateLimit-Reset` is the reset the rate-limit sentence names, and a
+caller that did not ask for the head gets the body alone on success. Writes, GraphQL, search and
+any call with a header of its own pass through unkept. The store never answers without asking, so
+deleting it changes no result, and it has no setting. A 304 carries no `Link` header, so a listing
+page that holds a full `per_page` and names no next page is read once more without a condition
+(`github_paging.py`); the parser that counts its rows lives there for that reason. `github_head.py`
+owns the parse of an answer's head, which paging, the store and the failure reading share. `whole_file.py`
+is the one owner of a write readers see whole, shared with the recording store and the lineage
+stamp (`specs/github-responses.spec.md`).
 
 ### The recording store
 

@@ -1,7 +1,8 @@
-"""After a rate limit the GitHub adapter reads the reset time once from the endpoint that owns
-that limit. The GitHub CLI is the only fake: a `gh` on `PATH` that refuses every call and
-answers the reset reads as the test chose."""
+"""A call GitHub refuses under a rate limit names the reset its own response states, and no
+further call reads one. The GitHub CLI is the only fake: a `gh` on `PATH` that refuses every call
+with the head the test chose and would answer a read of the rate limit with another time."""
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
@@ -12,151 +13,130 @@ from rate_limit_fixtures import GRAPHQL_REFUSAL, REST_REFUSAL, SECONDARY_REFUSAL
 from aco import forge, github, github_probe
 
 REPOSITORY = github.repository_id("example/agent-coordination")
-RestCall = Callable[[github.GitHubForge], object]
+SEARCH = ["gh", "api", "search/issues"]
+PATCH = ["gh", "api", "--method", "PATCH", f"repos/{REPOSITORY}/issues/7", "--input", "-"]
 
 
-def refusing_gh(gh: FakeGh, refusal: str, reset: str | None = None) -> None:
-    """Every call of `gh` is refused with `refusal`, but the reset reads (REST's `rate_limit`,
-    GraphQL's `rateLimit` query) when `reset` is their answer."""
-    gh.serve("", Resource(failure=("", refusal)))
-    if reset is not None:
-        gh.serve_reset(reset)
-        gh.serve_graphql_reset(reset)
+def refusing_gh(gh: FakeGh, refusal: str, *headers: str) -> None:
+    """Every call of `gh` is refused with `refusal` behind a head of `headers`."""
+    gh.refuse("", "403 Forbidden", refusal, *headers)
 
 
 def reset_in(delta: timedelta) -> datetime:
     return datetime.now(UTC).replace(microsecond=0) + delta
 
 
-def epoch(moment: datetime) -> str:
-    return str(int(moment.timestamp()))
+def reset_header(moment: datetime) -> str:
+    return f"X-RateLimit-Reset: {int(moment.timestamp())}"
 
 
 def iso(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def default_branch(client: github.GitHubForge) -> object:
+    return client.default_branch()
+
+
+def merge_queue(client: github.GitHubForge) -> object:
+    return client.merge_queue_state(7)
+
+
+def search(_client: github.GitHubForge) -> object:
+    return github.bounded_command(SEARCH, purpose="the ruling search")
+
+
 @pytest.mark.parametrize(
-    ("limit", "refusal", "reset_answer", "reset_read"),
+    ("limit", "refusal", "refused_call"),
     [
-        pytest.param("REST", REST_REFUSAL, epoch, "rate_limit", id="rest"),
-        pytest.param("GraphQL", GRAPHQL_REFUSAL, iso, "query={rateLimit{resetAt}}", id="graphql"),
+        pytest.param("REST", REST_REFUSAL, default_branch, id="rest"),
+        pytest.param("GraphQL", GRAPHQL_REFUSAL, merge_queue, id="graphql"),
+        pytest.param("search", REST_REFUSAL, search, id="search"),
     ],
 )
-def test_a_refused_call_reads_the_reset_from_the_limits_own_endpoint_once(
+def test_a_refusal_names_the_reset_of_its_own_response_and_reads_no_other(
     gh_server: FakeGh,
     limit: str,
     refusal: str,
-    reset_answer: Callable[[datetime], str],
-    reset_read: str,
+    refused_call: Callable[[github.GitHubForge], object],
 ) -> None:
-    """Spec: OUT-13 -- the reset is the one the limit's owner states; the read counts as a
-    request and is not followed by another."""
+    """Spec: OUT-14 -- the reset is the refused response's own `X-RateLimit-Reset`; the call
+    that was refused is the only one made, though a read of the rate limit would answer
+    another time."""
     reset = reset_in(timedelta(minutes=30))
-    refusing_gh(gh_server, refusal, reset_answer(reset))
+    later = int(reset_in(timedelta(minutes=60)).timestamp())
+    refusing_gh(gh_server, refusal, reset_header(reset))
+    gh_server.serve("rate_limit", Resource(json.dumps({"resources": {"core": {"reset": later}}})))
     client = github.GitHubForge(REPOSITORY)
-    refused_call = client.default_branch if limit == "REST" else lambda: client.merge_queue_state(7)
 
     with pytest.raises(forge.ForgeRateLimitedError) as caught:
-        refused_call()
+        refused_call(client)
 
     sentence = f"GitHub's {limit} rate limit is reached; it resets at {iso(reset)}"
-    calls = gh_server.calls()
-    assert (str(caught.value), caught.value.resets_at, client.requests, len(calls)) == (
+    assert (str(caught.value), caught.value.resets_at, len(gh_server.calls())) == (
         sentence,
         reset,
-        2,
-        2,
+        1,
     )
-    assert reset_read in calls[1]
+
+
+def test_a_refused_write_names_the_reset_of_its_own_response(gh_server: FakeGh) -> None:
+    """Spec: OUT-14 -- a write's refusal carries the head too, though it never asked for it."""
+    reset = reset_in(timedelta(minutes=20))
+    refusing_gh(gh_server, REST_REFUSAL, reset_header(reset))
+
+    with pytest.raises(forge.ForgeRateLimitedError) as caught:
+        github.bounded_command(PATCH, purpose="a body write", input_data=b"{}")
+
+    assert (caught.value.resets_at, len(gh_server.calls())) == (reset, 1)
 
 
 @pytest.mark.parametrize(
-    "reset_answer",
+    "headers",
     [
-        pytest.param(None, id="refused"),
-        pytest.param("soon", id="malformed"),
-        pytest.param(epoch(reset_in(timedelta(hours=3))), id="more-than-two-hours-ahead"),
+        pytest.param([], id="absent"),
+        pytest.param(["X-RateLimit-Reset: soon"], id="malformed"),
+        pytest.param([reset_header(reset_in(timedelta(hours=3)))], id="more-than-two-hours-ahead"),
     ],
 )
-def test_a_reset_that_could_not_be_read_stays_unknown_and_is_not_read_again(
-    gh_server: FakeGh, reset_answer: str | None
+def test_a_refusal_whose_response_names_no_usable_reset_says_so_and_reads_none(
+    gh_server: FakeGh, headers: list[str]
 ) -> None:
-    """Spec: OUT-13 -- a refused, malformed or implausible reset read changes nothing else:
-    the error is the rate limit, its reset unknown."""
-    refusing_gh(gh_server, REST_REFUSAL, reset_answer)
+    """Spec: OUT-14."""
+    refusing_gh(gh_server, REST_REFUSAL, *headers)
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as caught:
         client.default_branch()
 
     sentence = "GitHub's REST rate limit is reached; its reset time could not be read"
-    assert (str(caught.value), caught.value.resets_at, client.requests, len(gh_server.calls())) == (
+    assert (str(caught.value), caught.value.resets_at, len(gh_server.calls())) == (
         sentence,
         None,
-        2,
-        2,
+        1,
     )
 
 
-def test_a_secondary_limit_reads_no_reset(gh_server: FakeGh) -> None:
-    """Spec: OUT-13 -- a secondary limit names no reset to read."""
-    refusing_gh(gh_server, SECONDARY_REFUSAL, epoch(reset_in(timedelta(hours=1))))
+def test_a_secondary_limit_names_no_reset(gh_server: FakeGh) -> None:
+    """Spec: OUT-13 -- a secondary limit names no reset."""
+    refusing_gh(gh_server, SECONDARY_REFUSAL, reset_header(reset_in(timedelta(hours=1))))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as caught:
         client.default_branch()
 
     sentence = "GitHub's secondary rate limit is reached; try again in a minute"
-    assert (str(caught.value), client.requests, len(gh_server.calls())) == (sentence, 1, 1)
+    assert (str(caught.value), len(gh_server.calls())) == (sentence, 1)
 
 
-def test_a_call_outside_the_forge_reads_no_reset(gh_server: FakeGh) -> None:
-    """Spec: OUT-13 -- the ruling search's runner is not the forge's: it gets the sentence
-    without a reset read."""
-    refusing_gh(gh_server, REST_REFUSAL, epoch(reset_in(timedelta(hours=1))))
-
-    with pytest.raises(forge.ForgeRateLimitedError) as caught:
-        github.bounded_command(["gh", "api", "search/issues"], purpose="the ruling search")
-
-    assert (caught.value.resets_at, len(gh_server.calls())) == (None, 1)
-
-
-def test_a_refused_search_names_the_search_rate_limit(gh_server: FakeGh) -> None:
-    """Spec: OUT-13 -- a search call spends the search quota, so its refusal names that limit."""
-    refusing_gh(gh_server, REST_REFUSAL)
-
-    with pytest.raises(forge.ForgeRateLimitedError) as caught:
-        github.bounded_command(["gh", "api", "search/issues"], purpose="the ruling search")
-
-    assert (
-        str(caught.value)
-        == "GitHub's search rate limit is reached; its reset time could not be read"
-    )
-
-
-def test_the_conditional_probe_reads_the_reset_through_its_own_runner(gh_server: FakeGh) -> None:
-    """Spec: WAIT-22 -- the probe is a call of its own, and its rate limit carries the reset."""
+def test_the_conditional_probe_names_the_reset_of_its_own_response(gh_server: FakeGh) -> None:
+    """Spec: WAIT-22 -- the probe's rate limit carries the reset of its own response."""
     reset = reset_in(timedelta(minutes=30))
-    refusing_gh(gh_server, REST_REFUSAL, epoch(reset))
+    refusing_gh(gh_server, REST_REFUSAL, reset_header(reset))
     probe = github_probe.GitHubBoardProbe(github.response_command)
     target = forge.ProbeTarget(str(REPOSITORY))
 
     with pytest.raises(forge.ForgeRateLimitedError) as caught:
         probe.changed_since(target, None)
 
-    calls = gh_server.calls()
-    assert (caught.value.resets_at, len(calls)) == (reset, 2)
-    assert (calls[0][:2], calls[1][:2]) == (["api", "-i"], ["api", "rate_limit"])
-
-
-def test_a_probe_whose_reset_read_is_refused_leaves_the_reset_unknown(gh_server: FakeGh) -> None:
-    """Spec: WAIT-22 -- the probe's own reset read is never followed by another."""
-    refusing_gh(gh_server, REST_REFUSAL)
-    probe = github_probe.GitHubBoardProbe(github.response_command)
-    target = forge.ProbeTarget(str(REPOSITORY))
-
-    with pytest.raises(forge.ForgeRateLimitedError) as caught:
-        probe.changed_since(target, None)
-
-    assert (caught.value.resets_at, len(gh_server.calls())) == (None, 2)
+    assert (caught.value.resets_at, len(gh_server.calls())) == (reset, 1)

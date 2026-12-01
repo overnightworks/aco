@@ -107,18 +107,10 @@ class FakeGh:
         answer["output"] = None if resource.output is None else resource.output.hex()
         (answers / (quote(path, safe="") or "%")).write_text(json.dumps(answer))
 
-    def refuse(self, path: str, status: str, text: str) -> None:
-        """`path` answered with `status` and the closing `text` of `gh`'s message."""
-        self.serve(path, Resource(failure=(head_block(status), text)))
-
-    def serve_reset(self, reset: str | int) -> None:
-        """REST's `rate_limit` read answered with `reset` as the core limit's reset."""
-        self.serve("rate_limit", Resource(json.dumps({"resources": {"core": {"reset": reset}}})))
-
-    def serve_graphql_reset(self, reset: str) -> None:
-        """GraphQL's `rateLimit` query answered with `reset` as its `resetAt`."""
-        answer = {"data": {"rateLimit": {"resetAt": reset}}}
-        self.serve("rateLimit", Resource(json.dumps(answer)))
+    def refuse(self, path: str, status: str, text: str, *headers: str) -> None:
+        """`path` answered with `status`, the response `headers` and the closing `text` of
+        `gh`'s message."""
+        self.serve(path, Resource(failure=(head_block(status, *headers), text)))
 
     def calls(self) -> list[list[str]]:
         log = self.directory / "calls.log"

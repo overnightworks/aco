@@ -220,9 +220,7 @@ def bounded_command(
     )
     if exit_status != 0:
         quota = github_failure.quota_of(command)
-        raise github_failure.nonzero_exit_failure(
-            github_paging.without_head(decoded), exit_status, purpose, quota=quota
-        )
+        raise github_failure.nonzero_exit_failure(decoded, exit_status, purpose, quota=quota)
     return decoded
 
 
@@ -278,17 +276,10 @@ class GitHubForge:
         )
 
     def _run(self, arguments: list[str], *, input_data: bytes | None = None) -> str:
-        """The one chokepoint every operation funnels through. A call refused under a rate
-        limit reads that limit's reset once, through `_counted`, which no reset read follows."""
-        try:
-            return self._counted(arguments, input_data)
-        except github_failure.RateLimitedError as limited:
-            raise github_failure.with_reset(limited, self._counted) from limited
-
-    def _counted(self, arguments: list[str], input_data: bytes | None = None) -> str:
-        """One round trip, so `requests` counts every one exactly once. Locked because `board`
-        fans reads out across worker threads. Forwards `input_data` only when a caller passed
-        one: tests inject `run=` callables that take no such keyword."""
+        """The one chokepoint every operation funnels through: one round trip, so `requests`
+        counts every one exactly once. Locked because `board` fans reads out across worker
+        threads. Forwards `input_data` only when a caller passed one: tests inject `run=`
+        callables that take no such keyword."""
         with self._requests_lock:
             self.requests += 1
         if input_data is None:

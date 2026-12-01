@@ -2,11 +2,10 @@
 reset time GitHub names for it included."""
 
 import re
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-from . import forge
+from . import forge, github_head
 
 # For `HTTP 5xx`, gh's combined output names the status
 # code but never its class, so any 5xx is matched by digit rather than by an
@@ -29,6 +28,7 @@ _TOO_MANY_REQUESTS = "(HTTP 429)"
 # GitHub states a limit's reset within its window, an hour; a time further ahead is no reset.
 _MAXIMUM_RESET_AHEAD = timedelta(hours=2)
 _RESET_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+_RESET_HEADER = "x-ratelimit-reset"
 
 
 class RateLimit(StrEnum):
@@ -46,24 +46,20 @@ class Quota(StrEnum):
     CORE = "core"
     GRAPHQL = "graphql"
     SEARCH = "search"
-    UNCOUNTED = "uncounted"
 
 
 _REFUSED_LIMIT = {
     Quota.CORE: RateLimit.REST,
     Quota.GRAPHQL: RateLimit.GRAPHQL,
     Quota.SEARCH: RateLimit.SEARCH,
-    Quota.UNCOUNTED: RateLimit.REST,
 }
 
 
 def quota_of(command: list[str]) -> Quota:
     """The quota the `gh` command line spends: a GraphQL query and `repo view` spend GraphQL's,
-    a search page search's, the free `rate_limit` read none, every other call REST's core."""
+    a search page search's, every other call REST's core."""
     if command[1:3] in (["api", "graphql"], ["repo", "view"]):
         return Quota.GRAPHQL
-    if "rate_limit" in command:
-        return Quota.UNCOUNTED
     if any(argument.startswith("search/") for argument in command):
         return Quota.SEARCH
     return Quota.CORE
@@ -102,22 +98,26 @@ def is_rate_limited(decoded: str) -> bool:
 
 
 def nonzero_exit_failure(
-    decoded: str,
+    output: str,
     return_code: int,
     purpose: str,
     *,
     quota: Quota = Quota.CORE,
 ) -> forge.ForgeError:
-    """Classify a nonzero `gh` exit from its decoded combined output.
+    """Classify a nonzero `gh api -i` exit from its decoded combined output: the response head,
+    when there is one, and the body with gh's own message.
 
     `gh`'s own exit code never carries the HTTP status, so this reads the
     same prose a human would; the fallback stays an unclassified `ForgeError`
     rather than guessing at retry safety. A rate limit is told first: gh words one
-    as a 403 or a 429 too. `quota` is the one the call that failed spends.
+    as a 403 or a 429 too, and a primary limit's reset is the head's own `X-RateLimit-Reset`.
+    `quota` is the one the call that failed spends.
     """
+    head, body = github_head.split_answer(output)
+    decoded = body if github_head.status(head) is not None else output
     limit = _rate_limit(decoded, quota)
     if limit is not None:
-        return RateLimitedError(limit)
+        return RateLimitedError(limit, _reset_time(head, limit))
     if "HTTP 404" in decoded:
         return forge.ForgeNotFoundError(decoded)
     if "HTTP 401" in decoded or "HTTP 403" in decoded:
@@ -127,56 +127,16 @@ def nonzero_exit_failure(
     return forge.ForgeError(decoded or f"{purpose} failed with exit {return_code}")
 
 
-def _within_the_window(reset: datetime, read_at: datetime) -> datetime | None:
-    return reset if reset <= read_at + _MAXIMUM_RESET_AHEAD else None
-
-
-def rest_reset(answer: str, read_at: datetime) -> datetime | None:
-    """The time of REST's `resources.core.reset` (epoch seconds), `None` when `answer` is no
-    such time or lies more than two hours after `read_at`."""
+def _reset_time(head: list[str], limit: RateLimit) -> datetime | None:
+    """The time of the refused response's own `X-RateLimit-Reset` (epoch seconds), `None` for a
+    secondary limit, when the head names none, or when it lies more than two hours ahead."""
+    answer = github_head.header(head, _RESET_HEADER)
+    if limit is RateLimit.SECONDARY or answer is None:
+        return None
     if not (answer.isascii() and answer.isdigit()):
         return None
     try:
         reset = datetime.fromtimestamp(int(answer), UTC)
     except OverflowError, OSError, ValueError:
         return None
-    return _within_the_window(reset, read_at)
-
-
-def graphql_reset(answer: str, read_at: datetime) -> datetime | None:
-    """The time of GraphQL's `rateLimit { resetAt }` (UTC, ISO 8601), `None` when `answer` is
-    no such time or lies more than two hours after `read_at`."""
-    try:
-        reset = datetime.strptime(answer, _RESET_TIME_FORMAT).replace(tzinfo=UTC)
-    except ValueError:
-        return None
-    return _within_the_window(reset, read_at)
-
-
-type ResetRead = Callable[[list[str]], str]
-"""Runs the `gh` arguments it is given and answers the output; a failure is a `ForgeError`."""
-
-# Each limit's reset comes from its own endpoint: REST's `rate_limit` is free, and GraphQL's
-# own `rateLimit` query counts the limit the refused call hit. A secondary limit has none.
-_RESET_READS: dict[RateLimit, tuple[list[str], Callable[[str, datetime], datetime | None]]] = {
-    RateLimit.GRAPHQL: (
-        ["api", "graphql", "-f", "query={rateLimit{resetAt}}", "--jq", ".data.rateLimit.resetAt"],
-        graphql_reset,
-    ),
-    RateLimit.REST: (["api", "rate_limit", "--jq", ".resources.core.reset"], rest_reset),
-}
-
-
-def with_reset(limited: RateLimitedError, read: ResetRead) -> RateLimitedError:
-    """`limited` with the reset its limit's owner states, read once through `read`; the reset
-    stays unknown when the read fails or answers nothing plausible. `read` is never itself
-    followed by a reset read."""
-    reading = _RESET_READS.get(limited.limit)
-    if reading is None:
-        return RateLimitedError(limited.limit)
-    arguments, parse = reading
-    try:
-        answer = read(list(arguments))
-    except forge.ForgeError:
-        return RateLimitedError(limited.limit)
-    return RateLimitedError(limited.limit, parse(answer.strip(), datetime.now(UTC)))
+    return reset if reset <= datetime.now(UTC) + _MAXIMUM_RESET_AHEAD else None

@@ -1359,7 +1359,7 @@ def test_github_adapter_runs_gh_when_no_fake_run_is_given(monkeypatch: pytest.Mo
 
     assert client.default_branch() == "main"
     assert observed == [
-        ["gh", "api", "repos/example/agent-coordination", "--jq", ".default_branch"]
+        ["gh", "api", "-i", "repos/example/agent-coordination", "--jq", ".default_branch"]
     ]
 
 
