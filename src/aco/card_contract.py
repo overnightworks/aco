@@ -21,7 +21,7 @@ _CARD = "card"
 _CARD_NOT_AN_OBJECT = "card must be an object"
 _ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
 _ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
-_DAY_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
+_DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 type _Check = Callable[[object], tuple[str, ...]]
 
@@ -138,9 +138,8 @@ def _asked_day(value: object) -> date | None:
 
 
 def _asked_on_defects(value: object) -> tuple[str, ...]:
-    if _asked_day(value) is None:
-        return (f"{grammar.ASKED_ON} must be a date written YYYY-MM-DD",)
-    return ()
+    reason = None if _asked_day(value) is not None else "must be a date written YYYY-MM-DD"
+    return _reasoned(grammar.ASKED_ON, reason)
 
 
 def _hash_defects(value: object) -> tuple[str, ...]:
