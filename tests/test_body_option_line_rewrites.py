@@ -11,7 +11,14 @@ import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, container_issue
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
-from option_cards import assert_rewritten_alike, card, decide, ruled_card
+from option_cards import (
+    assert_rewritten_alike,
+    card,
+    card_head,
+    decide,
+    ruled_card,
+    with_role,
+)
 from store_fixtures import decoded_item_record
 
 from aco import body, cmd_item_edit, cmd_rescope, forge, items, session, state_board
@@ -28,8 +35,8 @@ RECORD = (
 )
 ITEMS = {
     "old-only": (OLD_YES_NO_CARD, RULED_YES_NO),
-    "new-only": (card(), ruled_card()),
-    "mixed": (OLD_YES_NO_CARD, card(), RULED_YES_NO, ruled_card()),
+    "new-only": (card(card_head(with_role())), ruled_card(with_role())),
+    "mixed": (OLD_YES_NO_CARD, card(card_head(with_role())), RULED_YES_NO, ruled_card(with_role())),
 }
 
 
@@ -52,7 +59,7 @@ NEWLINES = [pytest.param("\n", id="lf"), pytest.param("\r\n", id="crlf")]
 def test_the_canonical_rendering_reads_back_every_value(
     item: str, newline: str, storage: body.Storage
 ) -> None:
-    """Spec: BODY-88 -- parse(render(parse(body))) is parse(body); rendering again is a no-op."""
+    """Spec: BODY-88, BODY-143 -- parse(render(parse(body))) is parse(body); a no-op again."""
     raw = item_body(item, newline=newline, record=storage is body.Storage.STATE_REF)
     located = body.locate_block(raw)
     rewritten = body.replace_block(raw, located, located.data)

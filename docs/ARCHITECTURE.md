@@ -37,7 +37,7 @@ flowchart LR
     Port --> GitHub["GitHub adapter<br/>github.py"]
     GitHub -->|"plain reads: ETag, 304"| Responses[("response store<br/>cache directory")]
     Port --> StateBoard["state-ref item store<br/>state_board.py"]
-    Mcp -->|"ask: earlier rulings"| Search["ruling search port<br/>forge.py, github_search.py"]
+    Mcp -->|"ask and read_rulings: the nearest rulings, first hundred hits"| Search["ruling search port<br/>forge.py, github_search.py"]
     Board["board (aco serve)<br/>board/, frontend/"]
     Mcp["aco mcp --direct, one process per message<br/>cmd_mcp.py, mcp_server.py, installed_code.py"]
     Relay["aco mcp (relay)<br/>cmd_mcp.py, mcp_relay.py"] -->|"each message to a fresh process"| Mcp
@@ -89,8 +89,9 @@ flowchart LR
   forge needs its own contract for them before it can attach (the module
   docstring of `forge.py`).
 - The **ruling search** (`forge.RulingSearch`) is a port of its own, because it
-  spans owners where the reader is bound to one repository. The `ask` tool of
-  `aco mcp` filters its hits with the pure `earlier_rulings.py`.
+  spans owners where the reader is bound to one repository. Both `ask` and
+  `read_rulings` of `aco mcp` read the first hundred hits of one grouped query
+  and rank the ruled lines in them with the pure `earlier_rulings.py`.
 - The **board probe** (`forge.BoardProbe`) is a third port of its own: whether an
   issue, or a repository's newest one, changed since an opaque token. Its GitHub
   adapter (`github_probe.py`) reads the status line itself, because `gh` exits
@@ -161,9 +162,10 @@ state of their own; their GitHub reads pass the response store. The write tools 
 board's step answer each write one line or wait in the item's turn
 (`specs/mcp.spec.md`, `specs/serve.spec.md`); `record_answer` refuses neither a
 closed item nor a non-member's, because the card's hash binds the answer to what
-the agent read. The ruling search of `ask` shows earlier rulings and applies
-none; a line from a private repository can reach a head working in a public one,
-as the inbox already allows.
+the agent read. The ruling search of `ask` and `read_rulings` shows earlier
+rulings and applies none, and `read_rulings` writes nothing and answers single
+ruled lines, never a profile of the operator; a line from a private repository
+can reach a head working in a public one, as the inbox already allows.
 
 The response store holds the text of private issues, as readable as the user's home directory is
 (`0700`, files `0600`, no token). It is one store per machine while every agent runs under the
@@ -331,6 +333,11 @@ but not grow.
   the operator drops it.
 - Deleting the state-ref item store: a repository without a forge would need a
   rebuild. Reopens when the operator drops it.
+
+- A stored index, embedding or summary of his rulings: it would be a second
+  source of truth that drifts from the items, and the forge's search plus a
+  deterministic rank answers a question. Reopens when a measured miss rate of
+  that search costs the operator a repeated question.
 
 ## Risks and Technical Debt
 

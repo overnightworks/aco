@@ -25,7 +25,7 @@ from board_fixtures import (
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit, repository_with_card, unreadable_checkout, write_config
 from github_fixtures import FakeForge, serve_forge
-from mcp_lines import Script, ask_line, call_line, run_mcp
+from mcp_lines import CHILD_PROGRAM, Script, ask_line, call_line, child_environment, run_mcp
 from option_cards import (
     GOLDEN_CARD_HASH,
     RECORDING_DIGEST,
@@ -43,10 +43,6 @@ _NO_CARD = {
     **dict.fromkeys(("purpose", "paste", "paste_kind", "expected", "actions", "answer")),
     "form": "old",
 }
-_CHILD_PROGRAM = (
-    "import board_forge, sys; from aco import cli, session; "
-    "session.run_context = board_forge.run_context; raise SystemExit(cli.main(['mcp', '--direct']))"
-)
 
 
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
@@ -88,19 +84,13 @@ class _Child:
 
 @contextmanager
 def _started() -> Iterator[_Child]:
-    child_environment = {
-        **os.environ,
-        "PYTHONPATH": os.pathsep.join(
-            [str(Path(board_forge.__file__).parent), os.environ.get("PYTHONPATH", "")]
-        ),
-    }
     process = subprocess.Popen(  # noqa: S603 - the interpreter running these tests
-        [sys.executable, "-c", _CHILD_PROGRAM],
+        [sys.executable, "-c", CHILD_PROGRAM],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        env=child_environment,
+        env=child_environment(),
     )
     child = _Child(process)
     try:
@@ -126,7 +116,7 @@ def test_a_session_lists_the_tool_and_reads_the_waiting_lines_of_every_repositor
     root: Path,
 ) -> None:
     repository_with_card(root / "here", 1, "Here")
-    elsewhere = repository_with_card(root / "group" / "elsewhere", 2, "Elsewhere")
+    elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
     ruled = {**open_option_entry(), "ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
     elsewhere.put_item(3, board_forge.item_body(ruled), title="Ruled")
 
@@ -146,6 +136,7 @@ def test_a_session_lists_the_tool_and_reads_the_waiting_lines_of_every_repositor
         "step",
         "answer_step",
         "read_startable",
+        "read_rulings",
     ]
     assert inbox["isError"] is False
     structured = inbox["structuredContent"]
@@ -162,7 +153,7 @@ def test_a_session_lists_read_startable_read_only_and_reads_every_repository_in_
     root: Path,
 ) -> None:
     repository_with_card(root / "here", 1, "Here")
-    repository_with_card(root / "group" / "elsewhere", 2, "Elsewhere")
+    repository_with_card(root / "elsewhere", 2, "Elsewhere")
 
     with _started() as child:
         child.ask(1, "initialize", {"protocolVersion": "2025-06-18"})

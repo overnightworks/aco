@@ -414,7 +414,7 @@ class RunContext:
     into the storage pin's forge adapter; the context holds what it builds.
     `today` is the run's clock; `rule` reads its one date from it. `now` is the run's
     timestamp clock; a release reads its wall time from it.
-    `ruling_search` is the forge's search for rulings, which `ask` reads.
+    `ruling_search` is the forge's search for rulings, which `ask` and `read_rulings` read.
     `board_probe` is the forge's cheap change check, which `aco wait` reads.
     """
 

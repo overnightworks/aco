@@ -1,20 +1,24 @@
 """The `mcp` command (`specs/mcp.spec.md`): the stdio loop, the inbox and
-startable reads and the card, answer and step writes it serves."""
+startable and rulings reads and the card, answer and step writes it serves."""
 
 import argparse
 import os
 import sys
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TextIO
 
 from . import (
     board_link,
     body,
+    card_rules,
     decide,
     earlier_rulings,
     expectation_grammar,
     expectations,
+    forge,
+    github,
     inbox,
     item_step,
     item_wait,
@@ -34,6 +38,20 @@ _HELP = (
     "a step answer writer to an agent host over MCP on stdio"
 )
 _GLOBAL_REPO_MESSAGE = "aco mcp finds its repositories itself; --repo does not apply to it"
+ROLE_ENV = "ACO_ROLE"
+
+
+def session_role() -> str | None:
+    """The role this session's starter named in its environment as `ACO_ROLE`: `None` when it
+    names none (unset or empty), never a default. Raises `protocol.ClaimError` naming the
+    variable when it holds no valid role."""
+    role = os.environ.get(ROLE_ENV)
+    if not role:
+        return None
+    reason = card_rules.asked_by_defect(role)
+    if reason is not None:
+        raise protocol.ClaimError(f"{ROLE_ENV} {reason}")
+    return role
 
 
 def read_inbox() -> dict[str, object]:
@@ -60,6 +78,61 @@ def read_startable() -> dict[str, object]:
     }
 
 
+@dataclass(frozen=True)
+class _Read:
+    """What one search for the nearest rulings gave: their JSON, how many more
+    share a word, and what was searched."""
+
+    rulings: list[dict[str, object]]
+    more: int
+    searched: dict[str, object]
+
+
+def _read_nearest(
+    ruling_search: forge.RulingSearch,
+    tracked: tuple[str, ...],
+    texts: earlier_rulings.SearchTexts,
+    asked: earlier_rulings.LineKey | None,
+) -> _Read:
+    """The nearest rulings for `texts` among the `tracked` repositories with
+    `asked` left out; raises `RulingsUnavailableError` when the texts cannot be
+    searched or the search cannot answer completely."""
+    words = earlier_rulings.search_words(texts.search)
+    query = earlier_rulings.rulings_query(words, earlier_rulings.owners_of(tracked))
+    try:
+        hits = ruling_search.read_hits(query)
+    except (protocol.ClaimError, OSError) as error:
+        reason = " ".join(str(error).split())
+        raise earlier_rulings.RulingsUnavailableError(
+            f"the rulings could not be searched: {reason}"
+        ) from error
+    found = earlier_rulings.nearest(hits, rank=texts.rank, tracked=tracked, asked=asked)
+    return _Read(
+        earlier_rulings.rulings_json(
+            found,
+            lambda quote: inbox.item_url(
+                github.repository_id(quote.repository), quote.item, storage=body.Storage.GITHUB
+            ),
+        ),
+        found.more,
+        {"words": list(words), "total": hits.total},
+    )
+
+
+def read_rulings(question: str) -> dict[str, object]:
+    """The operator's nearest rulings for `question` among the repositories the
+    scan found; refused, nothing read, when `question` cannot be searched, and
+    when the search cannot answer completely."""
+    discovery = inbox.discovered()
+    read = _read_nearest(
+        inbox.context_of(discovery.repositories[0]).ruling_search,
+        tuple(repository.label for repository in discovery.repositories),
+        earlier_rulings.SearchTexts.of_question(question),
+        None,
+    )
+    return {"rulings": read.rulings, "more": read.more, "searched": read.searched}
+
+
 def _context_in(discovery: repositories.Discovery, label: str) -> RunContext:
     """The run context of the repository `label` of `discovery`; refused when
     it has none of that label, the refusal pointing at `read_inbox`."""
@@ -76,33 +149,35 @@ def _context_of(label: str) -> RunContext:
 
 
 def _earlier(
-    context: RunContext, asked: earlier_rulings.LineKey, area: str, tracked: tuple[str, ...]
+    context: RunContext,
+    asked: earlier_rulings.LineKey,
+    line: expectations.OptionLine,
+    tracked: tuple[str, ...],
 ) -> dict[str, object]:
-    """The earlier rulings of `area` in the `tracked` repositories, `asked` left
-    out, as the keys `ask` answers; when the search cannot answer completely,
-    `earlier_unavailable` and one sentence naming why."""
+    """The nearest rulings for the card `line` in the `tracked` repositories,
+    `asked` left out, as the keys `ask` answers; when the search cannot answer,
+    `earlier_unavailable` and the sentence naming why."""
     try:
-        query = earlier_rulings.search_query(area, earlier_rulings.owners_of(tracked))
-        found = earlier_rulings.recall(
-            context.ruling_search.search(query), area=area, tracked=tracked, asked=asked
+        read = _read_nearest(
+            context.ruling_search, tracked, earlier_rulings.SearchTexts.of_card(line), asked
         )
-    except (protocol.ClaimError, OSError) as error:
-        reason = " ".join(str(error).split())
-        return {"earlier_unavailable": f"the earlier rulings could not be searched: {reason}"}
-    return earlier_rulings.earlier_json(found)
+    except earlier_rulings.RulingsUnavailableError as error:
+        return {"earlier_unavailable": str(error)}
+    return {"earlier": read.rulings, "earlier_more": read.more}
 
 
 def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object]:
     """Puts `card` on item `number` of the discovered repository `label` in the
     item's turn, and answers its line as `aco rulings --json` gives it and, once
-    the turn has ended, the earlier rulings of the card's area in every
+    the turn has ended, the nearest earlier rulings for the card in every
     repository found; refused when no repository found has that label."""
+    asked_by = session_role()
     discovery = inbox.discovered()
     context = _context_in(discovery, label)
     with decide.turn(
         context, number, command="ask", environment=os.environ, home=Path.home()
     ) as fresh:
-        asked = decide.ask(context, fresh, card, state=fresh.state_directory)
+        asked = decide.ask(context, fresh, card, state=fresh.state_directory, asked_by=asked_by)
     tracked = tuple(repository.label for repository in discovery.repositories)
     key = earlier_rulings.LineKey(label, number, asked.line.index)
     return {
@@ -113,7 +188,7 @@ def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object
         "link": board_link.configured_board_url_or_none(
             board_link.CardLink(label, number, asked.line.index)
         ),
-        **_earlier(context, key, asked.line.area, tracked),
+        **_earlier(context, key, asked.line, tracked),
     }
 
 
@@ -203,7 +278,10 @@ def step(label: str, text: str, target: int | str, card: item_step.StepCard) -> 
     on item `target` when it is a number, in that item's turn; otherwise on the
     open item already holding the title `target` and that step, or on a new
     item of that title. Refused when no repository found has that label and
-    under `storage = "state-ref"`, before any read of its items."""
+    under `storage = "state-ref"`, before any read of its items. The step stores the
+    role of the session's `ACO_ROLE` and none without one, over a standing step that
+    stored one too."""
+    card = replace(card, asked_by=session_role())
     context = _context_of(label)
     if context.config.storage is body.Storage.STATE_REF:
         item_argument = (
@@ -265,7 +343,9 @@ def _mark_in_turn(
 def serve(requests: Iterable[bytes], replies: TextIO) -> None:
     """Answer each line of `requests` on `replies` until the lines end; a line
     that is no UTF-8 is answered as unparsable."""
-    tools = mcp_server.Tools(read_inbox, ask, record_answer, step, answer_step, read_startable)
+    tools = mcp_server.Tools(
+        read_inbox, ask, record_answer, step, answer_step, read_startable, read_rulings
+    )
 
     def answer(request: bytes) -> str | None:
         try:

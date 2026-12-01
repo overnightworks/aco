@@ -595,3 +595,70 @@ def test_a_non_holder_is_refused_as_one_before_the_stored_runs_are_read(
     assert refused.status == 2
     assert f"holder='Ada', this session='{OTHER_AGENT}'" in refused.stderr
     assert_json_refusal_object(refused.stderr, refused.stdout, reason="precondition_failed")
+
+
+def stated_counts(blocking_ci: int, misses_ci: int) -> dict[str, object]:
+    """The file changes of a record stating `blocking_ci` and `misses_ci` for the ci stage only."""
+    return {
+        "blocking": {"review": 0, "gate": 0, "ci": blocking_ci, "test": 0},
+        "misses": {"review": 0, "gate": 0, "ci": misses_ci, "test": 0},
+    }
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "refused"),
+    [
+        pytest.param(
+            stated_counts(1, 0), stated_counts(0, 2), True, id="the-sum-of-misses-exceeds-blocking"
+        ),
+        pytest.param(
+            stated_counts(1, 0),
+            stated_counts(0, 1),
+            False,
+            id="a-miss-whose-blocking-an-earlier-run-stored",
+        ),
+    ],
+)
+def test_an_add_judges_misses_against_blocking_over_the_stored_runs_and_the_new_record(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    first: dict[str, object],
+    second: dict[str, object],
+    refused: bool,
+) -> None:
+    """Spec: LANREC-49, LANREC-81. Example: E-LANREC-11."""
+    first_end = commit_on(world.directory, "lane.txt")
+    world.run(capsys, *begin_arguments(world, FIRST_RUN))
+    first_added = add_arguments(
+        world, FIRST_RUN, file=world.record_file(**first), end_tip=first_end
+    )
+    world.run(capsys, *first_added)
+    world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", first_end))
+    tip = world.state_tip()
+    arguments = add_arguments(
+        world, SECOND_RUN, file=world.record_file(**second), end_tip=OTHER_TIP
+    )
+
+    result = world.run(capsys, *arguments)
+
+    if refused:
+        assert (result.status, result.stderr) == (2, "ERROR: misses.ci exceeds blocking.ci\n")
+        assert world.state_tip() == tip
+    else:
+        assert (result.status, result.stderr) == (0, "")
+        assert world.state_tip() != tip
+
+
+def test_an_add_judges_no_misses_once_a_run_is_lost(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-49, LANREC-82."""
+    world.run(capsys, *begin_arguments(world, FIRST_RUN))
+    world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", END_TIP))
+    arguments = add_arguments(
+        world, SECOND_RUN, file=world.record_file(**stated_counts(0, 2)), end_tip=OTHER_TIP
+    )
+
+    result = world.run(capsys, *arguments)
+
+    assert (result.status, result.stderr) == (0, "")

@@ -93,7 +93,7 @@ request or unreadable (`specs/ahead-of-caller.spec.md`).
 `aco board --json` projects the open work board read-only for agents and
 scripts. `aco serve [--port N]` (default: `board_port` beside `root` in the
 config file, else a free port) serves the open
-expectation lines of every checkout under the `root` in `~/.config/aco/config.toml`
+expectation lines of every checkout directly under the `root` in `~/.config/aco/config.toml`
 (`root = "<absolute path>"`; `$XDG_CONFIG_HOME` when absolute) that tracks
 `.aco/board.toml`, one per forge repository and rescanned on every read, as decision cards on 127.0.0.1
 (an item's open option lines are one card, decided by a letter per line, Accept all,
@@ -121,9 +121,15 @@ operator's chat answer to a step through the board's writer, and its tool
 `wait.operator` to the step, leaves its `next` as it is, and sets the label
 `needs-operator` as its GitHub view, or opens such an item
 (`specs/mcp.spec.md`).
+A session started with `ACO_ROLE` in its environment has `ask` and `step` store that role
+as `asked_by`, and `read_inbox` lists it (`specs/mcp.spec.md`).
 The read-only tool `read_startable` returns, for each of those repositories,
 every startable item in rank order, every container `aco next` would cut and the
 due recurring audits, or why its board could not be read.
+The read-only tool `read_rulings` takes a question and quotes up to eight of the
+lines the operator ruled that come nearest to its words, across the same
+repositories and closed items too, each with its source; a session calls it before
+`ask`.
 A reinstall of aco reaches a running session at its next call; only a change to the relay
 or to a tool's schema needs `/mcp` → Reconnect.
 For one session, `claude --strict-mcp-config

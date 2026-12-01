@@ -334,17 +334,24 @@ def _refuse_a_recording_the_store_lacks(state: Path, line: expectations.OptionLi
         )
 
 
-def ask(context: RunContext, fresh: FreshItem, card: Mapping[str, object], *, state: Path) -> Asked:
-    """Puts the option line `card` on the fresh item, dated by the run's clock
-    and written once. It refuses a closed item and one a non-member wrote (the
-    inbox and the board list neither), a card the grammar refuses, a body
-    that would not read back, and a `recording` that the store in `state` does
-    not hold whole, also when the same card already stands; the same card already
+def ask(
+    context: RunContext,
+    fresh: FreshItem,
+    card: Mapping[str, object],
+    *,
+    state: Path,
+    asked_by: str | None = None,
+) -> Asked:
+    """Puts the option line `card` on the fresh item, dated by the run's clock,
+    asked by the role `asked_by` when it names one, and written once. It refuses a closed
+    item and one a non-member wrote (the inbox and the board list neither), a card the
+    grammar refuses, a body that would not read back, and a `recording` that the store in
+    `state` does not hold whole, also when the same card already stands; the same card already
     on the item then answers that line, the first by index, and writes nothing;
     only then an incomplete body refuses. Raises `protocol.ClaimError` by name for
     every refusal, before the write."""
     _refuse_an_item_the_inbox_omits(fresh, "card")
-    new_body = expectations.ask_line(fresh.body, card, context.today())
+    new_body = expectations.ask_line(fresh.body, card, context.today(), asked_by)
     shape = body.body_shape_check(new_body, storage=fresh.storage)
     _refuse_a_shape_verdict(shape, body.BodyShapeVerdict.MALFORMED)
     *standing, asked = expectations.expectation_lines(new_body, storage=fresh.storage)
@@ -376,7 +383,9 @@ def mark_step(context: RunContext, fresh: FreshItem, step: str, card: item_step.
     the label of an operator-only step. A body equal to the
     fresh one writes nothing and the label is set all the same, so a repeat
     finishes a call whose label failed. Raises `protocol.ClaimError` by name for
-    a closed item and one a non-member wrote, before the write."""
+    a closed item and one a non-member wrote, before the write. The `step` table stores
+    only the role `card` names: a `card` that names none writes none, over a table that
+    stored one too."""
     _refuse_an_item_the_inbox_omits(fresh, "step")
     wait = item_wait.operator_wait_table(step, context.today(), fresh.located.data)
     folded = {
@@ -446,28 +455,32 @@ class NoStepError(protocol.ClaimError):
 
 @dataclass(frozen=True)
 class StepWithdrawn:
-    """The step a head took back, as its `wait` named it, and why the label of the step
-    could not be removed, when it could not."""
+    """The step a head took back, as its `wait` named it, the `now` written for it, and why
+    the label of the step could not be removed, when it could not."""
 
     step: str
+    now: str
     label_note: str | None
 
 
-def withdraw_step(context: RunContext, fresh: FreshItem) -> StepWithdrawn:
-    """Takes back the step of the fresh item: its `wait` and `step` table go, every other
-    field and byte is kept, and the item stays open and its signal untouched (WITHDRAW-20).
-    The body is written once; only after a write that stands is the label removed (a state-ref
-    item has none). Raises `NoStepError` before the write unless the item's `wait` names the
-    operator, and the forge's own error for a write that was not verified, leaving the label."""
+def withdraw_step(context: RunContext, fresh: FreshItem, reason: str) -> StepWithdrawn:
+    """Takes back the step of the fresh item: its `wait` and `step` table go and `now` says
+    the head withdrew it for `reason`, every other field and byte is kept, and the item stays
+    open and its signal untouched (WITHDRAW-20). The body is written once; only after a
+    write that stands is the label removed (a state-ref item has none). Raises `NoStepError`
+    before the write unless the item's `wait` names the operator, and the forge's own error for
+    a write that was not verified, leaving the label."""
     wait = item_wait.parse_wait(fresh.located.data)
     if not item_wait.waits_on_operator(wait):
         raise NoStepError(
             f"{workboard.item_label(fresh.number, fresh.storage)} waits on no step of the operator"
         )
-    _committed(context, fresh, body.replace_block(fresh.body, fresh.located, _without_step(fresh)))
+    now = item_step.withdrawn_now(wait.step, context.today(), reason)
+    withdrawn = {**_without_step(fresh), "now": now}
+    _committed(context, fresh, body.replace_block(fresh.body, fresh.located, withdrawn))
     if fresh.storage is not body.Storage.GITHUB:
-        return StepWithdrawn(wait.step, None)
-    return StepWithdrawn(wait.step, _unlabelled_as_a_step(context.forge_writer, fresh.number))
+        return StepWithdrawn(wait.step, now, None)
+    return StepWithdrawn(wait.step, now, _unlabelled_as_a_step(context.forge_writer, fresh.number))
 
 
 def answer_step(

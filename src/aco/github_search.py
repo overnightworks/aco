@@ -1,5 +1,5 @@
 """GitHub's search for ruling items (`forge.RulingSearch`), over the REST search
-endpoint: one query, every page of its answer."""
+endpoint: one query, its first page."""
 
 import json
 from collections.abc import Callable
@@ -12,8 +12,6 @@ type CommandRunner = Callable[..., str]
 its output; raises a typed forge failure when the command fails."""
 
 _PAGE_SIZE = 100
-_RESULT_CAP = 1000
-"""The most hits the forge's search hands out for one query."""
 _PURPOSE = "GitHub search of ruling items"
 _MALFORMED = "GitHub returned a malformed search result"
 _REPOSITORIES_PATH = "/repos/"
@@ -84,7 +82,7 @@ class GitHubRulingSearch:
     def __init__(self, run: CommandRunner) -> None:
         self._run = run
 
-    def _page(self, query: str, number: int) -> _Page:
+    def _first_page(self, query: str) -> _Page:
         command = [
             "gh",
             "api",
@@ -96,21 +94,14 @@ class GitHubRulingSearch:
             "-f",
             f"per_page={_PAGE_SIZE}",
             "-f",
-            f"page={number}",
+            "page=1",
+            "-f",
+            "advanced_search=true",
         ]
         return _Page(self._run(command, purpose=_PURPOSE))
 
-    def search(self, query: str) -> forge.RulingSearchResult:
-        """Every page of `query`'s answer. The result is incomplete when the
-        forge marks it so, when it holds more hits than the forge hands out, or
-        when the pages end before the total."""
-        page = self._page(query, 1)
-        items = list(page.items)
-        complete = not page.incomplete and page.total <= _RESULT_CAP
-        number = 1
-        while complete and len(items) < page.total:
-            number += 1
-            following = self._page(query, number)
-            items.extend(following.items)
-            complete = bool(following.items) and not following.incomplete
-        return forge.RulingSearchResult(tuple(items), complete)
+    def read_hits(self, query: str) -> forge.RulingHits:
+        """The first page of `query`'s answer, asked with the forge's
+        `advanced_search` flag, which its grouped `AND (… OR …)` form needs."""
+        page = self._first_page(query)
+        return forge.RulingHits(page.items, page.total, complete=not page.incomplete)
