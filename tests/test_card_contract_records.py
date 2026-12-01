@@ -183,7 +183,6 @@ def test_arguments_written_as_json_read_back_as_equal_records() -> None:
     again = AskArguments.from_json(arguments.to_json())
 
     assert again == arguments
-    assert arguments_fields(again) == arguments_fields(arguments)
 
 
 @pytest.mark.parametrize(
@@ -194,7 +193,7 @@ def test_arguments_written_as_json_read_back_as_equal_records() -> None:
     ],
 )
 def test_a_record_refuses_assigning_a_field(record: Callable[[], object], field: str) -> None:
-    """Spec: CARD-09, CARD-14"""
+    """Spec: CARD-15"""
     read = record()
 
     with pytest.raises(FrozenInstanceError):

@@ -272,7 +272,6 @@ def test_the_ask_schema_is_the_envelope_merged_with_the_card_schema() -> None:
     assert {
         key: value for key, value in schema["properties"].items() if key not in envelope
     } == card["properties"]
-    assert schema["properties"]["options"] == card["properties"]["options"]
     assert schema["required"] == [*envelope, *card["required"]]
     assert schema["additionalProperties"] is False
 
