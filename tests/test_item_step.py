@@ -22,12 +22,29 @@ def test_an_absent_step_table_has_no_defects_and_no_card() -> None:
     assert item_step.render_step({}) == []
 
 
-def test_a_paste_table_reads_as_a_stripped_card() -> None:
-    """Spec: BODY-126"""
-    data = {"step": _table(purpose=" Why.\n", paste="\n  make rotate\n")}
+@pytest.mark.parametrize(
+    ("table", "card"),
+    [
+        pytest.param(
+            _table(purpose=" Why.\n", paste="\n  make rotate\n"),
+            item_step.StepCard("Why.", "make rotate", "See that."),
+            id="stripped",
+        ),
+        pytest.param(
+            _table(asked_by="chief"),
+            item_step.StepCard("Why.", "make rotate", "See that.", "chief"),
+            id="paste-card-with-role",
+        ),
+    ],
+)
+def test_a_paste_table_reads_as_a_stripped_card(
+    table: dict[str, object], card: item_step.StepCard
+) -> None:
+    """Spec: BODY-126, BODY-144"""
+    data = {"step": table}
 
     assert item_step.step_defects(data) == []
-    assert item_step.parse_step(data) == item_step.StepCard("Why.", "make rotate", "See that.")
+    assert item_step.parse_step(data) == card
 
 
 @pytest.mark.parametrize(
@@ -43,12 +60,17 @@ def test_a_paste_table_reads_as_a_stripped_card() -> None:
             item_step.OldStepCard("Why.", "Do this.", "See that.", "Say."),
             id="with-answer",
         ),
+        pytest.param(
+            _old_table(answer="Say.", asked_by="chief"),
+            item_step.OldStepCard("Why.", "Do this.", "See that.", "Say.", "chief"),
+            id="old-card-with-role",
+        ),
     ],
 )
 def test_an_actions_table_reads_as_an_old_card(
     table: dict[str, object], card: item_step.OldStepCard
 ) -> None:
-    """Spec: BODY-123"""
+    """Spec: BODY-123, BODY-144"""
     data = {"step": table}
 
     assert item_step.step_defects(data) == []
@@ -128,38 +150,23 @@ def test_a_card_renders_and_reads_back_key_for_key(table: dict[str, object]) -> 
             _old_table(),
             id="old-card-without-answer",
         ),
+        pytest.param(
+            item_step.StepCard("Why.", "make rotate", "See that.", "chief"),
+            _table(asked_by="chief"),
+            id="paste-card-with-role",
+        ),
+        pytest.param(
+            item_step.OldStepCard("Why.", "Do this.", "See that.", "Say.", "chief"),
+            _old_table(answer="Say.", asked_by="chief"),
+            id="old-card-with-role",
+        ),
     ],
 )
 def test_a_card_is_stored_with_the_keys_of_its_form_in_order(
     card: item_step.StoredStepCard, table: dict[str, object]
 ) -> None:
-    assert list(item_step.step_table(card).items()) == list(table.items())
-
-
-@pytest.mark.parametrize(
-    ("table", "card"),
-    [
-        pytest.param(
-            _table(asked_by="chief"),
-            item_step.StepCard("Why.", "make rotate", "See that.", "chief"),
-            id="paste-card",
-        ),
-        pytest.param(
-            _old_table(answer="Say.", asked_by="chief"),
-            item_step.OldStepCard("Why.", "Do this.", "See that.", "Say.", "chief"),
-            id="old-card",
-        ),
-    ],
-)
-def test_a_table_carrying_a_role_reads_it_in_either_form(
-    table: dict[str, object], card: item_step.StoredStepCard
-) -> None:
     """Spec: BODY-144"""
-    data = {"step": table}
-
-    assert item_step.step_defects(data) == []
-    assert item_step.parse_step(data) == card
-    assert list(item_step.step_table(card)) == list(table)
+    assert list(item_step.step_table(card).items()) == list(table.items())
 
 
 def test_a_malformed_role_is_refused_by_name_and_reason() -> None:
