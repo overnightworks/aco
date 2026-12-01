@@ -1,8 +1,0 @@
-claim_id = "4f2b2fd4ffbf4659b6b1b208db307be5"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
-role = "builder"
-base = "f6ee8149d6b20721c7877bdd5caf7e6b06e0f373"
-branch = "fix/frontend-tool-bumps"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static"]
-opened_commit = "b6a76a7a1f83069f2ed1321471f4b23de3db3574"
-whole_reason = "Five tool bumps and the board assets they rebuild are one lock change."
