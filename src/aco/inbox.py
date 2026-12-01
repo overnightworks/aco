@@ -197,21 +197,45 @@ def _said_twice_table_of(
     return cast("Mapping[str, object] | None", table)
 
 
+@dataclass(frozen=True)
+class ListedIssue:
+    """A member's readable item of a repository's board, open or closed."""
+
+    issue: workboard.Issue
+    is_open: bool
+
+
+def listed_members(
+    open_issues: Iterable[workboard.Issue], closed_issues: Iterable[workboard.Issue]
+) -> tuple[ListedIssue, ...]:
+    """The members' readable items among `open_issues` and `closed_issues`, by ascending
+    number. The forge's issue carries no state: an item of `open_issues` is open, one only
+    `closed_issues` names is closed."""
+    opened = tuple(open_issues)
+    open_numbers = {issue.number for issue in opened}
+    listed = {issue.number: issue for issue in (*closed_issues, *opened)}
+    return tuple(
+        ListedIssue(issue, issue.number in open_numbers)
+        for issue in sorted(_readable_members(listed.values()), key=lambda issue: issue.number)
+    )
+
+
+def labelled_or_open(context: session.RunContext, label: str) -> tuple[ListedIssue, ...]:
+    """`listed_members` of the open items and the newest issues labelled `label`."""
+    return listed_members(
+        context.forge.list_open_board_issues(), context.forge.newest_labelled_issues(label)
+    )
+
+
 def said_twice_records(context: session.RunContext) -> tuple[SaidTwiceRecord, ...]:
     """The members' readable items that hold a `said_twice` table, among the open items and
-    the newest issues labelled `said-twice`, by ascending number. The forge's issue carries no
-    state: an item of the open listing is open, one only the labelled listing names is closed."""
-    open_issues = context.forge.list_open_board_issues()
-    labelled = context.forge.newest_labelled_issues(item_said_twice.SAID_TWICE_LABEL)
-    open_numbers = {issue.number for issue in open_issues}
-    listed = {issue.number: issue for issue in (*labelled, *open_issues)}
+    the newest issues labelled `said-twice`, by ascending number."""
     storage = context.config.storage
-    records = [
-        SaidTwiceRecord(issue.number, issue.title, issue.number in open_numbers, table)
-        for issue in _readable_members(listed.values())
-        if (table := _said_twice_table_of(issue, storage=storage)) is not None
-    ]
-    return tuple(sorted(records, key=lambda record: record.number))
+    return tuple(
+        SaidTwiceRecord(listed.issue.number, listed.issue.title, listed.is_open, table)
+        for listed in labelled_or_open(context, item_said_twice.SAID_TWICE_LABEL)
+        if (table := _said_twice_table_of(listed.issue, storage=storage)) is not None
+    )
 
 
 @dataclass(frozen=True)
@@ -527,13 +551,19 @@ def startable_payload(
     }
 
 
+def peek_observation(context: session.RunContext) -> None:
+    """Hold on `context` a write-free read of the state ref, so a read through it leaves no
+    lineage stamp or lock in the checkout."""
+    context.observation = store.peek_state(
+        worktree=context.toplevel, remote=context.configured_canonical_remote
+    )
+
+
 def startable_reading(context: session.RunContext) -> dict[str, object]:
     """`startable_payload` of the board `context` is bound to; raises
     `protocol.ClaimError` when that board cannot be read. The state ref is peeked, so
     the read leaves no lineage stamp or lock in the checkout."""
-    context.observation = store.peek_state(
-        worktree=context.toplevel, remote=context.configured_canonical_remote
-    )
+    peek_observation(context)
     observed = board_read.observed_board(context)
     return startable_payload(
         observed.board, board_read.recurring_audit_reading(context, observed.trunk_landings)

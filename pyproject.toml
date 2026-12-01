@@ -90,7 +90,7 @@ layers = [
     "board | mcp_server",
     "mcp_tools",
     "board_wait",
-    "decide",
+    "decide | attempts",
     "inbox",
     "progress",
     "lane_measure",

@@ -3,7 +3,7 @@
 remotes under one configured root; the forge is the only fake."""
 
 import json
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -18,68 +18,17 @@ from board_fixtures import (
     container_with_children,
     slice_entries,
 )
-from cli_fixtures import init_bare_repository, real_git, run_cli, set_git_identity
-from discovery_fixtures import discovered_checkout, unreadable_checkout
+from cli_fixtures import run_cli
+from discovery_fixtures import FORGE_DOWN, DownForge, Fleet, unreadable_checkout
 from github_fixtures import FakeForge
 from mcp_lines import call_line, serve_mcp
 
-from aco import forge, github, protocol, workboard
+from aco import workboard
 from aco.body import ItemKind
 
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
 
 _READ_STARTABLE = call_line(1, "read_startable")
-_FORGE_DOWN = "the forge is down"
-
-
-@dataclass
-class _DownForge(FakeForge):
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
-        raise protocol.ClaimError(_FORGE_DOWN)
-
-
-@dataclass
-class _Fleet:
-    """The repositories under the configured root, each a real checkout with its own
-    bare remote and the fake forge that answers for it."""
-
-    root: Path
-    bare_parent: Path
-    forges: dict[str, FakeForge] = field(default_factory=dict)
-
-    def add(self, name: str, fake: FakeForge, board_config: str = "") -> Path:
-        self.forges[f"example/{name}"] = fake
-        return discovered_checkout(
-            self.root / name,
-            f"https://github.com/example/{name}",
-            init_bare_repository(self.bare_parent / f"{name}.git"),
-            board_config,
-        )
-
-    def refs(self) -> list[str]:
-        return [
-            real_git(directory, "for-each-ref").stdout
-            for directory in (*self.root.iterdir(), *self.bare_parent.iterdir())
-            if directory.is_dir()
-        ]
-
-    def aco_files(self) -> list[Path]:
-        """Every file aco keeps inside the checkouts' git directories."""
-        return sorted(path for path in self.root.glob("*/.git/aco/**/*") if path.is_file())
-
-
-@pytest.fixture
-def fleet(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Fleet:
-    set_git_identity(monkeypatch)
-    bare_parent = tmp_path / "remotes"
-    bare_parent.mkdir()
-    world = _Fleet(root, bare_parent)
-
-    def forge_of(repository: forge.RepositoryId) -> FakeForge:
-        return world.forges[repository.path]
-
-    monkeypatch.setattr(github, "GitHubForge", forge_of)
-    return world
 
 
 def _work() -> FakeForge:
@@ -182,7 +131,7 @@ def _by_repository(structured: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 
 def test_every_startable_item_is_listed_in_rank_order_and_an_empty_board_answers_empty_lists(
-    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: MCP-95, MCP-96"""
     busy = fleet.add("busy", _busy())
@@ -216,7 +165,7 @@ def test_every_startable_item_is_listed_in_rank_order_and_an_empty_board_answers
 
 
 def test_a_container_with_uncut_slices_and_a_due_audit_are_named(
-    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-97"""
     fleet.add("busy", _busy(), entry_toml())
@@ -230,7 +179,7 @@ def test_a_container_with_uncut_slices_and_a_due_audit_are_named(
 
 
 def test_a_startable_row_and_an_uncut_row_carry_the_kind_of_their_item_or_container(
-    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-147, MCP-148 -- a typed and an untyped item, a child of a typed container,
     a typed and an untyped container."""
@@ -274,7 +223,7 @@ def test_a_startable_row_and_an_uncut_row_carry_the_kind_of_their_item_or_contai
 
 @pytest.mark.parametrize("hold", _held_container_forges())
 def test_uncut_lists_only_the_containers_next_would_cut(
-    hold: str, fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+    hold: str, fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-97"""
     fleet.add("held", _held_container_forges()[hold])
@@ -287,10 +236,10 @@ def test_uncut_lists_only_the_containers_next_would_cut(
 
 
 def test_a_repository_whose_board_is_refused_is_unavailable_with_the_sentence_beside_the_others(
-    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-98"""
-    fleet.add("down", _DownForge())
+    fleet.add("down", DownForge())
     fleet.add("ready", _work())
 
     structured = _read_startable(monkeypatch)
@@ -298,11 +247,11 @@ def test_a_repository_whose_board_is_refused_is_unavailable_with_the_sentence_be
     assert [
         (entry["repository"], entry.get("unavailable"), "startable" in entry)
         for entry in structured["repositories"]
-    ] == [("example/down", _FORGE_DOWN, False), ("example/ready", None, True)]
+    ] == [("example/down", FORGE_DOWN, False), ("example/ready", None, True)]
 
 
 def test_a_checkout_discovery_cannot_read_is_listed_as_unreadable(
-    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-95"""
     fleet.add("ready", _work())
@@ -315,7 +264,7 @@ def test_a_checkout_discovery_cannot_read_is_listed_as_unreadable(
 
 
 def test_reading_writes_nothing_and_a_repeat_answers_the_same(
-    fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-95"""
     busy = _busy()

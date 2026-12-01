@@ -4,7 +4,7 @@ answer write, the step write, the step answer write and the said-twice write are
 
 Speaks the `initialize` era of the protocol: `initialize`, `ping`, `tools/list`
 and `tools/call`, with the tools `read_inbox`, `ask`, `record_answer`, `step`,
-`answer_step`, `record_said_twice`, `read_startable` and `read_rulings`.
+`answer_step`, `record_said_twice`, `read_startable`, `read_attempts` and `read_rulings`.
 """
 
 import json
@@ -33,6 +33,7 @@ from .mcp_tools import (
     OPTION,
     OTHER,
     QUESTION,
+    READ_ATTEMPTS,
     READ_INBOX,
     READ_RULINGS,
     READ_STARTABLE,
@@ -63,6 +64,10 @@ type ReadInbox = Callable[[], Mapping[str, object]]
 
 type ReadStartable = Callable[[], Mapping[str, object]]
 """What can start on every board, as JSON; raises `protocol.ClaimError` when no
+repository can be found."""
+
+type ReadAttempts = Callable[[], Mapping[str, object]]
+"""What was tried on every board, as JSON; raises `protocol.ClaimError` when no
 repository can be found."""
 
 type ReadRulings = Callable[[str], Mapping[str, object]]
@@ -110,6 +115,7 @@ class Tools:
     record_said_twice: RecordSaidTwice
     read_startable: ReadStartable
     read_rulings: ReadRulings
+    read_attempts: ReadAttempts
 
 
 _PARSE_ERROR: Final = -32700
@@ -126,8 +132,9 @@ _INSTRUCTIONS: Final = (
     f"only the operator can take with {STEP}; it records the operator's chat answer to such a "
     f"step with {ANSWER_STEP} and each time he had to explain something again with "
     f"{RECORD_SAID_TWICE}. Any session reads what can start on every board with "
-    f"{READ_STARTABLE} and the operator's nearest earlier rulings for a question with "
-    f"{READ_RULINGS}."
+    f"{READ_STARTABLE}, before planning something that may have been tried before what was "
+    f"tried and how each attempt ended with {READ_ATTEMPTS}, and the operator's nearest "
+    f"earlier rulings for a question with {READ_RULINGS}."
 )
 
 
@@ -239,6 +246,9 @@ def _handlers(tools: Tools) -> dict[str, _Handler]:
         READ_INBOX: _Handler(_no_arguments(READ_INBOX), lambda arguments: tools.read_inbox()),
         READ_STARTABLE: _Handler(
             _no_arguments(READ_STARTABLE), lambda arguments: tools.read_startable()
+        ),
+        READ_ATTEMPTS: _Handler(
+            _no_arguments(READ_ATTEMPTS), lambda arguments: tools.read_attempts()
         ),
         RECORD_SAID_TWICE: _Handler(
             _record_said_twice_defects,
