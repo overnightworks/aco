@@ -1,0 +1,8 @@
+claim_id = "7782f06a3b90485d84175346dc01f5f9"
+agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
+role = "builder"
+base = "6a59470b71b3d6db7e8f52f20fdddeb0e2d37b49"
+branch = "claude/issue-1218-the-call-record-names-each-call-s-method"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "scripts/vulture_whitelist.py", "specs/github-calls.spec.md", "src/aco/github_calls.py", "src/aco/github_probe.py", "tests/support/github_pages.py", "tests/test_github_calls.py", "tests/test_github_responses.py"]
+opened_commit = "1a72e260783f396383c7656f373114fdc708cc3b"
+whole_reason = "One record field set at its one owner, with its spec, its architecture sentence, its vulture entries, its tests and their shared page builder."
