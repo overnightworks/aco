@@ -18,6 +18,7 @@ ITEM = 72
 PULL_REQUEST = 12
 RUNNING_BODY = hand_written(OPEN_TABLE)
 ENDED_BODY = hand_written(ENDED_TABLE)
+LANDABLE_BODY = f"Work-Item: #{ITEM}\n\nCloses #{ITEM}"
 
 type Arrangement = Callable[[FakeForge, str], None]
 
@@ -37,13 +38,23 @@ def _land(world: LandedWorld, capsys: pytest.CaptureFixture[str]) -> CliRun:
 
 
 @pytest.mark.parametrize(
-    ("state", "sentence"),
+    ("state", "pull_request_body", "sentence"),
     [
         pytest.param(
-            forge.ItemState.OPEN, missing_outcome_sentence(f"work item #{ITEM}"), id="running"
+            forge.ItemState.OPEN,
+            LANDABLE_BODY,
+            missing_outcome_sentence(f"work item #{ITEM}"),
+            id="running",
+        ),
+        pytest.param(
+            forge.ItemState.OPEN,
+            f"Work-Item: #{ITEM}",
+            missing_outcome_sentence(f"work item #{ITEM}"),
+            id="running-before-a-closing-defect",
         ),
         pytest.param(
             forge.ItemState.CLOSED,
+            LANDABLE_BODY,
             f"work item #{ITEM} is not open; it cannot be landed",
             id="closed-is-refused-as-before",
         ),
@@ -55,12 +66,16 @@ def test_a_running_attempt_refuses_the_landing_before_the_merge_and_the_claim_st
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     state: forge.ItemState,
+    pull_request_body: str,
     sentence: str,
 ) -> None:
-    """Spec: BODY-158, LANDCMD-08, LANDCMD-101. Example: E-LANDCMD-101 -- exit 2, nothing merged,
-    closed or released."""
+    """Spec: BODY-158, LANDCMD-08, LANDCMD-09, LANDCMD-101. Example: E-LANDCMD-101 -- exit 2,
+    nothing merged, closed or released; the sentence follows LANDCMD-08 and precedes
+    LANDCMD-09's."""
     arrange = _serving(RUNNING_BODY, state=state)
-    world = landed_world(github_clone, bare_remote, monkeypatch, extra_arrange=arrange)
+    world = landed_world(
+        github_clone, bare_remote, monkeypatch, body=pull_request_body, extra_arrange=arrange
+    )
 
     observed, expected = refusal_observations(world.landing, _land(world, capsys), sentence)
 
