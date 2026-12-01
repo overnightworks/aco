@@ -18,7 +18,6 @@ FROM_KEY = "from"
 TO_KEY = "to"
 REASON_KEY = "reason"
 ON_KEY = "on"
-REASON_TEXT_MAXIMUM = 512
 _TEXT_KEYS = (FROM_KEY, TO_KEY, REASON_KEY)
 _HANDOVER_KEYS = frozenset((*_TEXT_KEYS, ON_KEY))
 

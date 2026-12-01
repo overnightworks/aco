@@ -28,7 +28,7 @@ VALIDATIONS = {
     "role": ("role must be one bounded non-empty line", protocol.ROLE_MAX_LENGTH),
     "abandoned reason": (
         "abandoned reason must be one bounded non-empty line",
-        protocol.ABANDONED_REASON_MAX_LENGTH,
+        protocol.REASON_MAX_LENGTH,
     ),
 }
 

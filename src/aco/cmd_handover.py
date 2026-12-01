@@ -75,7 +75,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
 
 def _bounded_reason(reason: str) -> str:
     try:
-        return protocol.outbound_text(reason, "reason", maximum=item_handover.REASON_TEXT_MAXIMUM)
+        return protocol.outbound_text(reason, "reason", maximum=protocol.REASON_MAX_LENGTH)
     except protocol.ClaimError as error:
         raise HandoverUsageError(str(error)) from error
 
