@@ -4,7 +4,7 @@ answer write, the step write and the step answer write are passed in.
 
 Speaks the `initialize` era of the protocol: `initialize`, `ping`, `tools/list`
 and `tools/call`, with the tools `read_inbox`, `ask`, `record_answer`, `step`,
-`answer_step` and `read_startable`.
+`answer_step`, `read_startable` and `read_rulings`.
 """
 
 import json
@@ -23,6 +23,7 @@ RECORD_ANSWER: Final = "record_answer"
 STEP: Final = "step"
 ANSWER_STEP: Final = "answer_step"
 READ_STARTABLE: Final = "read_startable"
+READ_RULINGS: Final = "read_rulings"
 
 type ReadInbox = Callable[[], Mapping[str, object]]
 """The inbox as JSON; raises `protocol.ClaimError` when it cannot be read."""
@@ -30,6 +31,10 @@ type ReadInbox = Callable[[], Mapping[str, object]]
 type ReadStartable = Callable[[], Mapping[str, object]]
 """What can start on every board, as JSON; raises `protocol.ClaimError` when no
 repository can be found."""
+
+type ReadRulings = Callable[[str], Mapping[str, object]]
+"""The operator's nearest rulings for a question, as JSON; raises
+`protocol.ClaimError` when they cannot be read."""
 
 type Ask = Callable[[str, int, Mapping[str, object]], Mapping[str, object]]
 """Puts a card on an item of a repository, named as `read_inbox` lists it, and
@@ -65,6 +70,7 @@ class Tools:
     step: Step
     answer_step: AnswerStep
     read_startable: ReadStartable
+    read_rulings: ReadRulings
 
 
 _PARSE_ERROR: Final = -32700
@@ -85,12 +91,14 @@ _INSTRUCTIONS: Final = (
     f"records the answer the operator gave in this chat with {RECORD_ANSWER}, and marks a step "
     f"only the operator can take with {STEP}; it records the operator's chat answer to such a "
     f"step with {ANSWER_STEP}. Any session reads what can start on every board with "
-    f"{READ_STARTABLE}."
+    f"{READ_STARTABLE} and the operator's nearest earlier rulings for a question with "
+    f"{READ_RULINGS}."
 )
 _REPOSITORY: Final = "repository"
 _REPOSITORY_DESCRIPTION: Final = "the repository as read_inbox lists it, owner/repo"
 _ITEM: Final = "item"
 _ENVELOPE_KEYS: Final = (_REPOSITORY, _ITEM)
+_QUESTION: Final = "question"
 _TITLE: Final = "title"
 _STEP_CARD_PURPOSES: Final = {
     item_step.PURPOSE_KEY: "why the operator takes the step, in a sentence",
@@ -251,12 +259,12 @@ _TOOLS: Final = (
             "The card then shows in read_inbox, aco rulings and the board. The same card asked "
             "again writes nothing and answers the line that stands, with the operator's ruling "
             "once there is one; revise a card sent back by withdrawing it and asking again. "
-            "The answer also carries earlier: up to five lines the operator ruled in the "
-            "same area in any repository found, closed items included, newest first, each "
-            "with its question, answer, day and item, and earlier_more, the count beyond "
-            "five. They are shown, never applied: the card stands, and you decide whether "
-            "the question is already answered. They come from the forge's search index, so "
-            "a ruling of the last minutes can be missing; when the search cannot answer, "
+            "The answer also carries earlier: up to eight lines the operator ruled nearest "
+            "the card's words in any repository found, closed items included, nearest "
+            "first, each as read_rulings quotes it, and earlier_more, the count of further "
+            "lines that share a word. They are shown, never applied: the card stands, and you "
+            "decide whether the question is already answered. They come from the forge's search "
+            "index, so a ruling of the last minutes can be missing; when the search cannot answer, "
             "earlier_unavailable says why instead. "
             "The answer's link opens the card on the board (null when no board is "
             "configured): give the operator that link and one line. "
@@ -331,6 +339,29 @@ _TOOLS: Final = (
             "could not be read, and the checkouts that could not be scanned. Nothing is written."
         ),
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True},
+    },
+    {
+        "name": READ_RULINGS,
+        "title": "Read the operator's nearest rulings",
+        "description": (
+            "Quotes up to eight of the lines the operator ruled, nearest to the question, "
+            "across every repository found, closed items included, each verbatim with its "
+            "source (repository, item, line, title, url), with more, the count of further "
+            "lines that share a word, and searched, the words sent to the forge and the "
+            "forge's total. Call it before ask, and write the area and topic words the card "
+            "would carry into the question. A line with via default was decided for him in "
+            "his silence; the newer ruling beats the older. A quote from a private "
+            "repository enters a public item only as its source. The list is no proof that "
+            "no ruling exists: it comes from the forge's search index, which can miss a "
+            "ruling of the last minutes and a word form. Nothing is written."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {_QUESTION: _string("the question, in your own words")},
+            "required": [_QUESTION],
+            "additionalProperties": False,
+        },
         "annotations": {"readOnlyHint": True},
     },
 )
@@ -445,6 +476,10 @@ def _handlers(tools: Tools) -> dict[str, _Handler]:
         READ_STARTABLE: _Handler(
             _no_arguments(READ_STARTABLE), lambda arguments: tools.read_startable()
         ),
+        READ_RULINGS: _Handler(
+            _read_rulings_defects,
+            lambda arguments: tools.read_rulings(cast(str, arguments[_QUESTION])),
+        ),
         ASK: _Handler(_ask_defects, lambda arguments: _ask(tools.ask, arguments)),
         RECORD_ANSWER: _Handler(
             _record_answer_defects, lambda arguments: _record_answer(tools.record_answer, arguments)
@@ -549,6 +584,18 @@ def _envelope_defects(arguments: Mapping[str, object], allowed: tuple[str, ...])
         defects.append("repository must be a string")
     if not _is_integer(arguments.get("item")):
         defects.append("item must be an integer")
+    return defects
+
+
+def _read_rulings_defects(arguments: Mapping[str, object]) -> list[str]:
+    """Every defect of `read_rulings`' arguments: an unknown key, a `question`
+    that is missing, no string or blank. What it can search for is the search's
+    to judge."""
+    defects = [f"unknown argument: {key}" for key in arguments if key != _QUESTION]
+    if not isinstance(arguments.get(_QUESTION), str):
+        defects.append(f"{_QUESTION} must be a string")
+    elif _is_blank(arguments, _QUESTION):
+        defects.append(f"{_QUESTION} must not be blank")
     return defects
 
 

@@ -26,10 +26,10 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | item size class | LANREC-28 | — |
 | the routing line, without `--record` or stored runs | LANREC-13..LANREC-15 | LANREC-13, LANREC-14 |
 | the routing fields | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 |
-| `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-49, LANREC-104, LANREC-105 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-49, LANREC-104, LANREC-105 |
+| `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105 |
 | `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50 |
 | `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106 |
-| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106 | LANREC-31, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106 |
+| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106 |
 | `aco lane-record show <claim>` | LANREC-71..LANREC-89, LANREC-106 | LANREC-71..LANREC-89, LANREC-106 |
 | stored runs and a handover, a rescope, a release or a landing | LANREC-61, LANREC-67 | LANREC-61, LANREC-67 |
 | a release of a claim with stored runs | LANREC-90..LANREC-96 | LANREC-90..LANREC-96 |
@@ -86,7 +86,7 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 `--record`: counts, model names, tags and shas, never a finding's text (LANREC-05). A file larger than 1048576 bytes `cannot be read` (LANREC-31).
 
 - LANREC-30: `aco lane-record check <file>` reads the file alone, writes nothing, needs no checkout, and prints `lane record <file> is valid`, exit `0`.
-- LANREC-31: A file `check`, `land` or `release` cannot use refuses `lane record <file> is invalid: <defect>`, exit `2`: `cannot be read (<reason>)`, `not valid JSON`, LANREC-32..37, 46, 48, 49, 104 (E-LANREC-03).
+- LANREC-31: A file `check`, `land` or `release` cannot use refuses `lane record <file> is invalid: <defect>`, exit `2`: `cannot be read (<reason>)`, `not valid JSON`, LANREC-32..37, 46, 48, 104 (E-LANREC-03).
 - LANREC-32: The file is one JSON object of `version`, `stages`, `fix_rounds`, `blocking`, `verdicts` and the optional `risk`, `misses` and `experiment`; an extra key, a missing one or a key stated twice refuses.
 - LANREC-33: `version` is judged first: `1` passes; a whole number of up to 20 digits refuses `version <n> is unknown; this aco reads version 1`, any other `version must be the whole number 1`.
 - LANREC-34: `stages` names `build`, `fix`, `review`, `test`, `gate` and `land`, each `<model>/<effort>` as LANREC-17 reads it, or `none` but for `review` and `land`; `land` is the model dispatched.
@@ -97,7 +97,6 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-36: `verdicts` lists each review and gate verdict, oldest first, as `stage` (`review` or `gate`), `verdict` (`approve` or `revise`) and the full commit `sha` it judged; the list may be empty.
 - LANREC-37: `experiment`, optional, is a tag as LANREC-20 reads one; `risk`, optional, is the lane's risk class, `material` or `normal`, else refused `risk must be material or normal`; no value holds whitespace.
 - LANREC-48: `misses`, optional, holds a whole number from `0` to `999` for each finding stage: how many of its blocking findings the head contract's Misses rule counts, its exclusions applied by the writer.
-- LANREC-49: A stage's misses above its blocking refuses `misses.<stage> exceeds blocking.<stage>`, through LANREC-31 (E-LANREC-11).
 - LANREC-38: `aco land <n> --head <reviewed> --record <file>` refuses `the lane record's last verdict judged <full>, not the reviewed <reviewed>`, exit `2`, unless `<full>` starts with `<reviewed>`.
 - LANREC-39: A record that states no verdict refuses `the lane record states no review or gate verdict, so it judged no head to land`, exit `2`.
 - LANREC-40: LANREC-31 at parse; LANREC-38, 39, 44, 99 after board.toml; LANREC-97, 98, 99 after LANDCMD-50; LANREC-100 after LANDCMD-10; all before any merge or write, a rerun too but LANREC-100 (E-LANREC-04).
@@ -125,6 +124,7 @@ A stored run is one span of a lane's stages, begun and added once; one workflow 
 - LANREC-65: A start tip or end tip git cannot read, a first entry with a start tip and an earlier entry without an end tip do not follow.
 - LANREC-55: `aco lane-record add <claim> <file> --run <run> --end-tip <tip> --ran <stage>... [--agent NAME] [--json]` stores the file's record on that run and prints `ADDED run <run> to <label>: <n> stored`.
 - LANREC-66: An add judges the file as `aco lane-record check` does (LANREC-31); a `--ran` stage whose slot in the file is `none` refuses `the record's stage <stage> is none, which --ran contradicts`.
+- LANREC-49: A run whose misses at a stage exceed its blocking refuses `misses.<stage> exceeds blocking.<stage>`, storing nothing: `--record` judges its file, an add the sums of LANREC-81 (E-LANREC-11).
 - LANREC-56: The same entry again prints `ALREADY ADDED run <run> to <label>: <n> stored` and changes nothing; another entry under an added run id refuses `run <run> of <label> has another entry stored already`.
 - LANREC-57: An add for a run that was not begun refuses `run <run> of <label> was not begun; run aco lane-record begin first`, exit `2` (E-LANREC-14).
 - LANREC-58: A `<run>` is 1 to 128 characters of the claim id's grammar, a `<tip>` 40 lowercase hexadecimal digits, `--ran` given once, naming one or more of the five stages once each; a breach is a usage refusal.
@@ -153,7 +153,7 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - LANREC-79: Where no run ran a stage, `build`, `fix`, `test` and `gate` are `none` and `review` is unknown; a run's `ran`, never its record's slots, says which stages it ran.
 - LANREC-80: `stages.land` is the newest entry's record's, unknown when that entry has no record; `risk` is the record's of the newest entry that has one, unknown when none has or it states none.
 - LANREC-81: `fix_rounds`, `blocking` and `misses` per finding stage are the sums over the known records, clamped at `999`.
-- LANREC-82: A count kind is unknown for all four finding stages when a run is lost, and `misses` also when a known record states none.
+- LANREC-82: A count kind is unknown for all four finding stages when a run is lost, and `misses` also when a known record states none; an unknown count is not judged by LANREC-49, nor is `check`.
 - LANREC-83: `verdicts` are the known records' concatenated in run order; `experiment` is the tag when no run is lost and every known record states the same tag, else unknown.
 - LANREC-84: With `--json` the output is `{"ok": true, "reason": "shown", "item", "branch", "claim_id", "runs", "complete", "lane"}`, unknown being `null`.
 - LANREC-85: A run is `{"run", "start_tip", "follows", "end_tip", "ran", "record"}`, the record as its file stated it (an omitted key stays absent), the last three `null` for a run not added.
@@ -353,13 +353,18 @@ ERROR: lane record …/directory/lane-record.json is invalid: version 2 is unkno
 exit 2
 ```
 
-### E-LANREC-11 — a record whose misses exceed its blocking findings
+### E-LANREC-11 — a run whose misses exceed its blocking findings
 
-Setup: a file `lane-record.json` stating `"blocking": {"review": 3, "gate": 0, "ci": 1, "test": 0}` and `"misses": {"review": 0, "gate": 0, "ci": 2, "test": 0}`, no checkout
+Setup: a file `lane-record.json` stating `"blocking": {"review": 3, "gate": 0, "ci": 1, "test": 0}` and `"misses": {"review": 0, "gate": 0, "ci": 2, "test": 0}`, no checkout; for the add, bare-remote, issue `#42` claimed by `Ada`, `ACO_AGENT` set to `Ada`, run `run-1` begun and run `run-2` begun, `run-1` added with a valid file stating no blocking findings and no misses
 
 ```console
 $ aco lane-record check lane-record.json
+lane record lane-record.json is valid
+$ aco land 57 --head <head> --record lane-record.json
 ERROR: lane record lane-record.json is invalid: misses.ci exceeds blocking.ci
+exit 2
+$ aco lane-record add 42 lane-record.json --run run-2 --end-tip <sha> --ran build
+ERROR: misses.ci exceeds blocking.ci
 exit 2
 ```
 

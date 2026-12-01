@@ -64,7 +64,7 @@ line's 1-based index, `<repo>` a found repository's label, its forge name `owner
 | the global `aco --repo OWNER/REPO` before `serve` | ABRD-27 | — | — |
 | no config file, a malformed one, no root, a relative root or one that is no directory | ABRD-108 | — | — |
 | no repository found, at start or on a later read | ABRD-109 | — | — |
-| a directory under the root that cannot be read | ABRD-110 | — | — |
+| a direct child of the root that cannot be read | ABRD-110 | — | — |
 | a repo with open containers, none, or a failed read of a container's sub-issues or the trunk | ABRD-131, ABRD-132, ABRD-133, ABRD-134, ABRD-194, ABRD-135, ABRD-136, ABRD-137, ABRD-138, ABRD-139, ABRD-147, ABRD-148, ABRD-149, ABRD-150, ABRD-151 | — | — |
 | any request answered | ABRD-180, ABRD-181, ABRD-182 | ABRD-180, ABRD-181, ABRD-182 | ABRD-180, ABRD-181, ABRD-182 |
 | a request that raises, or whose browser leaves mid-answer | ABRD-183, ABRD-184 | ABRD-183, ABRD-184 | ABRD-183, ABRD-184 |
@@ -185,7 +185,7 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 
 ## Multiple repositories
 
-- ABRD-14: `aco serve` serves each checkout under the config file's `root` tracking `.aco/board.toml`, labelled `owner/repo`, one per forge repository (first sorted path); it takes no `--repo`.
+- ABRD-14: `aco serve` serves each checkout directly under the config file's `root` tracking `.aco/board.toml`, labelled `owner/repo`, one per forge repository (first sorted path); it takes no `--repo`.
 - ABRD-15: `GET /api/board` answers once any repo's read succeeded; a repo whose read fails or times out carries its own sentence and no items (E-ABRD-06); the page shows it per ABRD-101.
 - ABRD-16: A decision or step answer naming a `repo` the scan does not find is refused `bad request: decision` (`bad request: step` for a step) before any forge request (see E-ABRD-07).
 - ABRD-17: The one write turn (ABRD-03) spans every configured repo: a decision for one repo never writes while another repo's decision is being written (see E-ABRD-07).
@@ -193,8 +193,8 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 - ABRD-19: Every read and every decision scans the root afresh, so a checkout added or removed since the last shows or goes at once; `GET /api/board` names the `root` it scanned (E-ABRD-03).
 - ABRD-108: A missing or malformed config file, one without `root`, a relative `root` or a `root` that is no directory refuses the start, naming the file, exit `2` (see E-ABRD-17).
 - ABRD-109: Finding no repository refuses the start naming the root, exit `2`; a later read answers 502 `{"error": "<sentence>"}` naming the root, never an empty board (see E-ABRD-18).
-- ABRD-110: A directory under the root that cannot be read is listed as a repo named by its path, its sentence in `error`, no items; it is never skipped (see E-ABRD-19).
-- ABRD-111: The walk stops at each checkout and follows no symlink; a linked worktree, a submodule and a checkout that does not track `.aco/board.toml` are not served.
+- ABRD-110: A direct child of the root that cannot be read is listed as a repo named by its path, its sentence in `error`, no items; it is never skipped (see E-ABRD-19).
+- ABRD-111: The scan opens nothing below a direct child of the root and follows no symlink; a linked worktree, a submodule and a checkout that does not track `.aco/board.toml` are not served.
 - ABRD-21: A card's fingerprint binds the `repo` it was read under; posted against another configured repo, identical content included, it is refused like a changed line (see E-ABRD-07).
 
 ## The JSON API
@@ -261,7 +261,7 @@ A closed child counts however it closed, not-planned included. A container whose
 
 ## Steps
 
-- ABRD-157: A repo's `steps` lists member items waiting on the operator with the keys of MCP-39 and MCP-68 and a `fingerprint` (ABRD-163); a failed repo has none.
+- ABRD-157: A repo's `steps` lists member items waiting on the operator with the keys of MCP-39, MCP-68 and MCP-109 and a `fingerprint` (ABRD-163); a failed repo has none.
 - ABRD-158: An item a non-member wrote, or one that waits on nobody, is no step.
 - ABRD-159: The tab `Steps n` shows per step its title and `step` line; a step of form `paste` also its purpose, its paste (ABRD-195), `Expected` and `Antwort: Ja / Nein`; n counts the steps.
 - ABRD-160: `Copy` beside a command puts exactly its paste on the clipboard and then reads `Copied`; a refused copy reads `Copy failed, try again`.

@@ -43,13 +43,17 @@ def echoing_record(
 def echoing_step(
     label: str, step: str, target: int | str, card: item_step.StepCard
 ) -> Mapping[str, object]:
-    return {"repository": label, "step": step, "target": target, "card": dataclasses.asdict(card)}
+    return {"repository": label, "step": step, "target": target, "card": item_step.step_table(card)}
 
 
 def echoing_answer_step(
     label: str, number: int, step: str, result: item_step.StepResult
 ) -> Mapping[str, object]:
     return {"repository": label, "item": number, "step": step, "result": dataclasses.asdict(result)}
+
+
+def echoing_read_rulings(question: str) -> Mapping[str, object]:
+    return {"question": question}
 
 
 def reaches_nothing(*_: object) -> NoReturn:
@@ -64,8 +68,11 @@ def serve(
     step: mcp_server.Step = echoing_step,
     answer_step: mcp_server.AnswerStep = echoing_answer_step,
     read_startable: mcp_server.ReadStartable = lambda: STARTABLE,
+    read_rulings: mcp_server.ReadRulings = echoing_read_rulings,
 ) -> dict[str, Any]:
-    tools = mcp_server.Tools(read_inbox, ask, record_answer, step, answer_step, read_startable)
+    tools = mcp_server.Tools(
+        read_inbox, ask, record_answer, step, answer_step, read_startable, read_rulings
+    )
     line = mcp_server.reply(message if isinstance(message, str) else json.dumps(message), tools)
     assert line is not None
     assert "\n" not in line

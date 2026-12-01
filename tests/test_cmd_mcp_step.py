@@ -13,11 +13,10 @@ import pytest
 from board_fixtures import complete_contract, write_repository_config
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
-from mcp_lines import call_line, serve_mcp
+from mcp_lines import STEP, call_line, serve_mcp, step_line
 
 from aco import body, forge, item_step, protocol, workboard
 
-STEP = "Rotate the deploy key."
 TITLE = "Rotate the deploy key"
 _LABEL = workboard.NEEDS_OPERATOR_LABEL
 _WRITES = (
@@ -28,20 +27,6 @@ _WRITES = (
 
 
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
-
-
-def _step_line(request_id: int = 1, /, **changes: object) -> str:
-    arguments: dict[str, object | None] = {
-        "repository": "board-forge/here",
-        "step": STEP,
-        "item": 1,
-        "purpose": "The old key must not outlive the rotation.",
-        "paste": "make rotate",
-        "expected": "The vault shows a new key.",
-        **changes,
-    }
-    given = {key: value for key, value in arguments.items() if value is not None}
-    return call_line(request_id, "step", given)
 
 
 def _inbox_line(request_id: int) -> str:
@@ -114,7 +99,7 @@ def test_a_step_on_an_item_is_one_body_write_then_one_label_both_in_the_items_tu
     lock_held_at_body = _witness_lock(monkeypatch, tmp_path, "update_item_body")
     lock_held_at_label = _witness_lock(monkeypatch, tmp_path, "add_label")
 
-    marked, inbox = _serve(monkeypatch, _step_line(1), _inbox_line(2))
+    marked, inbox = _serve(monkeypatch, step_line(1), _inbox_line(2))
 
     assert marked["isError"] is False
     assert json.loads(_text(marked)) == marked["structuredContent"]
@@ -153,7 +138,7 @@ def test_the_same_call_again_writes_no_body_and_calls_the_label_again(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-69"""
-    first, again = _serve(monkeypatch, _step_line(1), _step_line(2))
+    first, again = _serve(monkeypatch, step_line(1), step_line(2))
 
     assert again["structuredContent"] == first["structuredContent"]
     assert _writes(here) == [("update_item_body", 1), ("add_label", 1), ("add_label", 1)]
@@ -164,9 +149,9 @@ def test_a_call_with_other_fields_rewrites_the_step_table_and_keeps_the_rest_of_
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-69"""
-    other = _step_line(2, paste="make rotate-again", purpose="Why.")
+    other = step_line(2, paste="make rotate-again", purpose="Why.")
 
-    _serve(monkeypatch, _step_line(1), other)
+    _serve(monkeypatch, step_line(1), other)
 
     stored = body.locate_block(here.stored_body(1)).data
     assert stored["step"] == {
@@ -191,7 +176,7 @@ def test_a_step_replaces_an_older_table_and_keeps_the_day_the_wait_began(
     wait = {"operator": "Another step.", "since": date(2026, 8, 1)}
     here.put_item(1, complete_contract("S1 Prepare.", wait=wait, step=older), title="Key")
 
-    _serve(monkeypatch, _step_line(1))
+    _serve(monkeypatch, step_line(1))
 
     stored = body.locate_block(here.stored_body(1)).data
     assert stored["step"] == {
@@ -205,7 +190,7 @@ def test_a_step_replaces_an_older_table_and_keeps_the_day_the_wait_began(
 def test_a_step_without_a_purpose_is_a_tool_error_naming_it_and_writes_nothing(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    [result] = _serve(monkeypatch, _step_line(1, purpose=None))
+    [result] = _serve(monkeypatch, step_line(1, purpose=None))
 
     assert result["isError"] is True
     assert "purpose" in _text(result)
@@ -217,7 +202,7 @@ def test_a_title_opens_a_labelled_task_whose_body_is_complete_and_the_inbox_list
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    opened, inbox = _serve(monkeypatch, _step_line(1, item=None, title=TITLE), _inbox_line(2))
+    opened, inbox = _serve(monkeypatch, step_line(1, item=None, title=TITLE), _inbox_line(2))
 
     created = here.stored_item(2)
     monkeypatch.chdir(here.directory)
@@ -248,7 +233,7 @@ def test_the_same_title_call_again_opens_no_second_item_and_calls_the_label_agai
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     first, again = _serve(
-        monkeypatch, _step_line(1, item=None, title=TITLE), _step_line(2, item=None, title=TITLE)
+        monkeypatch, step_line(1, item=None, title=TITLE), step_line(2, item=None, title=TITLE)
     )
 
     assert first["structuredContent"]["created"] is True
@@ -310,7 +295,7 @@ def test_the_lookup_marks_the_item_a_member_wrote_with_that_title_and_step_or_op
         here.put_item(number, item.body, title=item.title, author_is_member=item.author_is_member)
     unmarked = {number: here.stored_item(number) for number in standing if number != expected_item}
 
-    [result] = _serve(monkeypatch, _step_line(1, item=None, title=title_given))
+    [result] = _serve(monkeypatch, step_line(1, item=None, title=title_given))
 
     assert result["structuredContent"]["item"] == expected_item
     assert result["structuredContent"]["created"] is created
@@ -325,7 +310,7 @@ def test_a_title_with_another_step_leaves_the_first_item_as_it_was(
     here.put_item(2, _waiting_on("Another step."), title=TITLE)
     before = here.stored_item(2)
 
-    _serve(monkeypatch, _step_line(1, item=None, title=TITLE))
+    _serve(monkeypatch, step_line(1, item=None, title=TITLE))
 
     assert here.stored_item(2) == before
 
@@ -355,7 +340,7 @@ def test_an_item_another_session_changed_after_the_lookup_is_not_overwritten(
         board_forge.BoardForge, "list_open_board_issues", listing_before_the_rewrite
     )
 
-    [result] = _serve(monkeypatch, _step_line(1, item=None, title=TITLE))
+    [result] = _serve(monkeypatch, step_line(1, item=None, title=TITLE))
 
     assert result["structuredContent"]["item"] == 3
     assert result["structuredContent"]["created"] is True
@@ -380,7 +365,7 @@ def test_a_refused_target_is_a_tool_error_with_its_sentence_and_writes_nothing(
         case _:
             changes = {"repository": "board-forge/nowhere"}
 
-    [result] = _serve(monkeypatch, _step_line(1, **changes))
+    [result] = _serve(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
     assert _text(result)
@@ -403,7 +388,7 @@ def test_a_state_ref_repository_refuses_before_any_lookup_or_write(
     """Spec: MCP-51"""
     write_repository_config(here.directory, 'storage = "state-ref"\n')
 
-    [result] = _serve(monkeypatch, _step_line(1, **changes))
+    [result] = _serve(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
     assert f"aco item edit {item_reference} --base <body_hash>" in _text(result)
@@ -431,12 +416,12 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
 ) -> None:
     here.answer_next_write(check_answer)
 
-    [failed] = _serve(monkeypatch, _step_line(1))
+    [failed] = _serve(monkeypatch, step_line(1))
 
     assert (failed["isError"], _text(failed)) == (True, str(check_answer))
     assert _writes(here) == [("update_item_body", 1)]
 
-    [repeated] = _serve(monkeypatch, _step_line(2))
+    [repeated] = _serve(monkeypatch, step_line(2))
 
     assert repeated["isError"] is False
     stored = body.locate_block(here.stored_body(1)).data
@@ -459,7 +444,7 @@ def test_a_failed_label_after_the_body_says_the_step_stands_and_a_repeat_sets_th
 ) -> None:
     _fail_once(monkeypatch, "add_label", error, after_real_call=False)
 
-    failed, repeated = _serve(monkeypatch, _step_line(1), _step_line(2))
+    failed, repeated = _serve(monkeypatch, step_line(1), step_line(2))
 
     assert failed["isError"] is True
     assert "HTTP 403: forbidden" in _text(failed)
@@ -494,7 +479,7 @@ def test_a_failure_after_the_item_exists_is_finished_by_the_same_call_without_a_
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
-    line = _step_line(1, item=None, title=TITLE)
+    line = step_line(1, item=None, title=TITLE)
 
     failed, repeated = _serve(monkeypatch, line, line)
 
@@ -509,8 +494,8 @@ def test_a_failure_after_the_item_exists_is_finished_by_the_same_call_without_a_
 @pytest.mark.parametrize(
     ("line", "item"),
     [
-        pytest.param(_step_line(1), 1, id="marked-item"),
-        pytest.param(_step_line(1, item=None, title=TITLE), 2, id="opened-item"),
+        pytest.param(step_line(1), 1, id="marked-item"),
+        pytest.param(step_line(1, item=None, title=TITLE), 2, id="opened-item"),
     ],
 )
 def test_a_step_answers_the_link_that_opens_it_on_the_board(

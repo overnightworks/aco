@@ -22,6 +22,7 @@ from .body import (
     replace_block,
 )
 from .expectation_grammar import (
+    ASKED_BY,
     ASKED_ON,
     OPTION_LETTERS,
     OPTIONS,
@@ -151,6 +152,7 @@ class OptionLine:
     index: int
     text: str
     asked_on: date | None
+    asked_by: str | None
     question: str
     problem: str
     picture: str | None
@@ -264,6 +266,7 @@ def _option_line(index: int, entry: dict[str, object]) -> OptionLine:
         index=index,
         text=cast(str, entry["text"]),
         asked_on=cast(date | None, entry.get(ASKED_ON)),
+        asked_by=cast(str | None, entry.get(ASKED_BY)),
         question=cast(str, entry["question"]),
         problem=cast(str, entry["problem"]),
         picture=cast(str | None, entry.get("picture")),
@@ -325,10 +328,10 @@ def expectation_lines(
 _BRIEFED_RULED_KEYS = ("text", "ruling", "ruled_on", "via", OTHER, "question")
 
 
-def _briefed_entry(entry: dict[str, object]) -> dict[str, object]:
+def briefed_entry(entry: dict[str, object]) -> dict[str, object]:
     """A ruled option line cut to its binding sentence: its question and the
     chosen option's name and contract, or the operator's own answer; every
-    other entry as stored."""
+    other entry as stored. The one cut of `briefed_body` and of the quotes."""
     if not is_option_line(entry) or "ruling" not in entry:
         return entry
     briefed = {key: entry[key] for key in _BRIEFED_RULED_KEYS if key in entry}
@@ -348,10 +351,31 @@ def briefed_body(body: str, *, storage: Storage = Storage.GITHUB) -> str:
         return body
     located = locate_block(body)
     entries = block_expectation_dicts(located.data)
-    briefed = [_briefed_entry(entry) for entry in entries]
+    briefed = [briefed_entry(entry) for entry in entries]
     if all(new is old for new, old in zip(briefed, entries, strict=True)):
         return body
     return replace_block(body, located, {**located.data, "expectation": briefed})
+
+
+type RuledLine = YesNoLine | OptionLine
+
+
+def ruled_lines_briefed(
+    body: str, *, storage: Storage = Storage.GITHUB
+) -> tuple[tuple[RuledLine, dict[str, object]], ...]:
+    """Every ruled line of `body`, a yes/no line or a ruled option line, with its
+    stored entry as `briefed_body` cuts it; empty for a body `expectation_lines`
+    cannot read. Open, returned and withdrawn lines are left out."""
+    lines = expectation_lines(body, storage=storage)
+    if not lines:
+        return ()
+    entries = block_expectation_dicts(locate_block(body).data)
+    return tuple(
+        (line, briefed_entry(entry))
+        for line, entry in zip(lines, entries, strict=True)
+        if isinstance(line, YesNoLine)
+        or (isinstance(line, OptionLine) and line.decision is not None)
+    )
 
 
 def returned_line_indexes(body: str, *, storage: Storage = Storage.GITHUB) -> tuple[int, ...]:
@@ -486,15 +510,19 @@ def _rule_entry(body: str, index: int, decide: _Decide, option_flag: str = _OPTI
     )
 
 
-def ask_line(body: str, card: Mapping[str, object], asked_on: date) -> str:
+def ask_line(
+    body: str, card: Mapping[str, object], asked_on: date, asked_by: str | None = None
+) -> str:
     """`body` with the option line `card` -- `text`, the option-line keys and its
-    `options` -- appended as the last line, dated `asked_on`. The grammar judges
+    `options` -- appended as the last line, dated `asked_on` and, when `asked_by`
+    names a role, asked by it. The grammar judges
     every entry of the folded block before anything is rendered, so a value of
     the wrong type refuses with its sentence, naming every defect."""
     located = locate_block(body)
     entries = block_expectation_dicts(located.data)
     keys = {key: value for key, value in card.items() if key not in ("text", OPTIONS)}
-    asked = {"text": card.get("text"), ASKED_ON: asked_on, **keys}
+    role = {} if asked_by is None else {ASKED_BY: asked_by}
+    asked = {"text": card.get("text"), ASKED_ON: asked_on, **role, **keys}
     new_entries = [*entries, {**asked, "option": card.get(OPTIONS, [])}]
     defects = block_expectation_defects(cast(list[object], new_entries))
     if defects:

@@ -196,7 +196,7 @@ def test_serve_shows_every_repository_under_the_root_on_a_tokened_loopback_url_u
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     here = repository_with_card(root / "here", 1, "Here")
-    elsewhere = repository_with_card(root / "group" / "elsewhere", 2, "Elsewhere")
+    elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
     seen: list[BoardClient] = []
 
     def look(board: BoardClient) -> None:

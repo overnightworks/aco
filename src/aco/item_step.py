@@ -11,8 +11,10 @@ from enum import StrEnum
 from typing import cast
 
 from .card_rules import (
+    ASKED_BY,
     PROBLEM_MAXIMUM_WORDS,
     STEP_MAXIMUM_WORDS,
+    asked_by_defect,
     is_non_blank_text,
     is_one_line,
     word_count,
@@ -27,7 +29,7 @@ EXPECTED_KEY = "expected"
 ANSWER_KEY = "answer"
 REQUIRED_KEYS = (PURPOSE_KEY, PASTE_KEY, EXPECTED_KEY)
 _OLD_REQUIRED_KEYS = (PURPOSE_KEY, ACTIONS_KEY, EXPECTED_KEY)
-_OLD_KEYS = frozenset((*_OLD_REQUIRED_KEYS, ANSWER_KEY))
+_OLD_KEYS = frozenset((*_OLD_REQUIRED_KEYS, ANSWER_KEY, ASKED_BY))
 _SCHEME_AND_SLASHES = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://")
 _ALLOWED_LINK = re.compile(r"https://\S+|http://127\.0\.0\.1(?::(?a:\d+))?(?:[/?#]\S*)?")
 _LEADING_CD = re.compile(r"^cd [^\s;&|$`<>()]+ && ")
@@ -37,11 +39,12 @@ _COMMAND_JOINERS = ("&&", "||", ";", "|", "&", "$(", "`")
 @dataclass(frozen=True)
 class StepCard:
     """Why the operator takes the step, the one paste to copy or open, and what to
-    expect."""
+    expect, and the role that asked (`None`: none stored)."""
 
     purpose: str
     paste: str
     expected: str
+    asked_by: str | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,7 @@ class OldStepCard:
     actions: str
     expected: str
     answer: str | None
+    asked_by: str | None = None
 
 
 type StoredStepCard = StepCard | OldStepCard
@@ -80,7 +84,7 @@ def step_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     table = cast("dict[str, object]", value)
     old = _is_old_table(table)
     required = _OLD_REQUIRED_KEYS if old else REQUIRED_KEYS
-    known = _OLD_KEYS if old else frozenset(required)
+    known = _OLD_KEYS if old else frozenset((*required, ASKED_BY))
     defects = [
         (f"{STEP_KEY}.{key}", f"{STEP_KEY}.{key} must be a non-empty string")
         for key in required
@@ -90,6 +94,8 @@ def step_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
         defects.append(
             (f"{STEP_KEY}.{ANSWER_KEY}", f"{STEP_KEY}.{ANSWER_KEY} must be a non-empty string")
         )
+    if ASKED_BY in table and (reason := asked_by_defect(table[ASKED_BY])) is not None:
+        defects.append((f"{STEP_KEY}.{ASKED_BY}", f"{STEP_KEY}.{ASKED_BY} {reason}"))
     defects.extend(
         (f"{STEP_KEY}.{key}", f"unknown key {STEP_KEY}.{key}") for key in sorted(set(table) - known)
     )
@@ -103,28 +109,33 @@ def parse_step(data: Mapping[str, object]) -> StoredStepCard | None:
         return None
     table = cast("dict[str, str]", value)
     purpose, expected = table[PURPOSE_KEY].strip(), table[EXPECTED_KEY].strip()
+    asked_by = table.get(ASKED_BY)
     if not _is_old_table(table):
-        return StepCard(purpose, table[PASTE_KEY].strip(), expected)
+        return StepCard(purpose, table[PASTE_KEY].strip(), expected, asked_by)
     answer = table.get(ANSWER_KEY)
     return OldStepCard(
         purpose,
         table[ACTIONS_KEY].strip(),
         expected,
         None if answer is None else answer.strip(),
+        asked_by,
     )
 
 
 def step_table(card: StoredStepCard) -> dict[str, object]:
     """The `step` table that holds `card`, with the keys of its form."""
     if isinstance(card, StepCard):
-        return {PURPOSE_KEY: card.purpose, PASTE_KEY: card.paste, EXPECTED_KEY: card.expected}
-    table: dict[str, object] = {
-        PURPOSE_KEY: card.purpose,
-        ACTIONS_KEY: card.actions,
-        EXPECTED_KEY: card.expected,
-    }
-    if card.answer is not None:
-        table[ANSWER_KEY] = card.answer
+        table: dict[str, object] = {
+            PURPOSE_KEY: card.purpose,
+            PASTE_KEY: card.paste,
+            EXPECTED_KEY: card.expected,
+        }
+    else:
+        table = {PURPOSE_KEY: card.purpose, ACTIONS_KEY: card.actions, EXPECTED_KEY: card.expected}
+        if card.answer is not None:
+            table[ANSWER_KEY] = card.answer
+    if card.asked_by is not None:
+        table[ASKED_BY] = card.asked_by
     return table
 
 
@@ -222,3 +233,9 @@ def answered_now(step: str, result: StepResult, today: date, channel: AnswerChan
     else:
         outcome = f"Fehlgeschlagen: {result.note}"
     return f'The operator answered "{step}" {channel} on {today.isoformat()}: {outcome}'
+
+
+def withdrawn_now(step: str, today: date, reason: str) -> str:
+    """The `now` of an item whose `step` a head took back on `today` for `reason`; it
+    starts with `The head`, where an operator's answer starts with `The operator`."""
+    return f'The head withdrew the step "{step}" on {today.isoformat()}: {reason}'

@@ -392,8 +392,10 @@ def read(discovery: repositories.Discovery, read_issues_of: IssueReader) -> Inbo
 
 def step_json(step: Step) -> dict[str, object]:
     """The step as JSON, `since` as `YYYY-MM-DD`; a field the stored table lacks is `null`,
-    and `paste_kind` is `null` unless the step is of the paste form."""
+    `paste_kind` is `null` unless the step is of the paste form, and `asked_by`, the role
+    that asked, is a key only when the table stores one."""
     table = {} if step.card is None else item_step.step_table(step.card)
+    role = {item_step.ASKED_BY: table[item_step.ASKED_BY]} if item_step.ASKED_BY in table else {}
     return {
         "number": step.number,
         "title": step.title,
@@ -407,6 +409,7 @@ def step_json(step: Step) -> dict[str, object]:
         item_step.EXPECTED_KEY: table.get(item_step.EXPECTED_KEY),
         item_step.ACTIONS_KEY: table.get(item_step.ACTIONS_KEY),
         item_step.ANSWER_KEY: table.get(item_step.ANSWER_KEY),
+        **role,
     }
 
 

@@ -12,6 +12,7 @@ from mcp_echoes import (
     STARTABLE,
     echoing_answer_step,
     echoing_ask,
+    echoing_read_rulings,
     echoing_record,
     echoing_step,
     reaches_nothing,
@@ -86,7 +87,7 @@ def test_the_other_tools_say_nothing_of_the_head_only_line() -> None:
     """Spec: MCP-102"""
     others = {name: tool for name, tool in _tools().items() if name != "read_inbox"}
 
-    assert len(others) == 5
+    assert len(others) == 6
     assert [name for name, tool in others.items() if "delegated step" in tool["description"]] == []
 
 
@@ -115,6 +116,43 @@ def test_tools_list_offers_each_read_tool_as_read_only_without_arguments(name: s
     assert tool["inputSchema"]["properties"] == {}
 
 
+def test_tools_list_offers_read_rulings_as_read_only_with_one_required_question() -> None:
+    """Spec: MCP-130, MCP-110."""
+    tool = _tools()["read_rulings"]
+
+    assert tool["annotations"] == {"readOnlyHint": True}
+    assert tool["inputSchema"]["required"] == ["question"]
+    assert list(tool["inputSchema"]["properties"]) == ["question"]
+    assert tool["inputSchema"]["additionalProperties"] is False
+
+
+@pytest.mark.parametrize(
+    "told",
+    [
+        pytest.param("Call it before ask", id="before-ask"),
+        pytest.param("write the area and topic words", id="area-and-topic"),
+        pytest.param("via default was decided for him in his silence", id="default"),
+        pytest.param("the newer ruling beats the older", id="newer-beats-older"),
+        pytest.param("enters a public item only as its source", id="private"),
+        pytest.param("no proof that no ruling exists", id="no-proof"),
+    ],
+)
+def test_the_description_of_read_rulings_tells_a_session_how_to_use_a_quote(told: str) -> None:
+    """Spec: MCP-127, MCP-128, MCP-129."""
+    description = _tools()["read_rulings"]["description"]
+
+    assert told in description
+
+
+def test_read_rulings_hands_its_question_to_the_reader() -> None:
+    """Spec: MCP-110"""
+    result = serve(
+        tool_call({"question": "How often should the backup run?"}, name="read_rulings")
+    )["result"]
+
+    assert result["structuredContent"] == {"question": "How often should the backup run?"}
+
+
 def test_tools_list_offers_ask_as_a_repeatable_write_that_destroys_nothing() -> None:
     tool = _tools()["ask"]
 
@@ -125,6 +163,7 @@ def test_tools_list_offers_ask_as_a_repeatable_write_that_destroys_nothing() -> 
         "step",
         "answer_step",
         "read_startable",
+        "read_rulings",
     ]
     assert tool["annotations"] == {
         "readOnlyHint": False,
@@ -356,6 +395,9 @@ _ARGUMENT_DEFECTS = {
         pytest.param(
             _card_arguments(asked_on="2026-11-08"), "unknown argument: asked_on", id="state"
         ),
+        pytest.param(
+            _card_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
+        ),
         pytest.param(_card_arguments(item=True), "item must be an integer", id="item-boolean"),
         pytest.param(_card_arguments(item="7"), "item must be an integer", id="item-string"),
         pytest.param(_card_arguments(item=7.5), "item must be an integer", id="item-float"),
@@ -398,6 +440,9 @@ _ARGUMENT_DEFECTS = {
     ],
     "step": [
         pytest.param(step_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
+        pytest.param(
+            step_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
+        ),
         pytest.param(step_arguments(repository=3), "repository must be a string", id="repository"),
         pytest.param(
             without(step_arguments(), "repository"), "repository must be a string", id="no-repo"
@@ -420,6 +465,12 @@ _ARGUMENT_DEFECTS = {
             "title must not be blank",
             id="title-blank",
         ),
+    ],
+    "read_rulings": [
+        pytest.param({"question": "A backup?", "extra": 1}, "unknown argument: extra", id="extra"),
+        pytest.param({}, "question must be a string", id="no-question"),
+        pytest.param({"question": 7}, "question must be a string", id="question-integer"),
+        pytest.param({"question": " \n"}, "question must not be blank", id="question-blank"),
     ],
 }
 
@@ -539,7 +590,8 @@ def test_every_envelope_defect_is_named_in_one_error(
 
 
 @pytest.mark.parametrize(
-    "name", ["read_inbox", "read_startable", "ask", "record_answer", "step", "answer_step"]
+    "name",
+    ["read_inbox", "read_startable", "read_rulings", "ask", "record_answer", "step", "answer_step"],
 )
 @pytest.mark.parametrize("arguments", [[], "card", 3, None], ids=["list", "string", "int", "null"])
 def test_arguments_that_are_no_object_are_an_invalid_params_error_for_every_tool(
@@ -599,6 +651,7 @@ def test_a_notification_is_never_answered(message: dict[str, object]) -> None:
         echoing_step,
         echoing_answer_step,
         lambda: STARTABLE,
+        echoing_read_rulings,
     )
 
     assert mcp_server.reply(json.dumps(message), tools) is None

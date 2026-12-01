@@ -17,7 +17,7 @@ from board_fixtures import (
     holding_for_the_operator,
 )
 from board_forge import item_signals
-from cli_fixtures import run_cli, set_git_identity
+from cli_fixtures import FROZEN_CLI_NOW, run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from option_cards import card, item_body
 from store_fixtures import item_record, seed_state_ref_checkout
@@ -29,6 +29,9 @@ ACTIONS_STEP = {"purpose": "Why.", "actions": "Run the script.", "expected": "Se
 ACTIONS_STEP_WITH_ANSWER = {**ACTIONS_STEP, "answer": "The code."}
 UNTIL_WAIT = {"until": date(2026, 9, 30), "since": date(2026, 8, 31)}
 LABEL = "needs-operator"
+REASON = "ran make rotate"
+REASON_REFUSAL = "--reason must be one bounded line of text"
+NOW = f'The head withdrew the step "Decide." on {FROZEN_CLI_NOW.date().isoformat()}: {REASON}'
 STATE_REF_ITEM = "aco-000001"
 
 
@@ -64,6 +67,11 @@ def _unheld_data() -> dict[str, object]:
     return dict(body.locate_block(item_body(card())).data)
 
 
+def _withdrawn_data() -> dict[str, object]:
+    """The card's block with the step gone and `now` the head's withdrawal sentence."""
+    return {**_unheld_data(), "now": NOW}
+
+
 def _surrounding_bytes(raw: str) -> tuple[str, str]:
     located = body.locate_block(raw)
     return raw[: located.content_start], raw[located.content_end :]
@@ -73,7 +81,7 @@ def _stepped(step: dict[str, str] | None) -> str:
     return holding_for_the_operator(item_body(card()), step)
 
 
-@pytest.mark.usefixtures("github_world")
+@pytest.mark.usefixtures("github_world", "frozen_today")
 class TestStepWithdrawn:
     @pytest.mark.parametrize(
         "step",
@@ -84,21 +92,29 @@ class TestStepWithdrawn:
             pytest.param(None, id="no-table"),
         ],
     )
+    @pytest.mark.parametrize(
+        "typed_reason",
+        [
+            pytest.param(REASON, id="plain-reason"),
+            pytest.param(f"  {REASON}  ", id="reason-with-surrounding-blanks"),
+        ],
+    )
     def test_the_wait_the_table_and_the_label_go_and_every_other_byte_stays(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         step: dict[str, str] | None,
+        typed_reason: str,
     ) -> None:
-        """Spec: WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, Never 8 -- one body write of exactly
-        the body read, `now` and `next` kept, the label removed after it, a step of any
-        stored form."""
+        """Spec: WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27, Never 8 --
+        one body write of exactly the body read, `next` kept and `now` the head's sentence,
+        the label removed after it, a step of any stored form."""
         raw = _stepped(step)
         client = serve_forge(monkeypatch, _served(raw))
-        result = run_cli(["withdraw", "7", "--step"], capsys)
+        result = run_cli(["withdraw", "7", "--step", "--reason", typed_reason], capsys)
         written = client.item_bodies[7]
         assert (result.status, result.stdout, result.stderr) == (0, "WITHDRAWN #7 step\n", "")
-        assert body.locate_block(written).data == _unheld_data()
+        assert body.locate_block(written).data == _withdrawn_data()
         assert _surrounding_bytes(written) == _surrounding_bytes(raw)
         assert (client.body_replacings, client.removed_labels) == ([raw], [(7, LABEL)])
         assert run_cli(["check", "-"], capsys, stdin=written).status == 0
@@ -122,9 +138,9 @@ class TestStepWithdrawn:
     ) -> None:
         """Spec: WITHDRAW-22 -- a closed item or one a non-member wrote is withdrawn alike."""
         client = serve_forge(monkeypatch, served)
-        result = run_cli(["withdraw", "7", "--step"], capsys)
+        result = run_cli(["withdraw", "7", "--step", "--reason", REASON], capsys)
         assert (result.status, result.stdout) == (0, "WITHDRAWN #7 step\n")
-        assert body.locate_block(client.item_bodies[7]).data == _unheld_data()
+        assert body.locate_block(client.item_bodies[7]).data == _withdrawn_data()
 
     def test_the_option_line_stays_byte_for_byte(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
@@ -132,7 +148,7 @@ class TestStepWithdrawn:
         """Spec: WITHDRAW-20 -- an open option line next to the step is not touched."""
         raw = _stepped(PASTE_STEP)
         client = serve_forge(monkeypatch, _served(raw))
-        run_cli(["withdraw", "7", "--step"], capsys)
+        run_cli(["withdraw", "7", "--step", "--reason", REASON], capsys)
         written = client.item_bodies[7]
         assert body.block_expectation_dicts(
             body.locate_block(written).data
@@ -164,7 +180,7 @@ class TestSignal:
     ) -> None:
         """Spec: WITHDRAW-18, WAIT-12 -- no signal file for a step; a line's still has one."""
         serve_forge(monkeypatch, _served(_stepped(PASTE_STEP)))
-        run_cli(["withdraw", "7", "--step"], capsys)
+        run_cli(["withdraw", "7", "--step", "--reason", REASON], capsys)
         after_step = item_signals(tmp_path)
         run_cli(["withdraw", "7", "--line", "2"], capsys)
         assert (after_step, len(item_signals(tmp_path))) == ([], 1)
@@ -189,7 +205,9 @@ def test_an_item_with_no_operator_wait_refuses_before_any_write(
     """Spec: WITHDRAW-21, WITHDRAW-24 -- `no_step` in text and `--json`,
     nothing written."""
     client = serve_forge(monkeypatch, _served(raw))
-    result = run_cli(["withdraw", "7", "--step", *(["--json"] if as_json else [])], capsys)
+    result = run_cli(
+        ["withdraw", "7", "--step", "--reason", REASON, *(["--json"] if as_json else [])], capsys
+    )
     message = "#7 waits on no step of the operator"
     envelope = {"ok": False, "reason": "no_step", "message": message}
     assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
@@ -198,14 +216,51 @@ def test_an_item_with_no_operator_wait_refuses_before_any_write(
 
 
 @pytest.mark.usefixtures("github_world")
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        pytest.param(["--step"], "--step needs --reason, one line of text", id="no-reason"),
+        pytest.param(
+            ["--step", "--reason", "  "], "--step needs --reason, one line of text", id="empty"
+        ),
+        pytest.param(["--step", "--reason", "ran it\nthen more"], REASON_REFUSAL, id="line-break"),
+        pytest.param(["--step", "--reason", "ran \x1b[31mit"], REASON_REFUSAL, id="escape"),
+        pytest.param(["--step", "--reason", "ran\tit"], REASON_REFUSAL, id="tab"),
+        pytest.param(["--step", "--reason", "ran \u202eit"], REASON_REFUSAL, id="bidi-override"),
+        pytest.param(["--step", "--reason", "x" * 513], REASON_REFUSAL, id="too-long"),
+        pytest.param(
+            ["--line", "2", "--reason", REASON], "--reason belongs to --step", id="with-line"
+        ),
+    ],
+)
+def test_a_missing_or_unusable_reason_refuses_invalid_usage_before_any_forge_call(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    arguments: list[str],
+    message: str,
+) -> None:
+    """Spec: WITHDRAW-26 -- `--step` needs one line of `--reason`, `--line` takes none."""
+    client = serve_forge(monkeypatch, _served(_stepped(PASTE_STEP)))
+    result = run_cli(["withdraw", "7", *arguments, "--json"], capsys)
+    envelope = {"ok": False, "reason": "invalid_usage", "message": message}
+    assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
+    assert json.loads(result.stdout) == envelope
+    assert (client.body_writes, client.issue_reference_lookups, client.removed_labels) == (
+        [],
+        [],
+        [],
+    )
+
+
+@pytest.mark.usefixtures("github_world", "frozen_today")
 def test_json_names_the_item_and_the_step_in_order(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: WITHDRAW-24 -- the envelope's keys in order, no `note` without a
     refused label."""
     serve_forge(monkeypatch, _served(_stepped(PASTE_STEP)))
-    result = run_cli(["withdraw", "7", "--step", "--json"], capsys)
-    expected = {"ok": True, "reason": "withdrawn", "item": 7, "step": "Decide."}
+    result = run_cli(["withdraw", "7", "--step", "--reason", REASON, "--json"], capsys)
+    expected = {"ok": True, "reason": "withdrawn", "item": 7, "step": "Decide.", "now": NOW}
     assert (result.status, json.loads(result.stdout), list(json.loads(result.stdout))) == (
         0,
         expected,
@@ -213,7 +268,7 @@ def test_json_names_the_item_and_the_step_in_order(
     )
 
 
-@pytest.mark.usefixtures("github_world")
+@pytest.mark.usefixtures("github_world", "frozen_today")
 @pytest.mark.parametrize("as_json", [pytest.param(False, id="text"), pytest.param(True, id="json")])
 def test_a_label_the_forge_will_not_remove_keeps_the_written_body_and_warns(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], as_json: bool
@@ -224,7 +279,9 @@ def test_a_label_the_forge_will_not_remove_keeps_the_written_body_and_warns(
     client = serve_forge(
         monkeypatch, _LabelRefusingForge(issue_references=_served(raw).issue_references)
     )
-    result = run_cli(["withdraw", "7", "--step", *(["--json"] if as_json else [])], capsys)
+    result = run_cli(
+        ["withdraw", "7", "--step", "--reason", REASON, *(["--json"] if as_json else [])], capsys
+    )
     repair = f"gh issue edit 7 --remove-label {LABEL}"
     note = result.stderr.removeprefix("WARNING: ").removesuffix("\n")
     assert (result.status, result.stderr.startswith("WARNING: "), note.endswith(repair)) == (
@@ -232,11 +289,11 @@ def test_a_label_the_forge_will_not_remove_keeps_the_written_body_and_warns(
         True,
         True,
     )
-    assert body.locate_block(client.item_bodies[7]).data == _unheld_data()
+    assert body.locate_block(client.item_bodies[7]).data == _withdrawn_data()
     if as_json:
         envelope = json.loads(result.stdout)
         assert (list(envelope), envelope["note"]) == (
-            ["ok", "reason", "item", "step", "note"],
+            ["ok", "reason", "item", "step", "now", "note"],
             note,
         )
 
@@ -274,7 +331,7 @@ def test_a_write_the_check_answers_refuses_with_its_sentence_and_keeps_the_label
     served.update_item_body_error = answer
     served.update_item_body_lands_before_error = True
     client = serve_forge(monkeypatch, served)
-    result = run_cli(["withdraw", "7", "--step"], capsys)
+    result = run_cli(["withdraw", "7", "--step", "--reason", REASON], capsys)
     assert (result.status, result.stderr, client.removed_labels) == (2, f"ERROR: {sentence}\n", [])
 
 
@@ -305,7 +362,7 @@ def test_a_target_that_is_no_issue_with_a_block_refuses_invalid_item(
 ) -> None:
     """Spec: WITHDRAW-21, WITHDRAW-10, WITHDRAW-11 -- the refusals of `--line`, before any write."""
     client = serve_forge(monkeypatch, served)
-    result = run_cli(["withdraw", "7", "--step", "--json"], capsys)
+    result = run_cli(["withdraw", "7", "--step", "--reason", REASON, "--json"], capsys)
     envelope = {"ok": False, "reason": "invalid_item", "message": message}
     assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
     assert json.loads(result.stdout) == envelope
@@ -322,7 +379,7 @@ def test_an_unwritable_lock_directory_refuses_unavailable_and_writes_nothing(
     blocker.write_text("a file, not a directory", encoding="utf-8")
     monkeypatch.setenv("XDG_STATE_HOME", str(blocker))
     client = serve_forge(monkeypatch, _served(_stepped(PASTE_STEP)))
-    result = run_cli(["withdraw", "7", "--step", "--json"], capsys)
+    result = run_cli(["withdraw", "7", "--step", "--reason", REASON, "--json"], capsys)
     refusal = json.loads(result.stdout)
     prefix = f"ERROR: cannot lock the item at {blocker / 'aco' / 'item-locks'}"
     assert (result.status, result.stderr.startswith(prefix), refusal["reason"]) == (
@@ -367,7 +424,7 @@ class TestStateRef:
     ) -> None:
         """Spec: WITHDRAW-19, WITHDRAW-12 -- the item id in the line, the step gone from the
         stored body; the state-ref forge has no label to call."""
-        result = run_cli(["withdraw", STATE_REF_ITEM, "--step"], capsys)
+        result = run_cli(["withdraw", STATE_REF_ITEM, "--step", "--reason", REASON], capsys)
         state = store.fetch_state(worktree=worktree, remote=f"file://{bare_remote}")
         assert state.tip is not None
         stored = store.read_item_files(worktree, state.tip)[f"{STATE_REF_ITEM}.md"].decode()
@@ -382,12 +439,25 @@ class TestStateRef:
         self, seeded: None, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: WITHDRAW-12 -- `--repo` refuses under `state-ref`, as for `--line`."""
-        result = run_cli(["--repo", "acme/items", "withdraw", STATE_REF_ITEM, "--step"], capsys)
+        result = run_cli(
+            ["--repo", "acme/items", "withdraw", STATE_REF_ITEM, "--step", "--reason", REASON],
+            capsys,
+        )
         assert (result.status, result.stderr) == (
             2,
             "ERROR: --repo is meaningless under storage = state-ref\n",
         )
         json_result = run_cli(
-            ["--repo", "acme/items", "withdraw", STATE_REF_ITEM, "--step", "--json"], capsys
+            [
+                "--repo",
+                "acme/items",
+                "withdraw",
+                STATE_REF_ITEM,
+                "--step",
+                "--reason",
+                REASON,
+                "--json",
+            ],
+            capsys,
         )
         assert json.loads(json_result.stdout)["reason"] == "invalid_usage"
