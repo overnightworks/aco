@@ -15,6 +15,7 @@ from board_fixtures import (
     block_dependency,
     board_issue,
     complete_contract,
+    container_with_children,
     slice_entries,
 )
 from cli_fixtures import init_bare_repository, real_git, run_cli, set_git_identity
@@ -231,7 +232,8 @@ def test_a_container_with_uncut_slices_and_a_due_audit_are_named(
 def test_a_startable_row_and_an_uncut_row_carry_the_kind_of_their_item_or_container(
     fleet: _Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: MCP-147, MCP-148 -- a typed and an untyped item, a typed and an untyped container."""
+    """Spec: MCP-147, MCP-148 -- a typed and an untyped item, a child of a typed container,
+    a typed and an untyped container."""
     typed_work = board_issue(7, "Typed", complete_contract("Do it.", caller={"kind": "operator"}))
     plain_work = board_issue(8, "Plain", complete_contract("Do it too."))
     typed_epic = replace(
@@ -241,13 +243,31 @@ def test_a_startable_row_and_an_uncut_row_carry_the_kind_of_their_item_or_contai
         ),
     )
     plain_epic = _uncut_container(10, "Plain epic")
-    fleet.add("typed", FakeForge(board_issues=(typed_work, plain_work, typed_epic, plain_epic)))
+    parent, parent_children = container_with_children(
+        11, closed=0, open_children=(12,), body=complete_contract("Cut.", caller={"kind": "ruling"})
+    )
+    inheriting_work = board_issue(12, "Inheriting", complete_contract("Do it as well."))
+    fleet.add(
+        "typed",
+        FakeForge(
+            board_issues=(
+                typed_work,
+                plain_work,
+                typed_epic,
+                plain_epic,
+                replace(parent, author_is_member=True),
+                inheriting_work,
+            ),
+            children={11: parent_children},
+        ),
+    )
 
     answered = _by_repository(_read_startable(monkeypatch))["example/typed"]
 
     assert {row["number"]: row["caller"] for row in answered["startable"]} == {
         7: "operator",
         8: None,
+        12: "ruling",
     }
     assert {row["item"]: row["caller"] for row in answered["uncut"]} == {9: "operator", 10: None}
 
