@@ -4,6 +4,7 @@ import codecs
 import json
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import cast
 
 from . import protocol
@@ -146,9 +147,9 @@ def _record_file(raw: object) -> LaneRecordFile:
         blocking=blocking,
         misses=misses,
         verdicts=_verdicts(fields["verdicts"]),
-        risk=_optional_risk(fields),
+        risk=_optional_member(fields, "risk", RiskClass),
         experiment=_optional_tag(fields, "experiment"),
-        sample=_optional_sample(fields),
+        sample=_optional_member(fields, "sample", Sample),
         recut=_optional_recut(fields),
     )
 
@@ -245,23 +246,16 @@ def _optional_tag(fields: Mapping[str, object], name: str) -> str | None:
     return tag
 
 
-def _optional_risk(fields: Mapping[str, object]) -> RiskClass | None:
-    if "risk" not in fields:
+def _optional_member[Member: StrEnum](
+    fields: Mapping[str, object], name: str, members: type[Member]
+) -> Member | None:
+    if name not in fields:
         return None
-    risk = fields["risk"]
-    if not isinstance(risk, str) or risk not in RiskClass:
-        raise RecordFileError(f"risk must be {' or '.join(RiskClass)}")
-    return RiskClass(risk)
-
-
-def _optional_sample(fields: Mapping[str, object]) -> Sample | None:
-    if "sample" not in fields:
-        return None
-    sample = fields["sample"]
-    if not isinstance(sample, str) or sample not in Sample:
-        *leading, last = Sample
-        raise RecordFileError(f"sample must be {', '.join(leading)} or {last}")
-    return Sample(sample)
+    stated = fields[name]
+    if not isinstance(stated, str) or stated not in members:
+        *leading, last = members
+        raise RecordFileError(f"{name} must be {', '.join(leading)} or {last}")
+    return members(stated)
 
 
 def _optional_recut(fields: Mapping[str, object]) -> bool | None:
