@@ -63,10 +63,13 @@ def test_an_actions_table_reads_as_an_old_card(
         pytest.param({"step": {"actions": "a", "expected": "e"}}, "step.purpose", id="old-purpose"),
         pytest.param({"step": _table(expected=3)}, "step.expected", id="expected-integer"),
         pytest.param({"step": _old_table(answer="")}, "step.answer", id="blank-answer"),
+        pytest.param({"step": _table(asked_by="")}, "step.asked_by", id="blank-role"),
+        pytest.param({"step": _old_table(asked_by=3)}, "step.asked_by", id="role-integer"),
+        pytest.param({"step": _table(asked_by="a\nb")}, "step.asked_by", id="two-line-role"),
     ],
 )
 def test_a_defective_table_names_the_field(data: dict[str, object], field: str) -> None:
-    """Spec: BODY-124, BODY-127"""
+    """Spec: BODY-124, BODY-127, BODY-145"""
     assert [name for name, _ in item_step.step_defects(data)] == [field]
 
 
@@ -87,6 +90,8 @@ def test_a_paste_that_breaks_the_tool_rules_is_still_a_valid_table() -> None:
         _old_table(answer="Report the key id, because it proves the rotation."),
         _old_table(actions='cd repo\n./rotate "$KEY" \\\n  && echo "done"\n\tindented'),
         _old_table(purpose="```fence```", expected="~~~\nline"),
+        _table(asked_by="chief"),
+        _old_table(answer="Say.", asked_by="chief"),
     ],
     ids=[
         "paste",
@@ -96,10 +101,12 @@ def test_a_paste_that_breaks_the_tool_rules_is_still_a_valid_table() -> None:
         "old-answer",
         "old-multi-line-actions",
         "old-fences",
+        "paste-with-role",
+        "old-with-role",
     ],
 )
 def test_a_card_renders_and_reads_back_key_for_key(table: dict[str, object]) -> None:
-    """Spec: BODY-128"""
+    """Spec: BODY-128, BODY-144"""
     text = "\n".join(item_step.render_step({"step": table}))
 
     assert tomllib.loads(text)["step"] == table
@@ -127,3 +134,38 @@ def test_a_card_is_stored_with_the_keys_of_its_form_in_order(
     card: item_step.StoredStepCard, table: dict[str, object]
 ) -> None:
     assert list(item_step.step_table(card).items()) == list(table.items())
+
+
+@pytest.mark.parametrize(
+    ("table", "card"),
+    [
+        pytest.param(
+            _table(asked_by="chief"),
+            item_step.StepCard("Why.", "make rotate", "See that.", "chief"),
+            id="paste-card",
+        ),
+        pytest.param(
+            _old_table(answer="Say.", asked_by="chief"),
+            item_step.OldStepCard("Why.", "Do this.", "See that.", "Say.", "chief"),
+            id="old-card",
+        ),
+    ],
+)
+def test_a_table_carrying_a_role_reads_it_in_either_form(
+    table: dict[str, object], card: item_step.StoredStepCard
+) -> None:
+    """Spec: BODY-144"""
+    data = {"step": table}
+
+    assert item_step.step_defects(data) == []
+    assert item_step.parse_step(data) == card
+    assert list(item_step.step_table(card)) == list(table)
+
+
+def test_a_malformed_role_is_refused_by_name_and_reason() -> None:
+    """Spec: BODY-145"""
+    data = {"step": _table(asked_by=" ")}
+
+    assert item_step.step_defects(data) == [
+        ("step.asked_by", "step.asked_by must be a non-empty one-line string")
+    ]

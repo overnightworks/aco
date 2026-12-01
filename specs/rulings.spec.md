@@ -33,6 +33,7 @@ it, `<k>` an expectation line's 1-based index.
 | an option line ruled `other` | RUL-02, RUL-16 | RUL-16 |
 | an option line with its head | RUL-18 | RUL-17 |
 | an option line storing `recording` and `rollback` | — | RUL-27 |
+| an option line storing `asked_by` | RUL-29 | RUL-28 |
 | no item on the whole board carries an expectation line | RUL-07 | RUL-08 |
 | a title or line holds a display control | RUL-11 | RUL-10, RUL-11 |
 
@@ -66,7 +67,9 @@ it, `<k>` an expectation line's 1-based index.
 - RUL-16: An option line carries `"other"` after `"via"`: the answer verbatim once ruled `other`, else `null`; text prints `other` as `<outcome>` and the answer as `<summary>` (see E-RUL-07).
 - RUL-17: An option line carries `"returned_on"` and `"returned_note"` after `"other"`: its date and note while with its head, else `null`; a yes/no line never carries them (see E-RUL-07).
 - RUL-18: Text prints a line with its head `  <k> with head <date>: <summary>`, `<summary>` its note, else its text, capped and escaped as RUL-02 and RUL-11; it still counts as open (see E-RUL-07).
+- RUL-29: Text prints a line that stores `asked_by` as `  <k> <state> (asked by <role>): <summary>`, the state as RUL-02 and RUL-18 print it; a line that stores none prints as before (see E-RUL-12).
 - RUL-19: An option line carries `"asked_on"` right after `"text"`: the day its head asked it (its head or `ask` writes it), `null` only on a ruled line stored without it; a yes/no line never has it (E-RUL-07).
+- RUL-28: An option line that stores `asked_by` carries `"asked_by"` right after `"asked_on"`, the role as stored; a line that stores none carries no such key (see E-RUL-12).
 - RUL-23: A withdrawn line is exactly `{"index", "form": "withdrawn", "text", "withdrawn_on"}`; it never carries `ruling`, which would read as open (see E-RUL-08).
 
 An option line's keys after `returned_note` are `question`, `problem`, `picture` and
@@ -298,3 +301,19 @@ exit 0
 ```
 
 The same card without both keys prints E-RUL-07's line, byte for byte.
+
+### E-RUL-12 — a card that stores the role that asked
+
+Setup: issue `#12`'s only line is E-RUL-07's card with `asked_by = "chief"` after its `asked_on`
+
+```console
+$ aco rulings
+#12 1/1: Song jump
+  1 open (asked by chief): The song stays open on the jump.
+exit 0
+$ aco rulings --json
+{"ok": true, "reason": "listed", "rulings": [{"number": 12, ..., "lines": [{"index": 1, "form": "options", "text": "The song stays open on the jump.", "asked_on": "2026-10-28", "asked_by": "chief", "ruling": null, ...}]}]}
+exit 0
+```
+
+The same card without the key prints E-RUL-07's line, byte for byte.

@@ -43,7 +43,7 @@ def echoing_record(
 def echoing_step(
     label: str, step: str, target: int | str, card: item_step.StepCard
 ) -> Mapping[str, object]:
-    return {"repository": label, "step": step, "target": target, "card": dataclasses.asdict(card)}
+    return {"repository": label, "step": step, "target": target, "card": item_step.step_table(card)}
 
 
 def echoing_answer_step(

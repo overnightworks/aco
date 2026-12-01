@@ -22,6 +22,7 @@ from .body import (
     replace_block,
 )
 from .expectation_grammar import (
+    ASKED_BY,
     ASKED_ON,
     OPTION_LETTERS,
     OPTIONS,
@@ -151,6 +152,7 @@ class OptionLine:
     index: int
     text: str
     asked_on: date | None
+    asked_by: str | None
     question: str
     problem: str
     picture: str | None
@@ -264,6 +266,7 @@ def _option_line(index: int, entry: dict[str, object]) -> OptionLine:
         index=index,
         text=cast(str, entry["text"]),
         asked_on=cast(date | None, entry.get(ASKED_ON)),
+        asked_by=cast(str | None, entry.get(ASKED_BY)),
         question=cast(str, entry["question"]),
         problem=cast(str, entry["problem"]),
         picture=cast(str | None, entry.get("picture")),

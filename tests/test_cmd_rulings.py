@@ -30,6 +30,8 @@ from aco import body, github, store, workboard
 
 pytestmark = pytest.mark.usefixtures("github_world")
 
+ROLE_CARD = {**open_option_entry("Open decision 0."), "asked_by": "chief"}
+
 
 @pytest.mark.usefixtures("github_clone")
 @pytest.mark.parametrize(
@@ -55,6 +57,22 @@ pytestmark = pytest.mark.usefixtures("github_world")
                 f"  2 ruled yes {RULED_ON.isoformat()}: Settled decision 0.\n"
             ),
             id="open-text",
+        ),
+        pytest.param(
+            (
+                board_issue(
+                    10,
+                    "Open expectation",
+                    complete_contract(
+                        "Ship #10.",
+                        expectation=[
+                            {**open_option_entry("Open decision 0."), "asked_by": "chief"}
+                        ],
+                    ),
+                ),
+            ),
+            "#10 1/1: Open expectation\n  1 open (asked by chief): Open decision 0.\n",
+            id="open-text-with-role",
         ),
         pytest.param(
             (
@@ -123,7 +141,7 @@ def test_rulings_lists_items_and_lines(
     issues: tuple[workboard.Issue, ...],
     expected: str,
 ) -> None:
-    """Spec: RUL-01, RUL-02, RUL-04, RUL-07, RUL-11 -- exact rows; Never 2: block progress."""
+    """Spec: RUL-01, RUL-02, RUL-04, RUL-07, RUL-11, RUL-29 -- exact rows; Never 2: progress."""
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
     capsys.readouterr()
     result = run_cli(["rulings"], capsys)
