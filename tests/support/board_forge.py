@@ -414,6 +414,9 @@ class BoardForge:
     def default_branch(self) -> str:
         _unsupported("default_branch")
 
+    def file_at_commit(self, path: Path, sha: str) -> str | None:
+        _unsupported("file_at_commit")
+
     def list_recently_closed_issues(self, since: datetime) -> tuple[forge.ClosedIssue, ...]:
         _unsupported("list_recently_closed_issues")
 

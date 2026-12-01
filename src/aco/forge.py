@@ -14,6 +14,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from pathlib import Path
 from typing import Protocol
 
 from . import workboard
@@ -516,6 +517,11 @@ class ForgeReader(BoardSource, Protocol):
     def parent_issue(self, number: int) -> workboard.ParentIssue | None: ...
 
     def default_branch(self) -> str: ...
+
+    def file_at_commit(self, path: Path, sha: str) -> str | None:
+        """The text of repository-relative `path` at commit `sha`, `None` when that commit
+        carries no such file."""
+        ...
 
     def list_recently_closed_issues(self, since: datetime) -> tuple[ClosedIssue, ...]:
         """Every issue closed at or after `since`, never a pull request --

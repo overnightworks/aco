@@ -4,8 +4,9 @@ and parent requirements, `aco adopt`'s preflight, plus the claim width gate."""
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 
-from . import body, checkout, forge, protocol, refusal_text, wide_scope, workboard
+from . import ahead_of_caller, body, checkout, forge, protocol, refusal_text, wide_scope, workboard
 from .session import RunContext, paths_outside_claim, trunk_lane_shared_reading
 
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
@@ -244,12 +245,34 @@ def claim_scope_defect(
     return None
 
 
+def _ahead_of_caller_defect(
+    context: LandingCheckContext,
+    listing: Callable[[], workboard.ClassificationDefect | frozenset[str]],
+    expected_head: str,
+) -> workboard.ClassificationDefect | None:
+    """Why a pull request changing the list of code built ahead of its caller leaves it
+    malformed at its head (LAND-94); a pull request that does not change the list is not
+    judged by it."""
+    paths = listing()
+    # A listing defect was refused by the claim-scope check before this rule runs.
+    if isinstance(paths, workboard.ClassificationDefect) or ahead_of_caller.LIST_PATH not in paths:
+        return None
+    text = context.client.file_at_commit(Path(ahead_of_caller.LIST_PATH), expected_head)
+    parsed = ahead_of_caller.parse(text or "")
+    if not isinstance(parsed, ahead_of_caller.Unavailable):
+        return None
+    before = f"leaves {ahead_of_caller.LIST_PATH} malformed: "
+    room = refusal_text.foreign_text_room(before, reserved=_PULL_REQUEST_REFUSAL_PREFIX_ROOM)
+    sentence = refusal_text.cut_foreign_text(parsed.sentence, room)
+    return workboard.ClassificationDefect(before + sentence)
+
+
 def _no_item_defect(
     context: LandingCheckContext,
     claims: tuple[protocol.ActiveClaim, ...],
     detail: forge.Landing,
     kind: workboard.NoItemKind,
-    expected_head: str,
+    listing: Callable[[], workboard.ClassificationDefect | frozenset[str]],
 ) -> workboard.ClassificationDefect | None:
     """Why this repository does not accept an issue-less landing as declared.
 
@@ -264,7 +287,6 @@ def _no_item_defect(
     closing_defect = closing_reference_defect(detail.body, context.repository)
     if closing_defect is not None:
         return closing_defect
-    listing = _landing_listing(context, detail, expected_head)
     if kind is workboard.NoItemKind.DEPS:
         dependency_defect = dependency_rule_defect(context.run.config, listing)
         if dependency_defect is not None:
@@ -438,7 +460,7 @@ def _work_item_defect(
     claims: tuple[protocol.ActiveClaim, ...],
     detail: forge.Landing,
     item: workboard.IssueReference,
-    expected_head: str,
+    listing: Callable[[], workboard.ClassificationDefect | frozenset[str]],
 ) -> workboard.ClassificationDefect | None:
     """Why this repository does not accept `item` as the landing pull request's work item."""
     if item.repository != context.repository:
@@ -454,7 +476,7 @@ def _work_item_defect(
     closing_defect = _closing_defect(detail, context.repository, item, requirement)
     if closing_defect is not None:
         return closing_defect
-    return claim_scope_defect(context, claim, _landing_listing(context, detail, expected_head))
+    return claim_scope_defect(context, claim, listing)
 
 
 def cross_repository_defect(
@@ -528,9 +550,15 @@ def classification_defect(
     a caller needing a live-store read only for this half (`land`'s own
     preflight, which fetches store state no earlier than this) never pays
     for one just to read the pull request's own shape."""
-    if isinstance(classification, workboard.NoItemClassification):
-        return _no_item_defect(context, claims, detail, classification.kind, expected_head)
-    return _work_item_defect(context, claims, detail, classification.item, expected_head)
+    listing = _landing_listing(context, detail, expected_head)
+    defect = (
+        _no_item_defect(context, claims, detail, classification.kind, listing)
+        if isinstance(classification, workboard.NoItemClassification)
+        else _work_item_defect(context, claims, detail, classification.item, listing)
+    )
+    if defect is not None:
+        return defect
+    return _ahead_of_caller_defect(context, listing, expected_head)
 
 
 @dataclass(frozen=True)

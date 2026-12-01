@@ -1,0 +1,235 @@
+"""The card contract's schema, defects and hash (`specs/card-contract.spec.md`)."""
+
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from option_cards import (
+    GOLDEN_CARD_HASH,
+    RECORDED_CARD_HASH,
+    RECORDING_DIGEST,
+    ask_card,
+    asked_form,
+    card_body,
+    open_options,
+    option_changed,
+    pictureless_card,
+    recorded_card,
+    shown_hash,
+)
+
+import aco
+from aco import card_contract, expectation_grammar
+from aco.card_contract import CardContractError
+from aco.expectations import ExpectationCardDefectError, ask_line
+
+ASKED_DAY = date(2026, 12, 1)
+BODY_PREFIX = "body malformed: "
+
+
+def body_defects_of(card: dict[str, object]) -> tuple[str, ...]:
+    """The defects of `card` asked into an item body without lines, named `card`."""
+    body = card_body("")
+    with pytest.raises(ExpectationCardDefectError) as refusal:
+        ask_line(body, card, ASKED_DAY, "head")
+    parts = str(refusal.value).removeprefix(BODY_PREFIX).split(f"; {BODY_PREFIX}")
+    return tuple(part.partition(": ")[2].replace("expectation[0]", "card") for part in parts)
+
+
+def hash_in_body(card: dict[str, object], asked_by: str | None) -> str:
+    """The `card_hash` an item body shows for `card` asked into it."""
+    return shown_hash(ask_line(card_body(""), card, ASKED_DAY, asked_by), 1)
+
+
+def test_the_contract_offers_the_names_its_spec_lists() -> None:
+    """Spec: CARD-01"""
+    offered = {
+        name: hasattr(card_contract, name)
+        for name in (
+            "card_schema",
+            "card_defects",
+            "card_hash",
+            "AskArguments",
+            "AskAnswer",
+            "CardContractError",
+        )
+    }
+
+    assert set(offered.values()) == {True}
+
+
+def test_the_schema_holds_the_card_keys_and_requires_what_an_open_line_requires() -> None:
+    """Spec: CARD-02"""
+    grammar = expectation_grammar
+
+    schema = cast(dict[str, Any], card_contract.card_schema())
+
+    properties = schema["properties"]
+    options = properties["options"]
+    assert list(properties) == list(grammar.CARD_KEYS)
+    assert schema["required"] == [
+        key for key in grammar.CARD_KEYS if key not in grammar.OPTION_LINE_OPTIONAL_KEYS
+    ]
+    assert (options["minItems"], options["maxItems"]) == (
+        grammar.OPTION_COUNT_MINIMUM,
+        len(grammar.OPTION_LETTERS),
+    )
+    assert options["items"]["required"] == list(grammar.OPTION_REQUIRED_KEYS)
+    assert list(options["items"]["properties"]) == list(grammar.OPTION_KEYS)
+    assert (schema["additionalProperties"], options["items"]["additionalProperties"]) == (
+        False,
+        False,
+    )
+
+
+def test_the_schema_is_built_anew_on_every_call() -> None:
+    first = card_contract.card_schema()
+
+    first["required"] = []
+
+    assert card_contract.card_schema()["required"] != []
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        pytest.param(ask_card(text=["a", "b"]), id="text-a-list"),
+        pytest.param(ask_card(problem="Behebt #123 endlich."), id="issue-number-in-the-problem"),
+        pytest.param(ask_card(reason="Siehe src/aco/body.py dafür."), id="path-in-the-reason"),
+        pytest.param(ask_card(area="`Song`"), id="backtick-in-the-area"),
+        pytest.param(
+            {key: value for key, value in ask_card().items() if key != "question"},
+            id="question-missing",
+        ),
+        pytest.param(ask_card(decision_kind="nonsense"), id="decision-kind-outside-its-values"),
+        pytest.param(ask_card(recommended="Z"), id="recommendation-outside-the-letters"),
+        pytest.param(option_changed(0, undo="nonsense"), id="undo-outside-its-values"),
+        pytest.param(option_changed(0, name="Offen"), id="option-name-of-one-word"),
+        pytest.param(option_changed(1, extra="x"), id="unknown-key-in-an-option"),
+        pytest.param(ask_card(options=open_options()[:1]), id="one-option"),
+        pytest.param(ask_card(options="A"), id="options-a-string"),
+        pytest.param(ask_card(recording=RECORDING_DIGEST), id="recording-without-rollback"),
+        pytest.param(
+            ask_card(picture="<svg>" + "<!--" + "x" * 17000 + "--></svg>"), id="picture-over-budget"
+        ),
+    ],
+)
+def test_a_card_has_the_defects_of_the_same_line_in_an_item_body(card: dict[str, object]) -> None:
+    """Spec: CARD-03"""
+    defects = card_contract.card_defects(card)
+
+    assert defects == body_defects_of(card)
+    assert defects != ()
+
+
+def test_a_defect_names_the_option_by_its_place_in_options() -> None:
+    """Spec: CARD-04"""
+    card = option_changed(1, name="Offen")
+
+    assert card_contract.card_defects(card) == ("card.option[1].name must be 2 to 5 words",)
+
+
+@pytest.mark.parametrize(
+    "card", [None, "text", ["text"], 7], ids=["null", "text", "list", "number"]
+)
+def test_a_card_that_is_no_object_has_the_one_defect(card: object) -> None:
+    """Spec: CARD-05"""
+    assert card_contract.card_defects(card) == ("card must be an object",)
+
+
+def test_a_card_key_outside_the_card_keys_is_named_sorted_before_the_grammars_defects() -> None:
+    """Spec: CARD-06. Example: E-CARD-02."""
+    card = ask_card(ruling="A", asked_on="2026-12-01", card_hash=GOLDEN_CARD_HASH, text=7)
+
+    assert card_contract.card_defects(card) == (
+        "unknown key card.asked_on",
+        "unknown key card.card_hash",
+        "unknown key card.ruling",
+        "card.text must be a non-empty string",
+    )
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        pytest.param(ask_card(), id="the-open-card"),
+        pytest.param(asked_form(recorded_card()), id="a-recorded-card"),
+        pytest.param(asked_form(pictureless_card()), id="a-card-without-pictures"),
+    ],
+)
+def test_a_cards_hash_is_the_hash_its_line_shows_in_a_body_asked_by_any_role(
+    card: dict[str, object],
+) -> None:
+    """Spec: CARD-07"""
+    assert card_contract.card_hash(card) == hash_in_body(card, None)
+    assert card_contract.card_hash(card) == hash_in_body(card, "head")
+
+
+@pytest.mark.parametrize(
+    ("card", "published"),
+    [
+        pytest.param(ask_card(), GOLDEN_CARD_HASH, id="the-open-card"),
+        pytest.param(asked_form(recorded_card()), RECORDED_CARD_HASH, id="a-recorded-card"),
+    ],
+)
+def test_a_cards_hash_is_the_published_hash_of_its_example(
+    card: dict[str, object], published: str
+) -> None:
+    """Spec: CARD-07. Example: E-CARD-01."""
+    assert card_contract.card_defects(card) == ()
+    assert card_contract.card_hash(card) == published
+
+
+def test_a_hash_asked_of_a_card_with_defects_raises_them_all() -> None:
+    """Spec: CARD-08. Example: E-CARD-03."""
+    card = {**option_changed(0, name="Offen"), "text": ["a", "b"]}
+
+    with pytest.raises(CardContractError) as refusal:
+        card_contract.card_hash(card)
+
+    defects = ("card.text must be a non-empty string", "card.option[0].name must be 2 to 5 words")
+    assert refusal.value.defects == defects
+    assert str(refusal.value) == "; ".join(defects)
+
+
+def test_importing_the_contract_adds_only_the_standard_library_and_the_card_grammar(
+    tmp_path: Path,
+) -> None:
+    """Spec: CARD-16"""
+    allowed = {
+        "aco",
+        "aco.card_contract",
+        "aco.expectation_grammar",
+        "aco.card_picture",
+        "aco.card_rules",
+        "aco.protocol",
+        "aco.toml_text",
+    }
+    program = (
+        "import sys\n"
+        "before = set(sys.modules)\n"
+        "import aco.card_contract\n"
+        "print(*sorted(set(sys.modules) - before), sep='\\n')\n"
+    )
+    environment = {"PYTHONPATH": str(Path(aco.__file__).parents[1])}
+
+    run = subprocess.run(
+        [sys.executable, "-P", "-c", program],
+        capture_output=True,
+        check=True,
+        cwd=tmp_path,
+        env=environment,
+        text=True,
+    )
+
+    added = run.stdout.split()
+    outside = [
+        name
+        for name in added
+        if name.partition(".")[0] not in sys.stdlib_module_names and name not in allowed
+    ]
+    assert "aco.card_contract" in added
+    assert outside == []

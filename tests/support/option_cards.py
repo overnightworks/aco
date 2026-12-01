@@ -7,6 +7,7 @@ import os
 import re
 import tomllib
 from pathlib import Path
+from typing import cast
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
@@ -116,16 +117,22 @@ def ruled_card(*edits: tuple[str, str]) -> str:
     return card(card_head(("question = ", RULED_KEYS + "question = "), *edits))
 
 
+def first_entry(card_text: str) -> dict[str, object]:
+    """The first `[[expectation]]` entry of the card text."""
+    entry: dict[str, object] = tomllib.loads(card_text)["expectation"][0]
+    return entry
+
+
 def open_option_entry(text: str | None = None) -> dict[str, object]:
     """The open option card as the `[[expectation]]` entry a block projection carries,
     its `text` replaced when one is given."""
-    entry: dict[str, object] = tomllib.loads(card())["expectation"][0]
+    entry = first_entry(card())
     return entry if text is None else {**entry, "text": text}
 
 
 def returned_option_entry(text: str | None = None) -> dict[str, object]:
     """`open_option_entry` sent back to its head."""
-    entry: dict[str, object] = tomllib.loads(returned_card())["expectation"][0]
+    entry = first_entry(returned_card())
     return entry if text is None else {**entry, "text": text}
 
 
@@ -268,12 +275,29 @@ def shown_hash(raw: str, index: int) -> str:
     return line.card_hash
 
 
-def ask_card(**changes: object) -> dict[str, object]:
-    """The open card as an `ask` caller passes it: its keys and `options`, none of
-    the state keys a head or the operator writes, `changes` applied."""
-    entry = open_option_entry()
+def asked_form(card_text: str, **changes: object) -> dict[str, object]:
+    """The option line `card_text` as an `ask` caller passes it: its keys and `options`, none
+    of the state keys a head or the operator writes, `changes` applied."""
+    entry = first_entry(card_text)
     shown = {key: value for key, value in entry.items() if key not in ("asked_on", "option")}
     return {**shown, "options": entry["option"], **changes}
+
+
+def ask_card(**changes: object) -> dict[str, object]:
+    """The open card as an `ask` caller passes it, `changes` applied."""
+    return asked_form(card(), **changes)
+
+
+def open_options() -> list[dict[str, object]]:
+    """The options of the open card, as an `ask` caller passes them."""
+    return cast(list[dict[str, object]], ask_card()["options"])
+
+
+def option_changed(index: int, **changes: object) -> dict[str, object]:
+    """The open card with its option `index` changed."""
+    options = open_options()
+    options[index] = {**options[index], **changes}
+    return ask_card(options=options)
 
 
 RECORDING_BYTES = b"\x1a\x45\xdf\xa3 a made-up recording"

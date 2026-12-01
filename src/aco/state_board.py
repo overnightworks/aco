@@ -3,17 +3,13 @@
 `StateRefBoard` sits beside `github.GitHubForge` behind the same `forge` port: both talk to a
 different backend for the same board data, and neither imports the other. Unlike `GitHubForge`,
 this adapter performs no IO of its own -- the Layers contract puts `store` above this module, so
-`session._state_ref_forge` reads `items/`'s raw bytes and blob oids through
-`store.read_item_files`/`ClaimState.items` and hands them to the constructor; every read method
-below is a pure projection over that already-fetched data. Every write (`create_item`,
-`create_child`, `update_item_body`, `close_item`, `link_child`) instead calls the injected
-`ItemWriter` port: one compare-and-swap write to `items/<id>.md`, implemented in
-`session._StoreItemWriter` over `store` (hash-object once, then one
-`commit_transition` with an `ItemWriteIntent`; `close_item` through the port's own
-`close_item` and an `ItemCloseIntent`) -- so this module never imports `store` itself.
+`session._state_ref_forge` reads `items/`'s raw bytes and blob oids and hands them to the
+constructor; every read method below is a pure projection over that already-fetched data. Every
+write instead calls the injected `ItemWriter` port: one compare-and-swap write to
+`items/<id>.md`, implemented in `session._StoreItemWriter` over `store`.
 
-`landing` and `pull_request_changes` raise `ForgeUnsupportedError`: this adapter has no data for
-them. The two pull-request listings still return an empty tuple rather than raising:
+`landing`, `pull_request_changes` and `file_at_commit` raise `ForgeUnsupportedError`: this adapter
+has no data for them. The two pull-request listings still return an empty tuple rather than raising:
 `board_read.build_board` calls them unconditionally for every board read, and "no pull requests
 exist here" is this adapter's honest answer, not a refusal; `lists_pull_requests` is `False`.
 `Board.recovery` -- purely pull-request-body-declared -- stays empty from that same emptiness.
@@ -24,6 +20,7 @@ exist here" is this adapter's honest answer, not a refusal; `lists_pull_requests
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Protocol, cast
 
 from . import forge, items, workboard
@@ -481,6 +478,9 @@ class StateRefBoard:
         raise forge.ForgeUnsupportedError("storage = state-ref has no pull request file listings")
 
     def landing(self, number: int) -> forge.Landing:
+        raise forge.ForgeUnsupportedError(NO_PULL_REQUEST_LANDINGS)
+
+    def file_at_commit(self, path: Path, sha: str) -> str | None:
         raise forge.ForgeUnsupportedError(NO_PULL_REQUEST_LANDINGS)
 
     def parent_number(self, number: int) -> int | None:
