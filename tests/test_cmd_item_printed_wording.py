@@ -42,6 +42,7 @@ PARENT_ID = "aco-000001"
 CHILD_ID = "aco-000002"
 MALFORMED_ID = "aco-000003"
 NO_BLOCK = b"prose, no block\n"
+NO_BLOCK_ITEM = 998
 
 
 class World(StrEnum):
@@ -76,6 +77,8 @@ NEW = ("item", "new", "--title", "Write the docs")
 EDIT_TASK = ("item", "edit", str(TASK_ITEM))
 EDIT_CHILD = ("item", "edit", CHILD_ID)
 TWICE = ("--size", "S")
+APPENDED = ("--now-append", "Landed with PR #7.")
+NOW_APPEND_REFUSAL = "--now-append must be one bounded non-empty line"
 
 ROWS = {
     "ITEM-06": Row(
@@ -167,6 +170,39 @@ ROWS = {
         refused("item edit --caller reads no stdin; drop the redirect"),
         stdin=PIPED_BODY,
     ),
+    "ITEM-91": Row(
+        (*EDIT_TASK, *APPENDED),
+        stdout=f"EDITED #{TASK_ITEM} now=N Landed with PR #7.\n",
+        status=0,
+        writes=True,
+    ),
+    "ITEM-92-empty": Row((*EDIT_TASK, "--now-append", ""), refused(NOW_APPEND_REFUSAL)),
+    "ITEM-92-line-break": Row(
+        (*EDIT_TASK, "--now-append", "One.\nTwo."), refused(NOW_APPEND_REFUSAL)
+    ),
+    "ITEM-92-too-long": Row((*EDIT_TASK, "--now-append", "x" * 513), refused(NOW_APPEND_REFUSAL)),
+    "ITEM-92-before-the-item-is-read": Row(
+        ("item", "edit", "999", "--now-append", "One.\nTwo."), refused(NOW_APPEND_REFUSAL)
+    ),
+    "ITEM-93": Row(
+        ("item", "edit", str(NO_BLOCK_ITEM), *APPENDED),
+        refused(
+            f"#{NO_BLOCK_ITEM} body malformed: aco: no aco block; "
+            "item edit --now-append needs a valid aco block"
+        ),
+    ),
+    "ITEM-94": Row(
+        (*EDIT_CHILD, *APPENDED),
+        stdout=f"UNCHANGED {CHILD_ID} now=N Landed with PR #7.\n",
+        status=0,
+        first=(*EDIT_CHILD, *APPENDED),
+        world=World.STATE_REF,
+    ),
+    "ITEM-49-now-append": Row(
+        (*EDIT_TASK, *APPENDED),
+        refused("item edit --now-append reads no stdin; drop the redirect"),
+        stdin=PIPED_BODY,
+    ),
     "ITEM-47": Row(
         (*EDIT_TASK, "--kind", "container"),
         stdout=f"EDITED #{TASK_ITEM} kind=container\n",
@@ -240,6 +276,7 @@ def github_items(monkeypatch: pytest.MonkeyPatch, row: Row, github_world: Path) 
             TASK_ITEM: forge.ItemReference(
                 forge.ItemState.OPEN, "Task about to hold slices", STORED
             ),
+            NO_BLOCK_ITEM: forge.ItemReference(forge.ItemState.OPEN, "Claims", NO_BLOCK.decode()),
             999: forge.ItemReference(forge.ItemState.MISSING),
         },
     )

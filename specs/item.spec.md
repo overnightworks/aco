@@ -5,8 +5,8 @@ item lifecycle, plus `item new`
 under `storage = "github"`, which opens the GitHub issue itself.
 This file owns each command's own flags (`--title`, `--kind`, `--parent`,
 `--origin`, `--scope`, `--size`, `--whole`, `--caller`, `--now`, `--next`, `--done-when`,
-`--not-a-twin`), the body `item new` builds from them, its printed and
-`--json` shapes, `item edit`'s record-merge rule and the `--base` hash a
+`--not-a-twin`, and `item edit`'s `--now-append`), the body `item new` builds from
+them, its printed and `--json` shapes, `item edit`'s record-merge rule and the `--base` hash a
 whole-body `item edit` names (ITEM-70..ITEM-76); `specs/cut.spec.md`
 owns the twin search `item new` shares with `cut` (CUT-29..CUT-31). `specs/body-block.spec.md` also owns the stored
 `size` field's own schema (BODY-57..BODY-59), cited by ITEM-20 rather than
@@ -52,7 +52,10 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | `--size` given, valid or invalid | ITEM-20 | — | ITEM-21, ITEM-22, ITEM-49, ITEM-51 | — |
 | `--whole` given, valid or invalid | ITEM-23 | — | ITEM-24, ITEM-49, ITEM-51 | — |
 | `--caller` given, valid or invalid | ITEM-87 | — | ITEM-88, ITEM-49, ITEM-51 | — |
+| `--now-append` given, valid or invalid | — | — | ITEM-90, ITEM-91, ITEM-92, ITEM-49, ITEM-51 | — |
+| `--now-append` on a body with no valid block under `github` | — | — | ITEM-93 | — |
 | `--size`, `--whole`, `--caller` or `--kind` naming the value already set | — | — | ITEM-64 | — |
+| `--now-append` naming a sentence the `now` already ends with | — | — | ITEM-94 | — |
 | `--repo` names another repository, discovered or not | ITEM-67, ITEM-68 | — | — | — |
 | `--repo` names a repository whose checkout cannot be read | — | — | ITEM-78 | — |
 | `--repo` names this checkout's own repository | ITEM-69 | — | — | — |
@@ -85,7 +88,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | an `items/` entry whose file name names no item | PIN-36 | PIN-35 | PIN-35 | PIN-35 |
 | the item itself malformed | — | ITEM-38, ITEM-77 | ITEM-39..ITEM-41 | ITEM-38 |
 | another item naming a blocker `items/` lacks | — | — | — | ITEM-55 |
-| `--size`, `--whole` or `--caller` on `github`, the body check answers the write | — | — | ITEM-66 | — |
+| `--size`, `--whole`, `--caller` or `--now-append` on `github`, the body check answers the write | — | — | ITEM-66 | — |
 | a refusal reached with `--json` | ITEM-17, ITEM-18 | ITEM-17, ITEM-18 | ITEM-17, ITEM-18 | ITEM-17, ITEM-18 |
 
 ## `item new`
@@ -161,10 +164,11 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
   $ aco item edit <item-id> --size L
   patches size = "L" only; every other field, including the body outside it, is untouched
   ```
-- ITEM-65: `--size`, `--whole` and `--caller` run in the item's turn (RULE-40): a held lock prints RULE-42's line; one they cannot take refuses as RULE-41, `reason: "precondition_failed"` (see E-ITEM-17).
-- ITEM-66: A `--size`, `--whole` or `--caller` write the body check answers (OUT-10) prints its sentence, exit `2`, `--json` OUT-11's `reason` and `kept`, not ITEM-17's; the field is written (see E-ITEM-18).
-- ITEM-50: `--size`, `--whole`, `--caller`, `--kind`, `--base` exclude one another: argparse refuses a second, `argument <second>: not allowed with argument <first>`, exit `2`; so does a non-ITEM-70 `--base`.
-- ITEM-51: A socket, terminal, `/dev/null` or closed stdin on `--kind`, `--size`, `--whole` or `--caller` passes unread, as an agent harness hands a socket when nothing was piped.
+- ITEM-90: `item edit --now-append TEXT` appends TEXT to the block's `now` after one space, an empty `now` taking TEXT alone; reads no stdin, works under both storages; state-ref also bumps `record.updated_at`.
+- ITEM-65: `--size`/`--whole`/`--caller`/`--now-append` run in RULE-40's item turn: a held lock prints RULE-42's line; one they cannot take refuses as RULE-41, `reason: "precondition_failed"` (see E-ITEM-17).
+- ITEM-66: A `--size`/`--whole`/`--caller`/`--now-append` write the body check answers (OUT-10) prints its sentence, exit `2`, `--json` OUT-11's `reason`, `kept`, not ITEM-17's; the field is set (see E-ITEM-18).
+- ITEM-50: `--size`/`--whole`/`--caller`/`--now-append`/`--kind`/`--base` clash: argparse refuses a second, `argument <second>: not allowed with argument <first>`, exit `2`; so does a non-ITEM-70 `--base`.
+- ITEM-51: A socket, terminal, `/dev/null` or closed stdin on `--kind`, `--size`, `--whole`, `--caller` or `--now-append` passes unread, as an agent harness hands a socket when nothing was piped.
 
 ## `item close`
 
@@ -177,7 +181,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 - ITEM-42: That item's `record.title`, while it still reads as a non-empty string, joins ITEM-33's twin search as an open item's title.
 - ITEM-53: Beside a malformed item, `item close` refuses only if it is its item, its parent, or a child, and `item edit --kind` only if it is its item or a child; any other malformed item stops neither (PIN-29).
 - ITEM-54: For ITEM-53 and the board's child counts alike, a malformed item whose `[record]`, or its `parent`, does not read is an open child of every Container; one read without a parent is no child.
-- ITEM-38: Reading that item itself (`item show`, `item close`, `item edit --size`/`--whole`/`--caller`/`--kind`) refuses PIN-14/PIN-15's sentence, then the repair clause of E-ITEM-10 (naming `--base`).
+- ITEM-38: Reading that item (`item show`, `item close`, `item edit --size`/`--whole`/`--caller`/`--now-append`/`--kind`) refuses PIN-14/PIN-15's sentence, then E-ITEM-10's repair clause (naming `--base`).
 - ITEM-77: `item show --json` of that item adds `body_hash` before `message`, over its stored bytes (a file that is not UTF-8 too), the base `item edit` compares under the lock (see E-ITEM-10).
 - ITEM-39: `aco item edit <id> --base HASH < BODY` on that item takes BODY's complete `[record]` as the item's own, `updated_at` moved to now; BODY without a `[record]` refuses as ITEM-38 (see E-ITEM-10).
 - ITEM-40: That `[record]`'s `parent` or `blocked_by` naming a missing item refuses PIN-16/PIN-17's sentence, a malformed one or the item itself ITEM-38's, before any write.
@@ -187,7 +191,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 The forge label `attempt` is a view of the body's `[attempt]` table (BODY-129..BODY-137): the read across
 boards lists attempts by it. Three writes can add the table and each sets the label under
 `storage = "github"`: `item new`, a whole-body `item edit` and `aco outcome` (OUTCOME-08). The narrow
-writes (`--size`, `--whole`, `--kind`, `rule`, `wait`, `cut`, `handover`, `rescope`) only keep a table
+writes (`--size`, `--whole`, `--caller`, `--now-append`, `--kind`, `rule`, `wait`, `cut`, `handover`, `rescope`) only keep a table
 one of those three labelled. A table added outside aco, through `gh issue edit`, is labelled at the next
 whole-body `item edit`.
 
@@ -228,9 +232,13 @@ whole-body `item edit`.
 | ITEM-24 | `item edit --whole REASON` patches only the top-level `whole`, reads no stdin, works under both storages | `EDITED #<n> whole=<reason>` | `--json`: `reason: "edited"`, `item`, `whole` |
 | ITEM-47 | `item edit --kind task\|container` sets only an open item's type, both storages; else `#<n> is not an open item` | `EDITED #<n> kind=<kind>` | `--json`: `item`, `number`, `kind` (see E-ITEM-13) |
 | ITEM-48 | `--kind task` on an item with an open child | `#<n> has an open child; a container with open children stays a container` | exit `2`, before any write (see E-ITEM-13) |
-| ITEM-49 | A file or pipe on the stdin of `--kind`, `--size`, `--whole` or `--caller` | `item edit --<flag> reads no stdin; drop the redirect` | exit `2`, before any write |
+| ITEM-49 | A file or pipe on the stdin of `--kind`, `--size`, `--whole`, `--caller` or `--now-append` | `item edit --<flag> reads no stdin; drop the redirect` | exit `2`, before any write |
 | ITEM-64 | `--size`, `--whole`, `--caller` or `--kind` naming the value already set | `UNCHANGED #<n> <field>=<value>` | `--json`: `reason: "unchanged"`, ITEM-22/24/47/88's keys; exit `0`, and writes nothing |
 | ITEM-88 | `item edit --caller KIND` writes only `[caller]`, reads no stdin, either storage, as ITEM-21 does `size` | `EDITED #<n> caller=<kind>` | `--json`: `reason: "edited"`, `item`, `caller` |
+| ITEM-91 | `item edit --now-append TEXT` prints the `now` written, display controls escaped as ITEM-56 shows them | `EDITED #<n> now=<now>` | `--json`: `reason: "edited"`, `item`, `now` (as stored) |
+| ITEM-92 | A TEXT that is empty, padded with a blank, holding a line break, TAB or display control, or over 512 characters | `--now-append must be one bounded non-empty line` | exit `2`, before any read |
+| ITEM-93 | Under `github`, a body without a valid aco block (none, or no `now`) | `#<n> <body defect sentence>; item edit --now-append needs a valid aco block` | exit `2`, nothing written; state-ref: ITEM-38 |
+| ITEM-94 | A `now` that already is TEXT or ends with one space and TEXT | `UNCHANGED #<n> now=<now>` | `--json`: `reason: "unchanged"`, ITEM-91's keys; exit `0`, and writes nothing |
 | ITEM-41 | That `[record]` naming `state = "closed"` | `a repair records state = "open"; close <id> afterwards with aco item close <id>` | before any write |
 
 In the third column, `<...>` and `#N` stand for the value the command names; every other spec and test cites a row by its ID.
@@ -249,6 +257,22 @@ EDITED #484 size=S
 $ aco item edit 484 --size S
 UNCHANGED #484 size=S
 exit 0
+```
+
+ITEM-90 to ITEM-94 in a shell, the `now` being `Ready.`:
+
+```console
+$ aco item edit 484 --now-append 'Landed with PR #7.'
+EDITED #484 now=Ready. Landed with PR #7.
+$ aco item edit 484 --now-append 'Landed with PR #7.'
+UNCHANGED #484 now=Ready. Landed with PR #7.
+exit 0
+$ aco item edit 484 --now-append ''
+2> ERROR: --now-append must be one bounded non-empty line
+exit 2
+$ aco item edit 72 --now-append 'Done.'
+2> ERROR: #72 body malformed: aco: no aco block; item edit --now-append needs a valid aco block
+exit 2
 ```
 
 ## Never

@@ -41,7 +41,6 @@ from . import (
     cmd_status,
     cmd_wait,
     cmd_withdraw,
-    expectation_grammar,
     github,
     github_calls,
     github_responses,
@@ -540,20 +539,7 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
     edit.add_argument(
         "item", type=workboard.parse_item_reference, help=f"the item to edit, {ITEM_REF_HELP}"
     )
-    one_field = edit.add_mutually_exclusive_group()
-    refuses_stdin = "reads no stdin; a piped or redirected body is refused"
-    for flag, noun, choices, metavar in (
-        *((f.flag, f.noun, f.choices, f.metavar) for f in cmd_item_edit.BLOCK_FIELDS),
-        ("--kind", "kind", ITEM_EDIT_KINDS, None),
-    ):
-        help_text = f"set only this item's {noun} (any storage); {refuses_stdin}"
-        one_field.add_argument(flag, choices=choices, metavar=metavar, help=help_text)
-    one_field.add_argument(
-        "--base",
-        metavar="HASH",
-        type=expectation_grammar.hash_argument,
-        help="the body hash item show --json printed; the stdin body then replaces the whole body",
-    )
+    cmd_item_edit.add_edit_flags(edit)
     report.add_json_flag(edit)
     close = item_commands.add_parser(
         "close", help="close a state-ref item; the file stays, next and board let it go"
@@ -580,9 +566,6 @@ def _parser() -> usage.UsageErrorParser:
 
 
 BODY_TEMPLATE_KINDS = ("task", "feature", "container")
-# `item edit --kind`'s targets: an item turns container with its first
-# child and back to task once none is open.
-ITEM_EDIT_KINDS = (body.ItemKind.TASK.value, body.ItemKind.CONTAINER.value)
 DEFAULT_BODY_TEMPLATE_KIND = "task"
 
 STATE_REF_ITEM_PAST_THE_ID_SPACE = "{number} " + workboard.NAMES_NO_ITEM

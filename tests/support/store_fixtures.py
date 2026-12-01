@@ -327,12 +327,14 @@ def item_record(
     return record
 
 
-def state_ref_body(prose: str, extra_toml: str = "", **record: object) -> str:
+def state_ref_body(
+    prose: str, extra_toml: str = "", *, block_toml: str = MINIMAL_BLOCK_TOML, **record: object
+) -> str:
     """A valid state-ref item body whose prose line is `prose`, whose `[record]` is `record` over
-    an open task's defaults and whose block carries `extra_toml` after the minimal block."""
+    an open task's defaults and whose block is `block_toml` followed by `extra_toml`."""
     fields = {"title": "Karte", "state": "open", "kind": "task"} | record
     data = {
-        **tomllib.loads(MINIMAL_BLOCK_TOML + extra_toml),
+        **tomllib.loads(block_toml + extra_toml),
         "record": item_record(**fields),  # type: ignore[arg-type]
     }
     return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
