@@ -1,0 +1,8 @@
+claim_id = "1d752d3ace204652b52e0cf5f39c567f"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "6f033da4462794efc355634178b89046a8cbcd9b"
+branch = "claude/issue-1177-a-card-asked-at-the-centre-has-one-contr"
+scope = [".aco/ahead-of-caller.toml", "docs/ARCHITECTURE.md", "pyproject.toml", "specs/card-contract.spec.md", "specs/mcp.spec.md", "src/aco/card_contract.py", "src/aco/expectation_grammar.py", "src/aco/expectations.py", "src/aco/mcp_server.py", "tests/support/option_cards.py", "tests/test_card_contract.py", "tests/test_card_contract_records.py", "tests/test_cmd_check_option_lines.py", "tests/test_cmd_mcp.py", "tests/test_expectation_grammar_asked_on.py", "tests/test_expectations_ask.py", "tests/test_mcp_server.py"]
+opened_commit = "8154a4573fe2c23ddd189f85e734901cd6c22ed3"
+whole_reason = "The contract module, the grammar functions it calls, stdio ask's schema built from it, its spec and its ahead-of-caller entry are one public surface; any one alone ships an unspecified or uncalled contract or a second schema."
