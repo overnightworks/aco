@@ -1066,14 +1066,13 @@ class GitHubForge:
                 ["api", f"repos/{self.repository}/issues/{number}/comments", "--input", "-"],
                 input_data=json.dumps({"body": comment}).encode("utf-8"),
             )
+        self.close_issue(number)
+
+    def close_issue(self, number: int) -> None:
+        """Closes `number`: one PATCH of its `state`. Not part of the `ForgeWriter` port, for
+        the reason `close_landed_item` is not."""
+        issue = f"repos/{self.repository}/issues/{number}"
         self._run(
-            [
-                "api",
-                "--method",
-                "PATCH",
-                f"repos/{self.repository}/issues/{number}",
-                "--input",
-                "-",
-            ],
+            ["api", "--method", "PATCH", issue, "--input", "-"],
             input_data=json.dumps({"state": "closed"}).encode("utf-8"),
         )

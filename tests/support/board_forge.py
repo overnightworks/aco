@@ -54,6 +54,7 @@ class ForgeOperation(StrEnum):
     CREATE_ISSUE = "create_issue"
     ADD_LABEL = "add_label"
     REMOVE_LABEL = "remove_label"
+    CLOSE_ISSUE = "close_issue"
 
 
 @dataclass(frozen=True)
@@ -326,19 +327,22 @@ class BoardForge:
         if state.listing_failure is not None:
             raise forge.ForgeError(state.listing_failure)
         return tuple(
-            board_issue(
-                number,
-                item.title,
-                item.body,
-                labels=tuple(item.labels),
-                kind=None if item.kind is None else ItemKind(item.kind),
-                author_is_member=item.author_is_member,
-                children_closed=_closed_count(item),
-                children_total=None if item.children is None else len(item.children),
-                parent=self._parent_reference(item.parent),
-            )
+            self._board_issue(number, item)
             for number, item in state.items.items()
             if number not in state.closed
+        )
+
+    def _board_issue(self, number: int, item: StoredItem) -> workboard.Issue:
+        return board_issue(
+            number,
+            item.title,
+            item.body,
+            labels=tuple(item.labels),
+            kind=None if item.kind is None else ItemKind(item.kind),
+            author_is_member=item.author_is_member,
+            children_closed=_closed_count(item),
+            children_total=None if item.children is None else len(item.children),
+            parent=self._parent_reference(item.parent),
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:
@@ -421,7 +425,12 @@ class BoardForge:
         _unsupported("list_recently_closed_issues")
 
     def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
-        _unsupported("newest_labelled_issues")
+        """The items carrying `label`, open or closed, newest first."""
+        return tuple(
+            self._board_issue(number, item)
+            for number, item in sorted(self._state().items.items(), reverse=True)
+            if label in item.labels
+        )
 
     def link_child(self, parent: int, child: int) -> None:
         _unsupported("link_child")
@@ -434,6 +443,11 @@ class BoardForge:
         self._replace_state(state)
         self._log(ForgeRequest(ForgeOperation.CREATE_ISSUE, number))
         return number
+
+    def close_issue(self, number: int) -> None:
+        """What `github.GitHubForge.close_issue` does: the item is closed."""
+        self._log(ForgeRequest(ForgeOperation.CLOSE_ISSUE, number))
+        self.close_item(number)
 
     def add_label(self, number: int, label: str) -> None:
         self._log(ForgeRequest(ForgeOperation.ADD_LABEL, number))
