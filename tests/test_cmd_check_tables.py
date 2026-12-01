@@ -26,7 +26,7 @@ def test_check_prints_body_ok_for_a_block_without_a_table_and_for_a_complete_one
     """Spec: BODY-146, BODY-147, BODY-164, BODY-165. Examples: E-BODY-27, E-BODY-30."""
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
-    assert (result.status, result.stdout) == (0, "body ok\n")
+    assert (result.status, result.stdout, result.stderr) == (0, "body ok\n", "")
 
 
 @pytest.mark.parametrize(
