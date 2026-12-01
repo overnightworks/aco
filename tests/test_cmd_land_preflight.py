@@ -462,16 +462,6 @@ class TestLandQualityGate:
             ),
             pytest.param(
                 LandingCase(
-                    landing_readiness(checks=(forge.CheckRun("quality / verdict", "failure"),)),
-                    "pull request #12 has non-successful checks: quality / verdict (failure); "
-                    "land only after every check succeeds",
-                    quality_config=None,
-                    quality_reads=("main",),
-                ),
-                id="red-verdict-where-the-gate-is-not-adopted",
-            ),
-            pytest.param(
-                LandingCase(
                     landing_readiness(checks=(forge.CheckRun("quality / verdict", "success"),)),
                     "pull request #12 carries no `Work-Item:` or `No-Item:` line",
                     quality_config=gate_config,

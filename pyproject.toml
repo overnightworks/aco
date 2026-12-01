@@ -255,7 +255,7 @@ as_packages = false
 ignore_imports = ["aco.process -> subprocess"]
 
 [[tool.importlinter.contracts]]
-name = "Only the gh and git owners run commands"
+name = "Only the command owners run commands"
 type = "forbidden"
 source_modules = ["aco", "aco.**"]
 forbidden_modules = ["aco.process"]
@@ -263,8 +263,8 @@ forbidden_modules = ["aco.process"]
 # allowed process caller (github, checkout, store) further up
 # their own chain, so checking indirectly would flag every one of those
 # callers too instead of only the module that itself imports process.
-# `mcp_relay` starts aco's own fresh process, never gh or git.
-# `cmd_land_door` runs `quality merge`, the one other command aco starts.
+# `mcp_relay` starts aco's own fresh process and `cmd_land_door` runs `quality merge`; neither
+# runs gh or git.
 allow_indirect_imports = true
 as_packages = false
 ignore_imports = [
