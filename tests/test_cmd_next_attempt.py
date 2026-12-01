@@ -1,6 +1,6 @@
 """`aco next` and the attempt of an item: an ended one still open is listed under `close:`, a
 running one is never proposed, and a container whose attempt runs is never closable
-(NEXT-07, NEXT-18, NEXT-20, NEXT-28, NEXT-59, NEXT-75, NEXT-76, NEXT-77)."""
+(NEXT-07, NEXT-18, NEXT-20, NEXT-28, NEXT-43, NEXT-59, NEXT-75, NEXT-76, NEXT-77)."""
 
 import json
 from pathlib import Path
@@ -175,6 +175,20 @@ def test_an_ended_attempt_alone_names_no_work_and_lists_its_close(
     )
 
 
+def test_an_idea_with_an_ended_attempt_is_never_listed_for_its_close(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: NEXT-43, NEXT-75"""
+    serve(
+        monkeypatch,
+        task(73, "Ended idea", {"attempt": ENDED_TABLE}, labels=(workboard.DEFAULT_IDEA_LABEL,)),
+    )
+
+    payload = json.loads(run_cli(["next", "--json"], capsys).stdout)
+
+    assert (payload["close"], payload["ideas"], skipped_reasons(payload)) == ([], [73], [])
+
+
 def test_a_malformed_attempt_names_its_body_defect_not_an_attempt_reason(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -222,6 +236,11 @@ def test_a_malformed_attempt_names_its_body_defect_not_an_attempt_reason(
             {"attempt": OPEN_TABLE, "slice": slice_entries("Scheibe 1")},
             ("cut_slice", [], []),
             id="an-uncut-row-is-cut-beside-the-running-attempt",
+        ),
+        pytest.param(
+            {"attempt": ENDED_TABLE, "slice": slice_entries("Scheibe 1")},
+            ("cut_slice", [], []),
+            id="an-uncut-row-is-cut-beside-the-ended-attempt",
         ),
     ],
 )
