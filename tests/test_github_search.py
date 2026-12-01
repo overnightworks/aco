@@ -111,8 +111,9 @@ def test_a_failing_runner_fails_the_search_with_its_error() -> None:
     ],
 )
 def test_an_answer_that_is_no_search_result_is_malformed(answer: str) -> None:
+    runner = _Runner(answer)
     with pytest.raises(forge.ForgeMalformedResponseError):
-        _read(_Runner(answer))
+        _read(runner)
 
 
 def test_the_first_hits_are_read_in_one_request_with_the_grouped_form_enabled_and_the_total() -> (
