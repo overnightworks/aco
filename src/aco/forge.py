@@ -447,12 +447,6 @@ class CheckRun:
     conclusion: str | None
 
 
-def pin_names_head(head_sha: str, pin: str) -> bool:
-    """Whether a `land --head` pin names `head_sha`: the pin, always given, is a prefix of
-    the head."""
-    return head_sha.startswith(pin)
-
-
 @dataclass(frozen=True)
 class LandingReadiness:
     """Every fact `aco land`'s preflight judges before its first write,

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import CliRun, run_cli
+from forge_over import forge_over
 from github_fixtures import LandedWorld, landed_world, landing_readiness, serve_forge
 from lane_record_fixtures import approving_record_file
 from queue_forge import LANDS, QueueForge, QueueRead
@@ -51,7 +52,7 @@ class Pin(StrEnum):
     OTHER_HEAD = "other head"
 
 
-OTHER_HEAD = "abcdef0"
+OTHER_HEAD = "f" * 40
 
 
 def pinned_other_head(queued_head: str) -> str:
@@ -113,7 +114,7 @@ def world(
         body=case.body,
         stored_run=case.pin is Pin.QUEUED_HEAD,
     )
-    queue = QueueForge.over(landed.landing.forge)
+    queue = forge_over(QueueForge, landed.landing.forge)
     queue.closes_on_merge = True
     queue.queue_branches = {"main"} if case.queue_rule else set()
     queue.queue_reads = {NUMBER: list(case.reads)}

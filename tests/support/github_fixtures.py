@@ -29,7 +29,7 @@ from store_fixtures import (
     state_ref_tip,
 )
 
-from aco import body, cmd_land, forge, github, protocol, store, workboard
+from aco import body, cmd_land_door, forge, github, protocol, store, workboard
 from aco.workboard import IssueDependency, MergeMethod
 
 WORK_ITEM_ISSUE = 72
@@ -391,7 +391,7 @@ class FakeForge:
         which pins exactly what an unconfigured checkout does -- and `None` removes it.
         Each read's path and commit land in `file_reads`."""
         self._run()
-        if path == cmd_land._LAND_QUALITY_CONFIG_PATH:
+        if path == cmd_land_door.QUALITY_CONFIG_PATH:
             self.quality_config_reads.append(sha)
             if self.quality_config_error is not None:
                 raise self.quality_config_error

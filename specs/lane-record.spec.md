@@ -97,7 +97,7 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-36: `verdicts` lists each review and gate verdict, oldest first, as `stage` (`review` or `gate`), `verdict` (`approve` or `revise`) and the full commit `sha` it judged; the list may be empty.
 - LANREC-37: `experiment`, optional, is a tag as LANREC-20 reads one; `risk`, optional, is the lane's risk class, `material` or `normal`, else refused `risk must be material or normal`; no value holds whitespace.
 - LANREC-48: `misses`, optional, holds a whole number from `0` to `999` for each finding stage: how many of its blocking findings the head contract's Misses rule counts, its exclusions applied by the writer.
-- LANREC-38: `aco land <n> --head <reviewed> --record <file>` refuses `the lane record's last verdict judged <full>, not the reviewed <reviewed>`, exit `2`, unless `<full>` starts with `<reviewed>`.
+- LANREC-38: `aco land <n> --head <reviewed> --record <file>` refuses `the lane record's last verdict judged <full>, not the reviewed <reviewed>`, exit `2`, unless `<full>` equals `<reviewed>`.
 - LANREC-39: A record that states no verdict refuses `the lane record states no review or gate verdict, so it judged no head to land`, exit `2`.
 - LANREC-40: LANREC-31 at parse; LANREC-38, 39, 44, 99 after board.toml; LANREC-97, 98, 99 after LANDCMD-50; LANREC-100 after LANDCMD-10; all before any merge or write, a rerun too but LANREC-100 (E-LANREC-04).
 - LANREC-41: Without stored runs, `aco release --abandoned <reason> --record <file>` writes the file's record; `--merged` refuses `--record applies to --abandoned only`, exit `2`; neither, REL-01 (E-LANREC-05).
@@ -113,9 +113,9 @@ LANREC-47 and the writer's part of LANREC-48 (Misses and its exclusions) bind th
 
 ## Stored runs
 
-A stored run is one span of a lane's stages, begun and added once; one workflow run may store several in sequence, and a lane may span several workflow runs. `aco lane-record begin` marks a run and `aco lane-record add` stores its record, both under the claim's id: the claim's runs file `runs/<claim-id>.json` of `refs/aco/state` (CAS-27, CAS-28), one file per live claim that has runs, which no command but these, `aco lane-record show` and a release reads. `<run>` is a run id, `<tip>` a full 40-digit commit sha, `<label>` the item as its storage names it (`#42`, `aco-xxxxxx`) or `lane <branch>`, and `<stage>` one of `build`, `review`, `fix`, `test`, `gate`. `<claim>` names the claim a command works on: an `<item>`, or `--branch <branch>` for an issue-less or adopted lane; an `add` takes the item, if any, before its `<file>`.
+A stored run is one span of a lane's stages, begun and added once; one workflow run may store several in sequence, and a lane may span several workflow runs. `aco lane-record begin` marks a run and `aco lane-record add` stores its record, both under the claim's id: the claim's runs file `runs/<claim-id>.json` of `refs/aco/state` (CAS-27, CAS-28), one file per live claim that has runs, which no command but these, `aco lane-record show` and a release reads. `<run>` is a run id, `<tip>` a full 40-digit commit sha, `<label>` the item as its storage names it (`#42`, `aco-xxxxxx`) or `lane <branch>`, and `<stage>` one of `build`, `review`, `fix`, `test`, `gate`. `<handover>` is the `aco handover` line of REL-41, by item or `--branch` for a lane claim, and `<claim>` names the claim a command works on: an `<item>`, or `--branch <branch>` for an issue-less or adopted lane; an `add` takes the item, if any, before its `<file>`.
 - LANREC-52: `aco lane-record begin <claim> --run <run> [--start-tip <tip>] [--agent NAME] [--json]` adds a begun entry and prints `BEGAN run <run> of <label>` (E-LANREC-12, E-LANREC-24).
-- LANREC-63: Only the claim's holder may begin or add: another session refuses `only the holder may begin a run of <label> (holder='…', this session='…')`, `add a run to` for an add (E-LANREC-13).
+- LANREC-63: Another session refuses `only the holder may begin a run of <label>; take the claim over with <handover> (holder='…', this session='…')`, `add a run to` for an add (E-LANREC-13).
 - LANREC-68: A begin or an add for an unclaimed item, or for a `--branch` without a live lane claim (an issue claim's branch included), refuses with REL-09's sentence, exit `2` (E-LANREC-25).
 - LANREC-106: A begin, an add or a show naming both an item and `--branch`, or neither, refuses `name either an item or --branch, not both and not neither`, exit `2`, before any read (E-LANREC-25).
 - LANREC-53: The same run id and start tip prints `ALREADY BEGUN run <run> of <label>` and changes nothing; another refuses `run <run> of <label> was begun with start tip <tip>, not <tip>`, `none` if missing.
@@ -199,7 +199,7 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - A missing figure is never written as `0`, and no figure is guessed from another source.
 - A lane released before this record existed has none, and nothing backfills the append-only state ref.
 - The record holds no cost or token figure: no source aco can read has one.
-- LANREC-99 and LANREC-100 are tripwires for cooperative agents, not boundaries (aco#1064 line 1): the boundary is agents under their own OS user (platform#885), not built. aco reads the class and verdicts the lane's writer states and cannot tell a review that ran from one written, and a merge outside `aco land` (`gh pr merge`, `quality merge`) released with `aco release --merged` is judged by neither; every agent acts under the operator's identity, so no forge setting requires a review either.
+- LANREC-99 and LANREC-100 are tripwires for cooperative agents, not boundaries (aco#1064 line 1): the boundary is agents under their own OS user (platform#885), not built. aco reads the class and verdicts the lane's writer states and cannot tell a review that ran from one written, and a merge outside `aco land` (`gh pr merge`, a `quality merge` run by hand) released with `aco release --merged` is judged by neither; every agent acts under the operator's identity, so no forge setting requires a review either.
 
 ## Examples
 
@@ -395,10 +395,10 @@ Setup: bare-remote, issue `#42` claimed by `Ada`, a valid file `lane-record.json
 
 ```console
 $ aco lane-record begin 42 --run run-1
-ERROR: only the holder may begin a run of #42 (holder='Ada', this session='Bea')
+ERROR: only the holder may begin a run of #42; take the claim over with `aco handover 42 --from Ada --reason <text>` (holder='Ada', this session='Bea')
 exit 2
 $ aco lane-record add 42 lane-record.json --run run-1 --end-tip <sha> --ran build
-ERROR: only the holder may add a run to #42 (holder='Ada', this session='Bea')
+ERROR: only the holder may add a run to #42; take the claim over with `aco handover 42 --from Ada --reason <text>` (holder='Ada', this session='Bea')
 exit 2
 ```
 

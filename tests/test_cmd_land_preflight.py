@@ -462,17 +462,6 @@ class TestLandQualityGate:
             ),
             pytest.param(
                 LandingCase(
-                    landing_readiness(checks=(forge.CheckRun("quality / verdict", "failure"),)),
-                    "pull request #12 has non-successful checks: quality / verdict (failure); "
-                    "land only after every check succeeds",
-                    quality_config=gate_config,
-                    quality_reads=("main",),
-                    body="Advances #72",
-                ),
-                id="red-verdict",
-            ),
-            pytest.param(
-                LandingCase(
                     landing_readiness(checks=(forge.CheckRun("quality / verdict", "success"),)),
                     "pull request #12 carries no `Work-Item:` or `No-Item:` line",
                     quality_config=gate_config,
@@ -545,7 +534,7 @@ class TestLandQualityGate:
         indirect=True,
     )
     def test_refusal(self, world: LandingScenario, capsys: pytest.CaptureFixture[str]) -> None:
-        """Spec: LANDCMD-02, LANDCMD-43, LANDCMD-46 -- exact refusal and no writes."""
+        """Spec: LANDCMD-02, LANDCMD-06, LANDCMD-43, LANDCMD-46 -- exact refusal and no writes."""
         capsys.readouterr()
         observed, expected = refusal_observations(
             world,
@@ -596,29 +585,23 @@ class TestLandEntry:
                     landing_readiness(),
                     "pull request #12 head is "
                     + MERGE_COMMIT_SHA
-                    + ", not the reviewed 0000000; review the new head before landing",
-                    arguments=("--head", "0000000"),
+                    + ", not the reviewed "
+                    + "0" * 40
+                    + "; review the new head before landing",
+                    arguments=("--head", "0" * 40),
                     requests_positive=True,
                 ),
                 id="moved-head",
             ),
             pytest.param(
                 LandingCase(
-                    landing_readiness(),
-                    "pull request #12 head is "
-                    + MERGE_COMMIT_SHA
-                    + ", not the reviewed d4e5f6a; review the new head before landing",
-                    arguments=("--head", "d4e5f6a"),
-                ),
-                id="reviewed-inside-but-not-a-prefix",
-            ),
-            pytest.param(
-                LandingCase(
                     replace(landing_readiness(checks=()), open=False),
                     "pull request #12 head is "
                     + MERGE_COMMIT_SHA
-                    + ", not the reviewed 0000000; review the new head before landing",
-                    arguments=("--head", "0000000"),
+                    + ", not the reviewed "
+                    + "0" * 40
+                    + "; review the new head before landing",
+                    arguments=("--head", "0" * 40),
                 ),
                 id="moved-head-and-not-open",
             ),
@@ -637,7 +620,7 @@ class TestLandEntry:
                 LandingCase(
                     landing_readiness(),
                     "a coordinator override requires --role coordinator",
-                    arguments=("--coordinator-override", "--head", "0000000"),
+                    arguments=("--coordinator-override", "--head", "0" * 40),
                     requests=0,
                 ),
                 id="override-and-moved-head",
@@ -669,7 +652,7 @@ class TestLandEntry:
         pytest.param(
             LandingCase(
                 landing_readiness(),
-                "--head must be 7 to 40 hex digits",
+                "--head must be the full 40-digit sha",
                 arguments=("--head", "main"),
             ),
             id="head-not-hex",
@@ -677,15 +660,15 @@ class TestLandEntry:
         pytest.param(
             LandingCase(
                 landing_readiness(),
-                "--head must be 7 to 40 hex digits",
-                arguments=("--head", "a1b2c3"),
+                "--head must be the full 40-digit sha",
+                arguments=("--head", MERGE_COMMIT_SHA[:7]),
             ),
-            id="head-shorter-than-7",
+            id="head-a-prefix",
         ),
         pytest.param(
             LandingCase(
                 landing_readiness(),
-                "--head must be 7 to 40 hex digits",
+                "--head must be the full 40-digit sha",
                 arguments=("--head", MERGE_COMMIT_SHA + "0"),
             ),
             id="head-longer-than-40",
@@ -693,7 +676,7 @@ class TestLandEntry:
         pytest.param(
             LandingCase(
                 landing_readiness(),
-                "--head must be 7 to 40 hex digits",
+                "--head must be the full 40-digit sha",
                 arguments=("--head", "main"),
                 state_ref=True,
             ),
@@ -702,7 +685,7 @@ class TestLandEntry:
         pytest.param(
             LandingCase(
                 landing_readiness(),
-                "--head must be 7 to 40 hex digits",
+                "--head must be the full 40-digit sha",
                 arguments=("--head", "main"),
                 merged=True,
             ),

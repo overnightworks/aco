@@ -26,6 +26,12 @@ item = "#1042"
 date = 2026-11-22
 reason = "mcp_relay starts aco's own fresh `aco mcp --direct` process, never gh or git"
 
+[[gate.loosened]]
+what = 'import contract "Only the gh and git owners run commands" ignores aco.cmd_land_door -> aco.process'
+item = "#1166"
+date = 2026-12-01
+reason = "ruled in #1166 line 1, option A: the door path of aco land starts `quality merge`, aco's merge door, never gh or git; the change that stops aco land from starting quality merge as a command removes this ignore in the same change"
+
 [[root.allow]]
 entry = "specs/"
 reason = "the command specs that own each command's behaviour and printed literals"
