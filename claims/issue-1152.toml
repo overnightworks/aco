@@ -1,8 +1,0 @@
-claim_id = "746457b213da412a9477204244442035"
-agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
-role = "builder"
-base = "3582fc574be0b15b7f28bde4061fee1b3b94aef7"
-branch = "claude/issue-1152-aco-pins-quality-v0-30-0-and-drops-the-n"
-scope = [".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml", "pyproject.toml", "quality/baseline.toml", "quality/config.toml"]
-opened_commit = "71d5489a000cefb3b59aeed899ae2c484883a636"
-whole_reason = "The pin and the findings it turns red move together, or quality check stays red."
