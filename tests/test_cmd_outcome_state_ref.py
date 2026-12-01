@@ -61,7 +61,7 @@ _end = partial(end_attempt, ITEM_ID)
 
 
 @pytest.mark.usefixtures("seeded")
-@pytest.mark.parametrize("outcome", item_attempt.OUTCOMES)
+@pytest.mark.parametrize("outcome", item_attempt.UNSHOWN_OUTCOMES)
 def test_an_open_attempt_takes_each_outcome_and_no_label_is_called(
     capsys: pytest.CaptureFixture[str], outcome: str
 ) -> None:

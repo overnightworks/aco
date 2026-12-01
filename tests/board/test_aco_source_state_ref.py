@@ -4,8 +4,7 @@ ABRD-78, ABRD-80): every read and write builds its own context, so a decision
 reads the state ref afresh, and a write after a stale read refuses with
 CAS-20 and loses nothing."""
 
-import tomllib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
@@ -13,11 +12,9 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from aco_board_fixtures import BoardClient, Lister, LoggedLines, serving
+from aco_board_fixtures import BoardClient, Lister
 from board_fixtures import (
-    MINIMAL_BLOCK_TOML,
     OPERATOR_WAIT,
-    block_body,
     write_repository_config,
 )
 from cli_fixtures import real_git, run_cli, set_git_identity, stub_board_config_tracked
@@ -28,14 +25,12 @@ from option_cards import (
     open_option_entry,
     stored_recording,
 )
-from store_fixtures import item_record, path_without_gh, push_item_tree
+from store_fixtures import path_without_gh, push_item_tree, state_ref_item_file
 
 from aco import body, cli, decide, expectation_grammar, items, protocol, session, store
-from aco.board.aco_source import RECORDING_LACKING, AcoSource
+from aco.board.aco_source import RECORDING_LACKING
 from aco.board.board import LINE_CHANGED
 
-_REAL_RUN_CONTEXT = session.run_context
-"""Taken before the board conftest's seam replaces it with the test forge."""
 _FIRST_ID, _SECOND_ID = "aco-000001", "aco-000002"
 _FIRST, _SECOND = items.item_number(_FIRST_ID), items.item_number(_SECOND_ID)
 _QUESTION = "Bleibt der Song offen?"
@@ -43,18 +38,6 @@ _QUESTION = "Bleibt der Song offen?"
 
 def _two_open_lines() -> tuple[dict[str, object], ...]:
     return (open_option_entry(), open_option_entry(_QUESTION))
-
-
-def _item_file(*entries: dict[str, object], title: str = "Karte", **block_entries: object) -> bytes:
-    """A state-ref item body: `entries` as its lines, `block_entries` beside them and its
-    `[record]` table."""
-    data = {
-        **tomllib.loads(MINIMAL_BLOCK_TOML),
-        **block_entries,
-        "expectation": list(entries),
-        "record": item_record(title=title, state="open", kind="task"),
-    }
-    return block_body(body.render_block(data).removesuffix("\n")).encode()
 
 
 @dataclass(frozen=True)
@@ -92,28 +75,25 @@ def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def checkout(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, bare_remote: Path, worktree: Path
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    bare_remote: Path,
+    worktree: Path,
+    real_run_context: None,
 ) -> _StateRefCheckout:
     """A checkout pinned to `storage = "state-ref"` whose `origin` is
     `bare_remote`, read by aco's real context builder with no `gh` on `PATH`."""
-    push_item_tree(bare_remote, worktree, {f"{_FIRST_ID}.md": _item_file(*_two_open_lines())})
+    push_item_tree(
+        bare_remote, worktree, {f"{_FIRST_ID}.md": state_ref_item_file(*_two_open_lines())}
+    )
     real_git(worktree, "remote", "add", "origin", f"file://{bare_remote}")
     real_git(worktree, "push", "origin", "main")
     real_git(worktree, "remote", "set-head", "origin", "main")
     write_repository_config(worktree, 'storage = "state-ref"\ncanonical_remote = "origin"\n')
     stub_board_config_tracked(monkeypatch)
     monkeypatch.setenv("PATH", path_without_gh(tmp_path))
-    monkeypatch.setattr(session, "run_context", _REAL_RUN_CONTEXT)
     monkeypatch.chdir(worktree)
     return _StateRefCheckout(worktree, bare_remote)
-
-
-@pytest.fixture
-def state_ref_board(checkout: _StateRefCheckout, logged: LoggedLines) -> Iterator[BoardClient]:
-    """The real board server over the state-ref checkout; its request lines go to
-    `logged`, never to a test's captured output."""
-    with serving(AcoSource(directory=checkout.worktree)) as client:
-        yield client
 
 
 def _first_card(board: BoardClient, listed_items: Lister) -> list[dict[str, Any]]:
@@ -148,7 +128,10 @@ def test_items_with_a_record_are_listed_in_the_rulings_order(
     the item asked on the newer day comes first, whatever its number."""
     newer = {**open_option_entry(), "asked_on": date(2026, 10, 29)}
     checkout.seed(
-        {f"{_FIRST_ID}.md": _item_file(newer), f"{_SECOND_ID}.md": _item_file(open_option_entry())}
+        {
+            f"{_FIRST_ID}.md": state_ref_item_file(newer),
+            f"{_SECOND_ID}.md": state_ref_item_file(open_option_entry()),
+        }
     )
 
     assert [item["number"] for item in listed_items(state_ref_board)] == [_FIRST, _SECOND]
@@ -189,7 +172,7 @@ def test_a_decision_is_stored_with_via_board_and_the_card_hash_it_read(
 
 def _card_edited(capsys: pytest.CaptureFixture[str]) -> None:
     """The head rewrites line 1's question through `aco item edit`."""
-    edited = _item_file(
+    edited = state_ref_item_file(
         {**open_option_entry(), "question": "Anders gefragt?"}, _two_open_lines()[1]
     )
     assert edit_item(_FIRST_ID, capsys, stdin=edited.decode()).status == 0
@@ -309,7 +292,7 @@ def test_two_decisions_on_two_items_back_to_back_are_both_stored(
 ) -> None:
     """ABRD-03, ABRD-17: a fresh context per write, so the second write
     starts from the first one's commit."""
-    one_line = _item_file(open_option_entry())
+    one_line = state_ref_item_file(open_option_entry())
     checkout.seed({f"{_FIRST_ID}.md": one_line, f"{_SECOND_ID}.md": one_line})
     listed = {item["number"]: item["lines"] for item in listed_items(state_ref_board)}
     commits = checkout.commits()
@@ -350,7 +333,7 @@ def test_a_step_answer_on_a_state_ref_item_clears_the_step_and_writes_now_withou
 ) -> None:
     """ABRD-168, ABRD-169: one state-ref commit, no forge label to remove, the item open."""
     step = {"purpose": "Why.", "actions": "Do this.", "expected": "See it."}
-    checkout.seed({f"{_FIRST_ID}.md": _item_file(wait=OPERATOR_WAIT, step=step)})
+    checkout.seed({f"{_FIRST_ID}.md": state_ref_item_file(wait=OPERATOR_WAIT, step=step)})
     commits = checkout.commits()
 
     answered = state_ref_board.answer_step_through_api(_FIRST, "no", "Stayed red.")
@@ -370,7 +353,7 @@ def test_a_hand_written_paste_step_on_a_state_ref_item_is_listed_in_the_paste_fo
 ) -> None:
     """Spec: ABRD-157, MCP-94"""
     step = {"purpose": "Why.", "paste": "make rotate", "expected": "See it."}
-    checkout.seed({f"{_FIRST_ID}.md": _item_file(wait=OPERATOR_WAIT, step=step)})
+    checkout.seed({f"{_FIRST_ID}.md": state_ref_item_file(wait=OPERATOR_WAIT, step=step)})
 
     listed = state_ref_board.listed_step(_FIRST)
 
@@ -392,7 +375,7 @@ def test_an_item_edit_on_a_state_ref_item_keeps_an_older_step_table_with_its_ans
         "expected": "See it.",
         "answer": "Report the id.",
     }
-    edited = _item_file(*_two_open_lines(), step=step)
+    edited = state_ref_item_file(*_two_open_lines(), step=step)
 
     assert edit_item(_FIRST_ID, capsys, stdin=edited.decode()).status == 0
 
@@ -417,7 +400,7 @@ def test_a_recorded_card_on_the_state_ref_is_answered_only_with_its_recording_st
 ) -> None:
     """ABRD-202: the refusal is the same under both storages, and writes no commit."""
     recorded = {**open_option_entry(), "recording": RECORDING_DIGEST, "rollback": ROLLBACK_TEXT}
-    checkout.seed({f"{_FIRST_ID}.md": _item_file(recorded)})
+    checkout.seed({f"{_FIRST_ID}.md": state_ref_item_file(recorded)})
     if recording_stored:
         stored_recording(tmp_path)
     shown = _first_card(state_ref_board, listed_items)

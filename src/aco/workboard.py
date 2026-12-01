@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import NoReturn
 
 from . import items, protocol, recurring_audit
+from .board_caller import EffectiveCaller, effective_callers
 
 # The body-block codec: parsed, validated, and rendered in `body.py`, one layer
 # below this module. Every reader imports the names it needs from `body` directly;
@@ -625,6 +626,8 @@ class BoardItem:
     # that names no top-level scope yet but still cuts one from a row, so
     # `_buildable` reads both rather than `scope` alone.
     has_slices: bool
+    # The kind of caller this item serves and the item whose block holds it (BOARD-70).
+    caller: EffectiveCaller | None
 
     @property
     def is_waiting(self) -> bool:
@@ -1501,6 +1504,7 @@ class _BoardBuildContext:
     trunk_landings: tuple[datetime, ...]
     container_progress: dict[int, ContainerProgress]
     child_container: dict[int, int]
+    callers: dict[int, EffectiveCaller]
     repository: str
     unreadable_numbers: frozenset[int]
     today: date
@@ -1582,17 +1586,13 @@ def _container_progress(
     return ContainerProgress(len(listed) - len(open_listed), len(listed), open_children, foreign)
 
 
-def _completes_container(
-    issue_number: int,
-    child_container: dict[int, int],
-    container_progress: dict[int, ContainerProgress],
-) -> bool:
+def _completes_container(issue_number: int, context: _BoardBuildContext) -> bool:
     """Whether `issue_number` is the one open child left in its container,
     once at least one sibling has already closed (the completion boost)."""
-    container_number = child_container.get(issue_number)
+    container_number = context.child_container.get(issue_number)
     if container_number is None:
         return False
-    progress = container_progress[container_number]
+    progress = context.container_progress[container_number]
     return progress.closed >= 1 and progress.open_count == 1
 
 
@@ -1612,9 +1612,7 @@ def _board_item(
         config,
         unblocks_count,
         kind=issue.kind,
-        completes_container=_completes_container(
-            issue.number, context.child_container, context.container_progress
-        ),
+        completes_container=_completes_container(issue.number, context),
     )
     active_claim, claim_age, claim_old = _claim_projection(claim, context.claim_ages, observed_at)
     open_blockers = context.blockers[issue.number]
@@ -1690,6 +1688,7 @@ def _board_item(
         childless_verdict=childless_verdict,
         size=parsed.size,
         has_slices=bool(parsed.slices),
+        caller=context.callers.get(issue.number),
     )
 
 
@@ -1726,7 +1725,6 @@ class BoardBuildInputs:
 
 def build_board(inputs: BoardBuildInputs) -> Board:
     issues = inputs.issues
-    open_pull_requests = inputs.open_pull_requests
     recent_merged_pull_requests = inputs.recent_merged_pull_requests
     config = inputs.config
     repository = inputs.repository
@@ -1768,16 +1766,17 @@ def build_board(inputs: BoardBuildInputs) -> Board:
         unblocks=unblocks,
         claims_by_issue=_claim_by_issue(inputs.claims),
         claim_ages=inputs.claim_ages,
-        in_flight_references=_associated_issues(open_pull_requests, repository)
-        | _touched_without_closing(open_pull_requests),
+        in_flight_references=_associated_issues(inputs.open_pull_requests, repository)
+        | _touched_without_closing(inputs.open_pull_requests),
         landed_references=_associated_issues(recent_merged_pull_requests, repository)
         | _touched_without_closing(recent_merged_pull_requests)
         | frozenset(entry.item for entry in inputs.trunk_landing_items),
-        open_branches=frozenset(pr.head_ref_name for pr in open_pull_requests),
+        open_branches=frozenset(pr.head_ref_name for pr in inputs.open_pull_requests),
         open_pull_requests_supported=inputs.open_pull_requests_supported,
         trunk_landings=inputs.trunk_landings,
         container_progress=container_progress,
         child_container=child_container,
+        callers=effective_callers(issues, parsed_bodies, child_container),
         repository=repository,
         unreadable_numbers=frozenset(
             issue.number for issue in issues if issue.unreadable is not None

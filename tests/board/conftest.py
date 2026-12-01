@@ -23,6 +23,10 @@ from board_forge import BoardForge
 from logline.testing import configured
 
 from aco import session
+from aco.board.aco_source import AcoSource
+
+_REAL_RUN_CONTEXT = session.run_context
+"""Taken before `board_forge_seam` replaces it with the test forge."""
 
 
 @pytest.fixture(autouse=True)
@@ -32,6 +36,13 @@ def board_forge_seam(monkeypatch: pytest.MonkeyPatch, isolated_global_git_config
     empty global configuration it returns."""
     monkeypatch.setattr(session, "run_context", board_forge.run_context)
     return isolated_global_git_config
+
+
+@pytest.fixture
+def real_run_context(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The context aco's own builder makes replaces the forge seam, for a test over a real
+    state-ref checkout with no forge."""
+    monkeypatch.setattr(session, "run_context", _REAL_RUN_CONTEXT)
 
 
 @pytest.fixture
@@ -85,3 +96,13 @@ def listed_items() -> Lister:
 def two_repositories(tmp_path: Path) -> tuple[BoardForge, BoardForge]:
     """Two labelled board checkouts, `a` and `b`."""
     return board_checkout(tmp_path / "a"), board_checkout(tmp_path / "b")
+
+
+@pytest.fixture
+def state_ref_board(
+    checkout: object, worktree: Path, real_run_context: None, logged: LoggedLines
+) -> Iterator[BoardClient]:
+    """The real board server over the state-ref `checkout` a test module seeds, read by aco's
+    real context builder; its request lines go to `logged`."""
+    with serving(AcoSource(directory=worktree)) as client:
+        yield client

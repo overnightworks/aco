@@ -46,6 +46,7 @@ reason text.
 | a container with a sub-issue in another repository | — | BOARD-59, BOARD-60 |
 | a container whose only open child is in another repository | — | BOARD-61 |
 | an open item whose `[attempt]` ended or runs | — | BOARD-67, BOARD-68 |
+| an item with its own `[caller]`, under a container with one, or a non-member's | — | BOARD-69, BOARD-70, BOARD-71, BOARD-72, BOARD-73 |
 
 ## No `--json`
 
@@ -142,6 +143,11 @@ does, before either reads a single issue -- cited there, not restated.
 - BOARD-61: A container whose only open children are in other repositories carries `"actionable": false` and `"actionable_reason": "container; waiting on <owner>/<repo>#<n>, ..."` (NEXT-60).
 - BOARD-67: An item NEXT-75 lists carries `"actionable": false` and `"actionable_reason": "attempt ended; close it"`; `--json` adds no key for the attempt.
 - BOARD-68: An item whose `SKIPPED` reads BODY-159's phrase (NEXT-76, NEXT-77) carries `"actionable": false` and that phrase as its `"actionable_reason"`.
+- BOARD-69: Each item object carries `caller`, the kind of caller it serves (BODY-165) or `null` when unknown, and `caller_item`, the `number` whose block holds that kind, `null` with it (see E-BOARD-32).
+- BOARD-70: An item's own `[caller]` gives its kind; an item without one takes its nearest open container's on the same board, up the container chain, until a kind is found (see E-BOARD-32).
+- BOARD-71: A `[caller]` in an item a non-member wrote (ABRD-06) gives no kind: the item takes its container chain's like one without a table, and no child takes that table's kind.
+- BOARD-72: An item whose body does not read (BODY-50, BOARD-54) carries `caller` and `caller_item` `null`, and a child's walk ends at it; so does a chain that comes back to an item it passed.
+- BOARD-73: `caller` moves nothing: `items`, `ready_now`, each item's `actionable` and `actionable_reason`, and `aco next`'s pick and lists read as they would without any `[caller]`.
 
 ## Never
 
@@ -245,4 +251,14 @@ Setup: the config file sets no `board_port`
 $ aco board --url
 2> ERROR: board_port is not set in <config path>
 exit 2
+```
+
+### E-BOARD-32 -- an item's caller, its own or its container's
+
+Setup: bare-remote, fake `gh`; every item a member's but `#33`; container `#30` types `operator`; its open children `#31` without a table and `#32` typed `agent`; `#33`, a non-member's, types `operator`
+
+```console
+$ aco board --json
+{"ok": true, "reason": "projected", "items": [{"number": 30, "caller": "operator", "caller_item": 30, ...}, {"number": 31, "caller": "operator", "caller_item": 30, ...}, {"number": 32, "caller": "agent", "caller_item": 32, ...}, {"number": 33, "caller": null, "caller_item": null, ...}], ...}
+exit 0
 ```

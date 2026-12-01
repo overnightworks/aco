@@ -340,6 +340,20 @@ def state_ref_body(
     return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
 
 
+def state_ref_item_file(
+    *entries: dict[str, object], title: str = "Karte", **block_entries: object
+) -> bytes:
+    """A state-ref item file: `entries` as its lines, `block_entries` beside them and its
+    `[record]` table of an open task."""
+    data = {
+        **tomllib.loads(MINIMAL_BLOCK_TOML),
+        **block_entries,
+        "expectation": list(entries),
+        "record": item_record(title=title, state="open", kind="task"),
+    }
+    return block_body(body.render_block(data).removesuffix("\n")).encode()
+
+
 def decoded_item_record(
     *, state: items.RecordState = items.RecordState.OPEN, closed_at: str | None = None
 ) -> items.ItemRecord:

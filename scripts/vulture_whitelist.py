@@ -129,6 +129,7 @@ _board_item_for_vulture = BoardItem(
     childless_verdict=None,
     size=None,
     has_slices=False,
+    caller=None,
 )
 
 _referenced_only_for_vulture = (

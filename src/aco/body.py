@@ -19,7 +19,7 @@ from datetime import date
 from enum import Enum, StrEnum
 from typing import TypeGuard, cast
 
-from . import expectation_grammar, item_attempt, item_tables, protocol
+from . import expectation_grammar, item_attempt, item_caller, item_tables, protocol
 from .body_fence import walk_fences
 from .body_outside import outside_header_defects
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY, planned_defects, render_planned
@@ -163,12 +163,9 @@ class ContractDefect:
 
 
 def body_defect_text(defect: ContractDefect) -> str:
-    """The one rendering of a malformed body defect.
-
-    `cut` and the board/claim checks share this; a second renderer is a
-    defect. `check` in slice F reuses it. It escapes each display control
-    as `protocol.terminal_text` does, so no caller prints a stored key raw.
-    """
+    """The one rendering of a malformed body defect, which `cut` and the board and claim checks
+    share; a second renderer is a defect. It escapes each display control as
+    `protocol.terminal_text` does, so no caller prints a stored key raw."""
     return protocol.terminal_text(f"body malformed: {defect.field}: {defect.message}")
 
 
@@ -247,6 +244,7 @@ class ParsedBody:
     # state-ref body without one. `items.py` is its one reader.
     record: Mapping[str, object] | None = None
     attempt: item_attempt.AttemptStage | None = None
+    caller: str | None = None
 
 
 def _line_ending(raw_line: str) -> str:
@@ -669,6 +667,7 @@ def _valid_block_parsed_body(data: dict[str, object], storage: Storage) -> Parse
         whole=cast(str, data["whole"]) if "whole" in data else None,
         record=cast("Mapping[str, object] | None", record),
         attempt=item_attempt.attempt_stage(data),
+        caller=item_caller.caller_kind(data),
     )
 
 
