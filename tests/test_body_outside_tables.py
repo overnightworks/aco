@@ -38,6 +38,17 @@ class TestBlockTableHeaderOutsideTheBlock:
                 refusal("[ attempt ]", 8),
                 id="attempt-with-blanks-and-comment",
             ),
+            pytest.param(block("\n[said_twice]\n"), refusal("[said_twice]", 8), id="said-twice"),
+            pytest.param(
+                block("\n[ said_twice . words ]  # lost\n"),
+                refusal("[ said_twice . words ]", 8),
+                id="said-twice-words-with-blanks-and-comment",
+            ),
+            pytest.param(
+                block("\n[said_twice]\n\n[ said_twice . words ]  # lost\n"),
+                refusal("[said_twice]", 8) + refusal("[ said_twice . words ]", 10),
+                id="said-twice-and-its-words-in-body-order",
+            ),
             pytest.param(block("\n [[slice]]\n"), refusal("[[slice]]", 8), id="one-leading-space"),
             pytest.param(
                 block("\n   [[slice]]\n"), refusal("[[slice]]", 8), id="three-leading-spaces"

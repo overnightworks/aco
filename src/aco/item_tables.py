@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from typing import NamedTuple
 
 from .item_attempt import ATTEMPT_KEY, attempt_defects, render_attempt
+from .item_said_twice import SAID_TWICE_KEY, WORDS_PATH, render_said_twice, said_twice_defects
 from .item_step import STEP_KEY, render_step, step_defects
 
 _Defects = Callable[[Mapping[str, object]], list[tuple[str, str]]]
@@ -23,6 +24,12 @@ class _Table(NamedTuple):
 _TABLES = (
     _Table(STEP_KEY, step_defects, render_step, ()),
     _Table(ATTEMPT_KEY, attempt_defects, render_attempt, (ATTEMPT_KEY,)),
+    _Table(
+        SAID_TWICE_KEY,
+        said_twice_defects,
+        render_said_twice,
+        (SAID_TWICE_KEY, WORDS_PATH),
+    ),
 )
 
 TABLE_KEYS = tuple(table.key for table in _TABLES)

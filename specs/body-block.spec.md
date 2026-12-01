@@ -35,6 +35,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `attempt` valid or defective | BODY-129..BODY-137 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `said_twice` valid or defective | BODY-146..BODY-157 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
@@ -70,7 +71,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-06: Prose beside the block — headings, a `Blocked by: nichts` line, another tool's section — carries no contract: prose plus one complete block prints `body ok`, exit `0`, except BODY-109.
 - BODY-07: A block whose lines end in CRLF is read like any other: a complete CRLF body prints `body ok`, exit `0`; a rewrite keeps CRLF but re-renders the block's fields canonically, not byte-for-byte.
 - BODY-109: A header line (BODY-110) outside every fence prints `body malformed: aco: <header> on line <line> is outside the aco block` per line in body order, exit `2`, after BODY-01..04, alone (see E-BODY-20).
-- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]`, `[record]` or `[attempt]`, 0 to 3 leading spaces, blanks inside brackets or around the dot, trailing blanks, a `#` comment.
+- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]`, `[record]`, `[attempt]`, `[said_twice]` or `[said_twice.words]`, up to 3 spaces before, blanks within and after, a `#` comment.
 
 ## Projection keys
 
@@ -79,7 +80,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-10: A block missing `now`, `next` or `done_when` prints one `body malformed: <key>: <key> is required` line per missing key on stderr, exit `2`.
 - BODY-11: A block whose `now`, `next` or `done_when` is not a string prints `body malformed: <key>: <key> must be a string` on stderr, exit `2`.
 - BODY-12: A block whose projection keys are present but not all filled is valid but unfilled: `aco check -` prints `body incomplete: <keys>` on stderr, exit `2` (see E-BODY-02).
-- BODY-13: A top key but `version`, `now`, `next`, `done_when`, `wait`, `handover`, `step`, `attempt`, `scope`, `size`, `whole`, `planned_at_first_cut`, `expectation`, `slice` is `unknown top-level key`, exit 2.
+- BODY-13: A top key no section of this file names, or `record` under `storage = "github"` (BODY-15), is `unknown top-level key`, exit 2.
 - BODY-14: A block whose three projection keys are all non-empty and whose optional tables are valid prints `body ok` on stdout, exit `0`, with nothing on stderr (see E-BODY-01).
 
 ## `[record]`, the state-ref item identity
@@ -343,6 +344,21 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-136: `evidence` is an array of one or more non-blank one-line strings; anything else prints `body malformed: attempt.evidence: attempt.evidence must be an array of one or more ...`, exit `2`.
 - BODY-137: Any write of the block keeps the `[attempt]` table key for key and value for value, after `[step]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
 
+## `said_twice`, the record that the operator had to explain something again
+
+- BODY-146: A block with no `[said_twice]` table is valid and no said-twice record: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
+- BODY-147: `[said_twice]` with `cause`, `concerns`, `said_on`, optionally `recorded_by`, and `[said_twice.words]` with `text`, `source` and `hash` prints `body ok`, exit `0` (see E-BODY-27).
+- BODY-148: A `said_twice` that is no table prints `body malformed: said_twice: said_twice must be a table`; any other key prints `said_twice.<key>: unknown key said_twice.<key>`, exit `2`.
+- BODY-149: `cause` is required: `not_written`, `not_found` or `not_followed`; any other prints `body malformed: said_twice.cause: said_twice.cause must be not_written, not_found, or not_followed`, exit `2`.
+- BODY-150: `concerns`, the pointer aco never resolves, is a required one-line string; a missing, blank or two-line one prints `body malformed: said_twice.concerns: ...`, exit `2`.
+- BODY-151: `said_on` is a required TOML local date; a missing one, a string or a datetime prints `body malformed: said_twice.said_on: ...`, exit `2`. The grammar reads no clock: a future day is valid.
+- BODY-152: `recorded_by` is optional, an opaque role name within BODY-141's limits; any other value prints `body malformed: said_twice.recorded_by: ...` with BODY-142's reason, exit `2`.
+- BODY-153: A `words` that is missing or no table prints `body malformed: said_twice.words: said_twice.words must be a table`, exit `2` (see E-BODY-28).
+- BODY-154: `text` is a required non-blank string of any characters, lines included; `source` a required one-line string; a defect or another key prints `body malformed: said_twice.words.<key>: ...`, exit `2`.
+- BODY-155: A `hash` that is missing or no content hash prints `body malformed: said_twice.words.hash: said_twice.words.hash must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-28).
+- BODY-156: `aco check -` checks only the form of `hash`: a well-formed hash that is not the hash of `text` prints `body ok`, exit `0`.
+- BODY-157: Any write keeps `[said_twice]` and its words value for value, `text` unstripped, after `[attempt]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
+
 ## Never
 
 - `aco check -` never reads a file path, a live item, a dependency, the forge, or the state ref; it reads stdin and the repository's own storage pin only.
@@ -350,6 +366,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - A rewrite of one block field never changes a byte outside the fence, but it does re-render the whole block interior canonically: schema key order, TOML-safe quoting, the fence's own newline convention.
 - No reader guesses through a defect: a malformed body is refused by name, never treated as an empty or partial block.
 - No reader maps one line form onto the other: a yes/no line and an option line are each read at their own index, and `yes` never reads as `A`.
+- A said-twice record holds one event: its cause, one pointer, its day, the role that recorded it and one quote with its source; no key describes the person quoted.
 
 ## Examples
 
@@ -1333,5 +1350,57 @@ asked_by = " "
 ```
 BODY
 2> body malformed: step.asked_by: step.asked_by must be one unpadded non-empty line of at most 512 characters
+exit 2
+````
+
+### E-BODY-27 — a said-twice record, and one with a fourth cause
+
+Setup: bare-remote, `storage = "github"`; `<digest>` stands for `sha256:` and 64 lowercase hex digits
+
+````console
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Recorded."
+next = "Nothing."
+done_when = "The record is kept."
+
+[said_twice]
+cause = "not_found"
+concerns = "example/repo#12, line 1"
+said_on = 2026-11-20
+recorded_by = "chief"
+
+[said_twice.words]
+text = "I said this last week already."
+source = "chat with the head"
+hash = "<digest>"
+```
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+<the body above, with this line as `cause`>
+cause = "not_asked"
+BODY
+2> body malformed: said_twice.cause: said_twice.cause must be not_written, not_found, or not_followed
+exit 2
+````
+
+### E-BODY-28 — his words without a content hash, and without their table
+
+Setup: bare-remote, `storage = "github"`; E-BODY-27's first body
+
+````console
+$ aco check - <<'BODY'
+<E-BODY-27's first body, with this line as `hash`>
+hash = "abc"
+BODY
+2> body malformed: said_twice.words.hash: said_twice.words.hash must be sha256: followed by 64 lowercase hex digits
+exit 2
+$ aco check - <<'BODY'
+<E-BODY-27's first body, without its `[said_twice.words]` table>
+BODY
+2> body malformed: said_twice.words: said_twice.words must be a table
 exit 2
 ````

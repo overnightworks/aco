@@ -13,7 +13,7 @@
 "check_status.check" = 19
 
 [file_lines]
-"src/aco/body.py" = 1141
+"src/aco/body.py" = 1137
 "src/aco/checkout.py" = 2019
 "src/aco/cli.py" = 810
 "src/aco/cmd_claim.py" = 1132
