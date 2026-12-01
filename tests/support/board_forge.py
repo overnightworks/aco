@@ -31,6 +31,7 @@ from aco.lane_record import LaneRecord
 
 _STATE_FILE = "board-forge.json"
 _SEARCH_INDEX = "board-forge-search.json"
+_HIT_LIMIT = 100
 _REQUEST_LOG = "board-forge-requests.jsonl"
 _ITEMS = "items"
 _LISTING_FAILURE = "listing_failure"
@@ -540,6 +541,15 @@ class SearchIndex:
         return self._state().queries
 
     def search(self, query: str) -> forge.RulingSearchResult:
+        items, incomplete = self._found(query)
+        return forge.RulingSearchResult(items, complete=not incomplete)
+
+    def read_hits(self, query: str) -> forge.RulingHits:
+        """The first hundred items found, with the count of all of them as total."""
+        items, incomplete = self._found(query)
+        return forge.RulingHits(items[:_HIT_LIMIT], len(items), complete=not incomplete)
+
+    def _found(self, query: str) -> tuple[tuple[forge.RulingItem, ...], bool]:
         state = self._state()
         self._replace_state(replace(state, queries=(*state.queries, query)))
         if state.failure is not None:
@@ -549,7 +559,7 @@ class SearchIndex:
             for directory in state.directories
             for item in BoardForge(Path(directory)).ruling_items()
         )
-        return forge.RulingSearchResult(items, complete=not state.incomplete)
+        return items, state.incomplete
 
     def _state(self) -> _SearchState:
         if not self.path.exists():
