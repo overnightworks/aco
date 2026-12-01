@@ -26,16 +26,16 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | item size class | LANREC-28 | — |
 | the routing line, without `--record` or stored runs | LANREC-13..LANREC-15 | LANREC-13, LANREC-14 |
 | the routing fields | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 |
-| `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105 |
-| `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50 |
+| `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 |
+| `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99, LANREC-107, LANREC-108 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50, LANREC-107, LANREC-108 |
 | `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106 |
-| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106 |
-| `aco lane-record show <claim>` | LANREC-71..LANREC-89, LANREC-106 | LANREC-71..LANREC-89, LANREC-106 |
+| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107 |
+| `aco lane-record show <claim>` | LANREC-71..LANREC-89, LANREC-106, LANREC-110 | LANREC-71..LANREC-89, LANREC-106, LANREC-110 |
 | stored runs and a handover, a rescope, a release or a landing | LANREC-61, LANREC-67 | LANREC-61, LANREC-67 |
-| a release of a claim with stored runs | LANREC-90..LANREC-96 | LANREC-90..LANREC-96 |
+| a release of a claim with stored runs | LANREC-90..LANREC-96, LANREC-108, LANREC-109 | LANREC-90..LANREC-96, LANREC-108, LANREC-109 |
 | a landing of a claim with stored runs | LANREC-97..LANREC-99, LANREC-103 | — |
 | a landing of a claim with neither stored runs nor `--record` | LANREC-100..LANREC-102 | — |
-| a figure read back from a release commit | LANREC-51 | LANREC-51 |
+| a figure read back from a release commit | LANREC-51, LANREC-111 | LANREC-51, LANREC-111 |
 | a figure that cannot be computed | LANREC-21 | LANREC-21 |
 | a malformed `production_paths` | LANREC-22 | LANREC-22 |
 
@@ -45,7 +45,7 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 - LANREC-02: A release with nothing left to release (REL-47) writes no commit and so no record.
 - LANREC-03: The record is computed once, before the release commit is pushed: a push repeated after a lost race carries the same record.
 - LANREC-04: A trailer line is `<key>: <value>`. A figure that cannot be computed has no line: a missing line means unknown, and `0` is written only for a measured zero.
-- LANREC-05: A value is a validated token: an outcome, a sha, a model or effort name, a size class, a whole number or a tag. A finding, a reason or any other free text never reaches a trailer.
+- LANREC-05: A value is a validated token: an outcome, a sha, a model or effort name, a size class, a sample, `yes`, `no`, a whole number or a tag. A finding, a reason or other free text never reaches a trailer.
 - LANREC-06: `lane_outcome` is `landed` for `--merged` and `abandoned` for `--abandoned`; every record carries it.
 - LANREC-07: `lane_merge` is the 40-character sha of the merge commit the lane landed as: the forge's recorded one under `github` storage, the resolved trunk commit under `state-ref`. An abandoned lane has none.
 - LANREC-08: `lane_wall_seconds` is the whole seconds from the state-ref commit that added the claim (adopted: its adoption) to the merge commit's committer date, or the release commit's if abandoned.
@@ -87,7 +87,7 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 
 - LANREC-30: `aco lane-record check <file>` reads the file alone, writes nothing, needs no checkout, and prints `lane record <file> is valid`, exit `0`.
 - LANREC-31: A file `check`, `land` or `release` cannot use refuses `lane record <file> is invalid: <defect>`, exit `2`: `cannot be read (<reason>)`, `not valid JSON`, LANREC-32..37, 46, 48, 104 (E-LANREC-03).
-- LANREC-32: The file is one JSON object of `version`, `stages`, `fix_rounds`, `blocking`, `verdicts` and the optional `risk`, `misses` and `experiment`; an extra key, a missing one or a key stated twice refuses.
+- LANREC-32: The file is one JSON object of `version`, `stages`, `fix_rounds`, `blocking`, `verdicts` and the optional `risk`, `misses`, `experiment`, `sample`, `recut`; an extra, missing or doubled key refuses.
 - LANREC-33: `version` is judged first: `1` passes; a whole number of up to 20 digits refuses `version <n> is unknown; this aco reads version 1`, any other `version must be the whole number 1`.
 - LANREC-34: `stages` names `build`, `fix`, `review`, `test`, `gate` and `land`, each `<model>/<effort>` as LANREC-17 reads it, or `none` but for `review` and `land`; `land` is the model dispatched.
 - LANREC-104: A stage value that does not fit refuses `stage <stage> must be <model>/<effort> or none` where LANREC-34 allows `none`, else `stage <stage> must be <model>/<effort>` (E-LANREC-23).
@@ -108,8 +108,13 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-46: A file that starts with a UTF-8 byte order mark refuses the defect `begins with a UTF-8 byte order mark; save it without one` (E-LANREC-09).
 - LANREC-50: A file that states `misses` also writes `lane_misses_<stage>` for `review`, `gate`, `ci` and `test` after the `lane_blocking_<stage>` lines; a file without it and a lane without file or runs has none.
 - LANREC-51: A reader reads `lane_risk` and each `lane_fix_rounds_`, `lane_blocking_`, `lane_misses_` line by stage; a missing, repeated or malformed line, a count above `999` or a non-tag risk is unknown alone.
+- LANREC-107: `sample`, optional, is `taken`, `skipped` or `none`, else LANREC-31 refuses `sample must be taken, skipped or none`; `recut`, optional, is `true` or `false`, else `recut must be true or false`.
+- LANREC-108: A file that states them writes `lane_sample: <value>` and `lane_recut: yes` or `no` after the `lane_misses_<stage>` lines, as do stored runs (LANREC-109); an omitted or unknown key has no line.
+- LANREC-111: A reader reads `lane_sample` and `lane_recut` as LANREC-51 reads its keys: a missing, repeated or malformed line, or a value LANREC-108 never writes, is unknown alone.
 
 LANREC-47 and the writer's part of LANREC-48 (Misses and its exclusions) bind the lane writer: `aco` cannot check them, so their proof is `plugins/atelier/lane/record.js` in overnightworks/marketplace, and the figures stay unknown until it writes them.
+
+`sample` is `taken` when the lane's final gate ran as the sample or as the re-check an earlier run owed, `skipped` when the sampled look gave no verdict, `none` when no look was due. `recut` is `true` only on the first lane that does the work of a re-cut or of a redone landing that followed the item's plan review (a landing redone through a new fix item included; where the claim continues through the re-cut, its first run after it), so each event counts once; the two kinds are deliberately one value. Both bind the lane writer: `aco` cannot check them, so their proof is `plugins/atelier/lane/record.js` and the `aco` skill's hand-written record in overnightworks/marketplace, and the figures stay unknown until they write them.
 
 ## Stored runs
 
@@ -157,9 +162,10 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - LANREC-83: `verdicts` are the known records' concatenated in run order; `experiment` is the tag when no run is lost and every known record states the same tag, else unknown.
 - LANREC-84: With `--json` the output is `{"ok": true, "reason": "shown", "item", "branch", "claim_id", "runs", "complete", "lane"}`, unknown being `null`.
 - LANREC-85: A run is `{"run", "start_tip", "follows", "end_tip", "ran", "record"}`, the record as its file stated it (an omitted key stays absent), the last three `null` for a run not added.
-- LANREC-86: `lane` is `{"stages", "fix_rounds", "blocking", "misses", "verdicts", "risk", "experiment"}`: `stages` holds every stage, a count kind is an object of the four finding stages or `null`.
+- LANREC-86: `lane` is `{"stages", "fix_rounds", "blocking", "misses", "verdicts", "risk", "experiment", "sample", "recut"}`: `stages` holds every stage, a count kind the four finding stages' object or `null`.
 - LANREC-87: An item or branch without a live claim refuses with the sentence of REL-09, `precondition_failed`; stored runs that cannot be used refuse as LANREC-62, `unavailable`.
 - LANREC-89: With `--json`, LANREC-57, 63..68, 70 and 87's unclaimed item or branch report `precondition_failed`; LANREC-106 `invalid_usage`; LANREC-59, 62 and 87's unusable stored runs `unavailable`.
+- LANREC-110: `lane-record show` states the lane's `sample` and `recut` as LANREC-109 computes them, `null` when unknown; a run's `record` holds them only where its file stated them (LANREC-85).
 - LANREC-88: A claim without stored runs prints `<label> has no stored runs`, and its JSON has `runs` `[]` with `complete` and `lane` `null`.
 
 ## Releasing a lane with stored runs
@@ -168,8 +174,9 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - LANREC-91: With stored runs and `--record <file>` a release refuses `<label> has stored runs, so aco computes its record from them; drop --record`, exit `2`, before it writes, in LANREC-96's order (E-LANREC-18).
 - LANREC-92: A release carries the runs file it read; a state whose file for the claim differs refuses LANREC-59's sentence, exit `2`, and its rerun reads the new runs; an unrelated write is applied over.
 - LANREC-93: A runs file a release cannot read states every routing figure unknown, is removed and refuses nothing (LANREC-21); with `--record`, LANREC-91 refuses.
-- LANREC-94: A lane with a lost run (a begun run without a record, or one that does not follow) writes the stage lines its rules know and `lane_risk`, and no count, total, misses or experiment line (E-LANREC-19).
+- LANREC-94: A lane with a lost run (a begun run without a record, or one not following) writes its known stage lines, `lane_risk` and LANREC-109's known lines; no count, total, misses or experiment (E-LANREC-19).
 - LANREC-95: `lane_fix_rounds` and `lane_blocking` sum the four per-stage figures, each clamped at `999` before the sum and the sum not; a total is unknown where a per-stage figure is.
+- LANREC-109: With stored runs, a key is `taken` or `true` if a known record states that; else unknown with a lost run or a known record omitting it; else `skipped` if one states it, else `none` or `false`.
 - LANREC-96: A release refuses in this order: `--merged` with `--record` (LANREC-41), the missing claim (REL-09), the releaser's authorization, LANREC-91, then LANREC-92 at the push.
 
 ## Landing with stored runs
@@ -197,6 +204,7 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - A count of an incomplete lane is never a partial sum: with a lost run it is unknown.
 - A trailer never carries a finding, a reason, a `hard:` text, a title or a path.
 - A missing figure is never written as `0`, and no figure is guessed from another source.
+- aco never decides which lane was sampled or which follows a re-cut; it reads what the lane writer states.
 - A lane released before this record existed has none, and nothing backfills the append-only state ref.
 - The record holds no cost or token figure: no source aco can read has one.
 - LANREC-99 and LANREC-100 are tripwires for cooperative agents, not boundaries (aco#1064 line 1): the boundary is agents under their own OS user (platform#885), not built. aco reads the class and verdicts the lane's writer states and cannot tell a review that ran from one written, and a merge outside `aco land` (`gh pr merge`, a `quality merge` run by hand) released with `aco release --merged` is judged by neither; every agent acts under the operator's identity, so no forge setting requires a review either.
@@ -418,7 +426,7 @@ Setup: bare-remote, issue `#42` claimed by `Ada`, a valid file `lane-record.json
 
 ```console
 $ aco lane-record show 42 --json | jq -c '{reason, complete, lane}'
-{"reason":"shown","complete":true,"lane":{"stages":{"build":"sonnet-5.5/high","fix":"none","review":"opus-5.5/medium","test":"none","gate":"none","land":"haiku-5.5/low"},"fix_rounds":{"review":0,"gate":0,"ci":0,"test":0},"blocking":{"review":0,"gate":0,"ci":0,"test":0},"misses":null,"verdicts":[],"risk":null,"experiment":null}}
+{"reason":"shown","complete":true,"lane":{"stages":{"build":"sonnet-5.5/high","fix":"none","review":"opus-5.5/medium","test":"none","gate":"none","land":"haiku-5.5/low"},"fix_rounds":{"review":0,"gate":0,"ci":0,"test":0},"blocking":{"review":0,"gate":0,"ci":0,"test":0},"misses":null,"verdicts":[],"risk":null,"experiment":null,"sample":null,"recut":null}}
 exit 0
 ```
 
@@ -432,7 +440,7 @@ run run-1 of #42: start none, end <sha>, ran build review, follows
   record {"version":1,"stages":{"build":"sonnet-5.5/high","fix":"none","review":"opus-5.5/medium","test":"none","gate":"none","land":"haiku-5.5/low"},"fix_rounds":{"review":0,"gate":0,"ci":0,"test":0},"blocking":{"review":0,"gate":0,"ci":0,"test":0},"verdicts":[]}
 run run-2 of #42: start <sha>, no record, follows
 lane #42: incomplete
-  record {"stages":{"build":"sonnet-5.5/high","fix":null,"review":null,"test":null,"gate":null,"land":null},"fix_rounds":null,"blocking":null,"misses":null,"verdicts":[],"risk":null,"experiment":null}
+  record {"stages":{"build":"sonnet-5.5/high","fix":null,"review":null,"test":null,"gate":null,"land":null},"fix_rounds":null,"blocking":null,"misses":null,"verdicts":[],"risk":null,"experiment":null,"sample":null,"recut":null}
 exit 0
 ```
 

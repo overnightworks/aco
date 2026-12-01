@@ -4,6 +4,7 @@ import codecs
 import json
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import cast
 
 from . import protocol
@@ -13,6 +14,7 @@ from .lane_record import (
     JudgedVerdict,
     LaneFigures,
     RiskClass,
+    Sample,
     StageCounts,
     Verdict,
     VerdictStage,
@@ -39,6 +41,8 @@ class LaneRecordFile:
     verdicts: tuple[JudgedVerdict, ...]
     risk: RiskClass | None
     experiment: str | None
+    sample: Sample | None
+    recut: bool | None
 
     def figures(self) -> LaneFigures:
         """The figures the file states, as those of a lane computed from stored runs are."""
@@ -48,6 +52,8 @@ class LaneRecordFile:
             experiment=self.experiment,
             counts=self.stage_counts(),
             verdicts=self.verdicts,
+            sample=self.sample,
+            recut=self.recut,
         )
 
     def stage_counts(self) -> Mapping[FindingStage, StageCounts]:
@@ -75,7 +81,7 @@ def require_misses_within_blocking(counts: Mapping[FindingStage, StageCounts]) -
 
 RECORD_FILE_VERSION = 1
 _RECORD_FIELDS = ("version", "stages", "fix_rounds", "blocking", "verdicts")
-_OPTIONAL_RECORD_FIELDS = ("risk", "misses", "experiment")
+_OPTIONAL_RECORD_FIELDS = ("risk", "misses", "experiment", "sample", "recut")
 _VERDICT_FIELDS = ("stage", "verdict", "sha")
 
 
@@ -141,8 +147,10 @@ def _record_file(raw: object) -> LaneRecordFile:
         blocking=blocking,
         misses=misses,
         verdicts=_verdicts(fields["verdicts"]),
-        risk=_optional_risk(fields),
+        risk=_optional_member(fields, "risk", RiskClass),
         experiment=_optional_tag(fields, "experiment"),
+        sample=_optional_member(fields, "sample", Sample),
+        recut=_optional_recut(fields),
     )
 
 
@@ -238,13 +246,25 @@ def _optional_tag(fields: Mapping[str, object], name: str) -> str | None:
     return tag
 
 
-def _optional_risk(fields: Mapping[str, object]) -> RiskClass | None:
-    if "risk" not in fields:
+def _optional_member[Member: StrEnum](
+    fields: Mapping[str, object], name: str, members: type[Member]
+) -> Member | None:
+    if name not in fields:
         return None
-    risk = fields["risk"]
-    if not isinstance(risk, str) or risk not in RiskClass:
-        raise RecordFileError(f"risk must be {' or '.join(RiskClass)}")
-    return RiskClass(risk)
+    stated = fields[name]
+    if not isinstance(stated, str) or stated not in members:
+        *leading, last = (member.value for member in members.__members__.values())
+        raise RecordFileError(f"{name} must be {', '.join(leading)} or {last}")
+    return members(stated)
+
+
+def _optional_recut(fields: Mapping[str, object]) -> bool | None:
+    if "recut" not in fields:
+        return None
+    recut = fields["recut"]
+    if not isinstance(recut, bool):
+        raise RecordFileError("recut must be true or false")
+    return recut
 
 
 def require_abandoned_release(record: LaneRecordFile | None, abandoned: str | None) -> None:

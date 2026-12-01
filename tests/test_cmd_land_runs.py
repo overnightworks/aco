@@ -507,6 +507,20 @@ def test_a_landing_whose_newest_run_has_no_record_lands_on_the_risk_of_the_newes
     assert (result.status, result.stderr, "lane_risk: material" in trailers) == (0, "", True)
 
 
+def test_a_landing_whose_stored_run_states_a_taken_sample_writes_it_on_the_release(
+    landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-108, LANREC-109."""
+    approval = [verdict("approve", landing.head)]
+    store_runs(landing, chained_runs(record_stating(verdicts=approval, sample="taken")))
+
+    result = run_cli(["land", "12", "--head", landing.head], capsys)
+
+    trailers = routing_trailers_of(landing.remote)
+    assert (result.status, result.stderr, trailers[-1]) == (0, "", "lane_sample: taken")
+    assert [line for line in trailers if line.startswith("lane_recut")] == []
+
+
 def test_a_landing_whose_stored_record_names_a_risk_class_outside_the_grammar_is_unreadable(
     landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:

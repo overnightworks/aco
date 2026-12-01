@@ -13,7 +13,15 @@ from enum import StrEnum
 
 from . import protocol
 from .body import Size
-from .lane_record import FindingStage, LaneOutcome, LaneRecord, RecordedLane, StageCounts
+from .lane_record import (
+    FindingStage,
+    LaneOutcome,
+    LaneRecord,
+    RecordedLane,
+    RiskClass,
+    Sample,
+    StageCounts,
+)
 from .routing_line import EXPERIMENT_TAG, RoutingStage
 
 TAG_PREFIX = "tag:"
@@ -93,8 +101,8 @@ class Figure:
 
 @dataclass(frozen=True)
 class StageChoices:
-    """How many lanes ran a stage on each `<model>/<effort>` (or `none`), and how many state
-    no choice for it."""
+    """How many lanes state each value of a figure (a stage's `<model>/<effort>` or `none`, a
+    sample), and how many state none."""
 
     counts: Mapping[str, int]
     unknown: int
@@ -120,12 +128,17 @@ class StageFigures:
 
 @dataclass(frozen=True)
 class RiskBlock:
-    """The lanes of one risk class, `None` for the lanes that state no risk."""
+    """The lanes of one risk class, `None` for the lanes that state no risk. `leak` is the
+    blocking findings only a taken sample's final gate raised, `None` for `material` lanes, whose
+    gate is no sample; `recuts` counts the lanes that follow a re-cut."""
 
     risk: str | None
     lanes: int
     outcomes: Mapping[LaneOutcome, int]
     stages: Mapping[FindingStage, StageFigures]
+    sample: StageChoices
+    leak: StageTotal | None
+    recuts: StageTotal
 
 
 @dataclass(frozen=True)
@@ -217,13 +230,42 @@ def _risk_block(risk: str | None, records: Sequence[LaneRecord]) -> RiskBlock:
             )
             for stage in FindingStage
         },
+        sample=_choices(
+            [record.sample for record in records if record.sample is not None], records
+        ),
+        leak=None if risk == RiskClass.MATERIAL else _leak(records),
+        recuts=_stage_total([_recut_value(record) for record in records]),
     )
+
+
+def _count_at(
+    record: LaneRecord, stage: FindingStage, read: Callable[[StageCounts], int | None]
+) -> int | None:
+    return read(record.counts[stage]) if stage in record.counts else None
 
 
 def _stage_values(
     records: Sequence[LaneRecord], stage: FindingStage, read: Callable[[StageCounts], int | None]
 ) -> list[int | None]:
-    return [read(record.counts[stage]) if stage in record.counts else None for record in records]
+    return [_count_at(record, stage, read) for record in records]
+
+
+def _leak(records: Sequence[LaneRecord]) -> StageTotal:
+    """The final gate's blocking findings of the `taken` lanes; a lane that states no sample is
+    unknown, and a `skipped` or `none` lane adds nothing."""
+    sampled = [record for record in records if record.sample in (None, Sample.TAKEN)]
+    return _stage_total(
+        [
+            None
+            if record.sample is None
+            else _count_at(record, FindingStage.GATE, lambda counts: counts.blocking)
+            for record in sampled
+        ]
+    )
+
+
+def _recut_value(record: LaneRecord) -> int | None:
+    return None if record.recut is None else int(record.recut)
 
 
 def _stage_total(values: Sequence[int | None]) -> StageTotal:
@@ -252,6 +294,10 @@ def _stage_choices(stage: RoutingStage, records: Sequence[LaneRecord]) -> StageC
         for record in records
         if record.routing is not None and stage in record.routing.stages
     ]
+    return _choices(chosen, records)
+
+
+def _choices(chosen: Sequence[str], records: Sequence[LaneRecord]) -> StageChoices:
     return StageChoices(counts=dict(Counter(chosen)), unknown=len(records) - len(chosen))
 
 
