@@ -348,7 +348,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-160: Under `storage = "state-ref"`, a `[record]` with `state = "closed"` beside a running `[attempt]` prints `body malformed: attempt: a closed item is` and BODY-159's phrase, exit `2`.
 - BODY-161: A closed `[record]` beside an ended `[attempt]`, or an open one beside a running `[attempt]`, prints `body ok`, exit `0` (see E-BODY-29).
 - BODY-162: Under `state-ref`, `aco item close` or `aco item edit` that would store BODY-160's defect refuses it before any write: by ITEM-74 for a piped closed `[record]`, else in ITEM-52's frame.
-- The subjects BODY-158 names are `work item #<n>` (land, release) and `a closed item` (a state-ref read); `item_attempt.missing_outcome` owns both.
+- The subjects BODY-158 names are `work item #<n>` (land, release), `a closed item` (a state-ref read) and `it` (the parent a landing closes, LAND-97); `item_attempt.missing_outcome` owns all three.
 
 ## `said_twice`, the record that the operator had to explain something again
 
@@ -372,7 +372,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - A rewrite of one block field never changes a byte outside the fence, but it does re-render the whole block interior canonically: schema key order, TOML-safe quoting, the fence's own newline convention.
 - No reader guesses through a defect: a malformed body is refused by name, never treated as an empty or partial block.
 - No reader maps one line form onto the other: a yes/no line and an option line are each read at their own index, and `yes` never reads as `A`.
-- BODY-160, BODY-162, LANDCMD-101, REL-76 and REL-77 are tripwires for cooperative agents, not boundaries (overnightworks/marketplace#1191 line 1). They catch aco closing, landing or releasing a running attempt. A close on the forge's page, a merge outside `aco land` that the forge closes, and a hand write of the state ref are not stopped; the next read of such a state-ref item refuses it by BODY-160. The boundary is agents under their own OS user (platform#885), not built.
+- BODY-160, BODY-162, LANDCMD-101, LAND-97, REL-76 and REL-77 are tripwires for cooperative agents, not boundaries (overnightworks/marketplace#1191 line 1). They catch aco closing, landing or releasing a running attempt. A close on the forge's page, a merge outside `aco land` that the forge closes, and a hand write of the state ref are not stopped; the next read of such a state-ref item refuses it by BODY-160. The boundary is agents under their own OS user (platform#885), not built.
 - A said-twice record holds one event: its cause, one pointer, its day, the role that recorded it and one quote with its source; no key describes the person quoted.
 
 ## Examples

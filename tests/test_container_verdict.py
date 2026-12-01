@@ -1,6 +1,5 @@
 """What a container with no open child is up for: an uncut row, an option line or operator
-`wait`, and a running attempt each decide, in that order (NEXT-73, NEXT-76, LAND-92, LAND-93,
-LAND-96, LAND-97)."""
+`wait`, and a running attempt each decide, in that order."""
 
 from typing import Any
 
@@ -126,6 +125,7 @@ def test_a_childless_container_is_decided_by_its_first_hold(
     expected: tuple[object, ...],
     closable: int | None,
 ) -> None:
+    """Spec: NEXT-07, NEXT-73, NEXT-74, NEXT-76, LAND-92, LAND-93, LAND-96, LAND-97"""
     raw = complete_contract("keiner", **block_entries)
     parsed = parse_body(raw, storage=Storage.GITHUB)
     parent = workboard.ParentIssue(PARENT, raw, ItemKind.CONTAINER)
@@ -148,6 +148,7 @@ def test_a_childless_container_is_decided_by_its_first_hold(
 def test_a_verdict_is_read_only_of_a_container_without_open_children(
     open_count: int | None, expected: tuple[object, ...] | None
 ) -> None:
+    """Spec: NEXT-07, NEXT-18"""
     parsed = parse_body(complete_contract("keiner"), storage=Storage.GITHUB)
 
     verdict = container_verdict.verdict_if_childless(parsed, open_count)
@@ -172,6 +173,7 @@ def test_a_verdict_is_read_only_of_a_container_without_open_children(
 def test_only_the_uncut_rows_and_holds_decide_not_the_next_line(
     next_step: str, block_entries: dict[str, Any], expected: tuple[object, ...]
 ) -> None:
+    """Spec: NEXT-07, LAND-21, LAND-22"""
     parsed = parse_body(complete_contract(next_step, **block_entries), storage=Storage.GITHUB)
 
     assert describe(container_verdict.childless_container_verdict(parsed)) == expected

@@ -45,6 +45,7 @@ reason text.
 | a container whose child-count summary disagrees with its sub-issue list | — | BOARD-58 |
 | a container with a sub-issue in another repository | — | BOARD-59, BOARD-60 |
 | a container whose only open child is in another repository | — | BOARD-61 |
+| an open item whose `[attempt]` ended or runs | — | BOARD-67, BOARD-68 |
 
 ## No `--json`
 
@@ -139,6 +140,8 @@ does, before either reads a single issue -- cited there, not restated.
 - BOARD-59: A container's sub-issue in another repository counts in its `container` `closed` and `total`; an open one is only in a sibling `foreign_children` list of `"<repository>#<n>"`, never `open_children`.
 - BOARD-60: A sub-issue in another repository is never listed, ranked, claimed or `next`'s pick; while one is open its container is never offered for closing.
 - BOARD-61: A container whose only open children are in other repositories carries `"actionable": false` and `"actionable_reason": "container; waiting on <owner>/<repo>#<n>, ..."` (NEXT-60).
+- BOARD-67: An item NEXT-75 lists carries `"actionable": false` and `"actionable_reason": "attempt ended; close it"`; `--json` adds no key for the attempt.
+- BOARD-68: An item whose `SKIPPED` reads BODY-159's phrase (NEXT-76, NEXT-77) carries `"actionable": false` and that phrase as its `"actionable_reason"`.
 
 ## Never
 
