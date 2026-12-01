@@ -34,9 +34,16 @@ from .body import (
     malformed_parsed_body,
     missing_or_empty_sections,
     parse_body,
-    unprintable_slice_line_key,
 )
 from .body_fence import walk_fences
+from .container_verdict import (
+    ChildlessContainerVerdict,
+    CloseVerdict,
+    CutVerdict,
+    HeldVerdict,
+    UnprintableRowVerdict,
+    childless_container_verdict,
+)
 from .item_wait import active_wait_text, waits_on_operator
 
 DEFAULT_PRIORITY_LABELS = ("security", "data", "ci", "product", "ux", "cleanup")
@@ -601,7 +608,7 @@ class BoardItem:
     terminal_actionable_reason: str | None
     read_state: BodyReadState
     # What this container is up for once it holds no open child,
-    # decided once here by `_childless_container_verdict` so `next`'s action
+    # decided once here by `childless_container_verdict` so `next`'s action
     # and its `SKIPPED` reason read one answer; `None` for every other item.
     childless_verdict: ChildlessContainerVerdict | None
     # This item's own top-level `size`, exactly `ParsedBody.size`.
@@ -1608,7 +1615,7 @@ def _board_item(
     childless_verdict = (
         None
         if container_progress is None or container_progress.open_count
-        else _childless_container_verdict(parsed)
+        else childless_container_verdict(parsed)
     )
     actionability = _ActionabilityFacts(
         kind=issue.kind,
@@ -2331,56 +2338,6 @@ class _ActionabilityFacts:
     held_container_reason: str | None = None
 
 
-@dataclass(frozen=True)
-class CutVerdict:
-    """A container with no open child whose uncut row `cut` accepts, that
-    row titled `title`."""
-
-    title: str
-
-
-@dataclass(frozen=True)
-class UnprintableRowVerdict:
-    """The first uncut row, the one `cut` links, has a one-line field, `key`,
-    holding a line break or another control character: a `cut` command naming its title would spread
-    over two printed lines or reach the terminal raw, and `cut` refuses its
-    `done_when`, so only making that field one printable line helps.
-    `row` is the index `cut --row` names that row by."""
-
-    row: int
-    key: str
-
-
-@dataclass(frozen=True)
-class CloseVerdict:
-    """No uncut row: closable whatever its `Next` line, blocker or `wait` says."""
-
-
-@dataclass(frozen=True)
-class HeldVerdict:
-    """No uncut row, but an option line or an operator `wait` keeps it open."""
-
-
-# What a container with no open child is up for, with each answer's data.
-ChildlessContainerVerdict = CutVerdict | UnprintableRowVerdict | HeldVerdict | CloseVerdict
-
-
-def _childless_container_verdict(parsed: ParsedBody) -> ChildlessContainerVerdict:
-    """The one decider for a container with no open child, read by `next` and
-    `release --merged`: an uncut `[[slice]]` row is cut unless a line break or control
-    character forbids it; with no row left the container closes unless an option
-    line or `wait` holds it."""
-    if parsed.slices:
-        first = parsed.slices[0]
-        unprintable_key = unprintable_slice_line_key(first)
-        if unprintable_key is not None:
-            return UnprintableRowVerdict(first.index, unprintable_key)
-        return CutVerdict(first.title)
-    if parsed.expectation_progress.open or waits_on_operator(parsed.wait):
-        return HeldVerdict()
-    return CloseVerdict()
-
-
 class ParentCompletion(StrEnum):
     """What a parent's body says about closing it with its last open child
     (LAND-21, LAND-22, LAND-79, LAND-92): an uncut row forbids it, an option
@@ -2393,7 +2350,7 @@ class ParentCompletion(StrEnum):
 
 def parent_completion(parsed: ParsedBody) -> ParentCompletion:
     """The completion of a parent whose last child just landed, as `next` reads it."""
-    verdict = _childless_container_verdict(parsed)
+    verdict = childless_container_verdict(parsed)
     if isinstance(verdict, CloseVerdict):
         return ParentCompletion.REQUIRED
     return ParentCompletion.HELD if isinstance(verdict, HeldVerdict) else ParentCompletion.FORBIDDEN
