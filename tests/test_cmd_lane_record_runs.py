@@ -641,9 +641,12 @@ def test_an_add_judges_misses_against_blocking_over_the_stored_runs_and_the_new_
 
     result = world.run(capsys, *arguments)
 
-    assert (result.status, result.stderr, world.state_tip() == tip) == (
-        (2, "ERROR: misses.ci exceeds blocking.ci\n", True) if refused else (0, "", False)
-    )
+    if refused:
+        assert (result.status, result.stderr) == (2, "ERROR: misses.ci exceeds blocking.ci\n")
+        assert world.state_tip() == tip
+    else:
+        assert (result.status, result.stderr) == (0, "")
+        assert world.state_tip() != tip
 
 
 def test_an_add_judges_no_misses_once_a_run_is_lost(
