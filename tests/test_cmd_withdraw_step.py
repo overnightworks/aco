@@ -100,8 +100,8 @@ class TestStepWithdrawn:
         step: dict[str, str] | None,
     ) -> None:
         """Spec: WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27, Never 8 --
-        one body write of exactly the body read, `next` kept and `now` the head's sentence, the label removed after it,
-        a step of any stored form."""
+        one body write of exactly the body read, `next` kept and `now` the head's sentence,
+        the label removed after it, a step of any stored form."""
         raw = _stepped(step)
         client = serve_forge(monkeypatch, _served(raw))
         result = run_cli(["withdraw", "7", "--step", "--reason", REASON], capsys)
