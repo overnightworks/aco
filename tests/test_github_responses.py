@@ -118,22 +118,30 @@ def test_a_read_without_the_store_asks_unconditionally_and_answers_the_same(
     assert gh_server.calls()[0].count("-i") == 1
 
 
-def test_every_round_trip_counts_as_a_request_and_a_304_is_recorded_as_not_modified(
-    gh_server: FakeGh, store: Path, tmp_path: Path
-) -> None:
-    """Spec: RESPONSES-04."""
+def test_every_round_trip_counts_as_a_request(gh_server: FakeGh, store: Path) -> None:
+    """Spec: RESPONSES-16."""
+    gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
+    client = github.GitHubForge(REPOSITORY)
+
+    branches = [client.default_branch(), client.default_branch()]
+
+    assert (branches, client.requests) == (["main", "main"], 2)
+
+
+def test_a_304_is_recorded_as_not_modified(gh_server: FakeGh, store: Path, tmp_path: Path) -> None:
+    """Spec: RESPONSES-17."""
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
     client = github.GitHubForge(REPOSITORY)
     record = tmp_path / "record"
 
     with github_calls.recording(record, "test"):
-        branches = [client.default_branch(), client.default_branch()]
+        client.default_branch()
+        client.default_branch()
 
     outcomes = [
         json.loads(line)["outcome"]
         for line in (record / github_calls.RECORD_FILE).read_text().splitlines()
     ]
-    assert (branches, client.requests) == (["main", "main"], 2)
     assert outcomes == [github_calls.Outcome.ANSWERED, github_calls.Outcome.NOT_MODIFIED]
 
 
