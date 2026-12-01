@@ -1,5 +1,5 @@
 claim_id = "b0fe6624c06a4f9fbbfe7688bd46decb"
-agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
 role = "builder"
 base = "c848ba50e8557d5b69d0784b0bc5e00e600e42e8"
 branch = "claude/issue-1091-a-rate-limit-refusal-names-the-refused-r"
