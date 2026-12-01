@@ -94,8 +94,14 @@ def state_ref_claims(clone: Path, remote: Path) -> dict[str, protocol.ActiveClai
     return dict(store.peek_state(worktree=clone, remote=str(remote)).claims)
 
 
-def item_text(size: body.Size | None, *, record: dict[str, object] | None = None) -> str:
-    """The text of a work item that declares `size`, or none; `record` makes it a state-ref one."""
+def item_text(
+    size: body.Size | None,
+    *,
+    record: dict[str, object] | None = None,
+    attempt: dict[str, object] | None = None,
+) -> str:
+    """The text of a work item that declares `size`, or none; `record` makes it a state-ref one
+    and `attempt` an attempt."""
     data: dict[str, object] = {
         "version": 1,
         "now": "Ship it.",
@@ -106,12 +112,23 @@ def item_text(size: body.Size | None, *, record: dict[str, object] | None = None
         data["size"] = size.value
     if record is not None:
         data["record"] = record
+    if attempt is not None:
+        data["attempt"] = attempt
     return block_body(body.render_block(data).removesuffix("\n"), before="Prose.\n\n", after="")
 
 
-def seed_open_item(clone: Path, remote: Path, size: body.Size | None = None) -> None:
-    """The work item as an open record on the real state ref, declaring `size` when given."""
-    content = item_text(size, record=item_record(title="Item", state="open", kind="task"))
+def seed_open_item(
+    clone: Path,
+    remote: Path,
+    size: body.Size | None = None,
+    *,
+    attempt: dict[str, object] | None = None,
+) -> None:
+    """The work item as an open record on the real state ref, declaring `size` when given and
+    carrying `attempt` when given."""
+    content = item_text(
+        size, record=item_record(title="Item", state="open", kind="task"), attempt=attempt
+    )
     item_id = items.format_item_id(WORK_ITEM_ISSUE)
     store.commit_transition(
         observed=fresh_observation(clone, remote),
