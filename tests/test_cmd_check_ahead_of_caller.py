@@ -6,6 +6,8 @@ import pytest
 from board_fixtures import REPOSITORY
 from check_pull_request_fixtures import (
     ITEM_WORLD,
+    LANE_BRANCH,
+    LANE_WORLD,
     README_LISTING,
     Flags,
     PullRequestCase,
@@ -40,6 +42,29 @@ def changing_the_list(list_at_head: str | None) -> PullRequestWorld:
 CASES = {
     "malformed-list-at-head-is-refused": refused(
         WORK_ITEM_BODY, REFUSAL, 6, changing_the_list("[[cod]]\n"), (12,)
+    ),
+    "malformed-list-in-a-no-item-pull-request-is-refused": refused(
+        "No-Item: docs\n\nTidy the README.",
+        REFUSAL,
+        5,
+        replace(
+            LANE_WORLD,
+            claims=(
+                claim_intent(
+                    identity=protocol.LaneIdentity(), branch=LANE_BRANCH, scope=(LIST_PATH,)
+                ),
+            ),
+            listing=LIST_CHANGE,
+            ahead_of_caller="[[cod]]\n",
+        ),
+        (12,),
+    ),
+    "claim-refusal-precedes-the-malformed-list": refused(
+        WORK_ITEM_BODY,
+        f"changes {LIST_PATH}, which its claim does not cover; rescope the claim or revert them",
+        5,
+        replace(ITEM_WORLD, listing=LIST_CHANGE, ahead_of_caller="[[cod]]\n"),
+        (12,),
     ),
     "well-formed-list-passes": declares(WORK_ITEM_BODY, LABEL, 5, changing_the_list("")),
     "list-removed-at-head-passes": declares(WORK_ITEM_BODY, LABEL, 5, changing_the_list(None)),

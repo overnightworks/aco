@@ -192,9 +192,11 @@ class _MinimalForgeReader:
     def reopened_at(self, numbers: Iterable[int]) -> Mapping[int, datetime | None]:
         return dict.fromkeys(numbers)
 
-    def landing(self, number: int) -> forge.Landing: ...
+    def landing(self, number: int) -> forge.Landing:
+        raise NotImplementedError
 
-    def pull_request_changes(self, number: int) -> forge.PullRequestChanges: ...
+    def pull_request_changes(self, number: int) -> forge.PullRequestChanges:
+        raise NotImplementedError
 
     def parent_issue(self, number: int) -> workboard.ParentIssue | None:
         return None
@@ -202,7 +204,8 @@ class _MinimalForgeReader:
     def default_branch(self) -> str:
         return "main"
 
-    def file_at_commit(self, path: Path, sha: str) -> str | None: ...
+    def file_at_commit(self, path: Path, sha: str) -> str | None:
+        raise NotImplementedError
 
     def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:
         return self.dependencies_fetcher(number)
