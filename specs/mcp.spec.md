@@ -220,7 +220,7 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 
 ## Recording that he had to explain again
 
-`record_said_twice` records one event: the operator had to explain something a second time. The block's `said_twice` table is the record's grammar (BODY-146 to BODY-158).
+`record_said_twice` records one event: the operator had to explain something a second time. The block's `said_twice` table is the record's grammar (BODY-146 to BODY-157 and BODY-163).
 
 - MCP-132: `record_said_twice` takes `repository`, `title`, `cause`, `concerns`, `words`, `source`, each a string, and optionally `said_on`, a `YYYY-MM-DD` day.
 - MCP-133: It opens one task titled `title` whose block carries `[said_twice]` and its words, labels it `said-twice`, closes it, and answers `repository`, `item`, `created` true, `cause` (E-MCP-29).
@@ -240,7 +240,7 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 
 ## The role of the session
 
-The session's starter names the role the session asks and marks for in its environment, as `ACO_AGENT` names the agent; `ask` and `step` store it, `read_inbox` lists it (BODY-141, BODY-144).
+The session's starter names the role the session asks and marks for in its environment, as `ACO_AGENT` names the agent; `ask`, `step` and `record_said_twice` store it, `read_inbox` lists it (BODY-141, BODY-144, BODY-152).
 
 - MCP-104: `ask`, `step` and `record_said_twice` read the role from `ACO_ROLE` at each call; unset or empty, they store none and take no default (see E-MCP-25).
 - MCP-105: An `ACO_ROLE` that BODY-141 refuses is a tool error naming `ACO_ROLE` and the rule; nothing is read or written (see E-MCP-26).
