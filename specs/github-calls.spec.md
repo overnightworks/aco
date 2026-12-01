@@ -28,14 +28,15 @@ across processes after the fact. It has no command of its own and changes no com
 - CALLS-07: A record past 32 MiB moves to `<state>/github-calls.1.jsonl`, replacing the one there, so that at most these two files exist.
 - CALLS-08: A line that cannot be written leaves the command unchanged and prints `warning: GitHub calls not recorded: <reason>` on stderr once; that process records no further line (see E-CALLS-02).
 - CALLS-09: No command's standard output, and no count it prints (`requests` in `aco board --json`), changes because of the record.
-- CALLS-10: `method` is the HTTP method `gh api` sends: the value of `--method`, else `POST` when the call carries `--input` or a field (`-f`, `-F`, `--field`, `--raw-field`), else `GET`; `null` for a call that is not `gh api`, the repository discovery.
-- CALLS-11: `url_template` is the path `gh api` requests, the first argument after `api` that is no option or option's value, with each run of segments that are no path word (CALLS-16) one `{}`; `null` for a call that is not `gh api`.
+- CALLS-10: `method` is the HTTP method `gh api` sends: `--method`, else `POST` with `--input` or a field (`-f`, `-F`, `--field`, `--raw-field`), else `GET`; `null` for a call that is not `gh api`.
+- CALLS-11: `url_template` is the path `gh api` requests, the first argument after `api` that is no option or its value, each run of non-path-word (CALLS-16) segments one `{}`; `null` if not `gh api`.
 - CALLS-12: `uncached` is `true` for a call that carries `Cache-Control: no-cache`, the page walk's second read of a full last page (RESPONSES-14), else `false` (see E-CALLS-03).
 - CALLS-13: `url_template` keeps each query parameter's name once as `<name>={}`, sorted, if it is a parameter word; all other names together read one `{}={}`.
   - The parameter words: `direction`, `head_sha`, `labels`, `page`, `per_page`, `ref`, `since`, `sort`, `state`.
 - CALLS-14: The record file is created readable by its owner alone, `0600`, and a state directory it has to create `0700`.
 - CALLS-15: `at` and `started` are UTC, `YYYY-MM-DDTHH:MM:SSZ`: the call's end, the recording's start; `command` is the aco command's name, `pid` the process id.
-- CALLS-16: The path words are `actions`, `blocked_by`, `branches`, `check-runs`, `comments`, `commits`, `contents`, `dependencies`, `events`, `files`, `git`, `graphql`, `heads`, `issues`, `labels`, `merge`, `parent`, `pulls`, `refs`, `repos`, `repositories`, `rules`, `runs`, `search`, `status`, `sub_issues`.
+- CALLS-16: The path words are the only words of a path or a template that a line keeps.
+  - The path words: `actions`, `blocked_by`, `branches`, `check-runs`, `comments`, `commits`, `contents`, `dependencies`, `events`, `files`, `git`, `graphql`, `heads`, `issues`, `labels`, `merge`, `parent`, `pulls`, `refs`, `repos`, `repositories`, `rules`, `runs`, `search`, `status`, `sub_issues`.
 
 ## Never
 

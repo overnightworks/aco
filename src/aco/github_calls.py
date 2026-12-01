@@ -29,7 +29,7 @@ _DIRECTORY_MODE = 0o700
 # A response head's status line sits at the very start of the output.
 _STATUS_LINE_BYTES = 64
 _PLACEHOLDER = "{}"
-_GH_API = ["gh", "api"]
+_API_SUBCOMMAND = ["api"]
 _METHOD_OPTION = "--method"
 _FIELD_OPTIONS = frozenset({"-f", "-F", "--field", "--raw-field"})
 _BODY_OPTIONS = _FIELD_OPTIONS | {"--input"}
@@ -150,7 +150,7 @@ def _shape(call: list[str]) -> tuple[str | None, str | None, bool]:
     """The method, the value-free URL template and whether the call bypasses the response
     cache; the first two are `None` for a call that is not `gh api`."""
     uncached = github_paging.UNCACHED_HEADER in call
-    if call[:2] != _GH_API:
+    if call[1:2] != _API_SUBCOMMAND:
         return None, None, uncached
     method, path = _method_and_path(call[2:])
     return method, _template(path), uncached
