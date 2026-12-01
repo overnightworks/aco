@@ -102,7 +102,7 @@ def test_the_defects_come_in_the_order_text_source_hash_then_the_unknown_keys_so
         pytest.param("line one\r\nline two\n", True, id="crlf"),
     ],
 )
-def test_the_render_reads_back_equal_and_no_line_can_close_a_fence(
+def test_the_render_picks_the_string_form_reads_back_equal_and_no_line_can_close_a_fence(
     text: str, is_multiline: bool
 ) -> None:
     """Spec: BODY-154, BODY-157"""
