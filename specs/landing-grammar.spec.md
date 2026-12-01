@@ -47,6 +47,7 @@ through git's trailer parsing with that block cut off (LAND-83, LAND-84).
 | valid `Work-Item:` + closing reference | — | LAND-04, LAND-87..90 | LAND-29, LAND-49, LAND-82 | LAND-41 |
 | valid `No-Item:` + lane claim | — | LAND-05, LAND-87..90 | LAND-37 | — |
 | `No-Item: deps` PR with configured dependency paths | — | LAND-71..77 | — | — |
+| PR listing `.aco/ahead-of-caller.toml` and leaving it malformed | — | LAND-94, LAND-95 | — | — |
 | `No-Item: deps` PR without configured dependency paths | — | LAND-70 | — | — |
 | `No-Item: deps` merge commit trailer | — | LAND-48 | LAND-37, LAND-64 | — |
 | no line, dependabot-authored PR | — | LAND-91, LAND-70..77 | LAND-37 | — |
@@ -139,8 +140,10 @@ is read (`parse_pull_request_classification`).
 - LAND-89: LAND-87 judges the listing LAND-73..76 proves, which the forge computes against the merge base: merging the default branch into the lane adds none of its paths, a merge's own resolution counts.
 - LAND-90: LAND-87 holds for `Work-Item:` and every `No-Item:` kind, after LAND-16..19 and LAND-70/71, on the run's one listing, before any `land` write; `lane_shared` is read only if the scope leaves a path.
 - LAND-91: A body with no live `Work-Item:` or `No-Item:` line and the forge author `app/dependabot` classifies as `No-Item: deps`; LAND-70..77 and LAND-87..90 judge it, `land` writes the trailer (LAND-48).
+- LAND-94: A pull request listing `.aco/ahead-of-caller.toml` whose head copy is malformed refuses `leaves .aco/ahead-of-caller.toml malformed: <sentence>` (AHEAD-04..AHEAD-22), exit `2`, after LAND-87.
+- LAND-95: A list removed at the head, empty or without `code` passes LAND-94 (AHEAD-01); a pull request that does not list the file is never judged by it, and a refusal writes nothing.
 
-Issue-less refusal order: LAND-16, LAND-17, LAND-70, LAND-75/76, LAND-73, LAND-71/77, LAND-87.
+Issue-less refusal order: LAND-16, LAND-17, LAND-70, LAND-75/76, LAND-73, LAND-71/77, LAND-87, LAND-94.
 - LAND-18: A `Work-Item:` body with no closing reference for that item refuses `carries no closing reference for its work item <item>`, exit `2`.
 - LAND-19: Other closing references refuse `closes <ref> besides its work item <item>; a pull request lands one item`, exit `2`; LAND-21 names the parent of a last-child landing, LAND-79 takes precedence.
 - LAND-20: `Implements #n`/`Lands #n` name work a pull request touched, but GitHub closes on neither word: a body carrying one beside its own closing reference for the declared item still passes, exit `0`.
@@ -306,6 +309,16 @@ Setup: bare-remote, fake `gh`, an active claim on `#72` with scope `README.md`, 
 ```console
 $ aco check 12
 2> REFUSED: pull request #12 changes docs/x.md, which its claim does not cover; rescope the claim or revert them
+exit 2
+```
+
+### E-LAND-94 — a pull request leaving the list of code built ahead of its caller malformed
+
+Setup: bare-remote, fake `gh`, an active claim on `#72` with scope `.aco/ahead-of-caller.toml`, pull request `#12` on its branch, body `Work-Item: #72\n\nCloses #72`, changed file `.aco/ahead-of-caller.toml`, which holds `[[cod]]` at the head
+
+```console
+$ aco check 12
+2> REFUSED: pull request #12 leaves .aco/ahead-of-caller.toml malformed: .aco/ahead-of-caller.toml has the unknown top-level key 'cod'
 exit 2
 ```
 
