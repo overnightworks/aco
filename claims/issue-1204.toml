@@ -1,0 +1,8 @@
+claim_id = "0a61a11ca8f0434098bf77a7d50f12a1"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "7d8ab72f04c1632a9995278596b870340de49120"
+branch = "claude/issue-1204-record-said-twice-writer"
+scope = ["README.md", "docs/ARCHITECTURE.md", "quality/baseline.toml", "specs/body-block.spec.md", "specs/mcp.spec.md", "src/aco/cmd_mcp.py", "src/aco/decide.py", "src/aco/expectation_grammar.py", "src/aco/github.py", "src/aco/inbox.py", "src/aco/item_quote.py", "src/aco/item_said_twice.py", "src/aco/mcp_server.py", "tests/support/board_forge.py", "tests/support/fail_once.py", "tests/support/mcp_echoes.py", "tests/support/mcp_lines.py", "tests/support/said_twice_tables.py", "tests/test_cmd_mcp.py", "tests/test_cmd_mcp_said_twice.py", "tests/test_cmd_mcp_step.py", "tests/test_github_close.py", "tests/test_item_quote.py", "tests/test_item_said_twice.py", "tests/test_mcp_server.py", "tests/test_mcp_server_answer_step.py", "tests/test_mcp_server_said_twice.py"]
+opened_commit = "5dfd24afb9c7d5a004551e7fca02d7621e6edc91"
+whole_reason = "The tool cannot land without its writer, the shared create path, the hash helper it stamps with, the GitHub close, the specs and the architecture sentence, or it ships unspecified or creates records it cannot close."
