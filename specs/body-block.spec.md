@@ -35,7 +35,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `said_twice` valid or defective | BODY-146..BODY-157 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `said_twice` valid or defective | BODY-146..BODY-157, BODY-169 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `caller` valid or defective | BODY-164..BODY-168 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
@@ -366,6 +366,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-155: A `hash` that is missing or no content hash prints `body malformed: said_twice.words.hash: said_twice.words.hash must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-28).
 - BODY-156: `aco check -` checks only the form of `hash`: a well-formed hash that is not the hash of `text` prints `body ok`, exit `0`.
 - BODY-157: Any write keeps `[said_twice]` and its words value for value, `text` unstripped, after `[attempt]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
+- BODY-169: `said_twice.words.hash` is `sha256:` and the SHA-256 hex of `text` and `source` as compact, key-sorted UTF-8 JSON, as BODY-89 hashes a card; `aco check -` checks only its form (BODY-156).
 
 ## `caller`, whom the item serves
 

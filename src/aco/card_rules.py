@@ -8,9 +8,12 @@ grammar, which wraps them in its own defect type.
 
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from datetime import date
 from typing import TypeGuard
 
 from .protocol import has_line_control
+
+_DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 FILE_EXTENSIONS = (
     "py",
@@ -91,6 +94,16 @@ def word_count(text: str) -> int:
 def is_one_line(text: str) -> bool:
     """Whether `text` holds no line break at all, a trailing one included."""
     return text == "".join(text.splitlines())
+
+
+def written_day(value: object) -> date | None:
+    """The day `value` writes as `YYYY-MM-DD` in ASCII digits, `None` for any other text."""
+    if not isinstance(value, str) or _DAY_PATTERN.fullmatch(value) is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
 
 
 def is_non_blank_text(value: object) -> TypeGuard[str]:

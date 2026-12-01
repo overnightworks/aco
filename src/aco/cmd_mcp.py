@@ -1,5 +1,5 @@
 """The `mcp` command (`specs/mcp.spec.md`): the stdio loop, the inbox and
-startable and rulings reads and the card, answer and step writes it serves."""
+startable and rulings reads and the card, answer, step and said-twice writes it serves."""
 
 import argparse
 import os
@@ -7,7 +7,7 @@ import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, cast
 
 from . import (
     board_link,
@@ -20,6 +20,7 @@ from . import (
     forge,
     github,
     inbox,
+    item_said_twice,
     item_step,
     item_wait,
     mcp_relay,
@@ -34,8 +35,8 @@ from . import (
 from .session import RunContext
 
 _HELP = (
-    "serve the operator's inbox, a card writer, an answer writer, a step writer and "
-    "a step answer writer to an agent host over MCP on stdio"
+    "serve the operator's inbox, a card writer, an answer writer, a step writer, "
+    "a step answer writer and a said-twice record writer to an agent host over MCP on stdio"
 )
 _GLOBAL_REPO_MESSAGE = "aco mcp finds its repositories itself; --repo does not apply to it"
 ROLE_ENV = "ACO_ROLE"
@@ -340,11 +341,53 @@ def _mark_in_turn(
     return True
 
 
+def record_said_twice(label: str, told: item_said_twice.SaidTwice) -> dict[str, object]:
+    """Records that the operator had to explain `told` again as a closed, labelled item of the
+    discovered repository `label`, or answers the item that already holds the same words.
+    Refused, nothing read, when no repository found has that label, under `storage =
+    "state-ref"`, for a day after today and for a value the `said_twice` grammar refuses. The
+    record stores the role of the session's `ACO_ROLE` and none without one."""
+    recorded_by = session_role()
+    context = _context_of(label)
+    if context.config.storage is body.Storage.STATE_REF:
+        raise protocol.ClaimError(
+            f"{label} keeps its items in state-ref storage, where a said-twice record cannot be "
+            "labelled; write it with aco item new and close it with aco item close"
+        )
+    today = context.today()
+    said_on = told.said_on or today
+    if said_on > today:
+        raise protocol.ClaimError(
+            f"said_on {said_on.isoformat()} is after today, {today.isoformat()}"
+        )
+    table = item_said_twice.said_twice_table(told, said_on, recorded_by)
+    defects = item_said_twice.said_twice_defects({item_said_twice.SAID_TWICE_KEY: table})
+    if defects:
+        raise protocol.ClaimError("; ".join(message for _, message in defects))
+    # Storage is proven `github` above, so the cast is honest: `session._build_forge` builds
+    # exactly a `github.GitHubForge` for every other storage pin.
+    client = cast(github.GitHubForge, context.forge)
+    written = decide.record_said_twice(context, told, table, close=client.close_issue)
+    return {
+        "repository": label,
+        "item": written.item,
+        "created": written.created,
+        item_said_twice.CAUSE_KEY: told.cause,
+    }
+
+
 def serve(requests: Iterable[bytes], replies: TextIO) -> None:
     """Answer each line of `requests` on `replies` until the lines end; a line
     that is no UTF-8 is answered as unparsable."""
     tools = mcp_server.Tools(
-        read_inbox, ask, record_answer, step, answer_step, read_startable, read_rulings
+        read_inbox,
+        ask,
+        record_answer,
+        step,
+        answer_step,
+        record_said_twice,
+        read_startable,
+        read_rulings,
     )
 
     def answer(request: bytes) -> str | None:

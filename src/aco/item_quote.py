@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import cast
 
 from .card_rules import is_non_blank_text, is_one_line, is_one_line_text
-from .expectation_grammar import content_hash_defect
+from .expectation_grammar import canonical_hash, content_hash_defect
 from .toml_text import toml_multiline_string, toml_string
 
 TEXT_KEY = "text"
@@ -42,6 +42,16 @@ def quote_defects(parent: Mapping[str, object], key: str, path: str) -> list[tup
         for name in sorted(set(table) - _KNOWN_KEYS)
     )
     return defects
+
+
+def quote_table(text: str, source: str) -> dict[str, str]:
+    """The words table of `text` as said at `source`, stamped with the `hash` of the two as
+    compact, key-sorted JSON (BODY-169); `text` is stored as given."""
+    return {
+        TEXT_KEY: text,
+        SOURCE_KEY: source,
+        HASH_KEY: canonical_hash({TEXT_KEY: text, SOURCE_KEY: source}),
+    }
 
 
 def _rendered_text(text: str) -> str:

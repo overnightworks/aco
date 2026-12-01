@@ -14,6 +14,7 @@ from mcp_echoes import (
     echoing_ask,
     echoing_read_rulings,
     echoing_record,
+    echoing_said_twice,
     echoing_step,
     reaches_nothing,
     rpc_request,
@@ -82,13 +83,14 @@ def test_the_instructions_make_the_head_the_subject_of_the_operator_facing_tools
 
     assert "Any agent" not in instructions.split("read_startable")[0]
     assert re.search(r"The head also puts a decision card .*with ask", instructions) is not None
+    assert re.search(r"The head also .*with record_said_twice\.", instructions) is not None
 
 
 def test_the_other_tools_say_nothing_of_the_head_only_line() -> None:
     """Spec: MCP-102"""
     others = {name: tool for name, tool in _tools().items() if name != "read_inbox"}
 
-    assert len(others) == 6
+    assert len(others) == 7
     assert [name for name, tool in others.items() if "delegated step" in tool["description"]] == []
 
 
@@ -163,6 +165,7 @@ def test_tools_list_offers_ask_as_a_repeatable_write_that_destroys_nothing() -> 
         "record_answer",
         "step",
         "answer_step",
+        "record_said_twice",
         "read_startable",
         "read_rulings",
     ]
@@ -607,7 +610,16 @@ def test_every_envelope_defect_is_named_in_one_error(
 
 @pytest.mark.parametrize(
     "name",
-    ["read_inbox", "read_startable", "read_rulings", "ask", "record_answer", "step", "answer_step"],
+    [
+        "read_inbox",
+        "read_startable",
+        "read_rulings",
+        "ask",
+        "record_answer",
+        "step",
+        "answer_step",
+        "record_said_twice",
+    ],
 )
 @pytest.mark.parametrize("arguments", [[], "card", 3, None], ids=["list", "string", "int", "null"])
 def test_arguments_that_are_no_object_are_an_invalid_params_error_for_every_tool(
@@ -666,6 +678,7 @@ def test_a_notification_is_never_answered(message: dict[str, object]) -> None:
         echoing_record,
         echoing_step,
         echoing_answer_step,
+        echoing_said_twice,
         lambda: STARTABLE,
         echoing_read_rulings,
     )

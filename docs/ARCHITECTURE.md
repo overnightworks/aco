@@ -40,7 +40,7 @@ flowchart LR
     Port --> StateBoard["state-ref item store<br/>state_board.py"]
     Mcp -->|"ask and read_rulings: the nearest rulings, first hundred hits"| Search["ruling search port<br/>forge.py, github_search.py"]
     Board["board (aco serve)<br/>board/, frontend/"]
-    Mcp["aco mcp --direct, one process per message<br/>cmd_mcp.py, mcp_server.py, installed_code.py"]
+    Mcp["aco mcp --direct, one process per message<br/>cmd_mcp.py, mcp_server.py, mcp_tools.py, installed_code.py"]
     Relay["aco mcp (relay)<br/>cmd_mcp.py, mcp_relay.py"] -->|"each message to a fresh process"| Mcp
     Mcp --> Repos
     Mcp --> Inbox
@@ -52,7 +52,7 @@ flowchart LR
     Mcp -->|"ask: checks the recording a card names"| Recordings
     Board -->|"serves the recording a card names, by digest"| Recordings
     Stats["aco stats<br/>cmd_stats.py, lane_measure.py"] --> Store
-    Mcp -->|"ask, record_answer, step, answer_step: one write per call"| Dec
+    Mcp -->|"ask, record_answer, step, answer_step: one write per call; record_said_twice: one record per call"| Dec
     Board --> Repos["repositories<br/>(the checkouts under one root)"]
     Board -->|"same library code, in process"| Session
     Board --> Protocol
@@ -161,7 +161,8 @@ and `aco next` stay unfiltered, and so is `read_startable` of `aco mcp`, which
 projects the board `aco board --json` builds in each repository's checkout. It
 and `aco fleet-plans` share the discovery and the concurrent read and keep no
 state of their own; their GitHub reads pass the response store. The write tools of `aco mcp` and the
-board's step answer each write one line or wait in the item's turn
+board's step answer each write one line or wait in the item's turn, and `record_said_twice` writes one new
+item per call, the session's word that he explained again
 (`specs/mcp.spec.md`, `specs/serve.spec.md`); `record_answer` refuses neither a
 closed item nor a non-member's, because the card's hash binds the answer to what
 the agent read. The ruling search of `ask` and `read_rulings` shows earlier

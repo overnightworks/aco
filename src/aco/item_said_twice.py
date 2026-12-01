@@ -4,14 +4,16 @@ role that recorded it and one quote; no key describes the person quoted. The poi
 never resolved, and the grammar reads no clock: a day in the future passes."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date
 from typing import cast
 
 from .card_rules import asked_by_defect, is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
-from .item_quote import quote_defects, render_quote
+from .item_quote import HASH_KEY, quote_defects, quote_table, render_quote
 from .toml_text import toml_string
 
+SAID_TWICE_LABEL = "said-twice"
 SAID_TWICE_KEY = "said_twice"
 CAUSE_KEY = "cause"
 CONCERNS_KEY = "concerns"
@@ -23,6 +25,52 @@ _VALUE_KEYS = (CAUSE_KEY, CONCERNS_KEY, SAID_ON_KEY, RECORDED_BY_KEY)
 _KNOWN_KEYS = frozenset((*_VALUE_KEYS, WORDS_KEY))
 
 CAUSES = ("not_written", "not_found", "not_followed")
+
+# The text a said-twice record carries beside its table: the same for every cause, and no
+# field of the call but the day is in it.
+PROSE = (
+    "The operator had to explain this again; the block's said_twice table records the cause, "
+    "the record concerned and his words."
+)
+NEXT = (
+    "None: a said-twice record is closed when written; the fix of its cause is the item or "
+    "record its concerns names."
+)
+DONE_WHEN = "Closed when written: a said-twice record is one event and owes no work."
+
+
+def now_of_record(today: date) -> str:
+    return f"Recorded and closed by record_said_twice on {today.isoformat()}."
+
+
+@dataclass(frozen=True)
+class SaidTwice:
+    """What the session he told reports: the `title` of the record's item, the `cause`, what it
+    `concerns`, his `words` and the `source` that places them, and the day (`None`: today)."""
+
+    title: str
+    cause: str
+    concerns: str
+    words: str
+    source: str
+    said_on: date | None
+
+
+def words_hash_of(table: Mapping[str, object]) -> object:
+    """The `hash` of the words of a valid `said_twice` table."""
+    return _as_table(table[WORDS_KEY])[HASH_KEY]
+
+
+def said_twice_table(told: SaidTwice, said_on: date, recorded_by: str | None) -> dict[str, object]:
+    """The block's `said_twice` table of `told` said on `said_on`, the role that recorded it
+    when there is one, his words stamped with their hash as stored, never stripped."""
+    return {
+        CAUSE_KEY: told.cause,
+        CONCERNS_KEY: told.concerns,
+        SAID_ON_KEY: said_on,
+        **({} if recorded_by is None else {RECORDED_BY_KEY: recorded_by}),
+        WORDS_KEY: quote_table(told.words, told.source),
+    }
 
 
 def _is_cause(value: object) -> bool:

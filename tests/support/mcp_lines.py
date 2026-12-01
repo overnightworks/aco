@@ -11,6 +11,7 @@ from typing import Any
 
 import board_forge
 import pytest
+from mcp_echoes import said_twice_arguments
 from option_cards import ask_card
 
 from aco import cli, forge, session
@@ -79,6 +80,19 @@ def step_line(request_id: int = 1, /, **changes: object) -> str:
     return call_line(request_id, "step", given)
 
 
+def result_text(result: dict[str, Any]) -> str:
+    """The text of the first content block of a tool result."""
+    return result["content"][0]["text"]
+
+
+def said_twice_line(request_id: int = 1, /, **changes: object) -> str:
+    """A `record_said_twice` call on the test forge's repository; a change of `None` leaves
+    its argument out."""
+    arguments = said_twice_arguments(**{"repository": "board-forge/here", **changes})
+    given = {key: value for key, value in arguments.items() if value is not None}
+    return call_line(request_id, "record_said_twice", given)
+
+
 def ask_line(request_id: int, repository: str = "board-forge/here", item: int = 1) -> str:
     card = ask_card(question="Soll der Take danach markiert bleiben?")
     return call_line(request_id, "ask", {"repository": repository, "item": item, **card})
@@ -118,10 +132,10 @@ def relay_mcp(
 
 def serve_mcp(
     monkeypatch: pytest.MonkeyPatch,
-    *lines: str,
+    *steps: str | bytes | Callable[[], None],
     run_context: ContextFactory | None = board_forge.run_context,
 ) -> list[dict[str, Any]]:
-    """Every answer line `aco mcp` writes for `lines`, which must end with exit code 0."""
-    exit_code, replies = run_mcp(monkeypatch, *lines, run_context=run_context)
+    """Every answer line `aco mcp` writes for `steps`, which must end with exit code 0."""
+    exit_code, replies = run_mcp(monkeypatch, *steps, run_context=run_context)
     assert exit_code == 0
     return replies

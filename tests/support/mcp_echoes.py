@@ -8,7 +8,7 @@ from typing import Any, NoReturn
 
 import pytest
 
-from aco import expectations, item_step, mcp_server
+from aco import expectations, item_said_twice, item_step, mcp_server
 
 INBOX: dict[str, object] = {"root": "/work", "repositories": [], "unreadable": []}
 STARTABLE: dict[str, object] = {
@@ -52,6 +52,11 @@ def echoing_answer_step(
     return {"repository": label, "item": number, "step": step, "result": dataclasses.asdict(result)}
 
 
+def echoing_said_twice(label: str, told: item_said_twice.SaidTwice) -> Mapping[str, object]:
+    said_on = None if told.said_on is None else told.said_on.isoformat()
+    return {"repository": label, "told": {**dataclasses.asdict(told), "said_on": said_on}}
+
+
 def echoing_read_rulings(question: str) -> Mapping[str, object]:
     return {"question": question}
 
@@ -67,11 +72,19 @@ def serve(
     record_answer: mcp_server.RecordAnswer = echoing_record,
     step: mcp_server.Step = echoing_step,
     answer_step: mcp_server.AnswerStep = echoing_answer_step,
+    record_said_twice: mcp_server.RecordSaidTwice = echoing_said_twice,
     read_startable: mcp_server.ReadStartable = lambda: STARTABLE,
     read_rulings: mcp_server.ReadRulings = echoing_read_rulings,
 ) -> dict[str, Any]:
     tools = mcp_server.Tools(
-        read_inbox, ask, record_answer, step, answer_step, read_startable, read_rulings
+        read_inbox,
+        ask,
+        record_answer,
+        step,
+        answer_step,
+        record_said_twice,
+        read_startable,
+        read_rulings,
     )
     line = mcp_server.reply(message if isinstance(message, str) else json.dumps(message), tools)
     assert line is not None
@@ -101,6 +114,18 @@ def step_arguments(**changes: object) -> dict[str, object]:
         "purpose": "Why.",
         "paste": "make rotate",
         "expected": "See that.",
+        **changes,
+    }
+
+
+def said_twice_arguments(**changes: object) -> dict[str, object]:
+    return {
+        "repository": "owner/repo",
+        "title": "He explained the release steps again",
+        "cause": "not_found",
+        "concerns": "example/repo#12, line 1",
+        "words": "I said this last week already.",
+        "source": "chat with the head",
         **changes,
     }
 

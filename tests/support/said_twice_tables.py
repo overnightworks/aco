@@ -10,6 +10,13 @@ WORDS: dict[str, object] = {
     "source": "chat with the head",
     "hash": HASH,
 }
+# Words whose hash was computed by hand from the sentence of BODY-169 (sha256 of the compact,
+# key-sorted UTF-8 JSON of text and source), with a non-ASCII letter that must stay as it is.
+HASHED_WORDS: dict[str, str] = {
+    "text": "Das sagte ich schon, schön.",
+    "source": "chat of 2026-11-30",
+    "hash": "sha256:b983a79ea31b15bfcf736cb75710bb3ab3e42593222b6bb3d495c0f1234a8a13",
+}
 RECORD: dict[str, object] = {
     "cause": "not_found",
     "concerns": "example/repo#12, line 1",

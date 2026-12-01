@@ -88,6 +88,7 @@ layers = [
     "cmd_item_common",
     "mcp_relay",
     "board | mcp_server",
+    "mcp_tools",
     "board_wait",
     "decide",
     "inbox",

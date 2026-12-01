@@ -13,7 +13,8 @@ import pytest
 from board_fixtures import complete_contract, write_repository_config
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
-from mcp_lines import STEP, call_line, serve_mcp, step_line
+from fail_once import fail_once
+from mcp_lines import STEP, call_line, result_text, serve_mcp, step_line
 
 from aco import body, forge, item_step, protocol, workboard
 
@@ -38,43 +39,8 @@ def _serve(monkeypatch: pytest.MonkeyPatch, *lines: str) -> list[dict[str, Any]]
     return [reply["result"] for reply in serve_mcp(monkeypatch, *lines)]
 
 
-def _text(result: dict[str, Any]) -> str:
-    return result["content"][0]["text"]
-
-
-def _writes(checkout: board_forge.BoardForge) -> list[tuple[str, int | None]]:
-    return [
-        (request.operation.value, request.item)
-        for request in checkout.request_log()
-        if request.operation in _WRITES
-    ]
-
-
 def _steps_of(inbox: dict[str, Any]) -> list[dict[str, Any]]:
     return inbox["structuredContent"]["repositories"][0]["steps"]
-
-
-def _fail_once(
-    monkeypatch: pytest.MonkeyPatch,
-    operation: str,
-    error: protocol.ClaimError,
-    *,
-    after_real_call: bool,
-) -> None:
-    """The first call of `operation` on the forge raises `error`, after the
-    real call when `after_real_call`; the next calls are real."""
-    real = getattr(board_forge.BoardForge, operation)
-    failed: list[bool] = []
-
-    def wrapper(self: board_forge.BoardForge, *args: object, **kwargs: object) -> object:
-        if failed:
-            return real(self, *args, **kwargs)
-        failed.append(True)
-        if after_real_call:
-            real(self, *args, **kwargs)
-        raise error
-
-    monkeypatch.setattr(board_forge.BoardForge, operation, wrapper)
 
 
 def _witness_lock(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, operation: str) -> list[bool]:
@@ -102,7 +68,7 @@ def test_a_step_on_an_item_is_one_body_write_then_one_label_both_in_the_items_tu
     marked, inbox = _serve(monkeypatch, step_line(1), _inbox_line(2))
 
     assert marked["isError"] is False
-    assert json.loads(_text(marked)) == marked["structuredContent"]
+    assert json.loads(result_text(marked)) == marked["structuredContent"]
     assert marked["structuredContent"] == {
         "repository": "board-forge/here",
         "item": 1,
@@ -114,7 +80,7 @@ def test_a_step_on_an_item_is_one_body_write_then_one_label_both_in_the_items_tu
     assert stored["next"] == before["next"]
     assert stored["wait"] == {"operator": STEP, "since": board_forge.RULING_DAY}
     assert here.stored_item(1).labels == [_LABEL]
-    assert _writes(here) == [("update_item_body", 1), ("add_label", 1)]
+    assert here.logged(_WRITES) == [("update_item_body", 1), ("add_label", 1)]
     assert (lock_held_at_body, lock_held_at_label) == ([True], [True])
     assert _steps_of(inbox) == [
         {
@@ -141,7 +107,7 @@ def test_the_same_call_again_writes_no_body_and_calls_the_label_again(
     first, again = _serve(monkeypatch, step_line(1), step_line(2))
 
     assert again["structuredContent"] == first["structuredContent"]
-    assert _writes(here) == [("update_item_body", 1), ("add_label", 1), ("add_label", 1)]
+    assert here.logged(_WRITES) == [("update_item_body", 1), ("add_label", 1), ("add_label", 1)]
     assert here.stored_item(1).labels == [_LABEL]
 
 
@@ -160,7 +126,7 @@ def test_a_call_with_other_fields_rewrites_the_step_table_and_keeps_the_rest_of_
         "expected": "The vault shows a new key.",
     }
     assert stored["wait"] == {"operator": STEP, "since": board_forge.RULING_DAY}
-    assert _writes(here) == [
+    assert here.logged(_WRITES) == [
         ("update_item_body", 1),
         ("add_label", 1),
         ("update_item_body", 1),
@@ -193,8 +159,8 @@ def test_a_step_without_a_purpose_is_a_tool_error_naming_it_and_writes_nothing(
     [result] = _serve(monkeypatch, step_line(1, purpose=None))
 
     assert result["isError"] is True
-    assert "purpose" in _text(result)
-    assert _writes(here) == []
+    assert "purpose" in result_text(result)
+    assert here.logged(_WRITES) == []
 
 
 def test_a_title_opens_a_labelled_task_whose_body_is_complete_and_the_inbox_lists_it(
@@ -220,7 +186,7 @@ def test_a_title_opens_a_labelled_task_whose_body_is_complete_and_the_inbox_list
     assert data["next"] == item_step.NEXT_OF_STEP_ITEM
     assert data["wait"] == {"operator": STEP, "since": board_forge.RULING_DAY}
     assert board_forge.RULING_DAY.isoformat() in str(data["now"])
-    assert _writes(here) == [("create_issue", 2), ("add_label", 2)]
+    assert here.logged(_WRITES) == [("create_issue", 2), ("add_label", 2)]
     assert data["step"] == {
         "purpose": "The old key must not outlive the rotation.",
         "paste": "make rotate",
@@ -238,7 +204,7 @@ def test_the_same_title_call_again_opens_no_second_item_and_calls_the_label_agai
 
     assert first["structuredContent"]["created"] is True
     assert again["structuredContent"] == {**first["structuredContent"], "created": False}
-    assert _writes(here) == [("create_issue", 2), ("add_label", 2), ("add_label", 2)]
+    assert here.logged(_WRITES) == [("create_issue", 2), ("add_label", 2), ("add_label", 2)]
 
 
 def _waiting_on(step: str) -> str:
@@ -300,7 +266,7 @@ def test_the_lookup_marks_the_item_a_member_wrote_with_that_title_and_step_or_op
     assert result["structuredContent"]["item"] == expected_item
     assert result["structuredContent"]["created"] is created
     assert here.stored_item(expected_item).labels == [_LABEL]
-    assert [operation for operation, _ in _writes(here)].count("create_issue") == int(created)
+    assert [name for name, _ in here.logged(_WRITES)].count("create_issue") == int(created)
     assert {number: here.stored_item(number) for number in unmarked} == unmarked
 
 
@@ -368,8 +334,8 @@ def test_a_refused_target_is_a_tool_error_with_its_sentence_and_writes_nothing(
     [result] = _serve(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
-    assert _text(result)
-    assert _writes(here) == []
+    assert result_text(result)
+    assert here.logged(_WRITES) == []
 
 
 @pytest.mark.parametrize(
@@ -391,7 +357,7 @@ def test_a_state_ref_repository_refuses_before_any_lookup_or_write(
     [result] = _serve(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
-    assert f"aco item edit {item_reference} --base <body_hash>" in _text(result)
+    assert f"aco item edit {item_reference} --base <body_hash>" in result_text(result)
     assert here.request_log() == ()
 
 
@@ -418,8 +384,8 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
 
     [failed] = _serve(monkeypatch, step_line(1))
 
-    assert (failed["isError"], _text(failed)) == (True, str(check_answer))
-    assert _writes(here) == [("update_item_body", 1)]
+    assert (failed["isError"], result_text(failed)) == (True, str(check_answer))
+    assert here.logged(_WRITES) == [("update_item_body", 1)]
 
     [repeated] = _serve(monkeypatch, step_line(2))
 
@@ -442,16 +408,16 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
 def test_a_failed_label_after_the_body_says_the_step_stands_and_a_repeat_sets_the_label(
     error: protocol.ClaimError, here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _fail_once(monkeypatch, "add_label", error, after_real_call=False)
+    fail_once(monkeypatch, "add_label", error, after_real_call=False)
 
     failed, repeated = _serve(monkeypatch, step_line(1), step_line(2))
 
     assert failed["isError"] is True
-    assert "HTTP 403: forbidden" in _text(failed)
-    assert "label" in _text(failed)
+    assert "HTTP 403: forbidden" in result_text(failed)
+    assert "label" in result_text(failed)
     assert repeated["isError"] is False
     assert here.stored_item(1).labels == [_LABEL]
-    assert [operation for operation, _ in _writes(here)].count("update_item_body") == 1
+    assert [operation for operation, _ in here.logged(_WRITES)].count("update_item_body") == 1
 
 
 @pytest.mark.parametrize(
@@ -478,17 +444,17 @@ def test_a_failure_after_the_item_exists_is_finished_by_the_same_call_without_a_
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    _fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
+    fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
     line = step_line(1, item=None, title=TITLE)
 
     failed, repeated = _serve(monkeypatch, line, line)
 
     assert failed["isError"] is True
-    assert str(error) in _text(failed)
-    assert ("#2" in _text(failed)) is names_the_item
+    assert str(error) in result_text(failed)
+    assert ("#2" in result_text(failed)) is names_the_item
     assert repeated["structuredContent"]["item"] == 2
     assert here.stored_item(2).labels == [_LABEL]
-    assert [operation for operation, _ in _writes(here)].count("create_issue") == 1
+    assert [operation for operation, _ in here.logged(_WRITES)].count("create_issue") == 1
 
 
 @pytest.mark.parametrize(

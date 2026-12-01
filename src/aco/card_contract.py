@@ -7,7 +7,6 @@ so a library host that imports it loads no forge, store or command code.
 """
 
 import copy
-import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -15,13 +14,12 @@ from types import MappingProxyType
 from typing import cast
 
 from . import expectation_grammar as grammar
-from .card_rules import ASKED_BY, asked_by_defect
+from .card_rules import ASKED_BY, asked_by_defect, written_day
 
 _CARD = "card"
 _CARD_NOT_AN_OBJECT = "card must be an object"
 _ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
 _ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
-_DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 type _Check = Callable[[object], tuple[str, ...]]
 
@@ -127,18 +125,8 @@ def _asked_by_defects(value: object) -> tuple[str, ...]:
     return _reasoned(ASKED_BY, asked_by_defect(value))
 
 
-def _asked_day(value: object) -> date | None:
-    """The day `value` writes as `YYYY-MM-DD` in ASCII digits, `None` for any other text."""
-    if not isinstance(value, str) or _DAY_PATTERN.fullmatch(value) is None:
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
 def _asked_on_defects(value: object) -> tuple[str, ...]:
-    reason = None if _asked_day(value) is not None else "must be a date written YYYY-MM-DD"
+    reason = None if written_day(value) is not None else "must be a date written YYYY-MM-DD"
     return _reasoned(grammar.ASKED_ON, reason)
 
 

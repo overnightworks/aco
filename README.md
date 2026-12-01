@@ -119,10 +119,13 @@ in the chat on a card's option line, and its tool `answer_step` records the
 operator's chat answer to a step through the board's writer, and its tool
 `step` marks a step only the operator can take: it sets the item's
 `wait.operator` to the step, leaves its `next` as it is, and sets the label
-`needs-operator` as its GitHub view, or opens such an item
+`needs-operator` as its GitHub view, or opens such an item, and its tool
+`record_said_twice` records that he had to explain something again: it opens one
+closed item labelled `said-twice` whose block holds the cause, the record concerned and
+his words, answering the item that stands when the same call repeats
 (`specs/mcp.spec.md`).
-A session started with `ACO_ROLE` in its environment has `ask` and `step` store that role
-as `asked_by`, and `read_inbox` lists it (`specs/mcp.spec.md`).
+A session started with `ACO_ROLE` in its environment has `ask`, `step` and `record_said_twice` store that role
+as `asked_by` (`recorded_by` for the record), and `read_inbox` lists it (`specs/mcp.spec.md`).
 The read-only tool `read_startable` returns, for each of those repositories,
 every startable item in rank order, every container `aco next` would cut and the
 due recurring audits, or why its board could not be read.

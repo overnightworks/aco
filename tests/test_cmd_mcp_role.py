@@ -27,11 +27,6 @@ TITLE = "Rotate the deploy key"
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
 
 
-@pytest.fixture(autouse=True)
-def _no_role(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(ROLE_ENV, raising=False)
-
-
 def _as(monkeypatch: pytest.MonkeyPatch, role: str | None) -> Callable[[], None]:
     """The step of a session that changes the role it names, or none, between two calls."""
 
