@@ -8,12 +8,17 @@ _PENDING_REFUSAL = (
 )
 
 
-def pending_refusal(number: int, error: forge.ForgeError) -> protocol.ClaimUnavailableError:
+def pending_refusal(number: int, detail: str) -> protocol.ClaimUnavailableError:
     """The refusal of a merge call after which the pull request may still be merging: a
     re-run finds it merged and finishes the landing, or merges it."""
     return protocol.ClaimUnavailableError(
-        report.refusal_around_foreign_text(_PENDING_REFUSAL, str(error), number=number)
+        report.refusal_around_foreign_text(_PENDING_REFUSAL, detail, number=number)
     )
+
+
+def merged_commit(read: forge.Landing, pinned_head: str) -> str | None:
+    """The merge commit of `read` when it is merged at `pinned_head`, else `None`."""
+    return read.merge_commit if read.head_sha == pinned_head else None
 
 
 def merge_commit_after_server_error(
@@ -28,10 +33,11 @@ def merge_commit_after_server_error(
     try:
         read = client.landing(number)
     except forge.ForgeError:
-        raise pending_refusal(number, error) from error
-    if read.merge_commit is None or read.head_sha != pinned_head:
-        raise pending_refusal(number, error) from error
-    return read.merge_commit
+        raise pending_refusal(number, str(error)) from error
+    commit = merged_commit(read, pinned_head)
+    if commit is None:
+        raise pending_refusal(number, str(error)) from error
+    return commit
 
 
 def merge_method(

@@ -199,7 +199,7 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - A missing figure is never written as `0`, and no figure is guessed from another source.
 - A lane released before this record existed has none, and nothing backfills the append-only state ref.
 - The record holds no cost or token figure: no source aco can read has one.
-- LANREC-99 and LANREC-100 are tripwires for cooperative agents, not boundaries (aco#1064 line 1): the boundary is agents under their own OS user (platform#885), not built. aco reads the class and verdicts the lane's writer states and cannot tell a review that ran from one written, and a merge outside `aco land` (`gh pr merge`, `quality merge`) released with `aco release --merged` is judged by neither; every agent acts under the operator's identity, so no forge setting requires a review either.
+- LANREC-99 and LANREC-100 are tripwires for cooperative agents, not boundaries (aco#1064 line 1): the boundary is agents under their own OS user (platform#885), not built. aco reads the class and verdicts the lane's writer states and cannot tell a review that ran from one written, and a merge outside `aco land` (`gh pr merge`, a `quality merge` run by hand) released with `aco release --merged` is judged by neither; every agent acts under the operator's identity, so no forge setting requires a review either.
 
 ## Examples
 

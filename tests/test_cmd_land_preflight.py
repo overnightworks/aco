@@ -462,17 +462,6 @@ class TestLandQualityGate:
             ),
             pytest.param(
                 LandingCase(
-                    landing_readiness(checks=(forge.CheckRun("quality / verdict", "failure"),)),
-                    "pull request #12 has non-successful checks: quality / verdict (failure); "
-                    "land only after every check succeeds",
-                    quality_config=gate_config,
-                    quality_reads=("main",),
-                    body="Advances #72",
-                ),
-                id="red-verdict",
-            ),
-            pytest.param(
-                LandingCase(
                     landing_readiness(checks=(forge.CheckRun("quality / verdict", "success"),)),
                     "pull request #12 carries no `Work-Item:` or `No-Item:` line",
                     quality_config=gate_config,
@@ -545,7 +534,7 @@ class TestLandQualityGate:
         indirect=True,
     )
     def test_refusal(self, world: LandingScenario, capsys: pytest.CaptureFixture[str]) -> None:
-        """Spec: LANDCMD-02, LANDCMD-43, LANDCMD-46 -- exact refusal and no writes."""
+        """Spec: LANDCMD-02, LANDCMD-06, LANDCMD-43, LANDCMD-46 -- exact refusal and no writes."""
         capsys.readouterr()
         observed, expected = refusal_observations(
             world,

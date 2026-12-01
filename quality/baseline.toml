@@ -376,7 +376,6 @@ uncited = [
     "LAND-56",
     "LAND-59",
     "LAND-63",
-    "LAND-69",
     "LAND-78",
     "LAND-89",
     "LANDCMD-34",
@@ -549,3 +548,103 @@ uncited = [
     "START-31",
     "STATS-21",
 ]
+
+[test_twins]
+"tests/board/test_aco_source.py" = { helpers = 2 }
+"tests/board/test_aco_source_state_ref.py" = { helpers = 1 }
+"tests/board/test_board_api_progress.py" = { helpers = 1 }
+"tests/board/test_board_api_step_answers.py" = { helpers = 2 }
+"tests/board/test_board_api_steps.py" = { helpers = 1 }
+"tests/support/e2e_server.py" = { helpers = 1 }
+"tests/support/option_cards.py" = { helpers = 1 }
+"tests/support/wait_fixtures.py" = { helpers = 1 }
+"tests/test_board.py" = { twins = 5 }
+"tests/test_board_read_graphql_exhausted.py" = { helpers = 1 }
+"tests/test_body_attempt.py" = { helpers = 1 }
+"tests/test_body_outside_tables.py" = { twins = 1 }
+"tests/test_card_picture.py" = { twins = 2 }
+"tests/test_checkout.py" = { twins = 1 }
+"tests/test_cli.py" = { twins = 1, helpers = 2 }
+"tests/test_cmd_bootstrap.py" = { helpers = 1 }
+"tests/test_cmd_check.py" = { twins = 3 }
+"tests/test_cmd_check_option_lines.py" = { helpers = 1 }
+"tests/test_cmd_check_pull_request.py" = { twins = 11 }
+"tests/test_cmd_check_stdin.py" = { helpers = 1 }
+"tests/test_cmd_claim_checkout.py" = { helpers = 1 }
+"tests/test_cmd_claim_identity.py" = { helpers = 1 }
+"tests/test_cmd_claim_lane_mode.py" = { helpers = 1 }
+"tests/test_cmd_claim_out_of_order.py" = { helpers = 1 }
+"tests/test_cmd_claim_outcome.py" = { helpers = 1 }
+"tests/test_cmd_claim_reads.py" = { helpers = 1 }
+"tests/test_cmd_claim_remote.py" = { helpers = 1 }
+"tests/test_cmd_claim_replay.py" = { helpers = 1 }
+"tests/test_cmd_claim_scope_from_body.py" = { helpers = 1 }
+"tests/test_cmd_claim_scope_paths.py" = { helpers = 1 }
+"tests/test_cmd_claim_scope_width.py" = { helpers = 1 }
+"tests/test_cmd_claim_standing.py" = { helpers = 1 }
+"tests/test_cmd_cut.py" = { twins = 9 }
+"tests/test_cmd_cut_planned.py" = { helpers = 1 }
+"tests/test_cmd_cut_turn.py" = { helpers = 1 }
+"tests/test_cmd_handover.py" = { helpers = 1 }
+"tests/test_cmd_item_attempt_label.py" = { helpers = 1 }
+"tests/test_cmd_item_base_state_ref.py" = { helpers = 1 }
+"tests/test_cmd_item_printed_wording.py" = { helpers = 2 }
+"tests/test_cmd_item_show.py" = { helpers = 1 }
+"tests/test_cmd_item_turn.py" = { helpers = 1 }
+"tests/test_cmd_item_whole.py" = { helpers = 1 }
+"tests/test_cmd_land_head_safety.py" = { helpers = 1 }
+"tests/test_cmd_land_lane_record.py" = { helpers = 1 }
+"tests/test_cmd_land_newest_check.py" = { twins = 1 }
+"tests/test_cmd_land_preflight_claim.py" = { twins = 3 }
+"tests/test_cmd_land_read_failure.py" = { helpers = 1 }
+"tests/test_cmd_land_record.py" = { helpers = 1 }
+"tests/test_cmd_land_runs.py" = { helpers = 2 }
+"tests/test_cmd_lane_record_runs.py" = { helpers = 1 }
+"tests/test_cmd_lane_record_runs_usage.py" = { helpers = 1 }
+"tests/test_cmd_lane_record_show.py" = { helpers = 1 }
+"tests/test_cmd_mcp_earlier.py" = { helpers = 2 }
+"tests/test_cmd_mcp_rulings.py" = { helpers = 1 }
+"tests/test_cmd_next_ahead_of_caller_state_ref.py" = { helpers = 1 }
+"tests/test_cmd_next_live_claims.py" = { helpers = 1 }
+"tests/test_cmd_next_open_cards.py" = { helpers = 1 }
+"tests/test_cmd_next_reopened_recovery.py" = { helpers = 1 }
+"tests/test_cmd_next_with_head.py" = { helpers = 1 }
+"tests/test_cmd_outcome.py" = { helpers = 1 }
+"tests/test_cmd_release_cleanup.py" = { twins = 8 }
+"tests/test_cmd_release_lane_mode.py" = { helpers = 1 }
+"tests/test_cmd_release_runs.py" = { helpers = 1 }
+"tests/test_cmd_rescope_claim.py" = { helpers = 1 }
+"tests/test_cmd_rescope_item_body.py" = { helpers = 1 }
+"tests/test_cmd_rescope_lane_mode.py" = { helpers = 1 }
+"tests/test_cmd_rule.py" = { helpers = 1 }
+"tests/test_cmd_rulings_state_ref.py" = { helpers = 1 }
+"tests/test_cmd_status.py" = { twins = 7 }
+"tests/test_cmd_wait.py" = { helpers = 1 }
+"tests/test_cmd_wait_board.py" = { helpers = 1 }
+"tests/test_cmd_wait_rate_limit.py" = { helpers = 1 }
+"tests/test_cmd_withdraw.py" = { helpers = 3 }
+"tests/test_cmd_withdraw_step.py" = { helpers = 2 }
+"tests/test_decide.py" = { helpers = 1 }
+"tests/test_decide_ask.py" = { helpers = 1 }
+"tests/test_earlier_rulings.py" = { helpers = 2 }
+"tests/test_expectation_grammar_asked_on.py" = { twins = 1 }
+"tests/test_expectations_ask.py" = { helpers = 2 }
+"tests/test_github.py" = { twins = 2 }
+"tests/test_github_failure.py" = { twins = 1 }
+"tests/test_github_responses_board.py" = { helpers = 1 }
+"tests/test_item_attempt.py" = { twins = 1 }
+"tests/test_item_step_rules.py" = { twins = 1 }
+"tests/test_lane_record.py" = { helpers = 1 }
+"tests/test_lane_runs.py" = { helpers = 1 }
+"tests/test_mcp_server.py" = { twins = 1 }
+"tests/test_protocol_scope.py" = { twins = 1 }
+"tests/test_release_record.py" = { helpers = 1 }
+"tests/test_session.py" = { helpers = 1 }
+"tests/test_state_board.py" = { helpers = 1 }
+"tests/test_state_export.py" = { helpers = 1 }
+"tests/test_state_files.py" = { twins = 3 }
+"tests/test_state_history.py" = { helpers = 1 }
+"tests/test_state_runs.py" = { helpers = 1 }
+"tests/test_store.py" = { helpers = 3 }
+"tests/test_store_lineage_race.py" = { helpers = 1 }
+"tests/test_store_runs.py" = { helpers = 1 }
