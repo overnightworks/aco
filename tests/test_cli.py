@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType, ModuleType
-from typing import TextIO, cast
+from typing import NoReturn, TextIO, cast
 
 import pytest
 from board_fixtures import (
@@ -192,20 +192,16 @@ class _MinimalForgeReader:
     def reopened_at(self, numbers: Iterable[int]) -> Mapping[int, datetime | None]:
         return dict.fromkeys(numbers)
 
-    def landing(self, number: int) -> forge.Landing:
-        raise NotImplementedError
-
-    def pull_request_changes(self, number: int) -> forge.PullRequestChanges:
-        raise NotImplementedError
-
     def parent_issue(self, number: int) -> workboard.ParentIssue | None:
         return None
 
     def default_branch(self) -> str:
         return "main"
 
-    def file_at_commit(self, path: Path, sha: str) -> str | None:
+    def _unsupported(self, *_arguments: object, **_keywords: object) -> NoReturn:
         raise NotImplementedError
+
+    landing = pull_request_changes = file_at_commit = _unsupported
 
     def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:
         return self.dependencies_fetcher(number)
