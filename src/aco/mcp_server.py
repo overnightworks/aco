@@ -81,10 +81,11 @@ _HEAD_ONLY: Final = (
 _INSTRUCTIONS: Final = (
     f"{_HEAD_ONLY} The head reads the decisions and the steps waiting on the operator across "
     f"every repository on this machine with {READ_INBOX}. "
-    f"Any agent can put a decision card of its own on an item with {ASK}, "
-    f"record the answer the operator gave in this chat with {RECORD_ANSWER}, and mark a step "
-    f"only the operator can take with {STEP}; record the operator's chat answer to such a step "
-    f"with {ANSWER_STEP}. Read what can start on every board with {READ_STARTABLE}."
+    f"The head also puts a decision card of its own on an item with {ASK}, "
+    f"records the answer the operator gave in this chat with {RECORD_ANSWER}, and marks a step "
+    f"only the operator can take with {STEP}; it records the operator's chat answer to such a "
+    f"step with {ANSWER_STEP}. Any session reads what can start on every board with "
+    f"{READ_STARTABLE}."
 )
 _REPOSITORY: Final = "repository"
 _REPOSITORY_DESCRIPTION: Final = "the repository as read_inbox lists it, owner/repo"
