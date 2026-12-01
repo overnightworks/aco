@@ -126,6 +126,10 @@ as `asked_by`, and `read_inbox` lists it (`specs/mcp.spec.md`).
 The read-only tool `read_startable` returns, for each of those repositories,
 every startable item in rank order, every container `aco next` would cut and the
 due recurring audits, or why its board could not be read.
+The read-only tool `read_rulings` takes a question and quotes up to eight of the
+lines the operator ruled that come nearest to its words, across the same
+repositories and closed items too, each with its source; a session calls it before
+`ask`.
 A reinstall of aco reaches a running session at its next call; only a change to the relay
 or to a tool's schema needs `/mcp` → Reconnect.
 For one session, `claude --strict-mcp-config

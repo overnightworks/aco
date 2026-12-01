@@ -328,10 +328,10 @@ def expectation_lines(
 _BRIEFED_RULED_KEYS = ("text", "ruling", "ruled_on", "via", OTHER, "question")
 
 
-def _briefed_entry(entry: dict[str, object]) -> dict[str, object]:
+def briefed_entry(entry: dict[str, object]) -> dict[str, object]:
     """A ruled option line cut to its binding sentence: its question and the
     chosen option's name and contract, or the operator's own answer; every
-    other entry as stored."""
+    other entry as stored. The one cut of `briefed_body` and of the quotes."""
     if not is_option_line(entry) or "ruling" not in entry:
         return entry
     briefed = {key: entry[key] for key in _BRIEFED_RULED_KEYS if key in entry}
@@ -351,10 +351,31 @@ def briefed_body(body: str, *, storage: Storage = Storage.GITHUB) -> str:
         return body
     located = locate_block(body)
     entries = block_expectation_dicts(located.data)
-    briefed = [_briefed_entry(entry) for entry in entries]
+    briefed = [briefed_entry(entry) for entry in entries]
     if all(new is old for new, old in zip(briefed, entries, strict=True)):
         return body
     return replace_block(body, located, {**located.data, "expectation": briefed})
+
+
+type RuledLine = YesNoLine | OptionLine
+
+
+def ruled_lines_briefed(
+    body: str, *, storage: Storage = Storage.GITHUB
+) -> tuple[tuple[RuledLine, dict[str, object]], ...]:
+    """Every ruled line of `body`, a yes/no line or a ruled option line, with its
+    stored entry as `briefed_body` cuts it; empty for a body `expectation_lines`
+    cannot read. Open, returned and withdrawn lines are left out."""
+    lines = expectation_lines(body, storage=storage)
+    if not lines:
+        return ()
+    entries = block_expectation_dicts(locate_block(body).data)
+    return tuple(
+        (line, briefed_entry(entry))
+        for line, entry in zip(lines, entries, strict=True)
+        if isinstance(line, YesNoLine)
+        or (isinstance(line, OptionLine) and line.decision is not None)
+    )
 
 
 def returned_line_indexes(body: str, *, storage: Storage = Storage.GITHUB) -> tuple[int, ...]:

@@ -1,14 +1,14 @@
 # `aco mcp`
 
 `aco mcp` is a stdio MCP server an agent host starts for one session. Its tool `read_inbox` gives that session the decisions and the steps waiting on the operator across every
-repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the earlier rulings of its area; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `read_startable` gives what can start on every board there. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step` and `answer_step`: the CLI stays complete without it.
+repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the earlier rulings of its area; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `read_startable` gives what can start on every board there; its tool `read_rulings` quotes the operator's nearest rulings for a question. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step` and `answer_step`: the CLI stays complete without it.
 The process the host starts holds no tool code: it hands each message to a fresh `aco mcp --direct` process of the installed package and writes that process's answer (MCP-81), so a reinstall reaches a running session at its next call.
 It speaks the protocol of the `initialize` era, revisions `2025-11-25` and `2025-06-18`. The items and lines it returns are the ones `specs/rulings.spec.md` owns (RUL-10),
 so an agent holds the line index and the `card_hash` that `aco rule` takes. Which repositories exist and how the root is found is `specs/serve.spec.md`'s (ABRD-14, ABRD-108..ABRD-111).
 
 ## Behavior table
 
-| state \ trigger | start | a message arrives | the `read_inbox`, `read_startable`, `ask`, `record_answer`, `step` or `answer_step` call |
+| state \ trigger | start | a message arrives | the `read_inbox`, `read_startable`, `read_rulings`, `ask`, `record_answer`, `step` or `answer_step` call |
 |---|---|---|---|
 | the global `aco --repo OWNER/REPO` before `mcp` | MCP-01 | — | — |
 | stdin ends | MCP-02 | — | — |
@@ -23,7 +23,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
 | `ping` | — | MCP-07 | — |
-| `tools/list` | — | MCP-08, MCP-38, MCP-78 | — |
+| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130 | — |
 | `server/discover` or any other method | — | MCP-09 | — |
 | an unknown tool or arguments that are no object | — | MCP-10 | — |
 | an open option line | — | — | MCP-11 |
@@ -89,6 +89,10 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | an `ask` with `ACO_ROLE` set | — | — | MCP-106 |
 | a `step` with `ACO_ROLE` set, or one without over a table that stores a role | — | — | MCP-107, MCP-108 |
 | a stored role in the inbox | — | — | MCP-109 |
+| a `read_rulings` with a question | — | — | MCP-110, MCP-111, MCP-112, MCP-113, MCP-114, MCP-119, MCP-126, E-MCP-27 |
+| a found line, ranked and quoted | — | — | MCP-115, MCP-116, MCP-117, MCP-118, MCP-120, MCP-121, MCP-122, MCP-123 |
+| a question or a search `read_rulings` cannot answer | — | — | MCP-110, MCP-124, MCP-125, E-MCP-28 |
+| the description and the listing of `read_rulings` | — | — | MCP-127, MCP-128, MCP-129, MCP-130 |
 
 ## Serving
 
@@ -97,7 +101,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-03: A host that closed the pipe ends the process, exit `0`, with no traceback on stderr.
 - MCP-04: One message is one line holding one JSON object. Unparsable JSON is answered error `-32700`; an array (no batching), another JSON value or a non-request object, error `-32600`; each with a null `id`.
 - MCP-05: A message without an `id` is a notification and is never answered; an empty line is skipped.
-- MCP-06: `initialize` is answered with the client's `protocolVersion` if `2025-11-25` or `2025-06-18`, else `2025-11-25`, plus `tools`, `serverInfo` (`aco`, its version), `instructions` naming all six tools.
+- MCP-06: `initialize` is answered with the client's `protocolVersion` if `2025-11-25` or `2025-06-18`, else `2025-11-25`, plus `tools`, `serverInfo` (`aco`, its version), `instructions` naming all seven tools.
 - MCP-102: The `instructions` and `read_inbox`'s description say the inbox is the head's tool (the session the operator talks to) and a delegated step never calls it; the other tools' descriptions do not.
 - MCP-103: The `instructions` make the head the subject of `ask`, `record_answer`, `step` and `answer_step`, and invite no delegated step to ask the operator.
 - MCP-07: `ping` is answered with the empty result.
@@ -234,9 +238,34 @@ The session's starter names the role the session asks and marks for in its envir
 - MCP-98: A repository whose board `aco board` refuses is `unavailable` with the refusal's sentence; the others are still answered, and the call is no tool error.
 - MCP-99: `read_startable` called with any argument is a tool error `read_startable takes no arguments`; nothing is read.
 
+## Reading the nearest rulings
+
+- MCP-110: `read_rulings` takes one required string `question`, no repository or area; a missing, blank or non-string one, or an unknown key, is a tool error and nothing is read (see E-MCP-28).
+- MCP-111: The question's words are its letter and digit words of three characters or more, lowercased; the five longest distinct ones of four or more, longer first, earlier first among equals, are searched.
+- MCP-112: One request asks the forge for issue bodies of the tracked owner holding `ruled_on` and any searched word: `ruled_on AND (a OR b) in:body is:issue user:<owner>` (see E-MCP-27).
+- MCP-113: The adapter sets the forge's `advanced_search` flag, which the group needs; the first hundred hits are taken, in the forge's best-match order.
+- MCP-114: A result past the hundred is no error (unlike MCP-65): `searched.total` is the forge's count, so a session sees when the hits were a cut.
+- MCP-115: A found line is a ruled option line or a ruled yes/no line of an item, closed ones too, that a member wrote in a repository found (MCP-64); open, returned and withdrawn lines are left out.
+- MCP-116: Found lines are ranked by Okapi BM25 (k1 1.2, b 0.75, idf `ln(1 + (N - n + 0.5) / (n + 0.5))`) of the question's words over each line's ranked text, counted over the found lines.
+- MCP-117: The ranked text of an option line is its `question`, `text`, the chosen option's `name` and `effect` or his `other` words, `area` and `topic`; of a yes/no line its `question` and `text`.
+- MCP-118: A line sharing no word is left out; equal ranks come newest `ruled_on` first, then repository, item descending, line. The rank reads words only, never which option he chose, how often or how fast.
+- MCP-119: `rulings` holds the first eight lines, nearest first; `more` counts the further lines that share a word; `searched` holds `words`, the searched words, and `total`.
+- MCP-120: A quote of an option line holds its source (`repository`, `item`, `line`, the item's `title` and `url`) and `ruled_on`, `via`, `decision_kind`, `area` and `topic` as stored.
+- MCP-121: It holds the line as `aco brief` cuts it (BRIEF-29, BRIEF-30): `question`, `text`, `ruling`, `option` (the chosen `name` and `contract`) or `other`; and `card_hash`, `recording`, `rollback` as stored.
+- MCP-122: Every text of a quote is a stored field, whole; nothing is cut or summarised. The rank reads `effect`; the quote shows `contract`.
+- MCP-123: A quote of a yes/no line holds its source and the stored entry whole: `text`, `ruling`, `ruled_on` and where stored `question`, `example`, `picture`; no `via`, typing or `card_hash`.
+- MCP-124: A search that fails or that the forge marks incomplete is a tool error with its sentence (see E-MCP-28), never an empty `rulings`; an empty one means only that no found line shares a word.
+- MCP-125: A question without a word of four characters or more, a query over the forge's 256 characters, no tracked owner and tracked repositories under two owners are each a tool error naming why.
+- MCP-126: A call writes no item, label, state ref, cache or file.
+- MCP-127: The description tells a session to call `read_rulings` before `ask` and to write the area and topic words the card would carry into the question.
+- MCP-128: The description says a `default` line was decided for him in his silence, and that the newer ruling beats the older.
+- MCP-129: The description says a quote from a private repository enters a public item only as its source, and that the list is no proof that no ruling exists.
+- MCP-130: `tools/list` lists `read_rulings` with `readOnlyHint` true and one required `question`.
+
 ## Never
 
-- `aco mcp` writes only through `ask`, `record_answer`, `step` and `answer_step`: `ask` and `record_answer` one line per call, `answer_step` one item's step answer, `step` one item's `wait` and `step` table in that item's turn, or one new item, per call, never another repository or the operator's configuration; `read_inbox` and `read_startable` are read-only: no claim, item, state ref or lock is written.
+- `aco mcp` writes only through `ask`, `record_answer`, `step` and `answer_step`: `ask` and `record_answer` one line per call, `answer_step` one item's step answer, `step` one item's `wait` and `step` table in that item's turn, or one new item, per call, never another repository or the operator's configuration; `read_inbox`, `read_startable` and `read_rulings` are read-only: no claim, item, state ref or lock is written.
+- `read_rulings` never answers a profile: single ruled lines with their sources, no count per area, kind or answer and no sentence about him; its rank reads words only (MCP-118, MCP-126). A quote never carries a key its stored line lacks (MCP-120, MCP-121, MCP-123).
 - `step` never clears `wait.operator` and never removes the label `needs-operator`: the board's step answer and `answer_step` do both (ABRD-168, ABRD-169, MCP-72).
 - `record_answer` never checks that the operator spoke: it records what the agent says he answered, and the forge's edit history is the record after the fact.
 - It never answers a refusal as an empty inbox: a missing config file, a bad root and finding no repository are tool errors (MCP-15, MCP-16).
@@ -530,3 +559,27 @@ Setup: as E-MCP-12, the session started with `ACO_ROLE=" chief"`
 ```
 
 `ask` answers the same; the item's body and labels are unchanged.
+
+### E-MCP-27 -- the nearest rulings of a question
+
+Setup: `owner/a` and `owner/b` are the only repositories found; the closed item `#4` of `owner/b`, titled `Backup rhythm`, holds line 2, an option line of area `Backup` and topic `Rhythm`, ruled `A` on `2026-10-28` through the board; the forge finds `3` items for the words
+
+```text
+> {"jsonrpc":"2.0","id":31,"method":"tools/call","params":{"name":"read_rulings","arguments":{"question":"How often should the nightly Backup run, and where?"}}}
+< {"jsonrpc":"2.0","id":31,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"rulings":[{"repository":"owner/b","item":4,"line":2,"title":"Backup rhythm","url":"https://github.com/owner/b/issues/4","ruled_on":"2026-10-28","via":"board","decision_kind":"product","area":"Backup","topic":"Rhythm","question":"<the line's question>","text":"<the line's text>","ruling":"A","option":[{"name":"<name of option A>","contract":"<contract of option A>"}],"card_hash":"<64 hex>"}],"more":0,"searched":{"words":["nightly","should","backup","often","where"],"total":3}},"isError":false}}
+```
+
+The forge received `ruled_on AND (nightly OR should OR backup OR often OR where) in:body is:issue user:owner`; `rulings` holds the one line sharing a word, with its source (MCP-110..MCP-123). A line ruled in his own words holds `other` in the place of `option`; a yes/no line holds `text`, `ruling` and `ruled_on` and, where stored, `question`, `example` and `picture`.
+
+### E-MCP-28 -- a question the search cannot answer
+
+Setup: as E-MCP-27; the forge fails the search with `HTTP 502`, and a second call asks `Is it ok?`
+
+```text
+> {"jsonrpc":"2.0","id":32,"method":"tools/call","params":{"name":"read_rulings","arguments":{"question":"How often should the nightly Backup run, and where?"}}}
+< {"jsonrpc":"2.0","id":32,"result":{"content":[{"type":"text","text":"the rulings could not be searched: HTTP 502"}],"isError":true}}
+> {"jsonrpc":"2.0","id":33,"method":"tools/call","params":{"name":"read_rulings","arguments":{"question":"Is it ok?"}}}
+< {"jsonrpc":"2.0","id":33,"result":{"content":[{"type":"text","text":"the question holds no word of 4 characters or more to search for"}],"isError":true}}
+```
+
+Nothing is read or written; a search that failed is never an empty `rulings`.

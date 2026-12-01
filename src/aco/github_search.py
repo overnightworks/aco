@@ -1,5 +1,5 @@
 """GitHub's search for ruling items (`forge.RulingSearch`), over the REST search
-endpoint: one query, every page of its answer."""
+endpoint: one query, every page of its answer, or its first page alone."""
 
 import json
 from collections.abc import Callable
@@ -84,7 +84,7 @@ class GitHubRulingSearch:
     def __init__(self, run: CommandRunner) -> None:
         self._run = run
 
-    def _page(self, query: str, number: int) -> _Page:
+    def _page(self, query: str, number: int, *, grouped: bool = False) -> _Page:
         command = [
             "gh",
             "api",
@@ -97,8 +97,15 @@ class GitHubRulingSearch:
             f"per_page={_PAGE_SIZE}",
             "-f",
             f"page={number}",
+            *(["-f", "advanced_search=true"] if grouped else []),
         ]
         return _Page(self._run(command, purpose=_PURPOSE))
+
+    def read_hits(self, query: str) -> forge.RulingHits:
+        """The first page of `query`'s answer, asked with the forge's
+        `advanced_search` flag, which its grouped `AND (… OR …)` form needs."""
+        page = self._page(query, 1, grouped=True)
+        return forge.RulingHits(page.items, page.total, complete=not page.incomplete)
 
     def search(self, query: str) -> forge.RulingSearchResult:
         """Every page of `query`'s answer. The result is incomplete when the

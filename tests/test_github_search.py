@@ -171,3 +171,39 @@ def test_an_answer_that_is_no_search_result_is_malformed(answer: str) -> None:
 
     with pytest.raises(forge.ForgeMalformedResponseError):
         search.search(QUERY)
+
+
+def test_the_first_hits_are_read_in_one_request_with_the_grouped_form_enabled_and_the_total() -> (
+    None
+):
+    """Spec: MCP-113, MCP-114"""
+    runner = _Runner(_page([_hit(1), _hit(2)], total=250))
+
+    hits = github_search.GitHubRulingSearch(runner).read_hits(QUERY)
+
+    assert len(runner.commands) == 1
+    assert runner.fields(0) == {
+        "q": QUERY,
+        "per_page": "100",
+        "page": "1",
+        "advanced_search": "true",
+    }
+    assert ([item.number for item in hits.items], hits.total, hits.complete) == ([1, 2], 250, True)
+
+
+def test_the_hits_of_a_result_the_forge_marks_incomplete_are_marked_incomplete() -> None:
+    """Spec: MCP-124"""
+    runner = _Runner(_page([_hit(1)], incomplete=True))
+
+    hits = github_search.GitHubRulingSearch(runner).read_hits(QUERY)
+
+    assert hits.complete is False
+
+
+def test_the_every_page_search_leaves_the_grouped_form_disabled() -> None:
+    """Spec: MCP-57"""
+    runner = _Runner(_page([_hit(1)]))
+
+    _search(runner)
+
+    assert "advanced_search" not in runner.fields(0)

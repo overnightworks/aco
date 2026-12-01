@@ -1,5 +1,5 @@
 """The `mcp` command (`specs/mcp.spec.md`): the stdio loop, the inbox and
-startable reads and the card, answer and step writes it serves."""
+startable and rulings reads and the card, answer and step writes it serves."""
 
 import argparse
 import os
@@ -17,6 +17,7 @@ from . import (
     earlier_rulings,
     expectation_grammar,
     expectations,
+    github,
     inbox,
     item_step,
     item_wait,
@@ -73,6 +74,34 @@ def read_startable() -> dict[str, object]:
             for entry in entries
         ],
         "unreadable": inbox.unreadable_json(discovery.unavailable),
+    }
+
+
+def read_rulings(question: str) -> dict[str, object]:
+    """The operator's nearest rulings for `question` among the repositories the
+    scan found; refused, nothing read, when `question` cannot be searched, and
+    when the search cannot answer completely."""
+    discovery = inbox.discovered()
+    tracked = tuple(repository.label for repository in discovery.repositories)
+    words = earlier_rulings.search_words(question)
+    query = earlier_rulings.rulings_query(words, earlier_rulings.owners_of(tracked))
+    try:
+        hits = inbox.context_of(discovery.repositories[0]).ruling_search.read_hits(query)
+    except (protocol.ClaimError, OSError) as error:
+        reason = " ".join(str(error).split())
+        raise earlier_rulings.RecallUnavailableError(
+            f"the rulings could not be searched: {reason}"
+        ) from error
+    found = earlier_rulings.nearest(hits, question=question, tracked=tracked)
+    return {
+        "rulings": earlier_rulings.rulings_json(
+            found,
+            lambda quote: inbox.item_url(
+                github.repository_id(quote.repository), quote.item, storage=body.Storage.GITHUB
+            ),
+        ),
+        "more": found.more,
+        "searched": {"words": list(words), "total": hits.total},
     }
 
 
@@ -285,7 +314,9 @@ def _mark_in_turn(
 def serve(requests: Iterable[bytes], replies: TextIO) -> None:
     """Answer each line of `requests` on `replies` until the lines end; a line
     that is no UTF-8 is answered as unparsable."""
-    tools = mcp_server.Tools(read_inbox, ask, record_answer, step, answer_step, read_startable)
+    tools = mcp_server.Tools(
+        read_inbox, ask, record_answer, step, answer_step, read_startable, read_rulings
+    )
 
     def answer(request: bytes) -> str | None:
         try:

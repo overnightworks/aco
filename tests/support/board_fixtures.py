@@ -44,6 +44,9 @@ class _NoRulingSearch:
     def search(self, query: str) -> forge.RulingSearchResult:
         raise AssertionError(f"this test searches no rulings, yet {query!r} was searched")
 
+    def read_hits(self, query: str) -> forge.RulingHits:
+        raise AssertionError(f"this test searches no rulings, yet {query!r} was searched")
+
 
 class NoBoardProbe:
     def changed_since(self, target: forge.ProbeTarget, token: str | None) -> forge.ProbeAnswer:
