@@ -1,0 +1,8 @@
+claim_id = "f4211701d0b7414ea69f1333e78ffbbd"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "6f033da4462794efc355634178b89046a8cbcd9b"
+branch = "claude/issue-1194-the-holder-refusal-names-the-handover"
+scope = ["specs/lane-record.spec.md", "src/aco/cmd_lane_record.py", "src/aco/lane_runs.py", "tests/test_cmd_lane_record_runs.py", "tests/test_store_runs.py"]
+opened_commit = "634564d10adf79064ec5d117f39b7eca30fcf97d"
+whole_reason = "The sentence, its two callers, its spec line and the tests that pin it change together or the gate is red."
