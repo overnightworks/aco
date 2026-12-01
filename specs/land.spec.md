@@ -765,7 +765,7 @@ $ aco land 57 --head <sha>
 exit 2
 ```
 
-The claim stands. A gate pinning a release of quality before v0.28.0 makes quality refuse `--head` with exit `2`, which ends the same way until the pin moves.
+The claim stands. A gate pinning a release of quality before v0.29.0 makes quality refuse `--head` with exit `2`, which ends the same way until the pin moves.
 
 ### E-LANDCMD-85 — a door that failed and a pull request that cannot be read name the gate
 
