@@ -95,8 +95,8 @@ order `merge`, `squash`, `rebase`.
 | the door path runs | LANDCMD-82, LANDCMD-88, LANDCMD-90, LANDCMD-91, LANDCMD-94, LANDCMD-99 |
 | `quality` is missing or cannot start | LANDCMD-83 |
 | the door ends, the pull request open | LANDCMD-84, LANDCMD-100 |
-| the door ends | LANDCMD-85, LANDCMD-95, LANDCMD-96 |
-| the door ends, the pull request merged after a nonzero exit | LANDCMD-86, LANDCMD-97 |
+| the door ends | LANDCMD-85, LANDCMD-95, LANDCMD-96, LANDCMD-100 |
+| the door ends, the pull request merged after a nonzero exit | LANDCMD-86, LANDCMD-97, LANDCMD-100 |
 | a signal reaches `aco land` while the door runs | LANDCMD-87, LANDCMD-98 |
 | a rerun finds the pull request merged | LANDCMD-89 |
 
