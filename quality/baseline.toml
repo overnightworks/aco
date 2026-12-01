@@ -17,7 +17,7 @@
 "src/aco/checkout.py" = 2019
 "src/aco/cli.py" = 810
 "src/aco/cmd_claim.py" = 1132
-"src/aco/github.py" = 1079
+"src/aco/github.py" = 1078
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1534
@@ -448,7 +448,6 @@ uncited = [
     "MCP-64",
     "MCP-71",
     "MCP-77",
-    "MCP-78",
     "MCP-81",
     "MCP-82",
     "MCP-83",

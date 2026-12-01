@@ -114,7 +114,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-102: The `instructions` and `read_inbox`'s description say the inbox is the head's tool (the session the operator talks to) and a delegated step never calls it; the other tools' descriptions do not.
 - MCP-103: The `instructions` make the head the subject of `ask`, `record_answer`, `step`, `answer_step` and `record_said_twice`, and invite no delegated step to ask the operator.
 - MCP-07: `ping` is answered with the empty result.
-- MCP-08: `tools/list` sets `readOnlyHint` true on `read_inbox`, `read_startable`, `read_rulings`, else false; `destructiveHint` false on `ask` and `record_said_twice`, true on `record_answer`, `step`, `answer_step`.
+- MCP-08: `readOnlyHint` is true on `read_inbox`, `read_startable`, `read_rulings`, else false; `destructiveHint` false on `ask`, `record_said_twice`, true on `record_answer`, `step`, `answer_step`.
 - MCP-78: `ask`, `record_answer`, `step` and `record_said_twice` are listed with `idempotentHint` true, `answer_step` with `idempotentHint` false.
 - MCP-09: `server/discover` and every other method are answered error `-32601`.
 - MCP-10: `tools/call` of an unknown tool, or of any tool with arguments that are no object, is answered error `-32602`.
@@ -294,7 +294,7 @@ The session's starter names the role the session asks and marks for in its envir
 
 ## Never
 
-- `aco mcp` writes only through `ask`, `record_answer`, `step` and `answer_step`: `ask` and `record_answer` one line per call, `answer_step` one item's step answer, `step` one item's `wait` and `step` table in that item's turn, or one new item, per call, never another repository or the operator's configuration; `read_inbox`, `read_startable` and `read_rulings` are read-only: no claim, item, state ref or lock is written.
+- `aco mcp` writes only through `ask`, `record_answer`, `step`, `answer_step` and `record_said_twice`: `ask` and `record_answer` one line per call, `answer_step` one item's step answer, `step` one item's `wait` and `step` table in that item's turn, or one new item, per call, `record_said_twice` per call one new item, labelled and closed, or the label and close an earlier call of the same words left undone, never another repository or the operator's configuration; `read_inbox`, `read_startable` and `read_rulings` are read-only: no claim, item, state ref or lock is written.
 - `read_rulings` and `ask`'s `earlier` never answer a profile: single ruled lines with their sources, no count per area, kind or answer and no sentence about him; its rank reads words only (MCP-118, MCP-126). A quote never carries a key its stored line lacks (MCP-120, MCP-121, MCP-123).
 - `step` never clears `wait.operator` and never removes the label `needs-operator`: the board's step answer and `answer_step` do both (ABRD-168, ABRD-169, MCP-72).
 - `record_answer` never checks that the operator spoke: it records what the agent says he answered, and the forge's edit history is the record after the fact.
@@ -305,7 +305,9 @@ The session's starter names the role the session asks and marks for in its envir
 - The process the host starts never answers a tool itself: every answer but a failure's (MCP-82) is a fresh process's (MCP-81).
 - `read_inbox` never lists a line that is with its head or already decided (MCP-12); `ask` answers a line that stands whatever its state (MCP-22).
 - `ask` never applies an earlier ruling and never fails for its search (MCP-61, MCP-62); `earlier` is no proof that no ruling exists (MCP-63, MCP-64).
-- `ask` and `step` never take a role from an argument or a default: only `ACO_ROLE` names it (MCP-104).
+- `ask`, `step` and `record_said_twice` never take a role from an argument or a default: only `ACO_ROLE` names it (MCP-104).
+- `record_said_twice` never checks that he spoke or that the cause is true, and scans no words for a secret; its description (MCP-144, MCP-145) is an aid for cooperative agents.
+- `record_said_twice` answers one item per call, never a count or a list of records, and stores no key that describes the person quoted (BODY-146..BODY-157).
 - `ask` reads the recording store to check a card's `recording` and never writes it (MCP-101); `aco check`, `aco item new` and `aco item edit` read only the form of the digest (BODY-140).
 
 ## Examples
@@ -613,3 +615,27 @@ Setup: as E-MCP-27; the forge fails the search with `HTTP 502`, and a second cal
 ```
 
 Nothing is read or written; a search that failed is never an empty `rulings`.
+
+### E-MCP-29 -- a said-twice record
+
+Setup: test-forge, `owner/a` holds no record, `ACO_ROLE` is `product-owner`, today is `2026-12-01` in UTC
+
+```text
+> {"jsonrpc":"2.0","id":34,"method":"tools/call","params":{"name":"record_said_twice","arguments":{"repository":"owner/a","title":"He explained the release steps again","cause":"not_found","concerns":"owner/a#12, line 1","words":"We settled the release steps last week.","source":"chat of 2026-12-01"}}}
+< {"jsonrpc":"2.0","id":34,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"repository":"owner/a","item":11,"created":true,"cause":"not_found"},"isError":false}}
+```
+
+`#11` is a closed task labelled `said-twice` whose block carries `said_on = 2026-12-01`, `recorded_by = "product-owner"` and the words with their source and hash.
+
+### E-MCP-30 -- the same words again, and with another cause
+
+Setup: as E-MCP-29, after its call
+
+```text
+> {"jsonrpc":"2.0","id":35,"method":"tools/call","params":{"name":"record_said_twice","arguments":{"repository":"owner/a","title":"He explained the release steps again","cause":"not_found","concerns":"owner/a#12, line 1","words":"We settled the release steps last week.","source":"chat of 2026-12-01"}}}
+< {"jsonrpc":"2.0","id":35,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"repository":"owner/a","item":11,"created":false,"cause":"not_found"},"isError":false}}
+> {"jsonrpc":"2.0","id":36,"method":"tools/call","params":{"name":"record_said_twice","arguments":{"repository":"owner/a","title":"He explained the release steps again","cause":"not_followed","concerns":"owner/a#12, line 1","words":"We settled the release steps last week.","source":"chat of 2026-12-01"}}}
+< {"jsonrpc":"2.0","id":36,"result":{"content":[{"type":"text","text":"#11 already records these words with another cause; correct it with aco item edit 11 --base <body_hash>; aco item show 11 --json prints the body_hash"}],"isError":true}}
+```
+
+`<body_hash>` stands as a literal placeholder; nothing is written by either call.
