@@ -1,15 +1,19 @@
 """What a failed `gh` call means: a rate limit apart from a permission refusal, a missing
 subject and a server failure, and the reset time GitHub names for a limit."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
+from github_pages import head_block
 from rate_limit_fixtures import GRAPHQL_REFUSAL, REST_REFUSAL, SECONDARY_REFUSAL
 
 from aco import forge, github_failure
 from aco.github_failure import Quota
 
-READ_AT = datetime(2026, 11, 19, 19, 46, tzinfo=UTC)
+NOW = int(datetime.now(UTC).timestamp())
+A_MINUTE_AGO = NOW - 60
+AN_HOUR_AHEAD = NOW + 3600
+THREE_HOURS_AHEAD = NOW + 3 * 3600
 REST_429 = REST_REFUSAL.replace("(HTTP 403)", "(HTTP 429)")
 SECONDARY_429 = SECONDARY_REFUSAL.replace("(HTTP 403)", "(HTTP 429)")
 PHRASE_IN_BODY = '{"body":"gh: API rate limit already exceeded for user ID 1."}'
@@ -31,7 +35,6 @@ def classified(text: str, quota: Quota = Quota.CORE) -> forge.ForgeError:
         pytest.param(REST_REFUSAL, Quota.CORE, REST_REACHED, id="rest-403"),
         pytest.param(REST_429, Quota.CORE, REST_REACHED, id="rest-429"),
         pytest.param(REST_REFUSAL, Quota.SEARCH, SEARCH_REACHED, id="search-403"),
-        pytest.param(REST_REFUSAL, Quota.UNCOUNTED, REST_REACHED, id="uncounted-reads-core-limit"),
         pytest.param(REST_429, Quota.GRAPHQL, GRAPHQL_REACHED, id="rest-429-graphql"),
         pytest.param(SECONDARY_REFUSAL, Quota.GRAPHQL, SECONDARY_REACHED, id="secondary-403"),
         pytest.param(SECONDARY_429, Quota.CORE, SECONDARY_REACHED, id="secondary-429"),
@@ -128,55 +131,49 @@ def test_an_answer_cut_short_is_transient_and_similar_text_keeps_its_type(
     assert type(error) is expected
 
 
+def head_naming(reset: str) -> str:
+    """The head `gh api -i` prints before a refusal that names `reset` as the limit's reset."""
+    return head_block("403 Forbidden", f"X-RateLimit-Reset: {reset}")
+
+
 @pytest.mark.parametrize(
-    ("answer", "expected"),
+    ("reset", "expected"),
     [
-        pytest.param("1795118883", datetime(2026, 11, 19, 20, 8, 3, tzinfo=UTC), id="epoch"),
-        pytest.param("1795117000", datetime(2026, 11, 19, 19, 36, 40, tzinfo=UTC), id="past"),
+        pytest.param(AN_HOUR_AHEAD, datetime.fromtimestamp(AN_HOUR_AHEAD, UTC), id="epoch"),
+        pytest.param(A_MINUTE_AGO, datetime.fromtimestamp(A_MINUTE_AGO, UTC), id="past"),
         pytest.param("soon", None, id="malformed"),
         pytest.param("", None, id="empty"),
         pytest.param("-5", None, id="negative"),
         pytest.param("1795118883.5", None, id="fractional"),
         pytest.param("99999999999999999999", None, id="out-of-range"),
-        pytest.param("1795124761", None, id="more-than-two-hours-ahead"),
-        pytest.param("1795124760", datetime(2026, 11, 19, 21, 46, tzinfo=UTC), id="two-hours"),
+        pytest.param(THREE_HOURS_AHEAD, None, id="more-than-two-hours-ahead"),
     ],
 )
-def test_the_rest_reset_is_an_epoch_time_within_two_hours_of_the_read(
-    answer: str, expected: datetime | None
+def test_a_primary_limits_reset_is_the_epoch_time_of_the_refused_responses_head(
+    reset: str | int, expected: datetime | None
 ) -> None:
-    """Spec: OUT-13 -- a malformed or implausible reset leaves the reset unknown; one
-    already past is kept."""
-    assert github_failure.rest_reset(answer, READ_AT) == expected
+    """Spec: OUT-14 -- a malformed or implausible reset leaves the reset unknown; one already
+    past is kept."""
+    error = classified(head_naming(str(reset)) + REST_REFUSAL)
+
+    assert isinstance(error, forge.ForgeRateLimitedError)
+    assert error.resets_at == expected
 
 
-@pytest.mark.parametrize(
-    ("answer", "expected"),
-    [
-        pytest.param("2026-11-19T20:15:27Z", datetime(2026, 11, 19, 20, 15, 27, tzinfo=UTC)),
-        pytest.param("2026-11-19T19:00:00Z", datetime(2026, 11, 19, 19, 0, tzinfo=UTC), id="past"),
-        pytest.param("2026-11-19T20:15:27+01:00", None, id="offset"),
-        pytest.param("20:15:27", None, id="time-only"),
-        pytest.param("null", None, id="null"),
-        pytest.param("", None, id="empty"),
-        pytest.param("2026-11-19T21:46:01Z", None, id="more-than-two-hours-ahead"),
-        pytest.param("2026-11-19T21:46:00Z", datetime(2026, 11, 19, 21, 46, tzinfo=UTC), id="edge"),
-    ],
-)
-def test_the_graphql_reset_is_an_utc_time_within_two_hours_of_the_read(
-    answer: str, expected: datetime | None
-) -> None:
-    """Spec: OUT-13 -- the same bound as REST's reset."""
-    assert github_failure.graphql_reset(answer, READ_AT) == expected
+def test_a_refusal_whose_head_names_no_reset_leaves_it_unknown() -> None:
+    """Spec: OUT-14."""
+    error = classified(head_block("403 Forbidden", "X-RateLimit-Remaining: 0") + REST_REFUSAL)
+
+    assert isinstance(error, forge.ForgeRateLimitedError)
+    assert error.resets_at is None
 
 
-def test_the_two_hour_bound_counts_from_the_read() -> None:
-    reset = READ_AT + timedelta(hours=3)
-    answer = reset.strftime("%Y-%m-%dT%H:%M:%SZ")
+def test_a_secondary_limit_names_no_reset_whatever_its_head_says() -> None:
+    """Spec: OUT-13 -- a secondary limit has no reset time."""
+    error = classified(head_naming(str(AN_HOUR_AHEAD)) + SECONDARY_REFUSAL)
 
-    after_an_hour = github_failure.graphql_reset(answer, READ_AT + timedelta(hours=1))
-
-    assert (github_failure.graphql_reset(answer, READ_AT), after_an_hour) == (None, reset)
+    assert isinstance(error, forge.ForgeRateLimitedError)
+    assert (str(error), error.resets_at) == (SECONDARY_REACHED, None)
 
 
 @pytest.mark.parametrize(
@@ -186,7 +183,6 @@ def test_the_two_hour_bound_counts_from_the_read() -> None:
         pytest.param(["gh", "repo", "view", "--json", "nameWithOwner"], Quota.GRAPHQL, id="view"),
         pytest.param(["gh", "api", "search/issues?q=x"], Quota.SEARCH, id="search"),
         pytest.param(["gh", "api", "-i", "search/issues", "--jq", "."], Quota.SEARCH, id="paged"),
-        pytest.param(["gh", "api", "rate_limit", "--jq", ".x"], Quota.UNCOUNTED, id="reset-read"),
         pytest.param(["gh", "api", "repos/o/r/issues/1"], Quota.CORE, id="core"),
     ],
 )

@@ -33,10 +33,8 @@ NO_RATE_LIMIT = b"gh: Not Found (HTTP 404)"
 
 @pytest.fixture(autouse=True)
 def answering_gh(gh_server: FakeGh) -> None:
-    """A `gh` on `PATH` that answers `{}` and exits 0 until a test says otherwise; a `rate_limit`
-    read always answers an implausible reset."""
+    """A `gh` on `PATH` that answers `{}` and exits 0 until a test says otherwise."""
     gh_server.serve("", Resource(output=b"{}"))
-    gh_server.serve_reset("soon")
 
 
 def gh_answers(gh: FakeGh, output: bytes, exit_status: int) -> None:
@@ -135,10 +133,9 @@ def test_a_gh_that_cannot_be_started_records_nothing(
     [
         pytest.param(["gh", "api", "graphql", "-f", "query={x}"], github_failure.Quota.GRAPHQL),
         pytest.param(["gh", "api", "search/issues?q=x"], github_failure.Quota.SEARCH),
-        pytest.param(["gh", "api", "rate_limit"], github_failure.Quota.UNCOUNTED),
         pytest.param(READ, github_failure.Quota.CORE),
     ],
-    ids=["graphql", "search", "rate-limit-read", "core"],
+    ids=["graphql", "search", "core"],
 )
 def test_a_call_records_the_quota_it_spends(
     state_directory: Path, command: list[str], quota: github_failure.Quota
@@ -153,7 +150,7 @@ def test_a_call_records_the_quota_it_spends(
 def test_a_call_names_the_repository_of_the_component_that_made_it(
     gh_server: FakeGh, state_directory: Path
 ) -> None:
-    """Spec: CALLS-03 -- a forge, a probe, a probe's reset read after a refusal and a search."""
+    """Spec: CALLS-03 -- a forge, a probe and a search."""
     forge_client = github.GitHubForge(github.repository_id(REPOSITORY))
     probe = github_probe.GitHubBoardProbe(github.response_command)
     gh_answers(gh_server, b"main", 0)
@@ -170,7 +167,6 @@ def test_a_call_names_the_repository_of_the_component_that_made_it(
 
     assert [line["repository"] for line in lines_of(state_directory)] == [
         REPOSITORY,
-        ANOTHER_REPOSITORY,
         ANOTHER_REPOSITORY,
         ANOTHER_REPOSITORY,
         None,

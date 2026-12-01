@@ -40,10 +40,13 @@ SUB_ISSUES = json.dumps(
 )
 
 
-def refused_page(status: str, closing: str) -> Resource:
+def refused_page(status: str, closing: str, *headers: str) -> Resource:
     """A page `gh api -i` refuses: the head and the body on stdout, then its own message."""
     return Resource(
-        failure=(head_block(status, *FAILED_PAGE_HEADERS), f"{REFUSED_BODY}\n{closing}")
+        failure=(
+            head_block(status, *FAILED_PAGE_HEADERS, *headers),
+            f"{REFUSED_BODY}\n{closing}",
+        )
     )
 
 
@@ -217,15 +220,15 @@ def test_a_rate_limit_on_the_second_page_is_transient_and_names_its_reset(
 ) -> None:
     reset = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=30)
     first_sub_issue_page(gh_server)
-    gh_server.serve(SECOND_SUB_ISSUES, refused_page("403 Forbidden", REST_REFUSAL))
-    gh_server.serve_reset(int(reset.timestamp()))
+    reset_header = f"X-RateLimit-Reset: {int(reset.timestamp())}"
+    gh_server.serve(SECOND_SUB_ISSUES, refused_page("403 Forbidden", REST_REFUSAL, reset_header))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as refusal:
         sub_issues_of(client)
 
     assert refusal.value.resets_at == reset
-    assert (len(gh_server.calls_to("sub_issues?per_page=100&page=2")), client.requests) == (1, 3)
+    assert (len(gh_server.calls_to("sub_issues?per_page=100&page=2")), client.requests) == (1, 2)
 
 
 def test_an_empty_listing_costs_one_call(gh_server: FakeGh) -> None:

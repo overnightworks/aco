@@ -9,7 +9,7 @@ from typing import cast
 
 import pytest
 
-from aco import forge, lane_record, protocol, release_record, store, workboard
+from aco import forge, lane_record_file, protocol, release_record, store, workboard
 from aco.routing_line import RoutingStage
 from aco.session import RunContext
 
@@ -48,7 +48,7 @@ def release_written_of(
     outcome: protocol.ReleaseOutcome,
     verified_merge: str | None = None,
     item: forge.ItemReference | None = None,
-    record_file: lane_record.LaneRecordFile | None = None,
+    record_file: lane_record_file.LaneRecordFile | None = None,
     stored_runs: Mapping[str, protocol.ObjectId] | None = None,
 ) -> release_record.ReleaseWrite:
     """What `release_write` writes for the release of `claim`, whose observation holds the

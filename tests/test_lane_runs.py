@@ -8,7 +8,7 @@ from collections.abc import Callable
 import pytest
 from lane_record_fixtures import lane_record_object
 
-from aco import lane_record, lane_runs
+from aco import lane_record_file, lane_runs
 from aco.routing_line import RoutingStage
 
 FIRST_TIP = "1" * 40
@@ -16,8 +16,8 @@ SECOND_TIP = "2" * 40
 LABEL = "#42"
 
 
-def the_record(**changes: object) -> lane_record.LaneRecordFile:
-    return lane_record.parse_record_file(json.dumps(lane_record_object(**changes)).encode())
+def the_record(**changes: object) -> lane_record_file.LaneRecordFile:
+    return lane_record_file.parse_record_file(json.dumps(lane_record_object(**changes)).encode())
 
 
 def an_added_run(
@@ -86,7 +86,9 @@ def test_an_added_run_stores_no_key_the_file_left_out() -> None:
     for key in ("risk", "experiment"):
         del bare[key]
     added = lane_runs.RunAdded(
-        SECOND_TIP, (RoutingStage.REVIEW,), lane_record.parse_record_file(json.dumps(bare).encode())
+        SECOND_TIP,
+        (RoutingStage.REVIEW,),
+        lane_record_file.parse_record_file(json.dumps(bare).encode()),
     )
 
     stored = json.loads(lane_runs.serialize_runs(runs_of(a_run(added=added))))

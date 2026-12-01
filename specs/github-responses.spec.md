@@ -12,7 +12,7 @@ unmeasured.
 | state \ trigger | a plain read ends 200 | a conditional read ends 304 | a conditional read is refused | any other call |
 |---|---|---|---|---|
 | no entry for the read | RESPONSES-01, RESPONSES-08, RESPONSES-09 | — | RESPONSES-12 | RESPONSES-06 |
-| an entry is kept | RESPONSES-02, RESPONSES-03 | RESPONSES-02, RESPONSES-04, RESPONSES-11 | RESPONSES-12 | RESPONSES-06 |
+| an entry is kept | RESPONSES-02, RESPONSES-03 | RESPONSES-02, RESPONSES-04, RESPONSES-16, RESPONSES-17, RESPONSES-11 | RESPONSES-12 | RESPONSES-06 |
 | the entry is damaged | RESPONSES-05 | — | RESPONSES-12 | RESPONSES-06 |
 | the store cannot be used | RESPONSES-07 | — | — | RESPONSES-06 |
 | the answer has no status line | RESPONSES-13 | — | — | — |
@@ -23,11 +23,11 @@ unmeasured.
 - RESPONSES-02: The next read of the same path, query and filter sends the kept ETag in `If-None-Match`; a 304 returns the kept answer with exit status 0, exactly as the 200 printed it (see E-RESPONSES-01).
   - The 304 is read from the status line, never from the exit status.
 - RESPONSES-03: A 200 replaces the kept answer whole, with its own ETag.
-- RESPONSES-04: A caller gets the output and exit status it would get without the store; one that did not ask for `-i` gets the body alone.
-  - Every round trip counts as a request and as one line of the call record; apart from the re-read of RESPONSES-14, a read makes as many as it makes without the store.
-  - A 304 is recorded as `not_modified`.
+- RESPONSES-04: A caller gets the output and exit status it would get without the store; on success, one that did not ask for `-i` gets the body alone.
+- RESPONSES-16: Every round trip counts as a request and as one line of the call record; apart from the re-read of RESPONSES-14, a read makes as many as without the store.
+- RESPONSES-17: A 304 is recorded as `not_modified`.
 - RESPONSES-05: An entry that is damaged, made for another read or written in another format is read again without a condition and replaced; `warning: a kept GitHub answer is damaged and is read again` prints once.
-- RESPONSES-06: Only `gh api` with one path and, each optional and in any order, `-i`, `--jq <filter>` and the header `Cache-Control: no-cache` (RESPONSES-14) is kept; every other call runs as given, keeping nothing.
+- RESPONSES-06: Only `gh api` with one path and, each optional and in any order, `-i`, `--jq <filter>` and the header `Cache-Control: no-cache` (RESPONSES-14) is kept; no other call is.
   - Methods, fields, `--input`, every other `-H`, GraphQL and search are such calls.
 - RESPONSES-07: A store that cannot be used leaves every command running as without it and prints `warning: GitHub answers not kept: <reason>` once; the process keeps nothing more (see E-RESPONSES-02).
 - RESPONSES-08: An entry is written whole and renamed into place, so that a reader sees an old entry or a new one; two processes that read the same path leave one whole entry.

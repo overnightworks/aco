@@ -4,16 +4,16 @@ record file before it merges anything (`specs/lane-record.spec.md`, "What a land
 import pytest
 from lane_record_runs_world import record_stating
 
-from aco import lane_record, protocol
+from aco import lane_record_file, protocol
 
 REVIEWED = "a" * 40
 APPROVAL = [{"stage": "review", "verdict": "approve", "sha": REVIEWED}]
 NO_VERDICT = "the lane record states no review or gate verdict, so it judged no head to land"
 
 
-def refusal_of(record: lane_record.LaneRecordFile) -> str:
+def refusal_of(record: lane_record_file.LaneRecordFile) -> str:
     with pytest.raises(protocol.ClaimUnavailableError) as refusal:
-        lane_record.require_landable_record(record, REVIEWED)
+        lane_record_file.require_landable_record(record, REVIEWED)
     return str(refusal.value)
 
 
@@ -22,7 +22,7 @@ def test_a_record_naming_a_risk_class_and_approving_the_head_is_landable(risk: s
     """Spec: LANREC-99."""
     record = record_stating(verdicts=APPROVAL, risk=risk)
 
-    lane_record.require_landable_record(record, REVIEWED)
+    lane_record_file.require_landable_record(record, REVIEWED)
 
 
 def test_a_record_without_a_verdict_and_without_a_risk_class_refuses_for_the_verdict() -> None:

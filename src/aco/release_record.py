@@ -6,7 +6,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from . import body, forge, lane_record, lane_runs, protocol, report, state_runs, store
+from . import (
+    body,
+    forge,
+    lane_record,
+    lane_record_file,
+    lane_runs,
+    protocol,
+    report,
+    state_runs,
+    store,
+)
 from .session import RunContext
 
 
@@ -19,7 +29,7 @@ class ReleaseEvidence:
 
     verified_merge: str | None = None
     item: forge.ItemReference | None = None
-    record_file: lane_record.LaneRecordFile | None = None
+    record_file: lane_record_file.LaneRecordFile | None = None
 
 
 class ReleaseWrite(NamedTuple):
@@ -83,7 +93,7 @@ def _stored_runs(context: RunContext, claim: protocol.ActiveClaim) -> _StoredRun
 def _stated_figures(
     claim: protocol.ActiveClaim,
     stored: lane_record.LaneFigures | None,
-    record_file: lane_record.LaneRecordFile | None,
+    record_file: lane_record_file.LaneRecordFile | None,
 ) -> lane_record.LaneFigures | None:
     """The figures the release states: the stored runs', else the record file's, else none (the
     routing line is read); both refuse."""
@@ -94,7 +104,7 @@ def _stated_figures(
 
 
 def _refuse_record_file_beside_runs(
-    claim: protocol.ActiveClaim, record_file: lane_record.LaneRecordFile | None
+    claim: protocol.ActiveClaim, record_file: lane_record_file.LaneRecordFile | None
 ) -> None:
     if record_file is not None:
         raise protocol.ClaimUnavailableError(
@@ -109,7 +119,7 @@ def require_landable_runs(
     toplevel: Path,
     observed: protocol.ClaimState,
     branch: str,
-    record_file: lane_record.LaneRecordFile | None,
+    record_file: lane_record_file.LaneRecordFile | None,
     reviewed: str,
 ) -> None:
     """Refuse a landing of `branch` before it merges anything when a live claim on it stores
@@ -130,7 +140,7 @@ def require_lane_record(
     toplevel: Path,
     observed: protocol.ClaimState,
     claim: protocol.ActiveClaim,
-    record_file: lane_record.LaneRecordFile | None,
+    record_file: lane_record_file.LaneRecordFile | None,
     reviewed: str,
 ) -> None:
     """Refuse a landing of `claim` that has no lane record: no `--record` and no stored run, a
