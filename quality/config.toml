@@ -4,9 +4,9 @@ legacy = "fail"
 
 [[gate.loosened]]
 what = 'import contract "Layers" changes layers'
-item = "#665"
-date = 2026-11-06
-reason = "aco.metrics leaves with the size statistics, so the row that held it beside expectation_grammar loses it"
+item = "#1091"
+date = 2026-12-01
+reason = "github_failure reads the refused response's own rate-limit headers through github_responses, so it leaves the row beside github_graphql and its siblings for its own row below github_calls and github_responses"
 
 [[gate.loosened]]
 what = 'import contract "items does not import metrics" removed'
