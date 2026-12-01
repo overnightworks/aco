@@ -101,3 +101,11 @@ def stored_attempt(raw_body: str) -> dict[str, object]:
     table = item_attempt.attempt_table(body.locate_block(raw_body).data)
     assert table is not None
     return table
+
+
+def missing_outcome_sentence(subject: str) -> str:
+    """The refusal of a running attempt as BODY-158 and BODY-159 print it for `subject`."""
+    return (
+        f"{subject} is an attempt without its outcome: record it with aco outcome once it "
+        "ended; while it runs, its work goes on a child or another item"
+    )

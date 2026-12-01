@@ -4,7 +4,14 @@ codec reads and how each wrong or partial one is refused."""
 from datetime import date, datetime
 
 import pytest
-from attempt_tables import ENDED_TABLE, ENDING_KEYS, OPEN_TABLE, body_defects, hand_written
+from attempt_tables import (
+    ENDED_TABLE,
+    ENDING_KEYS,
+    OPEN_TABLE,
+    body_defects,
+    hand_written,
+    missing_outcome_sentence,
+)
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from mcp_echoes import without
 
@@ -237,3 +244,55 @@ def test_an_ending_written_into_an_open_table_is_a_valid_ended_one() -> None:
     )
     ended = item_attempt.ended_attempt(OPEN_TABLE, ending)
     assert (ended, item_attempt.attempt_defects({"attempt": ended})) == (ENDED_TABLE, [])
+
+
+@pytest.mark.parametrize(
+    ("data", "expected"),
+    [
+        pytest.param({}, None, id="no-table"),
+        pytest.param({"attempt": OPEN_TABLE}, item_attempt.AttemptStage.RUNNING, id="running"),
+        pytest.param({"attempt": ENDED_TABLE}, item_attempt.AttemptStage.ENDED, id="ended"),
+    ],
+)
+def test_the_stage_of_a_valid_block_is_running_ended_or_none(
+    data: dict[str, object], expected: item_attempt.AttemptStage | None
+) -> None:
+    """Spec: BODY-158 -- an attempt without the ending keys runs, one with them has ended."""
+    assert item_attempt.attempt_stage(data) is expected
+
+
+@pytest.mark.parametrize(
+    ("stage", "refused"),
+    [
+        pytest.param(None, False, id="no-table"),
+        pytest.param(item_attempt.AttemptStage.RUNNING, True, id="running"),
+        pytest.param(item_attempt.AttemptStage.ENDED, False, id="ended"),
+    ],
+)
+def test_only_a_running_attempt_is_refused_with_its_subject_and_the_one_phrase(
+    stage: item_attempt.AttemptStage | None, refused: bool
+) -> None:
+    """Spec: BODY-158, BODY-159"""
+    expected = missing_outcome_sentence("work item #7") if refused else None
+    assert item_attempt.missing_outcome(stage, "work item #7") == expected
+
+
+@pytest.mark.parametrize("closed", [True, False], ids=["closed", "open"])
+@pytest.mark.parametrize(
+    ("data", "refused_when_closed"),
+    [
+        pytest.param({}, False, id="no-table"),
+        pytest.param({"attempt": OPEN_TABLE}, True, id="running"),
+        pytest.param({"attempt": ENDED_TABLE}, False, id="ended"),
+        pytest.param({"attempt": "tried"}, False, id="not-a-table"),
+        pytest.param({"attempt": {"tried": "A top role."}}, False, id="defective-table"),
+    ],
+)
+def test_a_closed_item_with_a_running_attempt_alone_is_a_defect(
+    data: dict[str, object], refused_when_closed: bool, closed: bool
+) -> None:
+    """Spec: BODY-158, BODY-160 -- one defect on `attempt`, none for an open item, an ended
+    attempt or a table the grammar already refuses."""
+    expected = [("attempt", missing_outcome_sentence("a closed item"))]
+    refused = refused_when_closed and closed
+    assert item_attempt.closed_attempt_defects(data, closed=closed) == (expected if refused else [])

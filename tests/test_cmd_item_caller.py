@@ -41,7 +41,7 @@ def test_a_new_item_with_a_caller_flag_stores_the_table(
     piped: str,
     kind: str,
 ) -> None:
-    """Spec: ITEM-87, ITEM-62, BODY-159 -- the table holds the flag's kind, whichever block
+    """Spec: ITEM-87, ITEM-62, BODY-165 -- the table holds the flag's kind, whichever block
     the item was built from."""
     caller_world.seed("Seeded.")
 
@@ -55,7 +55,7 @@ def test_a_new_item_with_a_caller_flag_stores_the_table(
 def test_a_new_item_without_the_flag_has_no_caller_table(
     caller_world: CallerWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: BODY-158 -- an item typed by no flag carries no table, its kind unknown."""
+    """Spec: BODY-164 -- an item typed by no flag carries no table, its kind unknown."""
     caller_world.seed("Seeded.")
 
     created = run_cli(

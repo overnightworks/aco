@@ -11,7 +11,7 @@ whole-body `item edit` names (ITEM-70..ITEM-76); `specs/cut.spec.md`
 owns the twin search `item new` shares with `cut` (CUT-29..CUT-31). `specs/body-block.spec.md` also owns the stored
 `size` field's own schema (BODY-57..BODY-59), cited by ITEM-20 rather than
 restated, and the stored `whole` field's own schema (BODY-60..BODY-62),
-cited by ITEM-23/24, and the `[caller]` table's schema (BODY-158..BODY-162),
+cited by ITEM-23/24, and the `[caller]` table's schema (BODY-164..BODY-168),
 cited by ITEM-87; `specs/claim.spec.md` owns what `claim`/`start` do
 with a stored `whole` (CLM-21/22).
 `specs/storage-pin.spec.md` already owns the storage-pin refusals under
@@ -103,7 +103,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
   writes size = "M" at the block's top level, ahead of [record]
   ```
 - ITEM-23: `--whole REASON` writes the item's own top-level `whole` (BODY-60..BODY-62), the same bound `claim`'s own `--whole` enforces; `claim`/`start` read it back when their own call names none (CLM-21).
-- ITEM-87: `--caller operator|person|incident|ruling|agent` writes the item's own `[caller]` table with that `kind` (BODY-158..BODY-162); argparse refuses any other value first.
+- ITEM-87: `--caller operator|person|incident|ruling|agent` writes the item's own `[caller]` table with that `kind` (BODY-164..BODY-168); argparse refuses any other value first.
 
 ## `item new` in another repository
 

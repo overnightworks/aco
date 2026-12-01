@@ -1,5 +1,5 @@
 """`aco check -` on a body whose block carries a `said_twice` or a `caller` table
-(`specs/body-block.spec.md`, E-BODY-27, E-BODY-28 and E-BODY-29). The tables' cases are
+(`specs/body-block.spec.md`, E-BODY-27, E-BODY-28 and E-BODY-30). The tables' cases are
 `tests/test_item_said_twice.py` and `tests/test_item_caller.py`."""
 
 import pytest
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.usefixtures("clone")
 def test_check_prints_body_ok_for_a_block_without_a_table_and_for_a_complete_one(
     capsys: pytest.CaptureFixture[str], raw_body: str
 ) -> None:
-    """Spec: BODY-146, BODY-147, BODY-158, BODY-159. Examples: E-BODY-27, E-BODY-29."""
+    """Spec: BODY-146, BODY-147, BODY-164, BODY-165. Examples: E-BODY-27, E-BODY-30."""
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout) == (0, "body ok\n")
@@ -58,7 +58,7 @@ def test_check_prints_body_ok_for_a_block_without_a_table_and_for_a_complete_one
 def test_check_refuses_a_table_by_its_key_with_exit_2(
     capsys: pytest.CaptureFixture[str], raw_body: str, refusal: str
 ) -> None:
-    """Spec: BODY-149, BODY-153, BODY-155, BODY-161. Examples: E-BODY-27, E-BODY-28, E-BODY-29."""
+    """Spec: BODY-149, BODY-153, BODY-155, BODY-167. Examples: E-BODY-27, E-BODY-28, E-BODY-30."""
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout) == (2, "")

@@ -13,7 +13,7 @@
 "check_status.check" = 19
 
 [file_lines]
-"src/aco/body.py" = 1136
+"src/aco/body.py" = 1133
 "src/aco/checkout.py" = 2019
 "src/aco/cli.py" = 804
 "src/aco/cmd_claim.py" = 1132
@@ -513,7 +513,6 @@ uncited = [
     "REL-20",
     "REL-21",
     "REL-22",
-    "REL-23",
     "REL-31",
     "REL-36",
     "REL-40",

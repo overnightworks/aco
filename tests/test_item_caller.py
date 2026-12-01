@@ -16,7 +16,7 @@ def _hand_written(table: dict[str, object]) -> str:
 
 @pytest.mark.parametrize("kind", item_caller.CALLER_KINDS)
 def test_a_caller_table_with_each_kind_is_valid(kind: str) -> None:
-    """Spec: BODY-159"""
+    """Spec: BODY-165"""
     parsed = body.parse_body(_hand_written({"kind": kind}))
 
     assert parsed.read_state is body.BodyReadState.VALID
@@ -57,12 +57,12 @@ def test_a_caller_table_with_each_kind_is_valid(kind: str) -> None:
 def test_a_wrong_caller_is_refused_by_its_key(
     raw_body: str, expected: list[tuple[str, str]]
 ) -> None:
-    """Spec: BODY-160, BODY-161"""
+    """Spec: BODY-166, BODY-167"""
     assert body_defects(raw_body) == expected
 
 
 def test_the_defects_come_with_the_kind_first_then_the_unknown_keys_sorted() -> None:
-    """Spec: BODY-160, BODY-161"""
+    """Spec: BODY-166, BODY-167"""
     fields = [
         field for field, _ in body_defects(_hand_written({"zebra": 1, "kind": "x", "apple": 1}))
     ]
