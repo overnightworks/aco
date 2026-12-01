@@ -1,0 +1,7 @@
+claim_id = "33ba3d285e6f4f299f109724fbac6753"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "d2c6a50b2b3fe9ae4486f4fa76187679fadf36c9"
+branch = "fix/cross-spawn-7-1"
+scope = ["frontend/pnpm-lock.yaml"]
+opened_commit = "3f619537a6ad4a885c0bc2a518e1fe8c7db9f954"
