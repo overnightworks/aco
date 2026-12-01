@@ -1,7 +1,7 @@
 # `aco mcp`
 
 `aco mcp` is a stdio MCP server an agent host starts for one session. Its tool `read_inbox` gives that session the decisions and the steps waiting on the operator across every
-repository under the configured root; its tool `ask` puts one decision card on an item there and shows the earlier rulings of its area; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `read_startable` gives what can start on every board there. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step` and `answer_step`: the CLI stays complete without it.
+repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the earlier rulings of its area; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `read_startable` gives what can start on every board there. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step` and `answer_step`: the CLI stays complete without it.
 The process the host starts holds no tool code: it hands each message to a fresh `aco mcp --direct` process of the installed package and writes that process's answer (MCP-81), so a reinstall reaches a running session at its next call.
 It speaks the protocol of the `initialize` era, revisions `2025-11-25` and `2025-06-18`. The items and lines it returns are the ones `specs/rulings.spec.md` owns (RUL-10),
 so an agent holds the line index and the `card_hash` that `aco rule` takes. Which repositories exist and how the root is found is `specs/serve.spec.md`'s (ABRD-14, ABRD-108..ABRD-111).
@@ -33,7 +33,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a missing or malformed config file, no root, a relative root or one that is no directory | — | — | MCP-15 |
 | no repository found | — | — | MCP-16 |
 | a repository whose read fails | — | — | MCP-17 |
-| a directory under the root that cannot be read | — | — | MCP-18 |
+| a direct child of the root that cannot be read | — | — | MCP-18 |
 | a call after another call, or after a refusal | — | — | MCP-19 |
 | a `record_answer` written | — | — | MCP-56 |
 | a card on an open item a member wrote | — | — | MCP-21 |
@@ -124,7 +124,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-15: A missing or malformed config file, one without `root`, a relative `root` or a `root` that is no directory is a tool result with `isError` true naming the file, never an empty inbox (see E-MCP-03).
 - MCP-16: Finding no repository is a tool result with `isError` true that names the root, never an empty inbox.
 - MCP-17: A repository whose read fails is listed with `unavailable` and its reason; the others are still read (see E-MCP-02).
-- MCP-18: A directory under the root that cannot be read is listed in `unreadable` by its path with its reason, never skipped.
+- MCP-18: A direct child of the root that cannot be read is listed in `unreadable` by its path with its reason, never skipped.
 - MCP-19: Every call scans the root afresh and reads the repositories concurrently, in discovery's order; a refusal or unexpected failure is a tool error, the server keeps running and the next call succeeds.
 
 ## Asking a card

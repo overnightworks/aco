@@ -1,4 +1,4 @@
-"""The repositories aco serves: every checkout under the root aco's config
+"""The repositories aco serves: every checkout directly under the root aco's config
 file names that tracks the board configuration, one per forge repository.
 
 The root is `root = "<absolute path>"` in `$XDG_CONFIG_HOME/aco/config.toml`
@@ -7,6 +7,7 @@ checkout cloned or removed since the last call shows at once.
 """
 
 import os
+import stat
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -56,7 +57,7 @@ class Discovery:
     repositories: tuple[Repository, ...]
     """One per forge repository, in label order."""
     unavailable: tuple[UnavailableCheckout, ...]
-    """Directories under the root that could not be read, in path order."""
+    """Direct children of the root, or the root itself, that could not be read, in path order."""
 
 
 def _xdg_directory(
@@ -137,11 +138,12 @@ def configured_board_port(path: Path) -> int | None:
 
 
 def discover(root: Path) -> Discovery:
-    """Every checkout under `root`, scanned afresh; refused when it finds none.
+    """Every checkout directly under `root`, scanned afresh; refused when it finds none.
 
-    The walk stops at each checkout and follows no symlink. A checkout is a
-    directory holding a `.git` directory, so linked worktrees and submodules
-    drop out. Among clones of one repository the first sorted path wins.
+    The scan reads the root's own entries and opens no directory below one, and
+    follows no symlink. A checkout is a direct child holding a `.git` directory,
+    so the root itself, linked worktrees and submodules drop out. Among clones
+    of one repository the first sorted path wins.
     """
     directories, unreadable = _checkout_directories(root)
     winners: dict[str, Repository] = {}
@@ -176,24 +178,25 @@ def _origin_label(directory: Path) -> str | None:
 def _checkout_directories(root: Path) -> tuple[list[Path], list[UnavailableCheckout]]:
     checkouts: list[Path] = []
     unreadable: list[UnavailableCheckout] = []
-    pending = [root]
-    while pending:
-        directory = pending.pop()
-        marker = directory / _GIT_DIRECTORY
+    try:
+        children = [
+            Path(entry.path) for entry in os.scandir(root) if entry.is_dir(follow_symlinks=False)
+        ]
+    except OSError as error:
+        return [], [_unreadable(root, error)]
+    for child in children:
         try:
-            if marker.is_symlink() or marker.is_file():
-                continue
-            if marker.is_dir():
-                checkouts.append(directory)
-                continue
-            pending.extend(
-                Path(entry.path)
-                for entry in os.scandir(directory)
-                if entry.is_dir(follow_symlinks=False)
-            )
+            if stat.S_ISDIR(os.lstat(child / _GIT_DIRECTORY).st_mode):
+                checkouts.append(child)
+        except FileNotFoundError, NotADirectoryError:
+            continue
         except OSError as error:
-            unreadable.append(UnavailableCheckout(directory, error.strerror or str(error)))
+            unreadable.append(_unreadable(child, error))
     return sorted(checkouts), unreadable
+
+
+def _unreadable(directory: Path, error: OSError) -> UnavailableCheckout:
+    return UnavailableCheckout(directory, error.strerror or str(error))
 
 
 def _tracking_repository(directory: Path) -> Repository | None:
