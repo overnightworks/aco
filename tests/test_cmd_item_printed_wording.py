@@ -3,7 +3,6 @@
 The case ids are the rows' ids. The forge is the only fake; `storage = "state-ref"` rows run
 on a real checkout and a bare `file://` remote."""
 
-import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -25,7 +24,7 @@ from cli_fixtures import (
 )
 from github_fixtures import FakeForge, serve_forge
 from item_base import CURRENT_BASE, with_current_base
-from store_fixtures import item_record, seed_state_ref_checkout
+from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import body, forge, store
 
@@ -71,13 +70,6 @@ class Row:
 
 def refused(sentence: str) -> str:
     return f"ERROR: {sentence}\n"
-
-
-def state_ref_body(prose: str, **record: object) -> str:
-    """A valid state-ref item body whose `[record]` is `record` over a task's defaults."""
-    fields = {"title": "Karte", "state": "open", "kind": "task"} | record
-    data = {**tomllib.loads(MINIMAL_BLOCK_TOML), "record": item_record(**fields)}  # type: ignore[arg-type]
-    return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
 
 
 NEW = ("item", "new", "--title", "Write the docs")

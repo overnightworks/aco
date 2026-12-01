@@ -3,15 +3,16 @@
 import os
 import shutil
 import subprocess
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from board_fixtures import write_repository_config
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body, write_repository_config
 from cli_fixtures import fresh_observation, real_git, stub_board_config_tracked
 
-from aco import items, lineage_stamp, process, protocol, store
+from aco import body, items, lineage_stamp, process, protocol, store
 
 TIP = protocol.ObjectId("a" * 40)
 CLAIM_BASE = protocol.ObjectId("c" * 40)
@@ -324,6 +325,17 @@ def item_record(
     if closed_at is not None:
         record["closed_at"] = closed_at
     return record
+
+
+def state_ref_body(prose: str, extra_toml: str = "", **record: object) -> str:
+    """A valid state-ref item body whose prose line is `prose`, whose `[record]` is `record` over
+    an open task's defaults and whose block carries `extra_toml` after the minimal block."""
+    fields = {"title": "Karte", "state": "open", "kind": "task"} | record
+    data = {
+        **tomllib.loads(MINIMAL_BLOCK_TOML + extra_toml),
+        "record": item_record(**fields),  # type: ignore[arg-type]
+    }
+    return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
 
 
 def decoded_item_record(

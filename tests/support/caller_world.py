@@ -3,7 +3,6 @@ share: the checkout, the one open item they seed, and the bodies the board store
 through the world's own door (the fake forge's stores, or `aco item show`)."""
 
 import json
-import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +11,7 @@ import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
-from store_fixtures import item_record, seed_state_ref_checkout
+from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import body, forge, store
 
@@ -73,11 +72,7 @@ def _state_ref_world(
         return json.loads(run_cli(["item", "show", item_id, "--json"], capsys).stdout)["body"]
 
     def seed(prose: str, kind: str | None = None) -> None:
-        data = {
-            **tomllib.loads(MINIMAL_BLOCK_TOML + _caller_table(kind)),
-            "record": item_record(title="Karte", state="open", kind="task"),
-        }
-        held = block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
+        held = state_ref_body(prose, _caller_table(kind))
         seed_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, {f"{STATE_REF_ITEM}.md": held.encode()}
         )
