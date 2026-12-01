@@ -57,8 +57,9 @@ same way, from `--via` and from a stored `via`.
 `UnqueuedPullRequest.removal_reason` are the merge queue surface of the GitHub adapter that
 no command calls yet; its tests drive them.
 
-`CallRecord.at`/`pid`/`started` are lines of the call record: `asdict` serializes every
-dataclass field whether or not any function reads it back by name.
+`CallRecord.at`/`pid`/`started`/`method`/`url_template`/`uncached` are lines of the call
+record: `asdict` serializes every dataclass field whether or not any function reads it back
+by name.
 
 `AskArguments` and `AskAnswer` with their `from_json` and `to_json` are part of
 CARD-01's public surface, `aco.card_contract`, which Board imports from outside this
@@ -166,6 +167,9 @@ _referenced_only_for_vulture = (
     CallRecord.at,
     CallRecord.pid,
     CallRecord.started,
+    CallRecord.method,
+    CallRecord.url_template,
+    CallRecord.uncached,
     AskArguments.from_json,
     AskArguments.to_json,
     AskAnswer.from_json,

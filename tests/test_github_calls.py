@@ -1,4 +1,4 @@
-"""The record of every `gh` call (`specs/github-calls.spec.md`, CALLS-01 to CALLS-12), read from
+"""The record of every `gh` call (`specs/github-calls.spec.md`, CALLS-01 to CALLS-16), read from
 the real record file with a fake `gh` on `PATH`."""
 
 import contextlib
@@ -238,7 +238,7 @@ def shaped(repository_path: str, *options: str) -> list[str]:
 def test_a_call_names_its_method_and_url_template(
     state_directory: Path, command: list[str], method: str, url_template: str
 ) -> None:
-    """Spec: CALLS-10, CALLS-11, CALLS-12."""
+    """Spec: CALLS-10, CALLS-11, CALLS-13, CALLS-16."""
     with github_calls.recording(state_directory, "item"):
         call(command)
 
@@ -251,7 +251,7 @@ def test_a_call_names_its_method_and_url_template(
 def test_the_second_read_of_a_full_last_page_is_marked_uncached(
     gh_server: FakeGh, state_directory: Path
 ) -> None:
-    """Spec: CALLS-12, E-CALLS-03 -- the re-read has the first read's URL, so the flag alone
+    """Spec: CALLS-12 -- the re-read has the first read's URL, so the flag alone
     tells them apart."""
     gh_server.serve("sub_issues?per_page=100", Resource(sub_issues(range(1, 101))))
     client = github.GitHubForge(github.repository_id(REPOSITORY))
@@ -297,8 +297,8 @@ def test_a_call_names_the_repository_of_the_component_that_made_it(
 def test_every_call_leaves_exactly_one_line_of_the_declared_keys_and_no_secret(
     gh_server: FakeGh, state_directory: Path
 ) -> None:
-    """Spec: CALLS-01, CALLS-02, CALLS-06, CALLS-09 -- one line per round trip, so the lines
-    equal the forge's own `requests`; no value of the call or answer reaches the file."""
+    """Spec: CALLS-01, CALLS-02, CALLS-06, CALLS-09, CALLS-15 -- one line per round trip, so the
+    lines equal the forge's own `requests`; no value of the call or answer reaches the file."""
     secret = "ghp_secretmarker"
     gh_answers(gh_server, f'{{"token":"{secret}"}}'.encode(), 0)
     client = github.GitHubForge(github.repository_id(REPOSITORY))
@@ -340,7 +340,7 @@ def test_a_call_outside_a_recording_leaves_no_file(state_directory: Path) -> Non
 def test_the_record_is_private_and_made_with_its_missing_directories(
     state_directory: Path,
 ) -> None:
-    """Spec: CALLS-06 -- the file is 0600, a directory it had to create 0700."""
+    """Spec: CALLS-14 -- the file is 0600, a directory it had to create 0700."""
     with github_calls.recording(state_directory, "item"):
         call()
 

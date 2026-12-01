@@ -183,7 +183,8 @@ release commits; it writes nothing and asks no forge
 
 Every `gh` call an aco process starts leaves one JSON line in `github-calls.jsonl` under the
 state directory: the command, the repository, the quota the call spends (core, GraphQL or search)
-and how it ended. `github_calls.py` owns it, and `github.py` records at the two places that start
+how it ended, and its shape: the method and the URL with every value reduced to a placeholder.
+`github_calls.py` owns it, and `github.py` records at the two places that start
 `gh`. `github_failure.py` owns the quota of a call and derives from it the limit a refusal names.
 The record is always on and needs no setting, because the sessions worth measuring run for hours:
 one append is cheap against a `gh` process, and a past window can be read after the fact. Two

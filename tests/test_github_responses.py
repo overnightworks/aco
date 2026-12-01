@@ -467,7 +467,7 @@ def test_two_readers_of_one_key_leave_one_whole_entry(gh_server: FakeGh, store: 
 
     assert (branches, kept_again) == (["main"] * 8, "main")
     leftovers = [path for path in store.iterdir() if path.name != github_responses.PRUNE_MARKER]
-    assert leftovers == entries_of(store)
+    assert entries_of(store) == leftovers
     assert len(leftovers) == 1
     assert conditions_of(gh_server.calls())[-1] is True
 
