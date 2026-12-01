@@ -263,7 +263,7 @@ The session's starter names the role the session asks and marks for in its envir
 ## Reading what can start
 
 - MCP-95: `read_startable` answers `structuredContent` and the same JSON as text: `root`, per `repository` its `startable`, `uncut`, `audits_due` or `unavailable`, and `unreadable` (E-MCP-23).
-- MCP-96: A repository's `startable` is every item of its board's `ready_now` in `aco board --json`'s order, each `number`, `title`, `kind`, `size`, `priority_bucket`, its contract's `next` and `caller` (E-MCP-23).
+- MCP-96: A repository's `startable` is its board's `ready_now` items in `aco board --json`'s order, each `number`, `title`, `kind`, `size`, `priority_bucket`, its contract's `next` and `caller` (E-MCP-23).
 - MCP-97: `uncut` is every container `aco next` would cut (NEXT-05, NEXT-69): `item`, its cut row's `index` and `title`, `rows` (uncut rows), `caller`; `audits_due` the names of its due audits (E-MCP-23).
 - MCP-98: A repository whose board `aco board` refuses is `unavailable` with the refusal's sentence; the others are still answered, and the call is no tool error.
 - MCP-147: A `startable` row's `caller` is that item's `caller` in `aco board --json` (BOARD-69 to BOARD-72), `null` when unknown (E-MCP-23).
