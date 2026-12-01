@@ -1,8 +1,0 @@
-claim_id = "83222c1d22fa4d69b6463a039b19077a"
-agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
-role = "builder"
-base = "8e4defb5995267f9cc2fa2d7c73a1749517eede9"
-branch = "claude/issue-1212-running-attempt-hold"
-scope = ["pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "specs/board.spec.md", "specs/body-block.spec.md", "specs/check.spec.md", "specs/land.spec.md", "specs/landing-grammar.spec.md", "specs/next.spec.md", "src/aco/board_read.py", "src/aco/cmd_board.py", "src/aco/container_verdict.py", "src/aco/policy.py", "src/aco/workboard.py", "tests/support/board_fixtures.py", "tests/support/check_pull_request_fixtures.py", "tests/support/github_fixtures.py", "tests/test_board.py", "tests/test_board_read_parent_closable.py", "tests/test_cmd_board_attempt.py", "tests/test_cmd_check_pull_request.py", "tests/test_cmd_check_pull_request_attempt.py", "tests/test_cmd_next_attempt.py", "tests/test_cmd_next_attempt_state_ref.py", "tests/test_container_verdict.py", "tests/test_workboard_held_container.py"]
-opened_commit = "4b5fb33f6632d8d0a5a8261442cc7c079592b765"
-whole_reason = "The running-attempt hold is one container verdict that the landing check, aco next, aco board and the parent hint all read; split, one of them would force or advise the close the others refuse, workboard.py's room is paid by the move in the same slice, and the LAND ID lists in check.spec.md and land.spec.md must name LAND-96/97 in the change that adds them, which puts it at twelve production files."
