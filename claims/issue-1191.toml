@@ -3,6 +3,6 @@ agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
 role = "builder"
 base = "3582fc574be0b15b7f28bde4061fee1b3b94aef7"
 branch = "claude/issue-1191-an-item-s-block-can-carry-a-said-twice-r"
-scope = ["pyproject.toml", "quality/baseline.toml", "specs/body-block.spec.md", "src/aco/body.py", "src/aco/body_outside.py", "src/aco/expectation_grammar.py", "src/aco/item_quote.py", "src/aco/item_said_twice.py", "src/aco/item_tables.py", "tests/support/said_twice_tables.py", "tests/test_body_attempt.py", "tests/test_body_outside_tables.py", "tests/test_body_said_twice.py", "tests/test_body_step.py", "tests/test_cmd_check_said_twice.py", "tests/test_item_quote.py", "tests/test_item_said_twice.py"]
+scope = ["pyproject.toml", "quality/baseline.toml", "specs/body-block.spec.md", "src/aco/body.py", "src/aco/body_outside.py", "src/aco/expectation_grammar.py", "src/aco/item_quote.py", "src/aco/item_said_twice.py", "src/aco/item_tables.py", "tests/support/attempt_tables.py", "tests/support/cli_fixtures.py", "tests/support/said_twice_tables.py", "tests/test_body_attempt.py", "tests/test_body_outside_tables.py", "tests/test_body_said_twice.py", "tests/test_body_step.py", "tests/test_cmd_check_said_twice.py", "tests/test_item_quote.py", "tests/test_item_said_twice.py"]
 opened_commit = "1975907c2149c833186ca126bb9e11327eeb0d6f"
 whole_reason = "The table cannot land without its quote owner, the extraction that keeps body.py from growing, the Layers rows and the spec sentences, or body.py crosses its baseline and the grammar ships unspecified."
