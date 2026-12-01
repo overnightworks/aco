@@ -332,11 +332,11 @@ def _block_scope_defects(data: dict[str, object]) -> list[ContractDefect]:
     return [defect] if defect is not None else []
 
 
-def _block_size_defect(data: dict[str, object]) -> ContractDefect | None:
+def _block_size_defects(data: dict[str, object]) -> list[ContractDefect]:
     value = data.get("size")
     if "size" not in data or (isinstance(value, str) and value in Size):
-        return None
-    return ContractDefect("size", "size must be S, M, or L")
+        return []
+    return [ContractDefect("size", "size must be S, M, or L")]
 
 
 _WHOLE_REASON_LABEL = "whole reason"
@@ -349,15 +349,15 @@ def bounded_whole_reason(value: object) -> str:
     return protocol.outbound_text(value, _WHOLE_REASON_LABEL, maximum=protocol.REASON_MAX_LENGTH)
 
 
-def _block_whole_defect(data: dict[str, object]) -> ContractDefect | None:
+def _block_whole_defects(data: dict[str, object]) -> list[ContractDefect]:
     """An absent reason is valid; a present one shares the flag's bound."""
     if "whole" not in data:
-        return None
+        return []
     try:
         bounded_whole_reason(data["whole"])
     except protocol.ClaimError as error:
-        return ContractDefect("whole", str(error))
-    return None
+        return [ContractDefect("whole", str(error))]
+    return []
 
 
 def _canonical_scope(value: object) -> tuple[str, ...]:
@@ -529,12 +529,8 @@ def _block_schema_defects(data: dict[str, object], storage: Storage) -> tuple[Co
         defects.extend(ContractDefect(*defect) for defect in table_defects(data))
     defects.extend(_block_scope_defects(data))
     defects.extend(ContractDefect(*defect) for defect in planned_defects(data))
-    size_defect = _block_size_defect(data)
-    if size_defect is not None:
-        defects.append(size_defect)
-    whole_defect = _block_whole_defect(data)
-    if whole_defect is not None:
-        defects.append(whole_defect)
+    defects.extend(_block_size_defects(data))
+    defects.extend(_block_whole_defects(data))
     expectations, expectation_defect = _block_array_or_defect(data, "expectation")
     defects.append(expectation_defect) if expectation_defect else defects.extend(
         ContractDefect(*defect) for defect in block_expectation_defects(expectations)
@@ -1004,7 +1000,10 @@ def body_with_block_fields(body: str, fields: Mapping[str, object]) -> str:
 
 
 def _block_field_text(key: str, value: object) -> str:
-    """One block field's value as `render_block` writes it, scope canonical."""
+    """One block field's value as `render_block` writes it, scope canonical, a table inline."""
+    if isinstance(value, dict):
+        entries = ", ".join(f"{name} = {toml_string(item)}" for name, item in value.items())
+        return f"{{ {entries} }}"
     return _render_scope_array(value) if key == "scope" else toml_string(value)
 
 

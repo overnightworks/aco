@@ -96,6 +96,14 @@ ROWS = {
         refused("""--size "M" contradicts the piped block's size = "S\""""),
         stdin=PIPED_BODY,
     ),
+    "ITEM-89": Row(
+        (*NEW, "--caller", "operator"),
+        refused(
+            '--caller { kind = "operator" } contradicts the piped block\'s '
+            'caller = { kind = "incident" }'
+        ),
+        stdin=complete_contract("Ship it.", caller={"kind": "incident"}),
+    ),
     "ITEM-29-not-open": Row(
         (*NEW, "--parent", "81"), refused("#81 is not an open container"), stdin=PIPED_BODY
     ),
@@ -156,6 +164,17 @@ ROWS = {
         status=0,
         writes=True,
     ),
+    "ITEM-88": Row(
+        (*EDIT_TASK, "--caller", "ruling"),
+        stdout=f"EDITED #{TASK_ITEM} caller=ruling\n",
+        status=0,
+        writes=True,
+    ),
+    "ITEM-49": Row(
+        (*EDIT_TASK, "--caller", "ruling"),
+        refused("item edit --caller reads no stdin; drop the redirect"),
+        stdin=PIPED_BODY,
+    ),
     "ITEM-47": Row(
         (*EDIT_TASK, "--kind", "container"),
         stdout=f"EDITED #{TASK_ITEM} kind=container\n",
@@ -167,6 +186,13 @@ ROWS = {
         stdout=f"UNCHANGED {CHILD_ID} size=S\n",
         status=0,
         first=(*EDIT_CHILD, *TWICE),
+        world=World.STATE_REF,
+    ),
+    "ITEM-64-caller": Row(
+        (*EDIT_CHILD, "--caller", "agent"),
+        stdout=f"UNCHANGED {CHILD_ID} caller=agent\n",
+        status=0,
+        first=(*EDIT_CHILD, "--caller", "agent"),
         world=World.STATE_REF,
     ),
     "ITEM-48": Row(

@@ -95,9 +95,14 @@ def _item_new_block_fields(parsed: argparse.Namespace) -> dict[str, object]:
     requested: dict[str, object | None] = {
         **{key: getattr(parsed, key) for key, _meaning in ITEM_NEW_PROJECTION_FLAGS},
         "scope": None if scope is None else list(scope),
-        "size": parsed.size,
-        "whole": None if parsed.whole is None else body.bounded_whole_reason(parsed.whole),
     }
+    requested.update(
+        {
+            field.key: field.block_value(field.checked(given))
+            for field in cmd_item_edit.BLOCK_FIELDS
+            if (given := getattr(parsed, field.key)) is not None
+        }
+    )
     return {key: value for key, value in requested.items() if value is not None}
 
 

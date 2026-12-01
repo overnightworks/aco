@@ -36,6 +36,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `attempt` valid or defective | BODY-129..BODY-137 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `said_twice` valid or defective | BODY-146..BODY-157 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `caller` valid or defective | BODY-158..BODY-162 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
@@ -58,7 +59,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `size` valid or defective | BODY-57..BODY-59 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `whole` valid or defective | BODY-60..BODY-62 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `planned_at_first_cut` valid or defective | BODY-118..BODY-121 | BODY-50 (defective only) | BODY-52 (defective only) |
-| a block table header outside every fence | BODY-109 | BODY-50 | BODY-52 |
+| a block table header outside every fence | BODY-109, BODY-163 | BODY-50 | BODY-52 |
 | complete valid block | BODY-14 | — | — |
 
 ## Fence and surroundings
@@ -71,7 +72,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-06: Prose beside the block — headings, a `Blocked by: nichts` line, another tool's section — carries no contract: prose plus one complete block prints `body ok`, exit `0`, except BODY-109.
 - BODY-07: A block whose lines end in CRLF is read like any other: a complete CRLF body prints `body ok`, exit `0`; a rewrite keeps CRLF but re-renders the block's fields canonically, not byte-for-byte.
 - BODY-109: A header line (BODY-110) outside every fence prints `body malformed: aco: <header> on line <line> is outside the aco block` per line in body order, exit `2`, after BODY-01..04, alone (see E-BODY-20).
-- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]`, `[record]`, `[attempt]`, `[said_twice]` or `[said_twice.words]`, up to 3 spaces before, blanks within and after, a `#` comment.
+- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]` or a table header BODY-163 lists, up to 3 spaces before, blanks within and after, a `#` comment.
+- BODY-163: The table headers BODY-109 refuses outside every fence: `[record]`, `[caller]`, `[attempt]`, `[said_twice]` and `[said_twice.words]`.
 
 ## Projection keys
 
@@ -359,6 +361,32 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-156: `aco check -` checks only the form of `hash`: a well-formed hash that is not the hash of `text` prints `body ok`, exit `0`.
 - BODY-157: Any write keeps `[said_twice]` and its words value for value, `text` unstripped, after `[attempt]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
 
+## `caller`, whom the item serves
+
+- BODY-158: A block with no `[caller]` table is valid and its caller's kind unknown: `aco check -` prints `body ok`, exit `0`, and says nothing of the missing table.
+- BODY-159: `[caller]` whose one key `kind` is `operator`, `person`, `incident`, `ruling` or `agent` prints `body ok`, exit `0` (see E-BODY-30).
+- BODY-160: A `caller` that is no table prints `body malformed: caller: caller must be a table`; a key but `kind` prints `caller.<key>: unknown key caller.<key>`, exit `2`.
+- BODY-161: A missing `kind`, or any other value, prints `body malformed: caller.kind: caller.kind must be operator, person, incident, ruling, or agent`, exit `2` (see E-BODY-30).
+- BODY-162: Any write keeps `[caller]` value for value after the block's keys and ahead of `[step]` and every other table, byte-stable through a second write.
+
+The kind is the typing head's judgement, read against the body's Caller section; aco checks its form only.
+
+| Kind | The body's Caller section |
+|---|---|
+| `operator` | He asked for this work: the section quotes his own words asking for it, with their source, or the option he picked on a card line, where that option is the work itself. |
+| `person` | Another named person asked for this work. |
+| `incident` | Something broke or happened. |
+| `ruling` | The section cites a ruled text, or the gap to a blessed sentence, as its caller, and he did not ask for this work. |
+| `agent` | The section cites no person, incident or ruled text as its caller, because the idea is the agent's own. |
+
+A missing table means unknown, never `agent`.
+
+Not `operator`: a card answer that only permits, bounds or shapes work an agent proposed; a line a head decided and showed him; a line that kept its default. In doubt the kind is not `operator`.
+
+A review finding takes the kind of what it is a caller through: `ruling` or `incident`.
+
+Two cards, one kind each. A card that chooses the work ("Which does aco build next? A: the search / B: the export"): he picks A, so the item that builds the search is `operator`. A card that only permits it ("May the agent build its proposal, the export? A: yes / B: no"): he picks A, and the item keeps the kind its Caller section gives it, `agent`, or `ruling` where it cites a ruled text.
+
 ## Never
 
 - `aco check -` never reads a file path, a live item, a dependency, the forge, or the state ref; it reads stdin and the repository's own storage pin only.
@@ -367,6 +395,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - No reader guesses through a defect: a malformed body is refused by name, never treated as an empty or partial block.
 - No reader maps one line form onto the other: a yes/no line and an option line are each read at their own index, and `yes` never reads as `A`.
 - A said-twice record holds one event: its cause, one pointer, its day, the role that recorded it and one quote with its source; no key describes the person quoted.
+- aco checks the form of `[caller]`, never whether its kind is true: the kind is the typing head's judgement, read against the body's Caller section.
 
 ## Examples
 
@@ -1402,5 +1431,31 @@ $ aco check - <<'BODY'
 <E-BODY-27's first body, without its `[said_twice.words]` table>
 BODY
 2> body malformed: said_twice.words: said_twice.words must be a table
+exit 2
+````
+
+### E-BODY-30 — a caller's kind, and a sixth kind
+
+Setup: bare-remote, `storage = "github"`
+
+````console
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Asked for."
+next = "Build it."
+done_when = "It is built."
+
+[caller]
+kind = "operator"
+```
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+<the body above, with this line as `kind`>
+kind = "boss"
+BODY
+2> body malformed: caller.kind: caller.kind must be operator, person, incident, ruling, or agent
 exit 2
 ````

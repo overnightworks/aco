@@ -1,5 +1,5 @@
-"""A rewrite of a block keeps its `attempt` and `said_twice` tables value for value, a quote's
-words unstripped, at their place, under both storages (`specs/body-block.spec.md`)."""
+"""A rewrite of a block keeps its `caller`, `attempt` and `said_twice` tables value for value,
+a quote's words unstripped, at their place, under both storages (`specs/body-block.spec.md`)."""
 
 import json
 import tomllib
@@ -19,6 +19,7 @@ from aco import body
 
 ITEM_ID = "aco-000001"
 TABLES = [
+    pytest.param("caller", {"kind": "ruling"}, id="caller"),
     pytest.param("attempt", OPEN_TABLE, id="attempt-open"),
     pytest.param("attempt", ENDED_TABLE, id="attempt-ended"),
     pytest.param("said_twice", RECORD, id="said-twice"),
@@ -32,6 +33,7 @@ TABLES = [
     ),
 ]
 STORE_EDITS = [
+    pytest.param("caller", {"kind": "agent"}, {"kind": "person"}, id="caller"),
     pytest.param("attempt", OPEN_TABLE, ENDED_TABLE, id="attempt"),
     pytest.param(
         "said_twice",
@@ -41,6 +43,13 @@ STORE_EDITS = [
     ),
 ]
 REFUSED_EDITS = [
+    pytest.param(
+        "caller",
+        {"kind": "agent"},
+        {"kind": "boss"},
+        "caller.kind: caller.kind must be operator, person, incident, ruling, or agent",
+        id="caller",
+    ),
     pytest.param(
         "attempt",
         OPEN_TABLE,
@@ -57,11 +66,13 @@ REFUSED_EDITS = [
     ),
 ]
 OTHER_TABLES = {
+    "caller": {"kind": "operator"},
     "step": {"purpose": "Why.", "paste": "make rotate", "expected": "See that."},
     "attempt": OPEN_TABLE,
     "said_twice": RECORD,
 }
 HEADERS_IN_ORDER = (
+    "[caller]",
     "[step]",
     "[attempt]",
     "[said_twice]",
@@ -71,8 +82,8 @@ HEADERS_IN_ORDER = (
 
 
 def _with_every_table(key: str, table: dict[str, object]) -> str:
-    """A body whose block holds a `[step]`, an `[attempt]`, a `[said_twice]` and one open
-    option line, `table` standing as `key`."""
+    """A body whose block holds a `[caller]`, a `[step]`, an `[attempt]`, a `[said_twice]` and
+    one open option line, `table` standing as `key`."""
     return complete_contract(
         "Next.", **{**OTHER_TABLES, key: table}, expectation=[open_option_entry()]
     )
@@ -88,7 +99,7 @@ def _rewritten(held: str) -> str:
 def test_rewriting_the_block_keeps_the_table_value_for_value(
     key: str, table: dict[str, object], newline: str
 ) -> None:
-    """Spec: BODY-137, BODY-157"""
+    """Spec: BODY-137, BODY-157, BODY-162"""
     held = _with_every_table(key, table).replace("\n", newline)
 
     assert data_after_codec_rewrite(held)[key] == table
@@ -98,7 +109,7 @@ def test_rewriting_the_block_keeps_the_table_value_for_value(
 def test_the_tables_stand_after_the_step_and_ahead_of_every_expectation(
     key: str, table: dict[str, object]
 ) -> None:
-    """Spec: BODY-137, BODY-157"""
+    """Spec: BODY-137, BODY-157, BODY-162"""
     rewritten = _rewritten(_with_every_table(key, table))
 
     positions = [rewritten.index(header) for header in HEADERS_IN_ORDER]
@@ -107,7 +118,7 @@ def test_the_tables_stand_after_the_step_and_ahead_of_every_expectation(
 
 @pytest.mark.parametrize(("key", "table"), TABLES)
 def test_a_second_rewrite_changes_no_byte(key: str, table: dict[str, object]) -> None:
-    """Spec: BODY-137, BODY-157"""
+    """Spec: BODY-137, BODY-157, BODY-162"""
     first = _rewritten(_with_every_table(key, table))
 
     assert _rewritten(first) == first
@@ -117,7 +128,7 @@ def test_a_second_rewrite_changes_no_byte(key: str, table: dict[str, object]) ->
 def test_an_item_edit_write_to_a_github_item_keeps_the_table(
     key: str, table: dict[str, object]
 ) -> None:
-    """Spec: BODY-137, BODY-157"""
+    """Spec: BODY-137, BODY-157, BODY-162"""
     assert data_after_item_edit_write(_with_every_table(key, table))[key] == table
 
 
@@ -159,7 +170,7 @@ def test_an_item_edit_under_state_ref_stores_the_edited_table(
     stored: dict[str, object],
     edited: dict[str, object],
 ) -> None:
-    """Spec: BODY-137, BODY-157"""
+    """Spec: BODY-137, BODY-157, BODY-162"""
     _seed(monkeypatch, tmp_path, bare_remote, worktree, _state_ref_item(key, stored))
 
     result = edit_item(ITEM_ID, capsys, stdin=_state_ref_item(key, edited))
@@ -183,7 +194,7 @@ def test_an_item_edit_under_state_ref_refuses_a_wrong_table_and_keeps_the_stored
     wrong: dict[str, object],
     refusal: str,
 ) -> None:
-    """Spec: BODY-133, BODY-137, BODY-149, BODY-157"""
+    """Spec: BODY-133, BODY-137, BODY-149, BODY-157, BODY-161"""
     _seed(monkeypatch, tmp_path, bare_remote, worktree, _state_ref_item(key, stored))
 
     result = edit_item(ITEM_ID, capsys, stdin=_state_ref_item(key, wrong))
