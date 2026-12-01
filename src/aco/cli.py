@@ -543,10 +543,7 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
     one_field = edit.add_mutually_exclusive_group()
     refuses_stdin = "reads no stdin; a piped or redirected body is refused"
     for flag, noun, choices, metavar in (
-        *(
-            (field.flag, field.noun, field.choices, field.metavar)
-            for field in cmd_item_edit.BLOCK_FIELDS
-        ),
+        *((f.flag, f.noun, f.choices, f.metavar) for f in cmd_item_edit.BLOCK_FIELDS),
         ("--kind", "kind", ITEM_EDIT_KINDS, None),
     ):
         help_text = f"set only this item's {noun} (any storage); {refuses_stdin}"
