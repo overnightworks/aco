@@ -253,7 +253,7 @@ def _optional_member[Member: StrEnum](
         return None
     stated = fields[name]
     if not isinstance(stated, str) or stated not in members:
-        *leading, last = members
+        *leading, last = (member.value for member in members.__members__.values())
         raise RecordFileError(f"{name} must be {', '.join(leading)} or {last}")
     return members(stated)
 

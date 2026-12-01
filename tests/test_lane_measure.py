@@ -375,7 +375,9 @@ def test_the_leak_sums_the_gate_findings_of_the_taken_lanes_and_counts_the_unkno
     leak = measure(NOVEMBER, lanes).risks[0].leak
 
     assert leak is not None
-    assert (leak.total, leak.n, leak.unknown) == expected
+    counted = (leak.total, leak.n, leak.unknown)
+
+    assert counted == expected
 
 
 def test_a_material_block_has_no_leak_whatever_its_lanes_state() -> None:
@@ -407,4 +409,6 @@ def test_the_recuts_count_a_stated_recut_as_one_and_a_stated_none_as_zero(
     """Spec: STATS-30."""
     recuts = measure(NOVEMBER, lanes).risks[0].recuts
 
-    assert (recuts.total, recuts.n, recuts.unknown) == expected
+    counted = (recuts.total, recuts.n, recuts.unknown)
+
+    assert counted == expected

@@ -106,11 +106,19 @@ def _risk_text(block: RiskBlock) -> list[str]:
         f"{_lanes_text(block.lanes, block.outcomes)}"
     ]
     for stage, figures in block.stages.items():
-        lines.append(_total_text(f"fix_rounds_{stage.value}", figures.fix_rounds))
-        lines.append(_total_text(f"misses_{stage.value}", figures.misses))
-    lines.append(_stage_text("sample", block.sample, _RISK_INDENT))
-    lines.append(_NO_LEAK if block.leak is None else _total_text("leak", block.leak))
-    lines.append(_total_text("recuts", block.recuts))
+        lines.extend(
+            (
+                _total_text(f"fix_rounds_{stage.value}", figures.fix_rounds),
+                _total_text(f"misses_{stage.value}", figures.misses),
+            )
+        )
+    lines.extend(
+        (
+            _stage_text("sample", block.sample, _RISK_INDENT),
+            _NO_LEAK if block.leak is None else _total_text("leak", block.leak),
+            _total_text("recuts", block.recuts),
+        )
+    )
     return lines
 
 
