@@ -79,11 +79,13 @@ def unreadable_after_failure(code: int, detail: str) -> str:
     )
 
 
-def follow_up_after_failure(step: str, detail: str, code: int) -> str:
+def follow_up_after_failure(step: str, detail: str, code: int = 0) -> str:
     recovery = (
         f"MERGED pull request #{NUMBER} as {MERGE}; follow-up incomplete: {step} ({detail}); "
         f"re-run aco land {NUMBER} --head <sha>"
     )
+    if code == 0:
+        return f"ERROR: {recovery}\n"
     gate = f"quality merge exited {code}; do what its next: lines say, quality_gate first"
     return f"ERROR: {recovery}; {gate}\n"
 
@@ -360,6 +362,15 @@ class TestLandThroughTheDoor:
                     released=False,
                 ),
                 id="a-door-that-exits-1-and-an-unreadable-pull-request-name-the-gate",
+            ),
+            pytest.param(
+                DoorCase(
+                    delete_error=forge.ForgeError("branch protected"),
+                    status=2,
+                    refusal=follow_up_after_failure("delete-branch", "branch protected"),
+                    released=False,
+                ),
+                id="a-door-that-exits-0-names-no-gate-line-when-a-later-step-fails",
             ),
             pytest.param(
                 DoorCase(
