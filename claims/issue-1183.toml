@@ -1,0 +1,8 @@
+claim_id = "4834221521384f6ab27311e93dc26e89"
+agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
+role = "builder"
+base = "96ec620df4e2b42cfc7628b706ddfca652ffbf67"
+branch = "claude/issue-1183-misses-judged-over-the-whole-run"
+scope = ["specs/lane-record.spec.md", "src/aco/cmd_lane_record.py", "src/aco/lane_record.py", "src/aco/lane_runs.py", "tests/test_cmd_land_lane_record.py", "tests/test_cmd_lane_record_runs.py", "tests/test_lane_record_check.py", "tests/test_lane_record_misses.py"]
+opened_commit = "2fe955b1fbea0730098679d363ee1975200bd98a"
+whole_reason = "One rule moves from the file grammar to the run judgment, with its spec lines and the tests that pin both places."
