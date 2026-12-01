@@ -45,7 +45,7 @@ testpaths = ["tests"]
 # The network guard loads from this configuration, not from tests/conftest.py,
 # so a test module run from outside tests/ with this file is guarded too.
 pythonpath = ["tests", "tests/support", "scripts"]
-addopts = ["-p", "network_guard"]
+addopts = ["-p", "network_guard", "--durations=0", "--durations-min=1"]
 
 [tool.coverage.run]
 branch = true
