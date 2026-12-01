@@ -12,7 +12,13 @@ import pytest
 from board_fixtures import REPOSITORY
 from cli_fixtures import CliRun, real_git, run_cli, track_board_config
 from door_forge import DoorForge
-from fake_quality import Door, FakeQuality, OnInterrupt, install
+from fake_quality import (
+    Door,
+    FakeQuality,
+    OnInterrupt,
+    install,
+    run_attached_on_a_cap_clock,
+)
 from github_fixtures import FakeForge, LandedWorld, landed_world, landing_readiness, serve_forge
 from queue_forge import QueueForge
 
@@ -35,6 +41,7 @@ ROWS = Door(
 SQUASH_ONLY = frozenset({MergeMethod.SQUASH})
 NOT_ALLOWED_PIN = 'merge_method = "merge"\n'
 HEAD = "<head>"
+MERGE = "<merge>"
 KILL_LINE = (
     f"quality merge was killed after 1 s; quality_gate may still be off on {REPOSITORY}; "
     "switch it on as quality's docs/runbooks/merge.md, Rollback, says\n"
@@ -64,6 +71,23 @@ def may_still_be_merging(detail: str) -> str:
     )
 
 
+def unreadable_after_failure(code: int, detail: str) -> str:
+    return (
+        f"ERROR: pull request #{NUMBER} may still be merging ({detail}); quality merge exited "
+        f"{code}; do what its next: lines say, quality_gate first, "
+        f"then re-run aco land {NUMBER} --head <sha>, not quality merge\n"
+    )
+
+
+def follow_up_after_failure(step: str, detail: str, code: int) -> str:
+    recovery = (
+        f"MERGED pull request #{NUMBER} as {MERGE}; follow-up incomplete: {step} ({detail}); "
+        f"re-run aco land {NUMBER} --head <sha>"
+    )
+    gate = f"quality merge exited {code}; do what its next: lines say, quality_gate first"
+    return f"ERROR: {recovery}; {gate}\n"
+
+
 def could_not_start(reason: str) -> str:
     return (
         f"ERROR: pull request #{NUMBER} was not merged: quality merge could not start ({reason}); "
@@ -91,6 +115,7 @@ class DoorCase:
     stored_run: bool = True
     pin: str = ""
     read_back_error: forge.ForgeError | None = None
+    delete_error: forge.ForgeError | None = None
     status: int = 0
     refusal: str = ""
     released: bool = True
@@ -141,6 +166,8 @@ def world(
         monkeypatch.setattr(cmd_land_door, "INTERRUPT_AFTER_SECONDS", case.cap[0])
         monkeypatch.setattr(cmd_land_door, "KILL_GRACE_SECONDS", case.cap[1])
     quality = install(monkeypatch, tmp_path, case.door) if case.binary is Binary.INSTALLED else None
+    if case.cap is not None and quality is not None:
+        run_attached_on_a_cap_clock(monkeypatch, quality, *case.cap)
     if case.pin:
         track_board_config(github_clone, case.pin)
         real_git(github_clone, "push", "-q", "origin", "main")
@@ -148,6 +175,7 @@ def world(
     def arrange(client: FakeForge, head: str) -> None:
         client.quality_config = GATE if case.gate else None
         client.closes_on_merge = True
+        client.delete_error = case.delete_error
         client.allowed_methods = SQUASH_ONLY
         client.readiness_by_number[NUMBER] = landing_readiness(
             head_sha=head, mergeable_state=case.state, checks=case.checks
@@ -171,6 +199,7 @@ def observations(world: DoorWorld, result: CliRun) -> tuple[dict[str, object], d
     door = case.door
     ran = case.door_runs > 0
     calls = world.quality.calls() if world.quality is not None else []
+    merge_commit = landing.forge.landings[NUMBER].merge_commit or ""
     prefix = (door.stdout if ran else "") + (RELEASED if case.released else "")
     observed: dict[str, object] = {
         "exit": result.status,
@@ -187,7 +216,8 @@ def observations(world: DoorWorld, result: CliRun) -> tuple[dict[str, object], d
         "exit": case.status,
         "stdout start": prefix,
         "stdout past the release": case.released,
-        "stderr": (door.stderr if ran else "") + case.refusal.replace(HEAD, landing.head),
+        "stderr": (door.stderr if ran else "")
+        + case.refusal.replace(HEAD, landing.head).replace(MERGE, merge_commit),
         "door calls": [["merge", f"{REPOSITORY}#{NUMBER}", "--head", landing.head]]
         * case.door_runs,
         "direct merges": 0,
@@ -320,6 +350,44 @@ class TestLandThroughTheDoor:
                     released=False,
                 ),
                 id="a-pull-request-that-cannot-be-read-after-the-door-may-still-be-merging",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=replace(ROWS, exit_status=1),
+                    read_back_error=forge.ForgeTransientError("HTTP 502"),
+                    status=2,
+                    refusal=unreadable_after_failure(1, "HTTP 502"),
+                    released=False,
+                ),
+                id="a-door-that-exits-1-and-an-unreadable-pull-request-name-the-gate",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=replace(ROWS, exit_status=1),
+                    delete_error=forge.ForgeError("branch protected"),
+                    status=2,
+                    refusal=follow_up_after_failure("delete-branch", "branch protected", 1),
+                    released=False,
+                ),
+                id="a-door-that-exits-1-yet-merged-keeps-its-gate-line-when-a-later-step-fails",
+            ),
+            pytest.param(
+                DoorCase(
+                    door=Door(
+                        stdout=ROWS.stdout,
+                        stderr=ROWS.stderr,
+                        exit_status=1,
+                        message=ROWS.message,
+                        hang=True,
+                        signal_parent=(signal.SIGTERM,),
+                    ),
+                    delete_error=forge.ForgeError("branch protected"),
+                    status=130,
+                    refusal=follow_up_after_failure("delete-branch", "branch protected", 1),
+                    released=False,
+                    interrupts=1,
+                ),
+                id="a-signalled-door-that-exits-1-yet-merged-exits-130-when-a-later-step-fails",
             ),
             pytest.param(
                 DoorCase(

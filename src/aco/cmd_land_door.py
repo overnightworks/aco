@@ -31,9 +31,14 @@ _NOT_MERGED = (
     "pull request #{number} was not merged: quality merge exited {code}; do what its next: lines "
     "say, quality_gate first, then re-run aco land {number} --head <sha>, not quality merge"
 )
+_GATE_FIRST = "do what its next: lines say, quality_gate first"
 _MERGED_AFTER_FAILURE = (
-    "pull request #{number} merged through quality merge, which exited {code}; "
-    "do what its next: lines say, quality_gate first"
+    "pull request #{number} merged through quality merge, which exited {code}; " + _GATE_FIRST
+)
+_UNREADABLE_AFTER_FAILURE = (
+    "pull request #{number} may still be merging ({foreign}); quality merge exited {code}; "
+    + _GATE_FIRST
+    + ", then re-run aco land {number} --head <sha>, not quality merge"
 )
 _STILL_OPEN_AFTER_SUCCESS = "quality merge exited 0 and the pull request is still open"
 _KILL_LINE = (
@@ -48,13 +53,14 @@ class InterruptedLandingError(protocol.ClaimUnavailableError):
 
 @dataclass(frozen=True)
 class DoorMerge:
-    """A pull request the door merged: its merge commit, whether a signal reached the run, and the
-    refusal that ends the run once the steps after the merge are done, when the door exited
-    nonzero though the pull request is merged."""
+    """A pull request the door merged: its merge commit, whether a signal reached the run and the
+    door's exit status, which ends the run in a refusal once the steps after the merge are done
+    when it is nonzero though the pull request is merged."""
 
+    number: int
     merge_commit: str
     signalled: bool
-    refusal: protocol.ClaimUnavailableError | None
+    exit_status: int
 
 
 def gate_adopted(config_text: str | None) -> bool:
@@ -138,18 +144,19 @@ def _read_back(
 ) -> DoorMerge:
     """The door's ending as the pull request shows it, read once: quality exits 1 on an
     unhandled error that may follow the merge, so no exit status says whether it merged."""
+    code = result.exit_status
     try:
         read = client.landing(number)
     except forge.ForgeError as error:
-        raise cmd_land_merge.pending_refusal(number, str(error)) from error
+        if code == 0:
+            raise cmd_land_merge.pending_refusal(number, str(error)) from error
+        sentence = report.refusal_around_foreign_text(
+            _UNREADABLE_AFTER_FAILURE, str(error), number=number, code=code
+        )
+        raise protocol.ClaimUnavailableError(sentence) from error
     commit = cmd_land_merge.merged_commit(read, head_sha)
-    code = result.exit_status
     if commit is not None:
-        refusal = None
-        if code != 0:
-            sentence = _MERGED_AFTER_FAILURE.format(number=number, code=code)
-            refusal = _refusal(sentence, signalled=result.signalled)
-        return DoorMerge(commit, result.signalled, refusal)
+        return DoorMerge(number, commit, result.signalled, code)
     if code != 0:
         raise protocol.ClaimUnavailableError(_NOT_MERGED.format(number=number, code=code))
     raise cmd_land_merge.pending_refusal(number, _STILL_OPEN_AFTER_SUCCESS)
@@ -186,6 +193,19 @@ def ending_status(door: DoorMerge | None) -> int:
     that exited nonzero left, 130 where a signal reached the door, else 0."""
     if door is None:
         return 0
-    if door.refusal is not None:
-        raise door.refusal
+    if door.exit_status != 0:
+        sentence = _MERGED_AFTER_FAILURE.format(number=door.number, code=door.exit_status)
+        raise _refusal(sentence, signalled=door.signalled)
     return INTERRUPTED_EXIT_STATUS if door.signalled else 0
+
+
+def follow_up_refusal(
+    door: DoorMerge, follow_up: protocol.ClaimUnavailableError
+) -> protocol.ClaimUnavailableError:
+    """The refusal of a landing whose step after the door's merge failed: that step's own line,
+    with the way to switch the gate on when the door exited nonzero, and exit 130 where a signal
+    reached the door."""
+    sentence = str(follow_up)
+    if door.exit_status != 0:
+        sentence += f"; quality merge exited {door.exit_status}; {_GATE_FIRST}"
+    return _refusal(sentence, signalled=door.signalled)

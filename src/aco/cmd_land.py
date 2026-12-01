@@ -632,7 +632,14 @@ def _land(parsed: argparse.Namespace, context: RunContext) -> int:
         merged = _Merged(detail, None, detail.merge_commit)
     else:
         merged = _land_merge_unmerged(parsed, context, client, detail)
-    _land_after_merge(parsed, context, merged.detail, merged.classification, merged.merge_commit)
+    try:
+        _land_after_merge(
+            parsed, context, merged.detail, merged.classification, merged.merge_commit
+        )
+    except protocol.ClaimUnavailableError as follow_up:
+        if merged.door is None:
+            raise
+        raise cmd_land_door.follow_up_refusal(merged.door, follow_up) from follow_up
     return cmd_land_door.ending_status(merged.door)
 
 
