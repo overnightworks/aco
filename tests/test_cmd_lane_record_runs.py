@@ -12,7 +12,6 @@ from lane_record_fixtures import marked
 from lane_record_runs_world import (
     END_TIP,
     FIRST_RUN,
-    LANE_RECORD_BRANCH,
     OTHER_AGENT,
     OTHER_TIP,
     SECOND_RUN,
@@ -247,13 +246,10 @@ def test_an_add_of_a_file_that_check_refuses_refuses_with_the_same_sentence(
     assert refused.stderr == checked.stderr
 
 
-def test_a_non_holder_is_refused_a_begin_and_an_add_naming_the_takeover_and_the_holder(
-    world: World, capsys: pytest.CaptureFixture[str]
+def assert_a_non_holder_is_refused_naming(
+    world: World, takeover: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-63. Example: E-LANREC-13."""
-    world.run(capsys, *begin_arguments(world))
     tip = world.state_tip()
-    takeover = f"aco handover {world.label.removeprefix('#')} --from Ada --reason <text>"
 
     begin = world.run(capsys, *begin_arguments(world, SECOND_RUN, "--agent", OTHER_AGENT))
     add = world.run(capsys, *add_arguments(world, flags=("--agent", OTHER_AGENT)))
@@ -272,29 +268,28 @@ def test_a_non_holder_is_refused_a_begin_and_an_add_naming_the_takeover_and_the_
     assert world.state_tip() == tip
 
 
+def test_a_non_holder_is_refused_a_begin_and_an_add_naming_the_takeover_and_the_holder(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-63. Example: E-LANREC-13."""
+    world.run(capsys, *begin_arguments(world))
+
+    assert_a_non_holder_is_refused_naming(
+        world,
+        f"aco handover {world.label.removeprefix('#')} --from Ada --reason <text>",
+        capsys,
+    )
+
+
 def test_a_non_holder_of_a_lane_is_refused_a_begin_and_an_add_naming_the_takeover_by_branch(
     lane_record_lane_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-63. Example: E-LANREC-13."""
-    world = lane_record_lane_world
-    tip = world.state_tip()
-    takeover = f"aco handover --branch {LANE_RECORD_BRANCH!r} --from Ada --reason <text>"
-
-    begin = world.run(capsys, *begin_arguments(world, FIRST_RUN, "--agent", OTHER_AGENT))
-    add = world.run(capsys, *add_arguments(world, flags=("--agent", OTHER_AGENT)))
-
-    assert begin.stderr == (
-        f"ERROR: only the holder may begin a run of {world.label}; "
-        f"take the claim over with `{takeover}` "
-        f"(holder='Ada', this session='{OTHER_AGENT}')\n"
+    assert_a_non_holder_is_refused_naming(
+        lane_record_lane_world,
+        "aco handover --branch 'fix/lane-record' --from Ada --reason <text>",
+        capsys,
     )
-    assert add.stderr == (
-        f"ERROR: only the holder may add a run to {world.label}; "
-        f"take the claim over with `{takeover}` "
-        f"(holder='Ada', this session='{OTHER_AGENT}')\n"
-    )
-    assert (begin.status, add.status) == (2, 2)
-    assert world.state_tip() == tip
 
 
 def test_an_unclaimed_item_refuses_with_the_release_commands_sentence(
