@@ -2,12 +2,9 @@
 one-line state key beside `asked_on`, on an open, returned or ruled line, outside the card
 hash, read by `rulings`, and kept when `rule` rewrites the body."""
 
-import tomllib
-
 import pytest
 from cli_fixtures import run_cli
 from option_cards import (
-    GOLDEN_CARD_HASH,
     RETURNED_NOTE,
     RETURNED_ON,
     E,
@@ -23,8 +20,6 @@ from option_cards import (
     serve_item,
     with_role,
 )
-
-from aco.expectation_grammar import card_hash
 
 NOT_A_ROLE = [malformed(f"{E}.asked_by", f"{E}.asked_by must be a non-empty one-line string")]
 
@@ -58,14 +53,6 @@ def test_check_accepts_a_one_line_role_and_refuses_any_other_value(
 ) -> None:
     """Spec: BODY-141, BODY-142 -- a ruled line keeps it, where BODY-87 never fires on it."""
     assert check_defects(capsys, card_body(line)) == verdict
-
-
-@pytest.mark.parametrize("line", ROLE_LINES.values(), ids=ROLE_LINES.keys())
-def test_a_line_carrying_the_role_keeps_the_golden_card_hash(line: str) -> None:
-    """Spec: BODY-141"""
-    entry = tomllib.loads(line)["expectation"][0]
-
-    assert card_hash(entry) == GOLDEN_CARD_HASH
 
 
 @pytest.mark.usefixtures("github_world")

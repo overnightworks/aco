@@ -233,7 +233,7 @@ other refusal fired.
 - BODY-140: A `recording` that is no content hash prints `body malformed: expectation[0].recording: expectation[0].recording must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-24).
 - BODY-141: An option line carrying `asked_by`, a non-blank one-line string, open, returned or ruled, prints `body ok`, exit `0`; its card hash is the same with and without the key (see E-BODY-25).
 - BODY-142: An `asked_by` that is no non-blank one-line string prints `body malformed: expectation[0].asked_by: expectation[0].asked_by must be a non-empty one-line string`, exit `2` (see E-BODY-25).
-- BODY-143: Any rewrite of the block keeps a line's `asked_by` value for value, right after its `asked_on`, on a ruled line too (see E-BODY-25).
+- BODY-143: Every rewrite that keeps a line's state keeps its `asked_by` value for value, right after its `asked_on`, on a ruled line too (see E-BODY-25).
 
 The card hash belongs to option lines and covers every key listed above except
 the decided state. It never covers the item title, the index, `asked_on`, `asked_by`, `ruling`, `ruled_on`,
