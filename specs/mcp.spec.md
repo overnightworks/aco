@@ -105,7 +105,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-102: The `instructions` and `read_inbox`'s description say the inbox is the head's tool (the session the operator talks to) and a delegated step never calls it; the other tools' descriptions do not.
 - MCP-103: The `instructions` make the head the subject of `ask`, `record_answer`, `step` and `answer_step`, and invite no delegated step to ask the operator.
 - MCP-07: `ping` is answered with the empty result.
-- MCP-08: `tools/list` lists `read_inbox`, `read_startable`, `read_rulings` (`readOnlyHint` true), `ask` (`destructiveHint` false), `record_answer`, `step`, `answer_step` (`destructiveHint` true); rest `readOnlyHint` false.
+- MCP-08: `tools/list` sets `readOnlyHint` true on `read_inbox`, `read_startable`, `read_rulings`, else false; `destructiveHint` false on `ask`, true on `record_answer`, `step`, `answer_step`.
 - MCP-78: `ask`, `record_answer` and `step` are listed with `idempotentHint` true, `answer_step` with `idempotentHint` false.
 - MCP-09: `server/discover` and every other method are answered error `-32601`.
 - MCP-10: `tools/call` of an unknown tool, or of any tool with arguments that are no object, is answered error `-32602`.

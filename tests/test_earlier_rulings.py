@@ -9,7 +9,7 @@ import pytest
 from board_forge import item_body
 from option_cards import open_option_entry
 
-from aco import earlier_rulings, forge
+from aco import earlier_rulings, expectations, forge
 
 AREA = "Song-Seite"
 TRACKED = ("owner/a", "owner/b")
@@ -371,3 +371,7 @@ def test_a_result_the_forge_marks_incomplete_leaves_the_nearest_unavailable() ->
 
     with pytest.raises(earlier_rulings.RecallUnavailableError):
         _nearest(item, question="alpha", complete=False)
+
+
+def test_a_body_without_an_expectation_block_has_no_briefed_ruled_lines() -> None:
+    assert expectations.ruled_lines_briefed("Nur Text, keine Erwartungen.") == ()
