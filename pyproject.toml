@@ -45,7 +45,7 @@ testpaths = ["tests"]
 # The network guard loads from this configuration, not from tests/conftest.py,
 # so a test module run from outside tests/ with this file is guarded too.
 pythonpath = ["tests", "tests/support", "scripts"]
-addopts = ["-p", "network_guard"]
+addopts = ["-p", "network_guard", "--durations=0", "--durations-min=1"]
 
 [tool.coverage.run]
 branch = true
@@ -82,6 +82,7 @@ layers = [
     "__main__",
     "cli",
     "cmd_adopt | cmd_board | cmd_bootstrap | cmd_brief | cmd_check | cmd_claim | cmd_cut | cmd_fleet_plans | cmd_handover | cmd_item | cmd_land | cmd_lane_record | cmd_mcp | cmd_next | cmd_outcome | cmd_release | cmd_rescope | cmd_reset | cmd_rule | cmd_recording | cmd_rulings | cmd_serve | cmd_start | cmd_stats | cmd_status | cmd_wait | cmd_withdraw",
+    "cmd_land_door | cmd_land_checks",
     "cmd_land_merge | cmd_land_queue | landed_worktree",
     "cmd_item_edit",
     "cmd_item_common",
@@ -264,7 +265,8 @@ forbidden_modules = ["aco.process"]
 # allowed process caller (github, checkout, store) further up
 # their own chain, so checking indirectly would flag every one of those
 # callers too instead of only the module that itself imports process.
-# `mcp_relay` starts aco's own fresh process, never gh or git.
+# `mcp_relay` starts aco's own fresh process and `cmd_land_door` runs `quality merge`; neither
+# runs gh or git.
 allow_indirect_imports = true
 as_packages = false
 ignore_imports = [
@@ -272,6 +274,7 @@ ignore_imports = [
     "aco.checkout -> aco.process",
     "aco.store -> aco.process",
     "aco.mcp_relay -> aco.process",
+    "aco.cmd_land_door -> aco.process",
 ]
 
 [tool.pyright]

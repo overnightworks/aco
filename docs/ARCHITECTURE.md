@@ -20,6 +20,7 @@ flowchart LR
     Operator -.->|"decides on the board or in chat"| ACO
     ACO -->|"fetch, CAS push"| Remote[("canonical remote<br/>refs/aco/state")]
     ACO -->|"gh"| Forge[("forge: GitHub<br/>issues, pull requests")]
+    ACO -->|"quality merge, where only the gate's checks are red"| Door["quality<br/>(its merge door)"]
 ```
 
 Git and the forge own commits, branches, pull requests and issue text; the
@@ -117,6 +118,7 @@ sequenceDiagram
     H->>F: push branch, open pull request
     H->>A: aco land pr --head sha
     A->>F: check pinned head, merge (or enqueue and wait where the merge queue is required)
+    Note over A,F: where only the quality gate checks are red, quality merge merges and aco reads the pull request after it
     A->>R: release transition
     A-->>H: freed items
 ```
@@ -144,7 +146,7 @@ server exited. Nothing else is deployed.
 The trust model is cooperating clients: the state ref and `aco rule --via` are
 aids for cooperative agents (`specs/rule.spec.md` declares `--via` a tripwire;
 `specs/landing-grammar.spec.md` does the same for the landing checks of changed
-paths, LAND-71 and LAND-87; `specs/lane-record.spec.md` for the landing checks of a lane record, LANREC-99 and LANREC-100, under aco#1064 line 1). The boundary against a lying agent is agents under their own OS user (platform#885), not built. The `record_answer` tool of `aco mcp` takes the
+paths, LAND-71 and LAND-87; `specs/lane-record.spec.md` for the landing checks of a lane record, LANREC-99 and LANREC-100, under aco#1064 line 1), and they cover a landing through quality's merge door, which `aco land` runs after them (`specs/land.spec.md`, LANDCMD-79); whether the declarations the door honours match the operator's rulings is the independent review's to judge. The boundary against a lying agent is agents under their own OS user (platform#885), not built. The `record_answer` tool of `aco mcp` takes the
 agent's word that the operator spoke and checks nothing of it. Against anyone
 else the forge's permissions enforce who may write, and its edit history
 records afterward what was written; neither stops an agent acting under the

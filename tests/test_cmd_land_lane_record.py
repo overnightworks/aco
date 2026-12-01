@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from adoption_world import AdoptionWorld, adopt, adopted_claim, the_forge_reads_the_branch_ready
 from cli_fixtures import ADOPTED_PULL_REQUEST, run_cli
+from forge_over import forge_over
 from github_fixtures import (
     LaneLandingWorld,
     arrange_follow_up_failures,
@@ -89,7 +90,7 @@ def test_a_rerun_of_a_queued_pull_request_needs_no_record_file(
 ) -> None:
     """Spec: LANREC-101, LANDCMD-78 -- the queue merges the pull request, the rerun waits."""
     monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", [].append)
-    queue = QueueForge.over(lane.forge)
+    queue = forge_over(QueueForge, lane.forge)
     queue.closes_on_merge = True
     queue.queue_branches = {"main"}
     queue.queue_states[NUMBER] = forge.QueuedPullRequest()
