@@ -42,6 +42,7 @@ PARENT_ID = "aco-000001"
 CHILD_ID = "aco-000002"
 MALFORMED_ID = "aco-000003"
 NO_BLOCK = b"prose, no block\n"
+NO_BLOCK_ITEM = 998
 
 
 class World(StrEnum):
@@ -183,6 +184,13 @@ ROWS = {
     "ITEM-92-before-the-item-is-read": Row(
         ("item", "edit", "999", "--now-append", "One.\nTwo."), refused(NOW_APPEND_REFUSAL)
     ),
+    "ITEM-93": Row(
+        ("item", "edit", str(NO_BLOCK_ITEM), *APPENDED),
+        refused(
+            f"#{NO_BLOCK_ITEM} body malformed: aco: no aco block; "
+            "item edit --now-append needs a valid aco block"
+        ),
+    ),
     "ITEM-94": Row(
         (*EDIT_CHILD, *APPENDED),
         stdout=f"UNCHANGED {CHILD_ID} now=N Landed with PR #7.\n",
@@ -267,6 +275,9 @@ def github_items(monkeypatch: pytest.MonkeyPatch, row: Row, github_world: Path) 
             EDITED_ITEM: forge.ItemReference(forge.ItemState.OPEN, "Claims", STORED),
             TASK_ITEM: forge.ItemReference(
                 forge.ItemState.OPEN, "Task about to hold slices", STORED
+            ),
+            NO_BLOCK_ITEM: forge.ItemReference(
+                forge.ItemState.OPEN, "Claims", NO_BLOCK.decode()
             ),
             999: forge.ItemReference(forge.ItemState.MISSING),
         },

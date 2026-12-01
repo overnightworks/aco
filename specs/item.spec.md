@@ -5,8 +5,8 @@ item lifecycle, plus `item new`
 under `storage = "github"`, which opens the GitHub issue itself.
 This file owns each command's own flags (`--title`, `--kind`, `--parent`,
 `--origin`, `--scope`, `--size`, `--whole`, `--caller`, `--now`, `--next`, `--done-when`,
-`--not-a-twin`, and `item edit`'s `--now-append`), the body `item new` builds from them, its printed and
-`--json` shapes, `item edit`'s record-merge rule and the `--base` hash a
+`--not-a-twin`, and `item edit`'s `--now-append`), the body `item new` builds from
+them, its printed and `--json` shapes, `item edit`'s record-merge rule and the `--base` hash a
 whole-body `item edit` names (ITEM-70..ITEM-76); `specs/cut.spec.md`
 owns the twin search `item new` shares with `cut` (CUT-29..CUT-31). `specs/body-block.spec.md` also owns the stored
 `size` field's own schema (BODY-57..BODY-59), cited by ITEM-20 rather than
@@ -107,7 +107,6 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
   ```
 - ITEM-23: `--whole REASON` writes the item's own top-level `whole` (BODY-60..BODY-62), the same bound `claim`'s own `--whole` enforces; `claim`/`start` read it back when their own call names none (CLM-21).
 - ITEM-87: `--caller operator|person|incident|ruling|agent` writes the item's own `[caller]` table with that `kind` (BODY-164..BODY-168); argparse refuses any other value first.
-- ITEM-90: `item edit --now-append TEXT` appends TEXT to the block's `now` after one space, an empty `now` taking TEXT alone; reads no stdin, works under both storages; state-ref also bumps `record.updated_at`.
 
 ## `item new` in another repository
 
@@ -165,6 +164,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
   $ aco item edit <item-id> --size L
   patches size = "L" only; every other field, including the body outside it, is untouched
   ```
+- ITEM-90: `item edit --now-append TEXT` appends TEXT to the block's `now` after one space, an empty `now` taking TEXT alone; reads no stdin, works under both storages; state-ref also bumps `record.updated_at`.
 - ITEM-65: `--size`, `--whole`, `--caller` and `--now-append` run in the item's turn (RULE-40): a held lock prints RULE-42's line; one they cannot take refuses as RULE-41, `reason: "precondition_failed"` (see E-ITEM-17).
 - ITEM-66: A `--size`, `--whole`, `--caller` or `--now-append` write the body check answers (OUT-10) prints its sentence, exit `2`, `--json` OUT-11's `reason` and `kept`, not ITEM-17's; the field is written (see E-ITEM-18).
 - ITEM-50: `--size`, `--whole`, `--caller`, `--now-append`, `--kind`, `--base` exclude one another: argparse refuses a second, `argument <second>: not allowed with argument <first>`, exit `2`; so does a non-ITEM-70 `--base`.
