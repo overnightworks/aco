@@ -233,6 +233,87 @@ def shaped(repository_path: str, *options: str) -> list[str]:
             "repos/{}/issues?labels={}",
             id="repeated-name-reads-once",
         ),
+        *[
+            pytest.param(
+                ["gh", "api", option, "q=repos/x/pulls", f"repos/{REPOSITORY}/issues/7/comments"],
+                "POST",
+                "repos/{}/issues/{}/comments",
+                id=f"field-option-{option.lstrip('-')}-posts-and-its-value-is-not-the-path",
+            )
+            for option in ("-f", "-F", "--field", "--raw-field")
+        ],
+        pytest.param(
+            shaped("pulls/7/merge"),
+            "GET",
+            "repos/{}/pulls/{}/merge",
+            id="path-words-pulls-merge",
+        ),
+        pytest.param(
+            shaped("actions/runs/9/files"),
+            "GET",
+            "repos/{}/actions/runs/{}/files",
+            id="path-words-actions-runs-files",
+        ),
+        pytest.param(
+            shaped("branches/main/commits/abc/check-runs"),
+            "GET",
+            "repos/{}/branches/{}/commits/{}/check-runs",
+            id="path-words-branches-commits-check-runs",
+        ),
+        pytest.param(
+            shaped("commits/abc/status"),
+            "GET",
+            "repos/{}/commits/{}/status",
+            id="path-word-status",
+        ),
+        pytest.param(
+            shaped("issues/7/dependencies/blocked_by"),
+            "GET",
+            "repos/{}/issues/{}/dependencies/blocked_by",
+            id="path-words-dependencies-blocked-by",
+        ),
+        pytest.param(
+            shaped("issues/7/parent"),
+            "GET",
+            "repos/{}/issues/{}/parent",
+            id="path-word-parent",
+        ),
+        pytest.param(
+            shaped("issues/7/labels"),
+            "GET",
+            "repos/{}/issues/{}/labels",
+            id="path-word-labels",
+        ),
+        pytest.param(
+            shaped("issues/7/events"),
+            "GET",
+            "repos/{}/issues/{}/events",
+            id="path-word-events",
+        ),
+        pytest.param(
+            shaped("rules/branches/main"),
+            "GET",
+            "repos/{}/rules/branches/{}",
+            id="path-words-rules-branches",
+        ),
+        pytest.param(
+            shaped("issues/7/sub_issues"),
+            "GET",
+            "repos/{}/issues/{}/sub_issues",
+            id="path-word-sub-issues",
+        ),
+        pytest.param(
+            shaped("secret-word/another/pulls"),
+            "GET",
+            "repos/{}/pulls",
+            id="segments-outside-the-path-words-reduce-to-one-placeholder",
+        ),
+        pytest.param(
+            shaped("actions/runs?head_sha=0a1b2c&secret-name=x"),
+            "GET",
+            "repos/{}/actions/runs?head_sha={}&{}={}",
+            id="parameter-word-head-sha-kept-and-other-names-reduced",
+        ),
     ],
 )
 def test_a_call_names_its_method_and_url_template(
