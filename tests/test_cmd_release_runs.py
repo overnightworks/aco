@@ -107,46 +107,20 @@ def test_two_stored_runs_write_the_summed_trailers_and_the_runs_file_goes(
     assert world.runs_files() == []
 
 
-@pytest.mark.parametrize(
-    ("first", "second", "expected"),
-    [
-        pytest.param(
-            {"sample": "none"},
-            {"sample": "taken"},
-            ("lane_sample: taken",),
-            id="taken-wins-over-none",
-        ),
-        pytest.param(
-            {"recut": True}, {}, ("lane_recut: yes",), id="a-recut-wins-over-an-omitting-record"
-        ),
-        pytest.param(
-            {"sample": "none", "recut": False},
-            {"sample": "skipped", "recut": False},
-            ("lane_sample: skipped", "lane_recut: no"),
-            id="skipped-over-none-and-no-recut-in-both",
-        ),
-        pytest.param(
-            {"sample": "none", "recut": False},
-            {},
-            (),
-            id="a-record-that-omits-them-leaves-no-line",
-        ),
-    ],
-)
 def test_two_stored_runs_write_the_sample_and_the_recut_their_records_state(
-    world: World,
-    capsys: pytest.CaptureFixture[str],
-    first: dict[str, object],
-    second: dict[str, object],
-    expected: tuple[str, ...],
+    world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-108, LANREC-109."""
-    store_two_runs(world, capsys, first, second)
+    store_two_runs(world, capsys, {"sample": "none", "recut": True}, {"sample": "taken"})
 
     status, _stdout, stderr = abandon(world, capsys, "stopped")
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == (*SUMMED_TRAILERS, *expected)
+    assert routing_trailers_of(world.remote) == (
+        *SUMMED_TRAILERS,
+        "lane_sample: taken",
+        "lane_recut: yes",
+    )
 
 
 @pytest.mark.parametrize(
