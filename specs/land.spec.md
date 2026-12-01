@@ -798,6 +798,6 @@ Setup: bare-remote, fake `gh`, as E-LANDCMD-79, a `quality` that ignores SIGINT 
 ```console
 $ aco land 57 --head <sha>
 2> quality merge was killed after 1260 s; quality_gate may still be off on <owner>/<repo>; switch it on as quality's docs/runbooks/merge.md, Rollback, says
-2> ERROR: pull request #57 was not merged: quality merge exited -9; do what its next: lines say, quality_gate first, then re-run aco land 57 --head <sha>, not quality merge
+2> ERROR: pull request #57 was not merged: quality merge was ended by signal 9; do what its next: lines say, quality_gate first, then re-run aco land 57 --head <sha>, not quality merge
 exit 2
 ```
