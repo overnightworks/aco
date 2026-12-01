@@ -560,7 +560,6 @@ uncited = [
 "tests/support/wait_fixtures.py" = { helpers = 1 }
 "tests/test_board.py" = { twins = 5 }
 "tests/test_board_read_graphql_exhausted.py" = { helpers = 1 }
-"tests/test_body_attempt.py" = { helpers = 1 }
 "tests/test_body_outside_tables.py" = { twins = 1 }
 "tests/test_card_picture.py" = { twins = 2 }
 "tests/test_checkout.py" = { twins = 1 }
