@@ -54,7 +54,9 @@ def _github_world(monkeypatch: pytest.MonkeyPatch) -> CallerWorld:
         str(GITHUB_ITEM),
         f"#{GITHUB_ITEM}",
         seed,
-        lambda: client.item_bodies.get(GITHUB_ITEM) or client.issue_references[GITHUB_ITEM].body,
+        lambda: (
+            client.item_bodies.get(GITHUB_ITEM) or client.issue_references[GITHUB_ITEM].body or ""
+        ),
         lambda _item_id: client.created_issues[0][1],
         lambda: len(client.created_issues),
     )
