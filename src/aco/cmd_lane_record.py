@@ -62,16 +62,26 @@ _REFUSAL_REASONS: report.RefusalReasons[_RunsReason] = (
 _RAN_STAGE_NAMES = [str(stage) for stage in lane_runs.RAN_STAGES]
 
 
-def read_record_file(path_text: str) -> lane_record.LaneRecordFile:
+def read_whole_run_file(path_text: str) -> lane_record.LaneRecordFile:
+    """The lane record file at `path_text` that states a whole run, so its misses stay within
+    its blocking findings; otherwise as `read_record_file`."""
+    return read_record_file(path_text, whole_run=True)
+
+
+def read_record_file(path_text: str, *, whole_run: bool = False) -> lane_record.LaneRecordFile:
     """The lane record file at `path_text`, read once and validated whole; one that is not
-    exactly what the spec states refuses, naming the first thing wrong with it."""
+    exactly what the spec states refuses, naming the first thing wrong with it. A file that may
+    be one segment of a run (`whole_run` false) is not judged on its misses."""
     try:
         with Path(path_text).open("rb") as record_file:
             content = record_file.read(lane_record.RECORD_FILE_BYTES_LIMIT + 1)
         if len(content) > lane_record.RECORD_FILE_BYTES_LIMIT:
             defect = f"cannot be read (larger than {lane_record.RECORD_FILE_BYTES_LIMIT} bytes)"
         else:
-            return lane_record.parse_record_file(content)
+            record = lane_record.parse_record_file(content)
+            if whole_run:
+                lane_record.require_misses_within_blocking(record.stage_counts())
+            return record
     except OSError as error:
         defect = f"cannot be read ({error.strerror})"
     except lane_record.RecordFileError as error:
@@ -88,7 +98,7 @@ def add_record_argument(command: argparse.ArgumentParser, *, writes: str) -> Non
     command.add_argument(
         "--record",
         metavar="FILE",
-        type=read_record_file,
+        type=read_whole_run_file,
         help=f"the lane record file whose figures {writes}; a malformed file refuses",
     )
 
@@ -381,6 +391,7 @@ def _add(parsed: argparse.Namespace, context: RunContext) -> int:
     added = lane_runs.RunAdded(parsed.end_tip, parsed.ran, record)
     merged = lane_runs.add(opened.runs, run=parsed.run, added=added, label=opened.label)
     if merged.changed:
+        lane_runs.require_misses_within_blocking(merged.runs)
         opened.write(merged.runs, run=parsed.run)
     stored = merged.runs.added_count()
     if parsed.json:
