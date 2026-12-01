@@ -83,7 +83,7 @@ class AttachedCase:
 def test_run_attached_forwards_at_most_one_sigint_and_kills_on_the_cap(
     case: AttachedCase, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Spec: LANDCMD-82, LANDCMD-87."""
+    """Spec: LANDCMD-82, LANDCMD-87, LANDCMD-90."""
     quality = install(monkeypatch, tmp_path, case.door)
 
     result = process.run_attached(

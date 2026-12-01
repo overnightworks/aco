@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 from board_fixtures import REPOSITORY
 from cli_fixtures import CliRun, real_git, run_cli, track_board_config
+from door_forge import DoorForge
 from fake_quality import Door, FakeQuality, OnInterrupt, install
 from github_fixtures import FakeForge, LandedWorld, landed_world, landing_readiness, serve_forge
 from queue_forge import QueueForge
@@ -22,6 +23,9 @@ NUMBER = 12
 GATE = '[gate]\nmandatory_jobs = ["checks"]\n'
 VERDICT_RED = forge.CheckRun("quality / verdict", "failure")
 SONAR_RED = forge.CheckRun("quality / sonar", "failure")
+VERDICT_GREEN = forge.CheckRun("quality / verdict", "success")
+BUILD_RED = forge.CheckRun("build", "failure")
+BUILD_RUNNING = forge.CheckRun("build", None)
 RELEASED = "RELEASED issue #72: landing\n"
 ROWS = Door(
     stdout="= head  at the reviewed head\n! verdict  red\n",
@@ -80,6 +84,8 @@ class DoorCase:
 
     door: Door = ROWS
     checks: tuple[forge.CheckRun, ...] = (VERDICT_RED,)
+    state: str = "blocked"
+    gate: bool = True
     binary: Binary = Binary.INSTALLED
     queue_rule: bool = False
     stored_run: bool = True
@@ -109,6 +115,19 @@ def path_without_quality(directory: Path, binary: Binary) -> Path:
     return directory
 
 
+def wrapped_forge(base: FakeForge, case: DoorCase, quality: FakeQuality | None) -> FakeForge:
+    """`base` as a forge with a merge queue where the case has the rule, else one that reads the
+    pull request merged once the fake `quality` merged it."""
+    if case.queue_rule:
+        queue = QueueForge.over(base)
+        queue.queue_branches = {"main"}
+        return queue
+    door = DoorForge.over(base)
+    door.quality_door = quality
+    door.read_back_error = case.read_back_error
+    return door
+
+
 @pytest.fixture
 def world(
     request: pytest.FixtureRequest,
@@ -127,23 +146,19 @@ def world(
         real_git(github_clone, "push", "-q", "origin", "main")
 
     def arrange(client: FakeForge, head: str) -> None:
-        client.quality_config = GATE
+        client.quality_config = GATE if case.gate else None
         client.closes_on_merge = True
-        client.quality_door = quality
-        client.read_back_error = case.read_back_error
         client.allowed_methods = SQUASH_ONLY
         client.readiness_by_number[NUMBER] = landing_readiness(
-            head_sha=head, mergeable_state="blocked", checks=case.checks
+            head_sha=head, mergeable_state=case.state, checks=case.checks
         )
 
     landed = landed_world(
         github_clone, bare_remote, monkeypatch, stored_run=case.stored_run, extra_arrange=arrange
     )
-    if case.queue_rule:
-        queue = QueueForge.over(landed.landing.forge)
-        queue.queue_branches = {"main"}
-        serve_forge(monkeypatch, queue)
-        landed.landing.forge = queue
+    wrapped = wrapped_forge(landed.landing.forge, case, quality)
+    serve_forge(monkeypatch, wrapped)
+    landed.landing.forge = wrapped
     if case.binary is not Binary.INSTALLED:
         directory = path_without_quality(tmp_path / "path-without-quality", case.binary)
         monkeypatch.setenv("PATH", str(directory))
@@ -188,6 +203,67 @@ class TestLandThroughTheDoor:
         "world",
         [
             pytest.param(DoorCase(), id="a-red-verdict-lands-through-the-door"),
+            *(
+                pytest.param(
+                    DoorCase(
+                        checks=checks,
+                        state=state,
+                        gate=gate,
+                        status=2,
+                        refusal=f"ERROR: pull request #{NUMBER} {sentence}\n",
+                        released=False,
+                        door_runs=0,
+                    ),
+                    id=name,
+                )
+                for name, checks, state, gate, sentence in (
+                    (
+                        "a-red-verdict-beside-another-red-check-is-no-door",
+                        (BUILD_RED, VERDICT_RED),
+                        "clean",
+                        True,
+                        "has non-successful checks: build (failure); "
+                        "land only after every check succeeds",
+                    ),
+                    (
+                        "a-red-verdict-where-the-gate-is-not-adopted-is-no-door",
+                        (VERDICT_RED,),
+                        "clean",
+                        False,
+                        "has non-successful checks: quality / verdict (failure); "
+                        "land only after every check succeeds",
+                    ),
+                    (
+                        "a-red-sonar-with-a-green-verdict-is-no-door",
+                        (VERDICT_GREEN, SONAR_RED),
+                        "clean",
+                        True,
+                        "has non-successful checks: quality / sonar (failure); "
+                        "land only after every check succeeds",
+                    ),
+                    (
+                        "a-red-verdict-beside-a-running-check-waits",
+                        (VERDICT_RED, BUILD_RUNNING),
+                        "clean",
+                        True,
+                        "has checks still running: build; wait for every check to succeed",
+                    ),
+                    (
+                        "blocked-with-every-check-green-is-no-door",
+                        (VERDICT_GREEN,),
+                        "blocked",
+                        True,
+                        "is not mergeable (blocked)",
+                    ),
+                    (
+                        "the-door-takes-no-state-but-clean-or-blocked",
+                        (VERDICT_RED,),
+                        "dirty",
+                        True,
+                        "is not mergeable (dirty)",
+                    ),
+                )
+            ),
             pytest.param(
                 DoorCase(checks=(VERDICT_RED, SONAR_RED)),
                 id="a-red-verdict-and-a-red-sonar-land-through-the-door",
@@ -346,7 +422,8 @@ class TestLandThroughTheDoor:
         self, world: DoorWorld, capfd: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: LANDCMD-79, LANDCMD-80, LANDCMD-81, LANDCMD-82, LANDCMD-83, LANDCMD-84,
-        LANDCMD-85, LANDCMD-86, LANDCMD-87, LANDCMD-88, LAND-69."""
+        LANDCMD-85, LANDCMD-86, LANDCMD-87, LANDCMD-88, LANDCMD-90, LANDCMD-91, LAND-69,
+        and LANDCMD-03, LANDCMD-05, LANDCMD-06 as the door path leaves them."""
         capfd.readouterr()
 
         result = run_cli(["land", str(NUMBER), "--head", world.landed.landing.head], capfd)

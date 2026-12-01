@@ -3,7 +3,8 @@
 `aco land <pr>` merges one green pull request under `storage = "github"`
 with a pinned head sha and its own composed commit message, or, where the
 target branch requires GitHub's merge queue, queues it pinned to that head with
-the same message and waits for the queue to merge it (LANDCMD-59..70), then runs the
+the same message and waits for the queue to merge it (LANDCMD-59..70), or, where only the quality
+gate's own checks are red, merges it through `quality merge`, the door (LANDCMD-79..91), then runs the
 existing `release --merged <pr>` path (`specs/release.spec.md`,
 `specs/landing-grammar.spec.md` LAND-29..39, 49, 50, 55, 62/63/64) unchanged
 -- one command instead of "merge, delete the branch, fetch, fast-forward,
@@ -61,6 +62,7 @@ order `merge`, `squash`, `rebase`.
 | no CI checks at all | LANDCMD-04 |
 | a check still running | LANDCMD-05 |
 | a check finished neither successful nor skipped | LANDCMD-06 |
+| the gate is adopted and only `quality / verdict`, with or without `quality / sonar`, did not succeed | LANDCMD-79, LANDCMD-80 |
 | pull request's own shape (classification line, cross-repository head, target branch) invalid | LANDCMD-07 (LAND-06..13, 32, 91, cited) |
 | the head removes `<path>`, changes `storage` or `canonical_remote` in it, or carries an invalid one | LANDCMD-22, LANDCMD-23, LANDCMD-24 |
 | named work item not open | LANDCMD-08 |
@@ -83,12 +85,20 @@ order `merge`, `squash`, `rebase`.
 | the head branch is no safe name, or a merged or queued pull request comes from another repository | LANDCMD-50, LANDCMD-51, LANDCMD-52, LANDCMD-53 |
 | a rerun whose release already succeeded | LANDCMD-38 |
 | a `merge_queue` rule applies to the target branch | LANDCMD-59, LANDCMD-60 |
+| the door path where a `merge_queue` rule applies | LANDCMD-81 |
 | the queue path writes the landing message | LANDCMD-61, LANDCMD-62 |
 | the queue path enqueues | LANDCMD-63, LANDCMD-64 |
 | the queue path waits | LANDCMD-65, LANDCMD-66, LANDCMD-67, LANDCMD-68, LANDCMD-75 |
 | a rerun finds the pull request queued, merged or removed | LANDCMD-69 |
 | a rerun finds it queued at a head other than its `--head` | LANDCMD-76 |
 | the rules or the queue state cannot be read | LANDCMD-70 |
+| the door path runs | LANDCMD-82, LANDCMD-88, LANDCMD-90, LANDCMD-91 |
+| `quality` is missing or cannot start | LANDCMD-83 |
+| the door ends | LANDCMD-85 |
+| the door ends, the pull request open | LANDCMD-84 |
+| the door ends, the pull request merged after a nonzero exit | LANDCMD-86 |
+| a signal reaches `aco land` while the door runs | LANDCMD-87 |
+| a rerun finds the pull request merged | LANDCMD-89 |
 
 ## Preflight, read-only, in order
 
@@ -113,7 +123,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-02: A pull request that is not open refuses `pull request #<n> is not open; it cannot be landed`, exit `2`.
 - LANDCMD-74: A draft pull request refuses `pull request #<n> is a draft; mark it ready with gh pr ready <n>`, exit `2`, after LANDCMD-02 and before LANDCMD-43, on the queue path (LANDCMD-60) too (E-LANDCMD-74).
 - LANDCMD-43: If `<branch>`'s config has a `gate` key, no `quality / verdict` check refuses `pull request #<n> has no quality / verdict check; <branch> adopts the quality gate (quality/config.toml)`, exit `2`.
-- LANDCMD-03: A pull request whose own `mergeable_state` is not `clean` refuses `pull request #<n> is not mergeable (<state>)`, exit `2`.
+- LANDCMD-03: A pull request whose own `mergeable_state` is not `clean` (on the door path, `clean` or `blocked`) refuses `pull request #<n> is not mergeable (<state>)`, exit `2`.
 - LANDCMD-45: While an open pull request's `mergeable_state` is `unknown`, `land` waits 3 seconds and reads the readiness again, at most 10 times; the last read is judged (LANDCMD-03), any other state at once.
 - LANDCMD-46: A GitHub read before the merge failing unclassified, transiently or malformed refuses `pull request #<n> was not merged: reading <what> failed (<error>); re-run aco land <n> --head <sha>`, exit `2`.
   - a GitHub rate limit is such a transient failure: `<error>` is the sentence of OUT-13
@@ -122,7 +132,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-48: `land` never repeats a failed read itself; a not-found, a permission or an unsupported answer keeps its own text (LANDCMD-43's unreadable or invalid `quality/config.toml` takes LANDCMD-46).
 - LANDCMD-04: A pull request exposing no CI checks against its own head commit refuses `pull request #<n> exposes no CI checks; cannot verify green CI`, exit `2`.
 - LANDCMD-05: A pull request with one or more checks not yet completed refuses `pull request #<n> has checks still running: <name>, <name>; wait for every check to succeed`, exit `2`.
-- LANDCMD-06: Once all checks completed, one neither successful nor skipped refuses `pull request #<n> has non-successful checks: <name> (<conclusion>); land only after every check succeeds`, exit `2`.
+- LANDCMD-06: Once all checks completed, one neither successful nor skipped (the door path's two aside) refuses `pull request #<n> has non-successful checks: <name> (<conclusion>); land only after every check succeeds`, exit `2`.
 - LANDCMD-56: Of several check runs with one name on the head, only the newest (highest id) counts: a red run a later green one replaced never refuses, a newer red one always does.
 - LANDCMD-07: This pull request's own shape decides its classification, exactly as `check <pr>` reads it (LAND-06..13, 32, 91): a shape defect refuses `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-22: After LANDCMD-07, a head without `<path>` refuses `pull request #<n> removes <path>; aco land cannot release its claim across that change`, exit `2` (E-LANDCMD-22).
@@ -174,6 +184,24 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-76: A queued rerun (LANDCMD-69) whose `--head` is no prefix of its head refuses `pull request #<n> is queued at head <queued>, not the pinned <pinned>; the queue lands the queued head`, exit `2`.
 - LANDCMD-70: LANDCMD-60's preflight follows LANDCMD-69's reads; the branch rules are read once, serving LANDCMD-42 without a queue; a failed read refuses as LANDCMD-46 (`its merge rules`, `its merge queue state`).
 
+## Merge, through the quality door
+
+The door is `quality merge`, which merges a pull request whose required `quality / verdict` is red after judging the gate itself (quality's `docs/runbooks/merge.md`). `<code>` is its exit status.
+
+- LANDCMD-79: Where `<branch>`'s config has a `gate` key and every check completed, a pull request whose only unsuccessful checks are `quality / verdict`, with or without `quality / sonar`, merges through the door instead of LANDCMD-12; no flag chooses.
+- LANDCMD-80: On that path LANDCMD-03 also accepts `blocked`, LANDCMD-06 skips those two checks, and no merge method is read (LANDCMD-27..42), a `merge_method` pin in `<path>` included; every other preflight check runs first.
+- LANDCMD-81: A door path where a `merge_queue` rule applies to `<branch>` refuses `pull request #<n> cannot merge through quality merge: <branch> requires the merge queue`, exit `2`, before any write (E-LANDCMD-81).
+- LANDCMD-82: After LANDCMD-11, `aco land` runs `quality merge <owner>/<repo>#<n> --head <actual>` once, with no dry run and nothing on stdin; its stdout and stderr reach the terminal unread, its rows, `error:` and `next:` lines whole.
+- LANDCMD-83: A `quality` that is missing or cannot start refuses `pull request #<n> was not merged: quality merge could not start (<reason>); install quality, then re-run aco land <n> --head <sha>`, exit `2` (E-LANDCMD-83).
+- LANDCMD-85: The pull request is read once after every end of the door, exit `1` included, since quality exits `1` on an error that may follow its merge; unreadable, or open after exit `0`, it refuses as LANDCMD-71.
+- LANDCMD-84: Open after `<code>` other than `0`, it refuses `pull request #<n> was not merged: quality merge exited <code>; <what to do>` (E-LANDCMD-84), exit `2`, claim kept.
+- LANDCMD-86: Merged at `<actual>` after `<code>` other than `0`, it goes through LANDCMD-15 to LANDCMD-17 and LANDCMD-54 to LANDCMD-58, then refuses as E-LANDCMD-86, exit `2`.
+- LANDCMD-87: The door runs in a session of its own; the first SIGINT or SIGTERM `aco land` receives meanwhile reaches it as one SIGINT, never a second, the lines above print as usual and the exit status is `130`.
+- LANDCMD-90: A door still running after 1200 seconds gets the one SIGINT unless a signal already sent it, and its process group is killed 60 seconds after that.
+- LANDCMD-91: A killed door prints `quality merge was killed after <seconds> s; quality_gate may still be off on <owner>/<repo>; switch it on as quality's docs/runbooks/merge.md, Rollback, says` to stderr before LANDCMD-85's read.
+- LANDCMD-88: The door composes its own message and method, so LANDCMD-13 and LANDCMD-36 hold and LANDCMD-29, LANDCMD-34 and LANDCMD-35 do not; LAND-62 and LAND-64 judge its merge commit.
+- LANDCMD-89: A rerun that finds the pull request merged runs no door (LANDCMD-18), whoever merged it.
+
 ## After the merge
 
 - LANDCMD-15: A failed branch delete, fast-forward, or delegated `release --merged` prints `MERGED pull request #<n> as <sha>; follow-up incomplete: <step> (<error>); re-run aco land <n> --head <sha>`, exit `2`.
@@ -198,12 +226,13 @@ pull request's head (REL-61); a rerun with no live claim has no `base` (REL-47).
 
 - `aco land` never calls `gh pr merge`: a direct merge is a pinned REST call and a queued one a pinned enqueue, never a re-read of the pull request's current head at merge time.
 - `aco land` never retries an enqueue, never merges directly where a `merge_queue` rule applies, and never writes the pull request's body before every preflight check passed (LANDCMD-59, LANDCMD-61, LANDCMD-64).
+- `aco land` never runs the door before every other preflight check passed, never twice in one run, never sends it SIGTERM or a second SIGINT, and never reads a merge method for it (LANDCMD-79, LANDCMD-80, LANDCMD-82, LANDCMD-87, LANDCMD-90).
 - `aco land` never runs `release`'s own close, store transition, `freed`/`next` report, or worktree cleanup a second time; it delegates to the one existing `release --merged` path (`specs/release.spec.md`).
 - A step after the merge never re-merges: recovery always resumes from the pull request's own already-merged state, read fresh on every rerun.
 - Once merged, the delegated release never reads the pull request's own mutable body for routing: a fixer editing it away afterward changes nothing this pull request already landed (LAND-64).
-- `aco land` never writes when any preflight check (LANDCMD-01..11, LANDCMD-22..25, LANDCMD-50..53, LANDCMD-77, LANDCMD-78, LANDCMD-28, LANDCMD-31, LANDCMD-33, LANDCMD-40, LANDCMD-41, LANDCMD-43, LANDCMD-46) refuses.
+- `aco land` never writes when any preflight check (LANDCMD-01..11, LANDCMD-22..25, LANDCMD-50..53, LANDCMD-77, LANDCMD-78, LANDCMD-28, LANDCMD-31, LANDCMD-33, LANDCMD-40, LANDCMD-41, LANDCMD-43, LANDCMD-46, LANDCMD-81, LANDCMD-83) refuses.
 - `aco land` never takes its storage, canonical remote, forge, or claim store from a head's `<path>`: this checkout's own tracked copy governs, and the head's copy is only checked (LANDCMD-22..24).
-- `aco land` never tells the head from its landing agent: both run under the claim's identity (LANDCMD-10), a Claude subagent inherits its session's `CLAUDE_CODE_SESSION_ID`, and Claude Code documents no fact a subagent's commands see that its session's do not. The contract's 'never land yourself' is held outside aco, in marketplace's tooling; LANDCMD-10, LANDCMD-78 and the landing checks of LANREC-99 and LANREC-100 are tripwires for cooperative agents (aco#1064 line 1).
+- `aco land` never tells the head from its landing agent: both run under the claim's identity (LANDCMD-10), a Claude subagent inherits its session's `CLAUDE_CODE_SESSION_ID`, and Claude Code documents no fact a subagent's commands see that its session's do not. The contract's 'never land yourself' is held outside aco, in marketplace's tooling; LANDCMD-10, LANDCMD-78 and the landing checks of LANREC-99 and LANREC-100 are tripwires for cooperative agents (aco#1064 line 1), and they judge a door landing as they judge any other (LANDCMD-79).
 
 ## Examples
 
@@ -665,3 +694,91 @@ exit 0
 ```
 
 Nothing was written or enqueued, and the preflight did not run: its `dirty` refusal (LANDCMD-03) never showed.
+
+### E-LANDCMD-79 — a pull request whose only red check is the verdict merges through the door
+
+Setup: bare-remote, fake `gh`, default branch `main` holding `quality/config.toml` with a `[gate]` table, pull request `#57` open, `mergeable_state` `blocked`, `build` green and `quality / verdict` red, a `quality` that merges it and exits `0`
+
+```console
+$ aco land 57 --head <sha>
+<the rows quality merge prints, whole>
+RELEASED issue #42: <claim-id>
+freed: none
+next: none
+merged: <sha>
+exit 0
+```
+
+Every other preflight check ran before the door, the lane-record checks included, and `quality merge <owner>/<repo>#57 --head <actual>` ran once; no direct merge was requested and no merge method was read.
+
+### E-LANDCMD-81 — the door refuses a branch that requires the merge queue
+
+Setup: bare-remote, fake `gh`, as E-LANDCMD-79, a `merge_queue` rule on `main`
+
+```console
+$ aco land 57 --head <sha>
+2> ERROR: pull request #57 cannot merge through quality merge: main requires the merge queue
+exit 2
+```
+
+### E-LANDCMD-83 — a missing quality merges nothing
+
+Setup: bare-remote, fake `gh`, as E-LANDCMD-79, no `quality` on `PATH`
+
+```console
+$ aco land 57 --head <sha>
+2> ERROR: pull request #57 was not merged: quality merge could not start (quality is not on PATH); install quality, then re-run aco land 57 --head <sha>
+exit 2
+```
+
+### E-LANDCMD-84 — a door that refused leaves the pull request open and the re-run to aco land
+
+Setup: bare-remote, fake `gh`, as E-LANDCMD-79, a `quality` that prints its rows and `next:` lines and exits `1` with nothing merged
+
+```console
+$ aco land 57 --head <sha>
+<the rows and lines quality merge prints, whole>
+2> ERROR: pull request #57 was not merged: quality merge exited 1; do what its next: lines say, quality_gate first, then re-run aco land 57 --head <sha>, not quality merge
+exit 2
+```
+
+The claim stands. A gate pinning a release of quality before v0.28.0 makes quality refuse `--head` with exit `2`, which ends the same way until the pin moves.
+
+### E-LANDCMD-86 — a door that failed after its merge releases the lane, then says so
+
+Setup: bare-remote, fake `gh`, as E-LANDCMD-79, a `quality` that merges the pull request and then exits `1` on an unhandled error
+
+```console
+$ aco land 57 --head <sha>
+<the rows and lines quality merge prints, whole>
+RELEASED issue #42: <claim-id>
+freed: none
+next: none
+merged: <sha>
+2> ERROR: pull request #57 merged through quality merge, which exited 1; do what its next: lines say, quality_gate first
+exit 2
+```
+
+### E-LANDCMD-87 — a signal reaches the door once and the exit status is 130
+
+Setup: bare-remote, fake `gh`, as E-LANDCMD-79, `aco land` sent SIGINT and then SIGTERM while a `quality` that restores the gate on SIGINT runs and exits `1` with nothing merged
+
+```console
+$ aco land 57 --head <sha>
+<the rows and lines quality merge prints, whole>
+2> ERROR: pull request #57 was not merged: quality merge exited 1; do what its next: lines say, quality_gate first, then re-run aco land 57 --head <sha>, not quality merge
+exit 130
+```
+
+The door received exactly one SIGINT and no SIGTERM.
+
+### E-LANDCMD-91 — a door the cap killed names the way to switch the gate on
+
+Setup: bare-remote, fake `gh`, as E-LANDCMD-79, a `quality` that ignores SIGINT and runs on
+
+```console
+$ aco land 57 --head <sha>
+2> quality merge was killed after 1260 s; quality_gate may still be off on <owner>/<repo>; switch it on as quality's docs/runbooks/merge.md, Rollback, says
+2> ERROR: pull request #57 was not merged: quality merge exited -9; do what its next: lines say, quality_gate first, then re-run aco land 57 --head <sha>, not quality merge
+exit 2
+```

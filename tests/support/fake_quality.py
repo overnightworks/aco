@@ -18,8 +18,9 @@ from pathlib import Path
 
 directory = Path(os.environ["FAKE_QUALITY_DIRECTORY"])
 script = json.loads((directory / "script.json").read_text())
-with (directory / "calls.log").open("a") as log:
-    log.write(json.dumps(sys.argv[1:]) + "\\n")
+calls_file = directory / "calls.json"
+calls = json.loads(calls_file.read_text()) if calls_file.exists() else []
+calls_file.write_text(json.dumps([*calls, sys.argv[1:]]))
 
 
 def finish():
@@ -77,8 +78,8 @@ class FakeQuality:
     door: Door
 
     def calls(self) -> list[list[str]]:
-        log = self.directory / "calls.log"
-        return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+        log = self.directory / "calls.json"
+        return json.loads(log.read_text()) if log.exists() else []
 
     def interrupts(self) -> int:
         """How many SIGINT the door received."""

@@ -13,6 +13,7 @@ from . import (
     board_read,
     body,
     checkout,
+    cmd_land_checks,
     cmd_land_door,
     cmd_land_merge,
     cmd_land_queue,
@@ -73,6 +74,16 @@ class MergePath(StrEnum):
     DOOR = "door"
 
 
+class _Preflighted(NamedTuple):
+    """What a passed preflight leaves the merge: the pull request, its classification, its
+    readiness and the way it merges."""
+
+    detail: forge.Landing
+    classification: workboard.Classification
+    readiness: forge.LandingReadiness
+    path: MergePath
+
+
 def _land_not_open_refusal(number: int) -> str:
     return f"pull request #{number} is not open; it cannot be landed"
 
@@ -83,62 +94,6 @@ def _land_draft_refusal(number: int) -> str:
 
 def _land_not_mergeable_refusal(number: int, state: str) -> str:
     return f"pull request #{number} is not mergeable ({state})"
-
-
-def _land_pending_check_names(checks: tuple[forge.CheckRun, ...]) -> tuple[str, ...]:
-    return tuple(
-        workboard.truncated_display_name(check.name) for check in checks if check.conclusion is None
-    )
-
-
-def _land_failed_check(
-    checks: tuple[forge.CheckRun, ...],
-    tolerated: frozenset[str] = forge.CHECK_CONCLUSIONS_PASSING,
-) -> forge.CheckRun | None:
-    return next(
-        (
-            check
-            for check in checks
-            if check.conclusion is not None and check.conclusion not in tolerated
-        ),
-        None,
-    )
-
-
-def _land_failed_trunk_check(checks: tuple[forge.CheckRun, ...]) -> forge.CheckRun | None:
-    """The first failed check of the trunk: a skipped or neutral one is not a failure."""
-    return _land_failed_check(checks, forge.CHECK_CONCLUSIONS_NOT_FAILED)
-
-
-def _land_checks_refusal(number: int, checks: tuple[forge.CheckRun, ...]) -> str | None:
-    """Why `aco land`'s preflight refuses on `checks` alone, or `None` when
-    every one of them proves green: no checks at all, a check
-    still running, then a check that finished without success -- in that
-    order, since a still-running check is not yet a failure."""
-    if not checks:
-        return f"pull request #{number} exposes no CI checks; cannot verify green CI"
-    pending = _land_pending_check_names(checks)
-    if pending:
-        # Capped the same way `next`'s own `parallel:` line is
-        # (`protocol.named_with_overflow_count`): a pull request with many
-        # still-running checks must never print a refusal past 200
-        # characters -- each name already
-        # truncated by `_land_pending_check_names` before this grammar sees
-        # it, `report.bounded_refusal` a final backstop on the whole line.
-        return report.bounded_refusal(
-            f"pull request #{number} has checks still running: "
-            f"{protocol.named_with_overflow_count(pending)}; wait for every check to succeed"
-        )
-    failed = _land_failed_check(checks)
-    if failed is not None:
-        conclusion = failed.conclusion
-        assert conclusion is not None  # noqa: S101 - `_land_failed_check` only returns a completed check.
-        return report.bounded_refusal(
-            f"pull request #{number} has non-successful checks: "
-            f"{workboard.truncated_display_name(failed.name)} ({conclusion}); "
-            "land only after every check succeeds"
-        )
-    return None
 
 
 def _land_merge_path(
@@ -186,7 +141,9 @@ def _refuse_land_readiness(
         raise protocol.ClaimUnavailableError(
             _land_not_mergeable_refusal(number, readiness.mergeable_state)
         )
-    checks_refusal = None if through_door else _land_checks_refusal(number, readiness.checks)
+    checks_refusal = (
+        None if through_door else cmd_land_checks.checks_refusal(number, readiness.checks)
+    )
     if checks_refusal is not None:
         raise protocol.ClaimUnavailableError(checks_refusal)
     return path
@@ -249,6 +206,16 @@ def _refuse_land_head_config(
         raise protocol.ClaimUnavailableError(refusal)
 
 
+def _refuse_closed_item(client: github.GitHubForge, structural: workboard.Classification) -> None:
+    """LANDCMD-08: the work item a pull request names must still be open."""
+    if isinstance(structural, workboard.WorkItemClassification):
+        reference = board_read.fetch_issue_reference(client, structural.item.number)
+        if reference.state is not forge.ItemState.OPEN:
+            raise protocol.ClaimUnavailableError(
+                f"work item #{structural.item.number} is not open; it cannot be landed"
+            )
+
+
 def _land_preflight(
     client: github.GitHubForge,
     claims_provider: Callable[[], protocol.ClaimState],
@@ -256,7 +223,7 @@ def _land_preflight(
     parsed: argparse.Namespace,
     *,
     queued: bool,
-) -> tuple[forge.Landing, workboard.Classification, forge.LandingReadiness, MergePath]:
+) -> _Preflighted:
     """Every read-only precondition `aco land` proves before its first write: a green, open,
     mergeable pull request classifying exactly
     one open item, or declaring itself issue-less -- reusing `check <pr>`'s
@@ -264,8 +231,8 @@ def _land_preflight(
     `policy.classification_defect`) rather than a second copy of them. Dependency
     listings must match the readiness head that `--head` verified and the merge pins.
 
-    In order: the reviewed head `--head` names, readiness (neither a local
-    git read), the pull request's own
+    In order: the reviewed head `--head` names, readiness (neither a local git read), the
+    pull request's own
     shape, its head's board configuration against this checkout's own
     (LANDCMD-22..24), then the named item's live open state --
     LANDCMD-08 before claim validation --
@@ -292,12 +259,7 @@ def _land_preflight(
     if isinstance(structural, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
     _refuse_land_head_config(client, readiness, context.run.config)
-    if isinstance(structural, workboard.WorkItemClassification):
-        reference = board_read.fetch_issue_reference(client, structural.item.number)
-        if reference.state is not forge.ItemState.OPEN:
-            raise protocol.ClaimUnavailableError(
-                f"work item #{structural.item.number} is not open; it cannot be landed"
-            )
+    _refuse_closed_item(client, structural)
     observed = claims_provider()
     defect = policy.classification_defect(
         context,
@@ -311,7 +273,7 @@ def _land_preflight(
             report.bounded_refusal(f"pull request #{number} {defect.message}")
         )
     _land_authorized_claim(context, parsed, observed, detail, structural)
-    return detail, structural, readiness, path
+    return _Preflighted(detail, structural, readiness, path)
 
 
 def _land_authorized_claim(
@@ -595,7 +557,9 @@ def _land_trunk_state_line(
     when the trunk is not red."""
     first_parent = checkout.git_output(["rev-parse", f"{merge_sha}^1"], directory=toplevel)
     try:
-        failed = _land_failed_trunk_check(client.commit_checks(first_parent, push_only=True))
+        failed = cmd_land_checks.failed_trunk_check(
+            client.commit_checks(first_parent, push_only=True)
+        )
     except protocol.ClaimError as error:
         return f"trunk: unreadable at {first_parent[:7]}: {protocol.terminal_text(str(error))}"
     if failed is None:
@@ -701,7 +665,6 @@ def _land_merge_unmerged(
     merge commit's own trailer."""
     number = detail.number
     rules, standing = _land_queue_standing(client, detail)
-    pause = cmd_land_queue.pause_between_queue_reads
     if isinstance(standing, forge.MergedPullRequest | forge.QueuedPullRequest):
         defect = policy.cross_repository_defect(client.repository.path, detail)
         if defect is not None:
@@ -709,11 +672,12 @@ def _land_merge_unmerged(
         checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
         if isinstance(standing, forge.QueuedPullRequest):
             cmd_land_queue.refuse_other_pinned_head(number, detail.head_sha, parsed.head)
+        pause = cmd_land_queue.pause_between_queue_reads
         return _Merged(detail, None, cmd_land_queue.await_merge(client, number, standing, pause))
     check_context = policy.LandingCheckContext(
         context, client.repository.path, context.config.storage
     )
-    detail, classification, readiness, path = _land_read(
+    preflighted = _land_read(
         number,
         "its landing preconditions",
         lambda: _land_preflight(
@@ -725,25 +689,39 @@ def _land_merge_unmerged(
         ),
     )
     checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
-    if path is MergePath.DOOR:
-        door = cmd_land_door.merge(client, detail, readiness.head_sha)
-        return _Merged(detail, classification, door.merge_commit, door)
-    if path is MergePath.DIRECT:
-        allowed = _land_read(
-            number,
-            "its merge rules",
-            lambda: cmd_land_merge.allowed_merge_methods(client, number, rules),
-        )
-        method = cmd_land_merge.merge_method(
-            context.config.merge_method, allowed, context.default_branch
-        )
-        body = _land_merge_body(
-            _land_merge_title(method, detail),
-            detail.body,
-            classification,
-            directory=context.toplevel,
-        )
-        return _Merged(detail, classification, _land_merge(client, detail, readiness, method, body))
+    if preflighted.path is MergePath.DOOR:
+        door = cmd_land_door.merge(client, preflighted.detail, preflighted.readiness.head_sha)
+        return _Merged(preflighted.detail, preflighted.classification, door.merge_commit, door)
+    if preflighted.path is MergePath.DIRECT:
+        return _land_merge_directly(context, client, rules, preflighted)
+    return _land_merge_queued(context, client, preflighted)
+
+
+def _land_merge_directly(
+    context: RunContext,
+    client: github.GitHubForge,
+    rules: forge.BranchMergeRules,
+    preflighted: _Preflighted,
+) -> _Merged:
+    detail, classification, readiness, _ = preflighted
+    allowed = _land_read(
+        detail.number,
+        "its merge rules",
+        lambda: cmd_land_merge.allowed_merge_methods(client, detail.number, rules),
+    )
+    method = cmd_land_merge.merge_method(
+        context.config.merge_method, allowed, context.default_branch
+    )
+    body = _land_merge_body(
+        _land_merge_title(method, detail), detail.body, classification, directory=context.toplevel
+    )
+    return _Merged(detail, classification, _land_merge(client, detail, readiness, method, body))
+
+
+def _land_merge_queued(
+    context: RunContext, client: github.GitHubForge, preflighted: _Preflighted
+) -> _Merged:
+    detail, classification, readiness, _ = preflighted
     message = _land_merge_body(
         _land_merge_title(workboard.MergeMethod.SQUASH, detail),
         detail.body,
@@ -752,8 +730,9 @@ def _land_merge_unmerged(
     )
     cmd_land_queue.enqueue(client, detail, readiness.head_sha, message)
     queued = forge.QueuedPullRequest()
+    pause = cmd_land_queue.pause_between_queue_reads
     return _Merged(
-        detail, classification, cmd_land_queue.await_merge(client, number, queued, pause)
+        detail, classification, cmd_land_queue.await_merge(client, detail.number, queued, pause)
     )
 
 
