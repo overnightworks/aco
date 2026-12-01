@@ -75,7 +75,7 @@ def _found(result: dict[str, Any]) -> list[tuple[str, int, int]]:
 def test_a_ruled_option_line_is_quoted_with_its_source_in_the_briefs_cut(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: MCP-110, MCP-112, MCP-119, MCP-120, MCP-121, MCP-122, E-MCP-27."""
+    """Spec: MCP-110, MCP-112, MCP-119, MCP-120, MCP-121, MCP-122. Example: E-MCP-27."""
     here.put_item(2, board_forge.item_body(_backup_entry()), title="Backup rhythm")
     here.close_item(2)
     index = board_forge.search_index()
@@ -291,7 +291,7 @@ def test_a_search_that_cannot_answer_is_a_tool_error_with_its_sentence(
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Spec: MCP-124, MCP-125, E-MCP-28."""
+    """Spec: MCP-124, MCP-125. Example: E-MCP-28."""
     index = board_forge.search_index()
     index.include(here)
     arrange(index)
