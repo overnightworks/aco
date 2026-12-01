@@ -1,5 +1,5 @@
-"""A GitHub REST listing read one page per `gh api <path> -i` call, the split of an `-i` answer
-into its header block and body, and the parse of `gh`'s JSON output into values.
+"""A GitHub REST listing read one page per `gh api <path> -i` call and the parse of `gh`'s JSON
+output into values.
 
 A page's `Link` header names the next page and its absence ends the walk, so no page past the
 last is ever requested; a last page that holds a full `per_page` of rows is read once more without
@@ -13,12 +13,10 @@ import re
 from collections.abc import Callable
 from urllib.parse import parse_qs, urlsplit
 
-from . import forge
+from . import forge, github_head
 
 API_ORIGIN = "https://api.github.com/"
-_STATUS_LINE = re.compile(r"HTTP/\S+\s+(\d{3})")
 _HEADER_FIELD = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+:")
-_HEAD_END = re.compile(r"\r?\n\r?\n")
 _LINK_ENTRY = r'<([^>]*)>;\s*rel="([^"]*)"'
 _LINK_VALUE = re.compile(rf"{_LINK_ENTRY}(?:,\s*{_LINK_ENTRY})*")
 _LINK_ENTRY_PATTERN = re.compile(_LINK_ENTRY)
@@ -29,35 +27,8 @@ _ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 UNCACHED_HEADER = "Cache-Control: no-cache"
 
 
-def split_answer(decoded: str) -> tuple[list[str], str]:
-    """The header lines and the body of an `-i` answer. The head ends at its first blank line,
-    or is the whole answer when the body is empty."""
-    head, *body = _HEAD_END.split(decoded, maxsplit=1)
-    return head.splitlines(), "".join(body)
-
-
-def without_head(decoded: str) -> str:
-    """The output of a failed `gh api -i` call behind its head block: the body and gh's own
-    closing message, as a call without `-i` prints them. Output with no status line stays."""
-    head, body = split_answer(decoded)
-    return decoded if status(head) is None else body
-
-
-def status(head: list[str]) -> int | None:
-    """The status code of a response head's first line, `None` when it has no status line."""
-    found = _STATUS_LINE.match(head[0]) if head else None
-    return None if found is None else int(found.group(1))
-
-
-def header(head: list[str], name: str) -> str | None:
-    """The first non-empty value of the response header `name`."""
-    fields = (line.partition(":") for line in head)
-    values = (value.strip() for key, _colon, value in fields if key.lower() == name)
-    return next((value for value in values if value), None)
-
-
 def _next_path(head: list[str]) -> str | None:
-    link = header(head, "link")
+    link = github_head.header(head, "link")
     if link is None:
         return None
     if _LINK_VALUE.fullmatch(link) is None:
@@ -106,8 +77,8 @@ def _read_page(
     run: Callable[[list[str]], str], path: str, jq: str, description: str, *options: str
 ) -> tuple[tuple[object, ...], str | None]:
     """The rows of the page at `path` and the path of the next page, if any."""
-    head, body = split_answer(run(["api", path, "-i", *options, "--jq", jq]))
-    if status(head) is None:
+    head, body = github_head.split_answer(run(["api", path, "-i", *options, "--jq", jq]))
+    if github_head.status(head) is None:
         raise forge.ForgeMalformedResponseError("GitHub returned an answer without a header")
     if not all(_HEADER_FIELD.match(line) for line in head[1:]):
         raise forge.ForgeMalformedResponseError("GitHub returned a malformed header block")

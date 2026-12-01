@@ -201,7 +201,8 @@ caller that did not ask for the head gets the body alone on success. Writes, Gra
 any call with a header of its own pass through unkept. The store never answers without asking, so
 deleting it changes no result, and it has no setting. A 304 carries no `Link` header, so a listing
 page that holds a full `per_page` and names no next page is read once more without a condition
-(`github_paging.py`); the parser that counts its rows lives there for that reason. `whole_file.py`
+(`github_paging.py`); the parser that counts its rows lives there for that reason. `github_head.py`
+owns the parse of an answer's head, which paging, the store and the failure reading share. `whole_file.py`
 is the one owner of a write readers see whole, shared with the recording store and the lineage
 stamp (`specs/github-responses.spec.md`).
 

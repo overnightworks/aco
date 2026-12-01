@@ -5,7 +5,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
-from . import forge, github_paging
+from . import forge, github_head
 
 # For `HTTP 5xx`, gh's combined output names the status
 # code but never its class, so any 5xx is matched by digit rather than by an
@@ -113,8 +113,8 @@ def nonzero_exit_failure(
     as a 403 or a 429 too, and a primary limit's reset is the head's own `X-RateLimit-Reset`.
     `quota` is the one the call that failed spends.
     """
-    head, body = github_paging.split_answer(output)
-    decoded = body if github_paging.status(head) is not None else output
+    head, body = github_head.split_answer(output)
+    decoded = body if github_head.status(head) is not None else output
     limit = _rate_limit(decoded, quota)
     if limit is not None:
         return RateLimitedError(limit, _reset_time(head, limit))
@@ -130,7 +130,7 @@ def nonzero_exit_failure(
 def _reset_time(head: list[str], limit: RateLimit) -> datetime | None:
     """The time of the refused response's own `X-RateLimit-Reset` (epoch seconds), `None` for a
     secondary limit, when the head names none, or when it lies more than two hours ahead."""
-    answer = github_paging.header(head, _RESET_HEADER)
+    answer = github_head.header(head, _RESET_HEADER)
     if limit is RateLimit.SECONDARY or answer is None:
         return None
     if not (answer.isascii() and answer.isdigit()):

@@ -18,7 +18,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import ClassVar
 
-from . import forge, github_failure, github_paging, whole_file
+from . import forge, github_failure, github_head, github_paging, whole_file
 
 STORE_DIRECTORY = "github"
 PRUNE_MARKER = ".pruned"
@@ -239,7 +239,7 @@ class Exchange:
     asks_head: bool
 
     def _answer(self, text: str) -> bytes:
-        return (text if self.asks_head else github_paging.without_head(text)).encode()
+        return (text if self.asks_head else github_head.without_head(text)).encode()
 
     def finish(self, exit_status: int, output: bytes) -> tuple[int, bytes]:
         if exit_status != 0:
@@ -264,8 +264,8 @@ class _KeptExchange(Exchange):
             text = output.decode("utf-8")
         except UnicodeDecodeError:
             return exit_status, output
-        head, _body = github_paging.split_answer(text)
-        code = github_paging.status(head)
+        head, _body = github_head.split_answer(text)
+        code = github_head.status(head)
         if code == HTTPStatus.NOT_MODIFIED and self.entry is not None:
             self.store.renew(self.shape.key)
             return 0, self._answer(self.entry.output)
@@ -273,7 +273,7 @@ class _KeptExchange(Exchange):
             return exit_status, output
         if code is None:
             raise forge.ForgeMalformedResponseError("GitHub returned an answer without a header")
-        etag = github_paging.header(head, "etag")
+        etag = github_head.header(head, "etag")
         if code == HTTPStatus.OK and etag is not None:
             self.store.keep(self.shape.key, _Entry(etag, text))
         return 0, self._answer(text)

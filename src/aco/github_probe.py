@@ -5,7 +5,7 @@ non-zero on the 304 that means unchanged."""
 import json
 from collections.abc import Callable
 
-from . import forge, github_failure, github_paging
+from . import forge, github_failure, github_head
 
 type ResponseRunner = Callable[..., tuple[str, int]]
 """Runs the `gh` command line it is given for the stated `purpose` and answers
@@ -58,13 +58,13 @@ class GitHubBoardProbe:
         decoded, exit_status = self._run(
             _command(target, token), purpose=_PURPOSE, repository=repository
         )
-        head, body = github_paging.split_answer(decoded)
-        status = github_paging.status(head)
+        head, body = github_head.split_answer(decoded)
+        status = github_head.status(head)
         if status == _NOT_MODIFIED and token is not None:
             return forge.ProbeAnswer(changed=False, token=token)
         if status != _CHANGED:
             raise github_failure.nonzero_exit_failure(decoded, exit_status, _PURPOSE)
-        etag = github_paging.header(head, "etag")
+        etag = github_head.header(head, "etag")
         if etag is None:
             raise forge.ForgeMalformedResponseError(f"{_PURPOSE} returned no ETag")
         closed = target.number is not None and _is_closed(body)

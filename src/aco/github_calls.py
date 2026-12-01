@@ -15,7 +15,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import ClassVar
 
-from . import file_lock, github_failure, github_paging, protocol
+from . import file_lock, github_failure, github_head, protocol
 
 RECORD_FILE = "github-calls.jsonl"
 ROTATED_FILE = "github-calls.1.jsonl"
@@ -56,12 +56,12 @@ def outcome_of(exit_status: int | None, output: bytes) -> Outcome:
     if exit_status is None:
         return Outcome.FAILED
     status_line = output[:_STATUS_LINE_BYTES].decode("utf-8", "replace").splitlines()
-    if github_paging.status(status_line) == _NOT_MODIFIED:
+    if github_head.status(status_line) == _NOT_MODIFIED:
         return Outcome.NOT_MODIFIED
     if exit_status == 0:
         return Outcome.ANSWERED
     # The closing message is ASCII, so a replaced byte elsewhere changes nothing it reads.
-    decoded = github_paging.without_head(output.decode("utf-8", "replace").strip())
+    decoded = github_head.without_head(output.decode("utf-8", "replace").strip())
     if github_failure.is_rate_limited(decoded):
         return Outcome.RATE_LIMITED
     return Outcome.FAILED
