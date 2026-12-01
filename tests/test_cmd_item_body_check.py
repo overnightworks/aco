@@ -1,4 +1,4 @@
-"""`aco item edit --size` and `--whole` answer the forge's check of their body write
+"""`aco item edit --size`, `--whole` and `--caller` answer the forge's check of their body write
 (`specs/output.spec.md` OUT-10, OUT-11, `specs/item.spec.md` ITEM-66): the body was written, so
 the answer is never `precondition_failed`. The forge is the only fake."""
 
@@ -15,8 +15,13 @@ pytestmark = pytest.mark.usefixtures("github_world")
 
 ITEM = 72
 EDITS = [
-    pytest.param(("--size", "L"), id="size"),
-    pytest.param(("--whole", "the adapters share one lock"), id="whole"),
+    pytest.param(("--size", "L"), {"size": "L"}, id="size"),
+    pytest.param(
+        ("--whole", "the adapters share one lock"),
+        {"whole": "the adapters share one lock"},
+        id="whole",
+    ),
+    pytest.param(("--caller", "incident"), {"caller": {"kind": "incident"}}, id="caller"),
 ]
 ANSWERS = [
     pytest.param(
@@ -42,7 +47,7 @@ ANSWERS = [
 
 
 @pytest.mark.parametrize(("answer", "reason", "sentence"), ANSWERS)
-@pytest.mark.parametrize("edit", EDITS)
+@pytest.mark.parametrize(("edit", "written_entry"), EDITS)
 @pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
 def test_an_edit_whose_write_the_check_answers_prints_the_check_sentence(
     monkeypatch: pytest.MonkeyPatch,
@@ -51,6 +56,7 @@ def test_an_edit_whose_write_the_check_answers_prints_the_check_sentence(
     reason: dict[str, object],
     sentence: str,
     edit: tuple[str, ...],
+    written_entry: dict[str, object],
     as_json: bool,
 ) -> None:
     """Spec: ITEM-66, OUT-10, OUT-11 -- the check's own sentence, exit 2, `overwritten` (with
@@ -73,5 +79,5 @@ def test_an_edit_whose_write_the_check_answers_prints_the_check_sentence(
     envelope = {"ok": False, **reason, "message": sentence}
     assert (result.status, result.stderr) == (2, f"ERROR: {sentence}\n")
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
-    written = body.parse_body(client.item_bodies[ITEM])
-    assert getattr(written, edit[0].removeprefix("--")) == edit[1]
+    written = body.locate_block(client.item_bodies[ITEM]).data
+    assert {key: written[key] for key in written_entry} == written_entry

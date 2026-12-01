@@ -1,4 +1,5 @@
-"""Made-up `[attempt]` tables of a block, and the body that carries one written key by key."""
+"""Made-up `[attempt]` tables of a block, the body that carries any table written key by key,
+and the defects the codec reads out of a refused body."""
 
 import json
 import tomllib
@@ -66,6 +67,13 @@ def written_by_hand(header: str, table: dict[str, object]) -> str:
     author would, so a table the production writer cannot render still reaches the reader."""
     lines = _table_lines(header, table)
     return block_body(MINIMAL_BLOCK_TOML + "\n" + "\n".join(lines) + "\n")
+
+
+def body_defects(raw_body: str) -> list[tuple[str, str]]:
+    """The `(field, message)` defects of `raw_body`, which must be one the codec refuses."""
+    parsed = body.parse_body(raw_body)
+    assert parsed.read_state is not body.BodyReadState.VALID
+    return [(defect.field, defect.message) for defect in parsed.contract.defects]
 
 
 def hand_written(table: dict[str, object]) -> str:

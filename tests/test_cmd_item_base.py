@@ -220,6 +220,16 @@ def test_a_write_the_forges_check_answers_prints_the_check_sentence(
             id="narrow-edit",
         ),
         pytest.param(
+            ["--caller", "operator", "--base", "sha256:" + "0" * 64],
+            "argument --base: not allowed with argument --caller",
+            id="narrow-caller-edit",
+        ),
+        pytest.param(
+            ["--caller", "operator", "--size", "S"],
+            "argument --size: not allowed with argument --caller",
+            id="two-narrow-edits",
+        ),
+        pytest.param(
             ["--base", "sha256:abc"],
             "argument --base: must be sha256: followed by 64 lowercase hex digits",
             id="malformed-hash",
