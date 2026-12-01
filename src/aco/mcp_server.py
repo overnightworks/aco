@@ -347,8 +347,8 @@ _TOOLS: Final = (
             "The same call again answers the item that stands, open or closed, and opens no "
             "second one; the same words with another title, cause or concerns are refused "
             "naming the item. The answer is repository, item, created and cause. A refusal "
-            "that names an item it created with the record or an item that holds the record "
-            "is finished by repeating the same call."
+            "that says the type, the label or the close failed on the item it names is "
+            "finished by repeating the same call."
         ),
         "inputSchema": _record_said_twice_schema(),
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
