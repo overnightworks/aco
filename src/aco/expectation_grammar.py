@@ -294,7 +294,9 @@ def _partial_decision_defect(prefix: str, entry: dict[str, object]) -> FieldDefe
     return FieldDefect(f"{prefix}.{missing}", f"{prefix} is ruled without {missing}")
 
 
-def _content_hash_defect(value: object) -> str | None:
+def content_hash_defect(value: object) -> str | None:
+    """Why `value` is no content hash, `sha256:` and 64 lowercase hex digits; `None` when it is
+    one. Only its form is checked."""
     if isinstance(value, str) and _CONTENT_HASH_PATTERN.fullmatch(value):
         return None
     return _NOT_A_CONTENT_HASH
@@ -374,7 +376,7 @@ def _option_line_decision_defects(
     return [
         *_field_defect(f"{prefix}.ruling", _ruling_defect(letters)(entry["ruling"])),
         *_field_defect(f"{prefix}.ruled_on", ruled_on_reason or _ruled_before_asked(entry)),
-        *_field_defect(f"{prefix}.card_hash", _content_hash_defect(entry["card_hash"])),
+        *_field_defect(f"{prefix}.card_hash", content_hash_defect(entry["card_hash"])),
         *_field_defect(f"{prefix}.via", _member_defect(tuple(RulingVia))(entry["via"])),
         *_other_defects(prefix, entry),
         *_returned_defects(prefix, entry, open_line=False),
@@ -388,7 +390,7 @@ def _option_line_key_defects(
         "question": _expectation_question_defect,
         DECISION_KIND: _member_defect(tuple(DecisionKind)),
         RECOMMENDED: _letter_defect(letters),
-        RECORDING: _content_hash_defect,
+        RECORDING: content_hash_defect,
     }
     defects: list[FieldDefect] = []
     for key in OPTION_LINE_KEYS:
@@ -520,15 +522,22 @@ def _asked_by_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect
 
 def _option_line_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect]:
     """An option line's defects after `text`, in the fixed order: decided
-    asked day and role, decided state, line keys, options, pictures, picture budget,
-    unknown keys, card rules."""
-    options = entry[_OPTION_TABLES]
-    letters = _present_letters(options)
+    asked day and role, decided state, then the card's (`option_card_defects`)."""
+    letters = _present_letters(entry[_OPTION_TABLES])
     return [
         *_asked_on_defects(prefix, entry),
         *_asked_by_defects(prefix, entry),
         *_option_line_decision_defects(prefix, entry, letters),
-        *_option_line_key_defects(prefix, entry, letters),
+        *option_card_defects(prefix, entry),
+    ]
+
+
+def option_card_defects(prefix: str, entry: dict[str, object]) -> list[FieldDefect]:
+    """The defects of an option line's card in the fixed order: line keys, options,
+    pictures, picture budget, unknown keys, card rules."""
+    options = entry[_OPTION_TABLES]
+    return [
+        *_option_line_key_defects(prefix, entry, _present_letters(options)),
         *_options_defects(prefix, options),
         *_option_line_picture_defects(prefix, entry),
         *_unknown_key_defects(prefix, sorted(set(entry) - _OPTION_LINE_KNOWN_KEYS)),
@@ -610,6 +619,11 @@ def _entry_form_defects(
     return _option_line_defects if is_option_line(table) else _yes_no_line_defects
 
 
+def line_text_defects(prefix: str, entry: Mapping[str, object]) -> list[FieldDefect]:
+    """The check every line form starts with: its `text` is a non-empty string."""
+    return _field_defect(f"{prefix}.text", _non_empty_string_defect(entry.get("text")))
+
+
 def _block_expectation_entry_defects(index: int, entry: object) -> list[FieldDefect]:
     prefix = f"expectation[{index}]"
     if not isinstance(entry, dict):
@@ -617,7 +631,7 @@ def _block_expectation_entry_defects(index: int, entry: object) -> list[FieldDef
     table = cast(dict[str, object], entry)
     form_defects = _entry_form_defects(table)
     defects = [
-        *_field_defect(f"{prefix}.text", _non_empty_string_defect(table.get("text"))),
+        *line_text_defects(prefix, table),
         *form_defects(prefix, table),
     ]
     if defects or not is_option_line(table):
@@ -649,6 +663,13 @@ def card_hash(entry: Mapping[str, object]) -> str:
     covered["options"] = [_present_values(option, OPTION_KEYS) for option in options]
     canonical = json.dumps(covered, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return content_hash(canonical.encode("utf-8"))
+
+
+def card_entry(card: Mapping[str, object]) -> dict[str, object]:
+    """The option-line entry a card, as `ask` takes it, shows: its `text`, every key
+    but `options` as sent, and its `options` as the `option` tables."""
+    keys = {key: value for key, value in card.items() if key not in ("text", OPTIONS)}
+    return {"text": card.get("text"), **keys, _OPTION_TABLES: card.get(OPTIONS, [])}
 
 
 def shows_card(entry: Mapping[str, object], shown_hash: str) -> bool:
