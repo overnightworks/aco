@@ -1,4 +1,5 @@
-"""Made-up `[attempt]` tables of a block, and the body that carries one written key by key."""
+"""Made-up `[attempt]` tables of a block, the body that carries any table written key by key,
+and the defects the codec reads out of a refused body."""
 
 import json
 import tomllib
