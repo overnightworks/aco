@@ -399,12 +399,12 @@ def test_the_parser_refuses_before_the_command(
     assert (result.status, result.stderr.splitlines()[-1]) == (2, sentence)
 
 
-@pytest.mark.parametrize("flag", ["--line", "--step", "--json"])
+@pytest.mark.parametrize("flag", ["--line", "--step", "--reason", "--json"])
 def test_help_names_each_flag_with_a_help_line(
     capsys: pytest.CaptureFixture[str], flag: str
 ) -> None:
-    """Spec: WITHDRAW-23, the intro -- `--line`, `--step` and `--json`, each with its own
-    help line."""
+    """Spec: WITHDRAW-23, the intro -- `--line`, `--step`, `--reason` and `--json`, each with its
+    own help line."""
     lines = [line.strip() for line in run_cli(["withdraw", "--help"], capsys).stdout.splitlines()]
     entry = next(index for index, line in enumerate(lines) if line.split()[:1] == [flag])
     invocation_and_help = re.split(r"\s{2,}", lines[entry], maxsplit=1)
