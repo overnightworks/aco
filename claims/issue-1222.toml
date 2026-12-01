@@ -1,8 +1,0 @@
-claim_id = "36c3b00e8885443c8361da4cbe066379"
-agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
-role = "builder"
-base = "49bcdf61166f3d9d566aa6f12952b6c7a9b5479b"
-branch = "claude/issue-1222-aco-item-edit-appends-a-sentence-to-now"
-scope = ["quality/baseline.toml", "specs/item.spec.md", "src/aco/cli.py", "src/aco/cmd_item_edit.py", "tests/conftest.py", "tests/support/caller_world.py", "tests/support/store_fixtures.py", "tests/test_cmd_item_edit_caller.py", "tests/test_cmd_item_edit_now_append.py", "tests/test_cmd_item_printed_wording.py"]
-opened_commit = "62b492215d873ca623cc408193c0e00ac2ad2d75"
-whole_reason = "One flag, its spec lines, its tests and the parser move that keeps cli.py under its size cap form one reviewable change."
