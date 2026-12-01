@@ -180,6 +180,9 @@ ROWS = {
         (*EDIT_TASK, "--now-append", "One.\nTwo."), refused(NOW_APPEND_REFUSAL)
     ),
     "ITEM-92-too-long": Row((*EDIT_TASK, "--now-append", "x" * 513), refused(NOW_APPEND_REFUSAL)),
+    "ITEM-92-before-the-item-is-read": Row(
+        ("item", "edit", "999", "--now-append", "One.\nTwo."), refused(NOW_APPEND_REFUSAL)
+    ),
     "ITEM-94": Row(
         (*EDIT_CHILD, *APPENDED),
         stdout=f"UNCHANGED {CHILD_ID} now=N Landed with PR #7.\n",
