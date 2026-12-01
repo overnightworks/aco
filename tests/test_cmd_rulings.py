@@ -65,9 +65,7 @@ ROLE_CARD = {**open_option_entry("Open decision 0."), "asked_by": "chief"}
                     "Open expectation",
                     complete_contract(
                         "Ship #10.",
-                        expectation=[
-                            {**open_option_entry("Open decision 0."), "asked_by": "chief"}
-                        ],
+                        expectation=[ROLE_CARD],
                     ),
                 ),
             ),
