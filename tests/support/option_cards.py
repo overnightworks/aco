@@ -44,6 +44,12 @@ def card_head(*edits: tuple[str, str]) -> str:
     return apply_edits(head, edits)
 
 
+def with_role(value: str = '"chief"') -> tuple[str, str]:
+    """The `card_head` edit that puts the role that asked, `asked_by`, after `asked_on`."""
+    asked_on = "asked_on = 2026-08-20\n"
+    return (asked_on, f"{asked_on}asked_by = {value}\n")
+
+
 def card_option_a(*edits: tuple[str, str]) -> str:
     option = (
         "\n[[expectation.option]]\n"

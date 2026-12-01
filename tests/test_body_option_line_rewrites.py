@@ -11,7 +11,14 @@ import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, container_issue
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
-from option_cards import assert_rewritten_alike, card, card_head, decide, ruled_card
+from option_cards import (
+    assert_rewritten_alike,
+    card,
+    card_head,
+    decide,
+    ruled_card,
+    with_role,
+)
 from store_fixtures import decoded_item_record
 
 from aco import body, cmd_item_edit, cmd_rescope, forge, items, session, state_board
@@ -26,12 +33,10 @@ RECORD = (
     '[record]\ntitle = "Karte"\nstate = "open"\nkind = "task"\nlabels = []\nblocked_by = []\n'
     'created_at = "2026-10-01T00:00:00Z"\nupdated_at = "2026-10-02T00:00:00Z"\n'
 )
-# The cards carry the role that asked, a state key every rewrite keeps.
-WITH_ROLE = ("asked_on = 2026-08-20\n", 'asked_on = 2026-08-20\nasked_by = "chief"\n')
 ITEMS = {
     "old-only": (OLD_YES_NO_CARD, RULED_YES_NO),
-    "new-only": (card(card_head(WITH_ROLE)), ruled_card(WITH_ROLE)),
-    "mixed": (OLD_YES_NO_CARD, card(card_head(WITH_ROLE)), RULED_YES_NO, ruled_card(WITH_ROLE)),
+    "new-only": (card(card_head(with_role())), ruled_card(with_role())),
+    "mixed": (OLD_YES_NO_CARD, card(card_head(with_role())), RULED_YES_NO, ruled_card(with_role())),
 }
 
 

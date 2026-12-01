@@ -13,31 +13,28 @@ from option_cards import (
     E,
     card,
     card_body,
+    card_head,
     check_defects,
     decide,
     item_body,
     malformed,
-    returned_card,
     ruled_card,
     rulings_line_json,
     serve_item,
+    with_role,
 )
 
 from aco.expectation_grammar import card_hash
 
-ASKED_ON = "asked_on = 2026-08-20\n"
 NOT_A_ROLE = [malformed(f"{E}.asked_by", f"{E}.asked_by must be a non-empty one-line string")]
 
 
-def with_role(line: str, value: str = '"chief"') -> str:
-    assert ASKED_ON in line
-    return line.replace(ASKED_ON, f"{ASKED_ON}asked_by = {value}\n", 1)
-
-
 ROLE_LINES = {
-    "open": with_role(card()),
-    "returned": with_role(returned_card(RETURNED_ON + RETURNED_NOTE)),
-    "ruled": with_role(ruled_card()),
+    "open": card(card_head(with_role())),
+    "returned": card(
+        card_head(with_role(), ("question = ", RETURNED_ON + RETURNED_NOTE + "question = "))
+    ),
+    "ruled": ruled_card(with_role()),
 }
 
 
@@ -46,12 +43,14 @@ ROLE_LINES = {
     ("line", "verdict"),
     [
         *(pytest.param(line, (0, []), id=form) for form, line in ROLE_LINES.items()),
-        pytest.param(with_role(ruled_card(), '"Chef de Projet"'), (0, []), id="ruled-with-spaces"),
-        pytest.param(with_role(card(), '""'), (2, NOT_A_ROLE), id="empty"),
-        pytest.param(with_role(card(), '"  "'), (2, NOT_A_ROLE), id="blank"),
-        pytest.param(with_role(card(), "3"), (2, NOT_A_ROLE), id="integer"),
-        pytest.param(with_role(card(), '"first\\nsecond"'), (2, NOT_A_ROLE), id="two-lines"),
-        pytest.param(with_role(card(), '"tab\\tseparated"'), (2, NOT_A_ROLE), id="tab"),
+        pytest.param(ruled_card(with_role('"Chef de Projet"')), (0, []), id="ruled-with-spaces"),
+        pytest.param(card(card_head(with_role('""'))), (2, NOT_A_ROLE), id="empty"),
+        pytest.param(card(card_head(with_role('"  "'))), (2, NOT_A_ROLE), id="blank"),
+        pytest.param(card(card_head(with_role("3"))), (2, NOT_A_ROLE), id="integer"),
+        pytest.param(
+            card(card_head(with_role('"first\\nsecond"'))), (2, NOT_A_ROLE), id="two-lines"
+        ),
+        pytest.param(card(card_head(with_role('"tab\\tseparated"'))), (2, NOT_A_ROLE), id="tab"),
     ],
 )
 def test_check_accepts_a_one_line_role_and_refuses_any_other_value(
@@ -73,7 +72,7 @@ def test_a_line_carrying_the_role_keeps_the_golden_card_hash(line: str) -> None:
 @pytest.mark.parametrize(
     ("line", "role", "after_day"),
     [
-        pytest.param(with_role(card()), "chief", "asked_by", id="stored"),
+        pytest.param(card(card_head(with_role())), "chief", "asked_by", id="stored"),
         pytest.param(card(), None, "ruling", id="not-stored"),
     ],
 )
@@ -96,7 +95,7 @@ def test_a_line_ruled_by_rule_keeps_the_role(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: BODY-143 -- the rewrite of `rule` drops no key."""
-    client = serve_item(monkeypatch, item_body(with_role(card())))
+    client = serve_item(monkeypatch, item_body(card(card_head(with_role()))))
 
     ruled = run_cli(["rule", "7", *decide("A", "chat")], capsys)
 
