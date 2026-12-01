@@ -87,6 +87,22 @@ def _isolate_state_and_cache_homes(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 
 
 @pytest.fixture
+def frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The run's clock, `RunContext.today`, reads the frozen day; nothing else is patched."""
+    # Imported here for the reason `github_world` gives.
+    from board_fixtures import searchless  # noqa: PLC0415
+    from cli_fixtures import FROZEN_CLI_NOW  # noqa: PLC0415
+
+    from aco import session  # noqa: PLC0415
+
+    monkeypatch.setattr(
+        session,
+        "run_context",
+        lambda repo: searchless(repo, build_forge=session._build_forge, today=FROZEN_CLI_NOW.date),
+    )
+
+
+@pytest.fixture
 def git_call_spy(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
     """Counts real git subprocess invocations by subcommand, patched at the
     `process` chokepoint both of `store`'s call shapes go through --

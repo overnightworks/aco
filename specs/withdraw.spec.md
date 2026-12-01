@@ -6,10 +6,10 @@ its head. It is the head's own act on its own question; the operator's
 decisions go through `aco rule` (`specs/rule.spec.md`). A withdrawn line keeps
 its index and its `text` and gains `withdrawn_on`, the form
 `specs/body-block.spec.md` owns (BODY-104..106); every reader leaves it off
-the board and out of the open count. `aco withdraw ITEM --step [--json]`
+the board and out of the open count. `aco withdraw ITEM --step --reason TEXT [--json]`
 takes back the head's own step: the item's `wait` on the operator and its
-`[step]` table, as the line form takes back a line. `--help` lists `--line`,
-`--step` and `--json`, each with a help line. This file owns the `WITHDRAWN` line, `withdraw`'s own
+`[step]` table, as the line form takes back a line, and says why in `now`.
+`--help` lists `--line`, `--step`, `--reason` and `--json`, each with a help line. This file owns the `WITHDRAWN` line, `withdraw`'s own
 refusals and its `reason` vocabulary; `specs/output.spec.md` owns the
 `--json` envelope itself (OUT-nn), and `specs/storage-pin.spec.md` the
 state-ref forge gate (PIN-04). `<n>` is the item's own number, a printed
@@ -29,8 +29,9 @@ left, never a withdrawn one.
 | line `N` already withdrawn | WITHDRAW-07 | — | WITHDRAW-14 |
 | line `N` ruled, an option line or a yes/no line | WITHDRAW-08 | — | WITHDRAW-14 |
 | a line named twice | WITHDRAW-09 | — | WITHDRAW-14 |
-| an operator `wait`, with a step table of any form or none | — | WITHDRAW-19, WITHDRAW-20, WITHDRAW-22 | WITHDRAW-24 |
+| an operator `wait`, with a step table of any form or none | — | WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27 | WITHDRAW-24 |
 | the label cannot be removed | — | WITHDRAW-25 | WITHDRAW-24 |
+| a missing, empty or multi-line `--reason` | — | WITHDRAW-26 | WITHDRAW-14 |
 | no operator `wait` (none, a date, a trigger) | — | WITHDRAW-21 | WITHDRAW-14 |
 | item does not exist, or is a pull request | WITHDRAW-10 | WITHDRAW-10 | WITHDRAW-14 |
 | item body malformed | WITHDRAW-11 | WITHDRAW-11 | WITHDRAW-14 |
@@ -60,13 +61,15 @@ left, never a withdrawn one.
 - WITHDRAW-16: A lock that the item's turn cannot take refuses as RULE-41 does, `--json` `reason: "unavailable"`, nothing read or written (see E-WITHDRAW-05).
 - WITHDRAW-18: A verified line withdrawal touches the item's signal (WAIT-12), a step withdrawal none; a failed signal changes no result or exit status (WAIT-13); a refused write touches nothing.
 - WITHDRAW-14: `--json` on a refusal prints the envelope with the table's `reason` and the refusal sentence as `message`, exit `2` (see E-WITHDRAW-04).
-- WITHDRAW-19: `aco withdraw ITEM --step` takes back the head's own step: its `wait` and `[step]` table go, then the `github` label `needs-operator`; it prints `WITHDRAWN #<n> step`, exit `0` (see E-WITHDRAW-07).
-- WITHDRAW-20: It writes no other field (`now` and `next` included), never closes the item, writes the body once in the item's turn (WITHDRAW-15) and removes the label after that write stands.
+- WITHDRAW-19: `aco withdraw ITEM --step --reason TEXT` takes back the head's own step: its `wait` and `[step]` table go, then the `github` label `needs-operator`; it prints `WITHDRAWN #<n> step`, exit `0` (see E-WITHDRAW-07).
+- WITHDRAW-27: `now` becomes `The head withdrew the step "<step>" on <YYYY-MM-DD>: <TEXT>` in the same body write; an operator's answer starts `The operator answered`.
+- WITHDRAW-20: It writes no other field (`next` included), never closes the item, writes the body once in the item's turn (WITHDRAW-15) and removes the label after that write stands.
 - WITHDRAW-21: An item whose block holds no operator `wait` (none, a date or a trigger) refuses `#<n> waits on no step of the operator`, exit `2`, before any write; `reason` is `no_step` (see E-WITHDRAW-08).
 - WITHDRAW-22: The item's state decides nothing: a closed item, one a non-member wrote and a step of any stored form (a `paste` table, an old `actions` table, none) are withdrawn alike.
 - WITHDRAW-23: `--line` and `--step` exclude each other and one is required: both, or neither, refuse as the parser does (`invalid_usage`); `--help` lists `--step` with a help line.
-- WITHDRAW-24: `--json` prints `reason: "withdrawn"`, `"item": <n>`, `"step": "<the step line>"` and, with WITHDRAW-25, `"note": "<its sentence>"` (see E-WITHDRAW-07).
+- WITHDRAW-24: `--json` prints `reason: "withdrawn"`, `"item": <n>`, `"step": "<the step line>"`, `"now": "<the written sentence>"` and, with WITHDRAW-25, `"note": "<its sentence>"` (see E-WITHDRAW-07).
 - WITHDRAW-25: A label the forge will not remove keeps the written body: stderr gets `WARNING: <note>`, which names `gh issue edit <n> --remove-label needs-operator`, exit `0`.
+- WITHDRAW-26: `--step` without `--reason`, an empty `--reason`, one with a line break and `--line` with `--reason` refuse as `invalid_usage`, exit `2`, before any read or write (see E-WITHDRAW-09).
 
 `reason`, by which refusal fired:
 
@@ -76,7 +79,7 @@ left, never a withdrawn one.
 | WITHDRAW-08 (ruled) | `already_ruled` |
 | WITHDRAW-06 (out of range) | `line_out_of_range` |
 | WITHDRAW-10 (missing item, pull request), WITHDRAW-11 (malformed body) | `invalid_item` |
-| WITHDRAW-09 (a line named twice), WITHDRAW-12 (`--repo` under `storage = state-ref`), WITHDRAW-23 (both forms, or neither), the parser's own refusals | `invalid_usage` |
+| WITHDRAW-09 (a line named twice), WITHDRAW-12 (`--repo` under `storage = state-ref`), WITHDRAW-23 (both forms, or neither), WITHDRAW-26 (the `--reason` refusals), the parser's own refusals | `invalid_usage` |
 | WITHDRAW-21 (no operator `wait`) | `no_step` |
 | WITHDRAW-13 (a forge failure), WITHDRAW-16 (the item's lock) | `unavailable` |
 | WITHDRAW-17 (the body check answers the write) | `overwritten` (with `kept`) or `not_verified`, as OUT-11 |
@@ -94,7 +97,7 @@ the write may have landed, tells "done" from "stop, it is ruled".
 - `aco withdraw` never checks who runs it: aco cannot tell a head from another session, and the forge's edit history is the record.
 - `aco serve`'s decision board never calls `aco withdraw`.
 - `aco withdraw` reaches the same checkout-less refusal `specs/check.spec.md` owns (CHECK-10) before it resolves the forge or the item.
-- `aco withdraw --step` never answers the step, never writes `now` and never touches an option line; the operator's own way stays the board's and `answer_step`'s (ABRD-168, MCP-72).
+- `aco withdraw --step` never answers the step, never writes a `now` that tells an operator answered, and never touches an option line; the operator's own way stays the board's and `answer_step`'s (ABRD-168, MCP-72).
 
 ## Examples
 
@@ -186,15 +189,15 @@ exit 2
 Setup: bare-remote, `storage = "github"`, fake `gh`, item `#7` open, labelled `needs-operator`, waiting on `Decide.` with a `step` table
 
 ```console
-$ aco withdraw 7 --step
+$ aco withdraw 7 --step --reason "ran make rotate"
 WITHDRAWN #7 step
 exit 0
-$ aco withdraw 7 --step --json
-{"ok": true, "reason": "withdrawn", "item": 7, "step": "Decide."}
+$ aco withdraw 7 --step --reason "ran make rotate" --json
+{"ok": true, "reason": "withdrawn", "item": 7, "step": "Decide.", "now": "The head withdrew the step \"Decide.\" on <today>: ran make rotate"}
 exit 0
 ```
 
-Forge requests of one call: read #7, write #7's body, remove the label `needs-operator` from #7. The stored block has no `wait` and no `[step]`; `now` and `next` are as they were.
+Forge requests of one call: read #7, write #7's body, remove the label `needs-operator` from #7. The stored block has no `wait` and no `[step]`; `next` is as it was and `now` is the sentence of WITHDRAW-19.
 
 ### E-WITHDRAW-08 — an item without a step
 
@@ -211,3 +214,19 @@ exit 2
 ```
 
 Forge requests of one call: read #7, no write.
+
+### E-WITHDRAW-09 — a step withdrawal without a usable reason
+
+Setup: bare-remote, `storage = "github"`, fake `gh`, item `#7` open, labelled `needs-operator`, waiting on `Decide.`
+
+```console
+$ aco withdraw 7 --step --json
+2> ERROR: --step needs --reason, one line of text
+{"ok": false, "reason": "invalid_usage", "message": "--step needs --reason, one line of text"}
+exit 2
+$ aco withdraw 7 --line 2 --reason "ran it"
+2> ERROR: --reason belongs to --step
+exit 2
+```
+
+Forge requests of one call: none.
