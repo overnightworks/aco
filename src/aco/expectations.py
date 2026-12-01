@@ -25,7 +25,6 @@ from .expectation_grammar import (
     ASKED_BY,
     ASKED_ON,
     OPTION_LETTERS,
-    OPTIONS,
     OTHER,
     RECORDING,
     RETURNED_NOTE,
@@ -36,6 +35,7 @@ from .expectation_grammar import (
     RulingVia,
     Undo,
     block_expectation_defects,
+    card_entry,
     card_hash,
     is_open_line,
     is_option_line,
@@ -520,10 +520,8 @@ def ask_line(
     the wrong type refuses with its sentence, naming every defect."""
     located = locate_block(body)
     entries = block_expectation_dicts(located.data)
-    keys = {key: value for key, value in card.items() if key not in ("text", OPTIONS)}
     role = {} if asked_by is None else {ASKED_BY: asked_by}
-    asked = {"text": card.get("text"), ASKED_ON: asked_on, **role, **keys}
-    new_entries = [*entries, {**asked, "option": card.get(OPTIONS, [])}]
+    new_entries = [*entries, {**card_entry(card), ASKED_ON: asked_on, **role}]
     defects = block_expectation_defects(cast(list[object], new_entries))
     if defects:
         raise ExpectationCardDefectError(

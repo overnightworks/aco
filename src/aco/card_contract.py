@@ -1,0 +1,241 @@
+"""The public contract of a card asked at the centre (`specs/card-contract.spec.md`): the
+card's JSON schema, its defects outside an item body, its `card_hash`, and the records of
+the `ask` arguments and answer, read strictly from decoded JSON. The card grammar stays
+the one owner of the card's keys, rules, defects and hash; this module owns only the wire.
+Pure: it imports only the standard library, the grammar and the pure modules it imports,
+so a library host that imports it loads no forge, store or command code.
+"""
+
+import copy
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import date
+from types import MappingProxyType
+from typing import cast
+
+from . import expectation_grammar as grammar
+from .card_rules import ASKED_BY, asked_by_defect
+
+_CARD = "card"
+_CARD_NOT_AN_OBJECT = "card must be an object"
+_ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
+_ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
+_DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
+
+type _Check = Callable[[object], tuple[str, ...]]
+
+
+class CardContractError(ValueError):
+    """A card or a record the contract refuses; `defects` holds every sentence."""
+
+    def __init__(self, defects: tuple[str, ...]) -> None:
+        super().__init__("; ".join(defects))
+        self.defects = defects
+
+
+def _option_property(key: str) -> dict[str, object]:
+    if key == grammar.SAME_AS_TODAY:
+        return {"const": True}
+    if key == grammar.UNDO:
+        return {"type": "string", "enum": [undo.value for undo in grammar.Undo]}
+    return {"type": "string"}
+
+
+def _line_property(key: str) -> dict[str, object]:
+    if key == grammar.DECISION_KIND:
+        return {"type": "string", "enum": [kind.value for kind in grammar.DecisionKind]}
+    if key == grammar.RECOMMENDED:
+        return {"type": "string", "enum": list(grammar.OPTION_LETTERS)}
+    return {"type": "string"}
+
+
+def card_schema() -> dict[str, object]:
+    """The JSON schema of one card: `text`, the option-line keys and its `options`."""
+    options = {
+        "type": "array",
+        "minItems": grammar.OPTION_COUNT_MINIMUM,
+        "maxItems": len(grammar.OPTION_LETTERS),
+        "items": {
+            "type": "object",
+            "properties": {key: _option_property(key) for key in grammar.OPTION_KEYS},
+            "required": list(grammar.OPTION_REQUIRED_KEYS),
+            "additionalProperties": False,
+        },
+    }
+    return {
+        "type": "object",
+        "properties": {
+            **{key: _line_property(key) for key in grammar.CARD_LINE_KEYS},
+            grammar.OPTIONS: options,
+        },
+        "required": [
+            *(
+                key
+                for key in grammar.CARD_LINE_KEYS
+                if key not in grammar.OPTION_LINE_OPTIONAL_KEYS
+            ),
+            grammar.OPTIONS,
+        ],
+        "additionalProperties": False,
+    }
+
+
+def card_defects(card: object) -> tuple[str, ...]:
+    """Every defect sentence of one card as an `ask` caller sends it, empty when it has none:
+    a card that is no object, each key outside the card keys, then the grammar's defects of
+    the open option line the card would be, named under `card`."""
+    if not isinstance(card, Mapping):
+        return (_CARD_NOT_AN_OBJECT,)
+    shown = cast(Mapping[str, object], card)
+    unknown = sorted(key for key in shown if key not in grammar.CARD_KEYS)
+    entry = grammar.card_entry({key: shown[key] for key in shown if key in grammar.CARD_KEYS})
+    return (
+        *(f"unknown key {_CARD}.{key}" for key in unknown),
+        *(
+            defect.message
+            for defect in (
+                *grammar.line_text_defects(_CARD, entry),
+                *grammar.option_card_defects(_CARD, entry),
+            )
+        ),
+    )
+
+
+def card_hash(card: Mapping[str, object]) -> str:
+    """The `card_hash` of `card`, as the line it would be hashes in an item body; a card with
+    a defect raises `CardContractError`."""
+    defects = card_defects(card)
+    if defects:
+        raise CardContractError(defects)
+    return grammar.card_hash(grammar.card_entry(card))
+
+
+def _reasoned(key: str, reason: str | None) -> tuple[str, ...]:
+    return () if reason is None else (f"{key} {reason}",)
+
+
+def _repository_defects(value: object) -> tuple[str, ...]:
+    return () if isinstance(value, str) else ("repository must be a string",)
+
+
+def _item_defects(value: object) -> tuple[str, ...]:
+    return () if type(value) is int else ("item must be an integer",)
+
+
+def _asked_by_defects(value: object) -> tuple[str, ...]:
+    return _reasoned(ASKED_BY, asked_by_defect(value))
+
+
+def _asked_day(value: object) -> date | None:
+    """The day `value` writes as `YYYY-MM-DD` in ASCII digits, `None` for any other text."""
+    if not isinstance(value, str) or _DAY_PATTERN.fullmatch(value) is None:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _asked_on_defects(value: object) -> tuple[str, ...]:
+    reason = None if _asked_day(value) is not None else "must be a date written YYYY-MM-DD"
+    return _reasoned(grammar.ASKED_ON, reason)
+
+
+def _hash_defects(value: object) -> tuple[str, ...]:
+    return _reasoned("card_hash", grammar.content_hash_defect(value))
+
+
+def _written_defects(value: object) -> tuple[str, ...]:
+    return () if isinstance(value, bool) else ("written must be a boolean",)
+
+
+def _record_defects(
+    value: object, not_an_object: str, checks: Mapping[str, _Check]
+) -> tuple[str, ...]:
+    """The defects of a record read from JSON: `not_an_object` alone, else each unknown key
+    sorted, then per key of `checks` in order its absence or its value's defects."""
+    if not isinstance(value, Mapping):
+        return (not_an_object,)
+    shown = cast(Mapping[str, object], value)
+    return (
+        *(f"unknown key {key}" for key in sorted(set(shown) - set(checks))),
+        *(
+            defect
+            for key, check in checks.items()
+            for defect in (check(shown[key]) if key in shown else (f"{key} is required",))
+        ),
+    )
+
+
+def _read(value: object, not_an_object: str, checks: Mapping[str, _Check]) -> Mapping[str, object]:
+    defects = _record_defects(value, not_an_object, checks)
+    if defects:
+        raise CardContractError(defects)
+    return cast(Mapping[str, object], value)
+
+
+_ARGUMENT_CHECKS: Mapping[str, _Check] = {
+    "repository": _repository_defects,
+    "item": _item_defects,
+    ASKED_BY: _asked_by_defects,
+    grammar.ASKED_ON: _asked_on_defects,
+    _CARD: card_defects,
+}
+_ANSWER_CHECKS: Mapping[str, _Check] = {
+    "card_hash": _hash_defects,
+    "written": _written_defects,
+}
+
+
+@dataclass(frozen=True)
+class AskArguments:
+    """What a head asks the centre: the `repository` and `item` the card goes on, the role
+    `asked_by`, the day `asked_on` and the `card`, read-only at its top level."""
+
+    repository: str
+    item: int
+    asked_by: str
+    asked_on: date
+    card: Mapping[str, object]
+
+    @classmethod
+    def from_json(cls, value: object) -> AskArguments:
+        """The arguments one decoded JSON value holds; a refusal names every defect."""
+        read = _read(value, _ARGUMENTS_NOT_AN_OBJECT, _ARGUMENT_CHECKS)
+        card = cast(Mapping[str, object], read[_CARD])
+        return cls(
+            repository=cast(str, read["repository"]),
+            item=cast(int, read["item"]),
+            asked_by=cast(str, read[ASKED_BY]),
+            asked_on=date.fromisoformat(cast(str, read[grammar.ASKED_ON])),
+            card=MappingProxyType(copy.deepcopy(dict(card))),
+        )
+
+    def to_json(self) -> dict[str, object]:
+        """The arguments as JSON-ready values, sharing nothing with this record."""
+        return {
+            "repository": self.repository,
+            "item": self.item,
+            ASKED_BY: self.asked_by,
+            grammar.ASKED_ON: self.asked_on.isoformat(),
+            _CARD: copy.deepcopy(dict(self.card)),
+        }
+
+
+@dataclass(frozen=True)
+class AskAnswer:
+    """What the centre answers an ask: the `card_hash` and whether the card was `written`,
+    true when it was new."""
+
+    card_hash: str
+    written: bool
+
+    @classmethod
+    def from_json(cls, value: object) -> AskAnswer:
+        """The answer one decoded JSON value holds; a refusal names every defect."""
+        read = _read(value, _ANSWER_NOT_AN_OBJECT, _ANSWER_CHECKS)
+        return cls(card_hash=cast(str, read["card_hash"]), written=cast(bool, read["written"]))
+
+    def to_json(self) -> dict[str, object]:
+        return {"card_hash": self.card_hash, "written": self.written}

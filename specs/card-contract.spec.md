@@ -1,0 +1,77 @@
+# The card contract
+
+`aco.card_contract` is aco's one public library surface besides `__version__`: what a second reader needs to check a card asked at the centre, to name it and to read the `ask` arguments and answer from JSON. The card is the open option line `specs/body-block.spec.md` owns (BODY-84..BODY-99), whose keys, rules, defects and hash stay that spec's; stdio `ask` is `specs/mcp.spec.md`'s, which lists its schema from the one below (MCP-131). The contract reads no clock, file, network or environment and never writes.
+
+## Behavior table
+
+| state \ trigger | `card_schema` | `card_defects` | `card_hash` | `AskArguments` or `AskAnswer` read from JSON | import |
+|---|---|---|---|---|---|
+| a valid card | CARD-02 | CARD-03 | CARD-07 | CARD-12, CARD-13 | — |
+| a card value the grammar refuses | — | CARD-03, CARD-04 | CARD-08 | CARD-12 | — |
+| a card that is no object, or with an unknown or state key | — | CARD-05, CARD-06 | CARD-08 | CARD-12 | — |
+| arguments that fit or do not | — | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13 | — |
+| an answer | — | — | — | CARD-14, CARD-15 | — |
+| the module is imported | — | — | — | — | CARD-01, CARD-16 |
+
+## The card
+
+- CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `card_defects`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
+- CARD-02: `card_schema()` holds `text`, the option-line card keys and 2 to 4 `options`, each required as an open option line requires it, with `additionalProperties` false at both levels.
+- CARD-03: A card of only card keys has the defects of the same open option line in an item body, in that order, named under `card` instead of `expectation[<i>]` (see E-CARD-03).
+- CARD-04: `card.option[<n>]` names the n-th entry of `options`, as stdio `ask` names it.
+- CARD-05: A card that is no JSON object has the one defect `card must be an object`.
+- CARD-06: A card key outside the card keys, `ruling`, `asked_on` and `card_hash` included, is `unknown key card.<key>`, sorted, before the grammar's defects (see E-CARD-02).
+- CARD-07: A card's `card_hash` is BODY-89's hash of the line it would be; `asked_on` and `asked_by` never enter it (see E-CARD-01).
+- CARD-08: `card_hash` of a card with a defect raises `CardContractError` carrying every defect; no hash is returned.
+
+## The ask arguments and answer
+
+- CARD-09: `ask` arguments are exactly `repository`, `item`, `asked_by`, `asked_on` and `card`; another key is `unknown key <key>`, sorted, and a missing one `<key> is required`.
+- CARD-10: A wrong value prints `repository must be a string`, `item must be an integer` (a boolean too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
+- CARD-11: An `asked_by` that is no role as BODY-141 rules prints `asked_by must be one unpadded non-empty line of at most 512 characters` (see E-CARD-02).
+- CARD-12: A refused read raises `CardContractError` naming every defect: unknown keys, then `repository`, `item`, `asked_by`, `asked_on` and `card` in that order; nothing is returned.
+- CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level; writing them as JSON gives a deep copy.
+- CARD-14: The answer is `card_hash` and `written`, true when the card was new; reading it refuses an unknown key, a `card_hash` that is no content hash and a `written` that is no boolean.
+- CARD-15: Arguments and an answer written as JSON read back as equal records.
+
+## The import
+
+- CARD-16: Importing `aco.card_contract` adds only standard-library modules, aco's card grammar and the pure modules it imports: never a forge, store, process, command or third-party module.
+
+## Never
+
+- The contract never reads a clock, a file, the network or the environment, and never writes.
+- It never stamps `asked_on` or `asked_by`; the caller sends both.
+- A refused read never returns a partial record.
+
+## Examples
+
+### E-CARD-01 — a card and its hash
+
+Setup: E-BODY-10's open card as `ask` takes it: `text`, its line keys and `options`, no state key
+
+```text
+card_defects(card) -> ()
+card_hash(card) -> sha256:f7f1db4c507733e34c58d64de61fd482ad3d308db7ce3bf14bc503179c26519d
+```
+
+The same line carries that hash in an item body with any `asked_on` and `asked_by`.
+
+### E-CARD-02 — arguments that do not fit
+
+Setup: E-BODY-10's card with `ruling = "A"` added, sent as `{"repository": "owner/a", "item": true, "asked_by": " head", "asked_on": "2026-12-01", "card": <card>}`
+
+```text
+AskArguments.from_json(...)
+CardContractError: item must be an integer; asked_by must be one unpadded non-empty line of at most 512 characters; unknown key card.ruling
+```
+
+### E-CARD-03 — a card the grammar refuses
+
+Setup: E-BODY-10's card with `text` sent as a list and option A's `name` cut to `Offen`
+
+```text
+card_defects(card) -> ("card.text must be a non-empty string", "card.option[0].name must be 2 to 5 words")
+```
+
+The same line asked into an item body prints both with `expectation[0]` in place of `card`.

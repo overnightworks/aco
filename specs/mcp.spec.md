@@ -23,7 +23,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
 | `ping` | — | MCP-07 | — |
-| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130 | — |
+| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131 | — |
 | `server/discover` or any other method | — | MCP-09 | — |
 | an unknown tool or arguments that are no object | — | MCP-10 | — |
 | an open option line | — | — | MCP-11 |
@@ -145,6 +145,7 @@ The card is the option line `specs/body-block.spec.md` owns (BODY-84..BODY-99): 
 - MCP-26: A card whose picture holds a code-fence line is stored: the body keeps its one `aco` block and the picture reads back unchanged.
 - MCP-27: An unknown argument, a state key (`asked_on`, `asked_by`, `ruling`, `card_hash`, ...), a `repository` that is no string or an `item` that is no integer is a tool error naming each; nothing is written.
 - MCP-28: A write whose check answers `not verified` or `overwritten` is a tool error with that sentence; asking the same card again then answers the line if it stands, else writes it.
+- MCP-131: `tools/list` lists `ask`'s properties as `repository` and `item`, then the card schema's (CARD-02), flat; its `required` is `repository`, `item`, then the card's.
 
 ## Earlier rulings
 
