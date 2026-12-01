@@ -3,6 +3,6 @@ agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
 role = "builder"
 base = "619ffe86e4b78569adf82fe55de000da2b98d5a0"
 branch = "claude/issue-1186-read-rulings-quotes-his-nearest-rulings"
-scope = ["README.md", "docs/ARCHITECTURE.md", "specs/mcp.spec.md", "src/aco/cmd_mcp.py", "src/aco/earlier_rulings.py", "src/aco/expectations.py", "src/aco/forge.py", "src/aco/github_search.py", "src/aco/mcp_server.py", "tests/support/board_fixtures.py", "tests/support/board_forge.py", "tests/support/mcp_echoes.py", "tests/test_cmd_mcp.py", "tests/test_cmd_mcp_rulings.py", "tests/test_earlier_rulings.py", "tests/test_github_search.py", "tests/test_mcp_server.py"]
+scope = ["README.md", "docs/ARCHITECTURE.md", "specs/mcp.spec.md", "src/aco/cmd_mcp.py", "src/aco/earlier_rulings.py", "src/aco/expectations.py", "src/aco/forge.py", "src/aco/github_search.py", "src/aco/mcp_server.py", "tests/support/board_fixtures.py", "tests/support/board_forge.py", "tests/support/mcp_echoes.py", "tests/test_cmd_mcp.py", "tests/test_cmd_mcp_rulings.py", "tests/test_earlier_rulings.py", "tests/test_github_search.py", "tests/test_mcp_server.py", "tests/test_mcp_server_answer_step.py"]
 opened_commit = "f9585b466786d245c49a016e34153c9f392e588f"
 whole_reason = "The tool, its search read, its rank, the shared quote cut, its spec section and the fakes that drive it have no caller apart; the plan holds it within ten production files."
