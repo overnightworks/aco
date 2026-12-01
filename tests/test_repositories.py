@@ -112,7 +112,7 @@ def test_a_symlinked_directory_and_a_clone_inside_a_checkout_are_not_found(tmp_p
     board_checkout(outside / "linked-to")
     root = tmp_path / "root"
     root.mkdir()
-    (root / "alias").symlink_to(outside, target_is_directory=True)
+    (root / "alias").symlink_to(outside / "linked-to", target_is_directory=True)
     kept = board_checkout(root / "kept")
     nested = kept.directory / "vendor" / "nested"
     board_checkout(nested)
@@ -131,12 +131,20 @@ def test_among_clones_of_one_repository_the_first_sorted_path_wins(tmp_path: Pat
     assert _directories(discovery) == [tmp_path / "project-a"]
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
-def test_a_clone_and_an_unreadable_directory_below_a_folder_of_the_root_are_never_taken(
-    tmp_path: Path,
-) -> None:
+def test_a_clone_below_a_folder_of_the_root_is_never_taken(tmp_path: Path) -> None:
     _tracked_checkout(tmp_path / "tmp" / "project" / "1", remote=_REMOTE)
     _tracked_checkout(tmp_path / "zz-project", remote=_REMOTE)
+
+    discovery = repositories.discover(tmp_path)
+
+    assert _directories(discovery) == [tmp_path / "zz-project"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
+def test_an_unreadable_directory_below_a_folder_of_the_root_is_never_listed(
+    tmp_path: Path,
+) -> None:
+    kept = board_checkout(tmp_path / "kept")
     closed = tmp_path / "tmp" / "deep" / "closed"
     closed.mkdir(parents=True)
     closed.chmod(0)
@@ -145,7 +153,7 @@ def test_a_clone_and_an_unreadable_directory_below_a_folder_of_the_root_are_neve
     finally:
         closed.chmod(0o700)
 
-    assert _directories(discovery) == [tmp_path / "zz-project"]
+    assert _directories(discovery) == [kept.directory]
     assert discovery.unavailable == ()
 
 
@@ -236,7 +244,7 @@ def test_a_remote_url_the_github_pattern_misses_is_read_without_asking_gh(
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
-def test_a_directory_the_walk_cannot_open_is_unavailable_with_its_path(tmp_path: Path) -> None:
+def test_a_direct_child_that_cannot_be_opened_is_unavailable_with_its_path(tmp_path: Path) -> None:
     kept = board_checkout(tmp_path / "kept")
     closed = tmp_path / "closed"
     closed.mkdir()
@@ -248,6 +256,20 @@ def test_a_directory_the_walk_cannot_open_is_unavailable_with_its_path(tmp_path:
 
     assert _directories(discovery) == [kept.directory]
     assert [entry.directory for entry in discovery.unavailable] == [closed]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
+def test_a_root_that_cannot_be_listed_is_unavailable_with_its_path(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    board_checkout(root / "kept")
+    root.chmod(0)
+    try:
+        discovery = repositories.discover(root)
+    finally:
+        root.chmod(0o700)
+
+    assert [entry.directory for entry in discovery.unavailable] == [root]
 
 
 def test_a_root_holding_no_checkout_is_refused_by_name(tmp_path: Path) -> None:

@@ -194,7 +194,7 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 - ABRD-108: A missing or malformed config file, one without `root`, a relative `root` or a `root` that is no directory refuses the start, naming the file, exit `2` (see E-ABRD-17).
 - ABRD-109: Finding no repository refuses the start naming the root, exit `2`; a later read answers 502 `{"error": "<sentence>"}` naming the root, never an empty board (see E-ABRD-18).
 - ABRD-110: A direct child of the root that cannot be read is listed as a repo named by its path, its sentence in `error`, no items; it is never skipped (see E-ABRD-19).
-- ABRD-111: The walk stops at each checkout and follows no symlink; a linked worktree, a submodule and a checkout that does not track `.aco/board.toml` are not served.
+- ABRD-111: The scan opens nothing below a direct child of the root and follows no symlink; a linked worktree, a submodule and a checkout that does not track `.aco/board.toml` are not served.
 - ABRD-21: A card's fingerprint binds the `repo` it was read under; posted against another configured repo, identical content included, it is refused like a changed line (see E-ABRD-07).
 
 ## The JSON API

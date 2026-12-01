@@ -188,7 +188,7 @@ def _checkout_directories(root: Path) -> tuple[list[Path], list[UnavailableCheck
         try:
             if stat.S_ISDIR(os.lstat(child / _GIT_DIRECTORY).st_mode):
                 checkouts.append(child)
-        except FileNotFoundError, NotADirectoryError:
+        except FileNotFoundError:
             continue
         except OSError as error:
             unreadable.append(_unreadable(child, error))
