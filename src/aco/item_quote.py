@@ -46,7 +46,7 @@ def quote_defects(parent: Mapping[str, object], key: str, path: str) -> list[tup
 
 def quote_table(text: str, source: str) -> dict[str, str]:
     """The words table of `text` as said at `source`, stamped with the `hash` of the two as
-    compact, key-sorted JSON (BODY-158); `text` is stored as given."""
+    compact, key-sorted JSON (BODY-163); `text` is stored as given."""
     return {
         TEXT_KEY: text,
         SOURCE_KEY: source,
