@@ -298,6 +298,14 @@ class BoardForge:
             for entry in map(json.loads, log.read_text(encoding="utf-8").splitlines())
         )
 
+    def logged(self, operations: tuple[ForgeOperation, ...]) -> list[tuple[str, int | None]]:
+        """The operation and the item of every logged request of one of `operations`, in order."""
+        return [
+            (request.operation.value, request.item)
+            for request in self.request_log()
+            if request.operation in operations
+        ]
+
     def item_requests(self) -> tuple[ForgeRequest, ...]:
         """Every read or write of one item, leaving out the listings."""
         return tuple(request for request in self.request_log() if request.item is not None)

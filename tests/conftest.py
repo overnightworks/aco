@@ -26,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from aco import process, store
+from aco.cmd_mcp import ROLE_ENV
 
 # Registers `cli_fixtures` (`bare_remote`, `worktree`, the autouse identity
 # isolation), `adoption_world` (`world`) and `release_cleanup_world`
@@ -51,6 +52,13 @@ def _start_outside_every_checkout(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
     configuration, remotes and object store, so a test that needs a checkout
     builds one and stands in it."""
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def _start_without_a_session_role(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test inherits the role of the session it runs in: `aco mcp` stores the role
+    `ACO_ROLE` names, so a test that needs one sets it itself."""
+    monkeypatch.delenv(ROLE_ENV, raising=False)
 
 
 @pytest.fixture

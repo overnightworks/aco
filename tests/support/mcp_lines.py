@@ -80,6 +80,11 @@ def step_line(request_id: int = 1, /, **changes: object) -> str:
     return call_line(request_id, "step", given)
 
 
+def result_text(result: dict[str, Any]) -> str:
+    """The text of the first content block of a tool result."""
+    return result["content"][0]["text"]
+
+
 def said_twice_line(request_id: int = 1, /, **changes: object) -> str:
     """A `record_said_twice` call on the test forge's repository; a change of `None` leaves
     its argument out."""

@@ -13,7 +13,14 @@ import relay_world
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, write_repository_config
 from cli_fixtures import run_cli
 from fail_once import fail_once
-from mcp_lines import CHILD_PROGRAM, call_line, child_environment, run_mcp, said_twice_line
+from mcp_lines import (
+    CHILD_PROGRAM,
+    call_line,
+    child_environment,
+    result_text,
+    run_mcp,
+    said_twice_line,
+)
 from said_twice_tables import HASHED_WORDS, hand_written
 
 from aco import body, forge, protocol
@@ -36,28 +43,11 @@ _MISMATCH = (
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
 
 
-@pytest.fixture(autouse=True)
-def _no_role(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(ROLE_ENV, raising=False)
-
-
 def _results(monkeypatch: pytest.MonkeyPatch, *steps: str | Callable[[], None]) -> list[Any]:
     """The result of every line `aco mcp` answers to `steps`, which must end with exit code 0."""
     exit_code, replies = run_mcp(monkeypatch, *steps)
     assert exit_code == 0
     return [reply["result"] for reply in replies]
-
-
-def _text(result: dict[str, Any]) -> str:
-    return result["content"][0]["text"]
-
-
-def _writes(checkout: board_forge.BoardForge) -> list[tuple[str, int | None]]:
-    return [
-        (request.operation.value, request.item)
-        for request in checkout.request_log()
-        if request.operation in _WRITES
-    ]
 
 
 def _count(checkout: board_forge.BoardForge, operation: board_forge.ForgeOperation) -> int:
@@ -105,7 +95,7 @@ def test_a_call_opens_one_task_labelled_and_closed_whose_block_passes_check(
         **({} if role is None else {"recorded_by": role}),
         "words": HASHED_WORDS,
     }
-    assert _writes(here) == [("create_issue", 2), ("add_label", 2), ("close_issue", 2)]
+    assert here.logged(_WRITES) == [("create_issue", 2), ("add_label", 2), ("close_issue", 2)]
 
 
 @pytest.mark.parametrize(
@@ -131,7 +121,7 @@ def test_a_day_after_today_is_a_tool_error_and_nothing_is_read_or_written(
     [refused] = _results(monkeypatch, said_twice_line(1, said_on="2026-10-04"))
 
     assert refused["isError"] is True
-    assert _text(refused) == "said_on 2026-10-04 is after today, 2026-10-03"
+    assert result_text(refused) == "said_on 2026-10-04 is after today, 2026-10-03"
     assert here.request_log() == ()
 
 
@@ -175,7 +165,7 @@ def test_the_same_call_again_answers_the_closed_record_and_writes_nothing(
     first, again = _results(
         monkeypatch,
         said_twice_line(1),
-        lambda: after_first.append(_writes(here)),
+        lambda: after_first.append(here.logged(_WRITES)),
         said_twice_line(2),
     )
 
@@ -186,7 +176,7 @@ def test_the_same_call_again_answers_the_closed_record_and_writes_nothing(
         "created": False,
         "cause": "not_found",
     }
-    assert _writes(here) == after_first[0]
+    assert here.logged(_WRITES) == after_first[0]
 
 
 def _hand_written_record() -> str:
@@ -242,13 +232,13 @@ def test_the_same_words_with_another_title_cause_or_concerns_are_refused_naming_
     _, refused = _results(
         monkeypatch,
         said_twice_line(1),
-        lambda: after_first.append(_writes(here)),
+        lambda: after_first.append(here.logged(_WRITES)),
         said_twice_line(2, **changes),
     )
 
     assert refused["isError"] is True
-    assert _text(refused) == _MISMATCH.format(keys=keys)
-    assert _writes(here) == after_first[0]
+    assert result_text(refused) == _MISMATCH.format(keys=keys)
+    assert here.logged(_WRITES) == after_first[0]
 
 
 @pytest.mark.parametrize(
@@ -331,9 +321,9 @@ def test_a_failure_after_the_create_is_finished_by_the_same_call_without_a_secon
     failed, repeated = _results(monkeypatch, said_twice_line(1), said_twice_line(2))
 
     assert failed["isError"] is True
-    assert str(error) in _text(failed)
-    assert sentence in _text(failed)
-    assert "#2" in _text(failed)
+    assert str(error) in result_text(failed)
+    assert sentence in result_text(failed)
+    assert "#2" in result_text(failed)
     assert repeated["structuredContent"]["item"] == 2
     assert repeated["structuredContent"]["created"] is False
     assert (here.stored_item(2).labels, here.is_closed(2)) == ([_LABEL], True)
@@ -380,7 +370,7 @@ def test_a_value_the_grammar_refuses_is_a_tool_error_in_its_words_and_nothing_is
     [refused] = _results(monkeypatch, said_twice_line(1, **changes))
 
     assert refused["isError"] is True
-    assert sentence in _text(refused)
+    assert sentence in result_text(refused)
     assert here.request_log() == ()
 
 
@@ -390,7 +380,7 @@ def test_every_defect_the_grammar_finds_is_named_in_one_refusal(
     """Spec: MCP-138"""
     [refused] = _results(monkeypatch, said_twice_line(1, cause="x", source=" ", concerns=" "))
 
-    assert _text(refused).split("; ") == [
+    assert result_text(refused).split("; ") == [
         "said_twice.cause must be not_written, not_found, or not_followed",
         "said_twice.concerns must be a non-empty one-line string",
         "said_twice.words.source must be a non-empty one-line string",
@@ -408,7 +398,7 @@ def test_an_invalid_role_is_a_tool_error_naming_the_variable_and_nothing_is_read
     [refused] = _results(monkeypatch, said_twice_line(1))
 
     assert refused["isError"] is True
-    assert ROLE_ENV in _text(refused)
+    assert ROLE_ENV in result_text(refused)
     assert here.request_log() == ()
 
 
@@ -421,8 +411,8 @@ def test_a_state_ref_repository_is_refused_naming_the_way_and_nothing_is_read(
     [refused] = _results(monkeypatch, said_twice_line(1))
 
     assert refused["isError"] is True
-    assert "aco item new" in _text(refused)
-    assert "aco item close" in _text(refused)
+    assert "aco item new" in result_text(refused)
+    assert "aco item close" in result_text(refused)
     assert here.request_log() == ()
 
 
@@ -433,7 +423,7 @@ def test_an_unknown_repository_is_refused_pointing_at_read_inbox(
     [refused] = _results(monkeypatch, said_twice_line(1, repository="board-forge/nowhere"))
 
     assert refused["isError"] is True
-    assert "read_inbox" in _text(refused)
+    assert "read_inbox" in result_text(refused)
     assert here.request_log() == ()
 
 
