@@ -75,7 +75,7 @@ def test_the_instructions_and_read_inbox_name_the_head_as_the_inbox_reader() -> 
 
 
 def test_the_instructions_make_the_head_the_subject_of_the_operator_facing_tools() -> None:
-    """Spec: MCP-102"""
+    """Spec: MCP-103"""
     instructions = serve(rpc_request("initialize"))["result"]["instructions"]
 
     assert "Any agent" not in instructions.split("read_startable")[0]
