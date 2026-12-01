@@ -1,0 +1,8 @@
+claim_id = "3d21b41ad4d744598dceeac04035bf4c"
+agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
+role = "builder"
+base = "2dcad698cc9c9cef7b9c1240c534a2bc7bc4a261"
+branch = "claude/issue-1221-an-attempt-ends-as-kept-only-after-a-boa"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "specs/body-block.spec.md", "specs/outcome.spec.md", "src/aco/cmd_outcome.py", "src/aco/expectation_grammar.py", "src/aco/item_attempt.py", "tests/board/test_aco_source_attempt_kept.py", "tests/support/attempt_tables.py", "tests/support/option_cards.py", "tests/test_body_tables.py", "tests/test_cmd_check_attempt.py", "tests/test_cmd_next_attempt.py", "tests/test_cmd_outcome.py", "tests/test_cmd_outcome_kept.py", "tests/test_cmd_outcome_state_ref.py", "tests/test_item_attempt.py", "tests/test_item_attempt_kept.py"]
+opened_commit = "c6798f46e9b473c8f852265452345788643a123f"
+whole_reason = "kept, its shown rule and the --shown-line flag are one rule the grammar reads and aco outcome writes; split, the grammar would accept a kept no command can write, or the command would write what the grammar refuses."
