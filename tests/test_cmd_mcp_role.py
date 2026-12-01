@@ -159,11 +159,14 @@ def test_a_step_stores_the_role_on_an_item_and_on_a_new_item_and_the_inbox_lists
 
 @pytest.mark.parametrize(
     ("later", "kept"),
-    [(None, "chief"), ("scribe", "scribe")],
-    ids=["names-none-keeps-the-stored-role", "names-another-replaces-it"],
+    [(None, None), ("scribe", "scribe")],
+    ids=["names-none-drops-the-stored-role", "names-another-replaces-it"],
 )
-def test_a_step_marked_again_keeps_the_stored_role_unless_the_caller_names_a_new_one(
-    here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch, later: str | None, kept: str
+def test_a_step_marked_again_stores_only_the_role_its_caller_names(
+    here: board_forge.BoardForge,
+    monkeypatch: pytest.MonkeyPatch,
+    later: str | None,
+    kept: str | None,
 ) -> None:
     """Spec: MCP-108"""
     run_mcp(
@@ -175,7 +178,7 @@ def test_a_step_marked_again_keeps_the_stored_role_unless_the_caller_names_a_new
     )
 
     table = _step_table(here, 1)
-    assert (table["asked_by"], table["purpose"]) == (kept, "Why it must be done again.")
+    assert (table.get("asked_by"), table["purpose"]) == (kept, "Why it must be done again.")
 
 
 def test_a_session_started_with_a_role_stores_it_through_ask_and_step_over_stdio(

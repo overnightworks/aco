@@ -181,20 +181,3 @@ def test_a_malformed_role_is_refused_by_name_and_reason() -> None:
             "step.asked_by must be one unpadded non-empty line of at most 512 characters",
         )
     ]
-
-
-@pytest.mark.parametrize(
-    ("data", "role"),
-    [
-        pytest.param({}, None, id="no-table"),
-        pytest.param({"step": _table()}, None, id="no-role"),
-        pytest.param({"step": _table(asked_by="chief")}, "chief", id="paste-table"),
-        pytest.param({"step": _old_table(asked_by="chief")}, "chief", id="actions-table"),
-        pytest.param({"step": _table(purpose=3, asked_by="chief")}, None, id="defective-table"),
-    ],
-)
-def test_the_role_a_block_stores_is_the_one_of_its_valid_step_table(
-    data: dict[str, object], role: str | None
-) -> None:
-    """Spec: MCP-108"""
-    assert item_step.stored_asked_by(data) == role

@@ -87,7 +87,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | `ACO_ROLE` unset or empty | — | — | MCP-104 |
 | `ACO_ROLE` that is no valid role | — | — | MCP-105 |
 | an `ask` with `ACO_ROLE` set | — | — | MCP-106 |
-| a `step` with `ACO_ROLE` set, or one that names no role on an item that stores one | — | — | MCP-107, MCP-108 |
+| a `step` with `ACO_ROLE` set, or one without over a table that stores a role | — | — | MCP-107, MCP-108 |
 | a stored role in the inbox | — | — | MCP-109 |
 
 ## Serving
@@ -212,7 +212,7 @@ The session's starter names the role the session asks and marks for in its envir
 - MCP-105: An `ACO_ROLE` that BODY-141 refuses is a tool error naming `ACO_ROLE` and the rule; nothing is read or written (see E-MCP-26).
 - MCP-106: `ask` stores the role as `asked_by` on the line it writes, after `asked_on` and outside `card_hash`; the same card asked again, by any role, writes nothing (MCP-22).
 - MCP-107: `step` stores the role as `asked_by` in the block's `step` table, on an item and on a new item.
-- MCP-108: A `step` call that names no role keeps the `asked_by` the standing `step` table stores; one that names a role replaces it.
+- MCP-108: A `step` stores only the role its session names: one that names none writes no `asked_by`, even over a standing `step` table that stored one, and one that names a role replaces it.
 - MCP-109: `read_inbox` lists a line's `asked_by` as RUL-28 and a step's `asked_by`, a key only where its table stores one, after the card keys; no stored role, no key.
 
 ## Answering a step

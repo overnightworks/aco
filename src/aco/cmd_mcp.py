@@ -221,8 +221,8 @@ def step(label: str, text: str, target: int | str, card: item_step.StepCard) -> 
     open item already holding the title `target` and that step, or on a new
     item of that title. Refused when no repository found has that label and
     under `storage = "state-ref"`, before any read of its items. The step stores the
-    role of the session's `ACO_ROLE`, and a call without one keeps the role a standing
-    step stores."""
+    role of the session's `ACO_ROLE` and none without one, over a standing step that
+    stored one too."""
     card = replace(card, asked_by=session_role())
     context = _context_of(label)
     if context.config.storage is body.Storage.STATE_REF:

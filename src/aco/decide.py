@@ -11,7 +11,7 @@ import hashlib
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, fields
 from datetime import date
 from pathlib import Path
 from typing import cast
@@ -383,15 +383,15 @@ def mark_step(context: RunContext, fresh: FreshItem, step: str, card: item_step.
     the label of an operator-only step. A body equal to the
     fresh one writes nothing and the label is set all the same, so a repeat
     finishes a call whose label failed. Raises `protocol.ClaimError` by name for
-    a closed item and one a non-member wrote, before the write. A `card` that names no
-    role keeps the one the item's standing `step` table stores."""
+    a closed item and one a non-member wrote, before the write. The `step` table stores
+    only the role `card` names: a `card` that names none writes none, over a table that
+    stored one too."""
     _refuse_an_item_the_inbox_omits(fresh, "step")
     wait = item_wait.operator_wait_table(step, context.today(), fresh.located.data)
-    role = card.asked_by or item_step.stored_asked_by(fresh.located.data)
     folded = {
         **fresh.located.data,
         item_wait.WAIT_KEY: wait,
-        item_step.STEP_KEY: item_step.step_table(replace(card, asked_by=role)),
+        item_step.STEP_KEY: item_step.step_table(card),
     }
     new_body = body.replace_block(fresh.body, fresh.located, folded)
     write_item_body(context.forge_writer, fresh.number, new_body, replacing=fresh.body)
