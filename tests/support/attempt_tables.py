@@ -68,6 +68,13 @@ def written_by_hand(header: str, table: dict[str, object]) -> str:
     return block_body(MINIMAL_BLOCK_TOML + "\n" + "\n".join(lines) + "\n")
 
 
+def body_defects(raw_body: str) -> list[tuple[str, str]]:
+    """The `(field, message)` defects of `raw_body`, which must be one the codec refuses."""
+    parsed = body.parse_body(raw_body)
+    assert parsed.read_state is not body.BodyReadState.VALID
+    return [(defect.field, defect.message) for defect in parsed.contract.defects]
+
+
 def hand_written(table: dict[str, object]) -> str:
     """The body `written_by_hand` makes of `table` as the block's `[attempt]`."""
     return written_by_hand("attempt", table)

@@ -7,17 +7,12 @@ from pathlib import Path
 
 import pytest
 from caller_world import CallerWorld
-from cli_fixtures import empty_harness_socket_on_stdin, run_cli, set_git_identity
+from cli_fixtures import empty_harness_socket_on_stdin, run_cli
 from github_fixtures import FakeForge, serve_forge
 
 from aco import body, forge
 
 PROSE = "Prose above the block."
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def _updated_at(stored: str) -> object:

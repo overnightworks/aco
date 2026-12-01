@@ -300,6 +300,8 @@ def test_the_command_prints_the_sentence_of_each_row(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """Spec: ITEM-89 -- a flag whose block value is a table, against a piped table; every other
+    row is named by its case id."""
     written = request.getfixturevalue(row.world)
     if row.first is not None:
         run_cli(list(row.first), capsys)

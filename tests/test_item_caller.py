@@ -4,18 +4,12 @@ reads and how each wrong or partial table is refused."""
 import tomllib
 
 import pytest
-from attempt_tables import written_by_hand
+from attempt_tables import body_defects, written_by_hand
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 
 from aco import body, item_caller
 
 KIND_SENTENCE = "caller.kind must be operator, person, incident, ruling, or agent"
-
-
-def _defects(raw_body: str) -> list[tuple[str, str]]:
-    parsed = body.parse_body(raw_body)
-    assert parsed.read_state is not body.BodyReadState.VALID
-    return [(defect.field, defect.message) for defect in parsed.contract.defects]
 
 
 def _hand_written(table: dict[str, object]) -> str:
@@ -56,19 +50,21 @@ def test_a_wrong_caller_table_is_refused_by_its_key(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
     """Spec: BODY-160, BODY-161"""
-    assert _defects(_hand_written(table)) == expected
+    assert body_defects(_hand_written(table)) == expected
 
 
 def test_a_caller_that_is_no_table_is_refused() -> None:
     """Spec: BODY-160"""
     raw_body = block_body(MINIMAL_BLOCK_TOML + 'caller = "operator"\n')
 
-    assert _defects(raw_body) == [("caller", "caller must be a table")]
+    assert body_defects(raw_body) == [("caller", "caller must be a table")]
 
 
 def test_the_defects_come_with_the_kind_first_then_the_unknown_keys_sorted() -> None:
     """Spec: BODY-160, BODY-161"""
-    fields = [field for field, _ in _defects(_hand_written({"zebra": 1, "kind": "x", "apple": 1}))]
+    fields = [
+        field for field, _ in body_defects(_hand_written({"zebra": 1, "kind": "x", "apple": 1}))
+    ]
 
     assert fields == ["caller.kind", "caller.apple", "caller.zebra"]
 

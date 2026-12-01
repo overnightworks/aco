@@ -13,9 +13,9 @@
 "check_status.check" = 19
 
 [file_lines]
-"src/aco/body.py" = 1137
+"src/aco/body.py" = 1136
 "src/aco/checkout.py" = 2019
-"src/aco/cli.py" = 810
+"src/aco/cli.py" = 804
 "src/aco/cmd_claim.py" = 1132
 "src/aco/github.py" = 1079
 "src/aco/protocol.py" = 1517
@@ -40,7 +40,7 @@
 "build_board" = 69
 
 [function_lines."src/aco/cli.py"]
-"_add_item_parser" = 82
+"_add_item_parser" = 79
 
 [function_lines."src/aco/cmd_claim.py"]
 "checked_claim" = 76

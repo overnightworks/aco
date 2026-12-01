@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
-from cli_fixtures import run_cli
+from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import item_record, seed_state_ref_checkout
 
@@ -104,6 +104,7 @@ def caller_world(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> CallerWorld:
+    set_git_identity(monkeypatch)
     if request.param is body.Storage.GITHUB:
         request.getfixturevalue("github_world")
         return _github_world(monkeypatch)

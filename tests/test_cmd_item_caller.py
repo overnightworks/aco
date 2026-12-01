@@ -5,16 +5,11 @@ that lacks it, kept when a piped one carries an equal table. The forge is the on
 import pytest
 from board_fixtures import complete_contract
 from caller_world import CallerWorld
-from cli_fixtures import run_cli, set_git_identity
+from cli_fixtures import run_cli
 
 from aco import body, item_caller
 
 _NEW = ["item", "new", "--title", "Fresh"]
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def _caller_of(stored: str) -> object:
