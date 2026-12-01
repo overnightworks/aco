@@ -3,6 +3,6 @@ agent = "Claude 44f53b02-ebef-4ce2-85d8-de3faf2deb3e"
 role = "builder"
 base = "c848ba50e8557d5b69d0784b0bc5e00e600e42e8"
 branch = "claude/issue-1171-aco-reads-and-keeps-a-card-s-asked-by"
-scope = ["quality/baseline.toml", "specs/body-block.spec.md", "specs/rulings.spec.md", "specs/serve.spec.md", "src/aco/expectation_grammar.py", "src/aco/expectations.py", "src/aco/inbox.py", "src/aco/item_step.py", "src/aco/rulings.py", "tests/board/test_board_option_lines.py", "tests/support/option_cards.py", "tests/test_body_option_line_rewrites.py", "tests/test_cmd_rulings.py", "tests/test_expectation_grammar_asked_by.py", "tests/test_inbox.py", "tests/test_item_step.py"]
+scope = ["quality/baseline.toml", "specs/body-block.spec.md", "specs/rulings.spec.md", "specs/serve.spec.md", "src/aco/card_rules.py", "src/aco/expectation_grammar.py", "src/aco/expectations.py", "src/aco/inbox.py", "src/aco/item_step.py", "src/aco/rulings.py", "tests/board/test_board_option_lines.py", "tests/support/mcp_echoes.py", "tests/support/option_cards.py", "tests/test_body_option_line_rewrites.py", "tests/test_cmd_rulings.py", "tests/test_expectation_grammar_asked_by.py", "tests/test_inbox.py", "tests/test_item_step.py"]
 opened_commit = "346cd946a77518e4932beae101d3d94881e0a287"
 whole_reason = "The option line's and the step table's readers, their specs and tests accept and keep one stored key together, the first of slice A1's two landings."
