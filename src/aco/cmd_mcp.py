@@ -5,7 +5,7 @@ import argparse
 import os
 import sys
 from collections.abc import Iterable, Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TextIO
 
@@ -17,6 +17,7 @@ from . import (
     earlier_rulings,
     expectation_grammar,
     expectations,
+    forge,
     github,
     inbox,
     item_step,
@@ -77,32 +78,59 @@ def read_startable() -> dict[str, object]:
     }
 
 
-def read_rulings(question: str) -> dict[str, object]:
-    """The operator's nearest rulings for `question` among the repositories the
-    scan found; refused, nothing read, when `question` cannot be searched, and
-    when the search cannot answer completely."""
-    discovery = inbox.discovered()
-    tracked = tuple(repository.label for repository in discovery.repositories)
-    words = earlier_rulings.search_words(question)
+@dataclass(frozen=True)
+class _Read:
+    """What one search for the nearest rulings gave: their JSON, how many more
+    share a word, and what was searched."""
+
+    rulings: list[dict[str, object]]
+    more: int
+    searched: dict[str, object]
+
+
+def _read_nearest(
+    ruling_search: forge.RulingSearch,
+    tracked: tuple[str, ...],
+    texts: earlier_rulings.SearchTexts,
+    asked: earlier_rulings.LineKey | None,
+) -> _Read:
+    """The nearest rulings for `texts` among the `tracked` repositories with
+    `asked` left out; raises `RulingsUnavailableError` when the texts cannot be
+    searched or the search cannot answer completely."""
+    words = earlier_rulings.search_words(texts.search)
     query = earlier_rulings.rulings_query(words, earlier_rulings.owners_of(tracked))
     try:
-        hits = inbox.context_of(discovery.repositories[0]).ruling_search.read_hits(query)
+        hits = ruling_search.read_hits(query)
     except (protocol.ClaimError, OSError) as error:
         reason = " ".join(str(error).split())
-        raise earlier_rulings.RecallUnavailableError(
+        raise earlier_rulings.RulingsUnavailableError(
             f"the rulings could not be searched: {reason}"
         ) from error
-    found = earlier_rulings.nearest(hits, question=question, tracked=tracked)
-    return {
-        "rulings": earlier_rulings.rulings_json(
+    found = earlier_rulings.nearest(hits, rank=texts.rank, tracked=tracked, asked=asked)
+    return _Read(
+        earlier_rulings.rulings_json(
             found,
             lambda quote: inbox.item_url(
                 github.repository_id(quote.repository), quote.item, storage=body.Storage.GITHUB
             ),
         ),
-        "more": found.more,
-        "searched": {"words": list(words), "total": hits.total},
-    }
+        found.more,
+        {"words": list(words), "total": hits.total},
+    )
+
+
+def read_rulings(question: str) -> dict[str, object]:
+    """The operator's nearest rulings for `question` among the repositories the
+    scan found; refused, nothing read, when `question` cannot be searched, and
+    when the search cannot answer completely."""
+    discovery = inbox.discovered()
+    read = _read_nearest(
+        inbox.context_of(discovery.repositories[0]).ruling_search,
+        tuple(repository.label for repository in discovery.repositories),
+        earlier_rulings.SearchTexts.of_question(question),
+        None,
+    )
+    return {"rulings": read.rulings, "more": read.more, "searched": read.searched}
 
 
 def _context_in(discovery: repositories.Discovery, label: str) -> RunContext:
@@ -121,26 +149,27 @@ def _context_of(label: str) -> RunContext:
 
 
 def _earlier(
-    context: RunContext, asked: earlier_rulings.LineKey, area: str, tracked: tuple[str, ...]
+    context: RunContext,
+    asked: earlier_rulings.LineKey,
+    line: expectations.OptionLine,
+    tracked: tuple[str, ...],
 ) -> dict[str, object]:
-    """The earlier rulings of `area` in the `tracked` repositories, `asked` left
-    out, as the keys `ask` answers; when the search cannot answer completely,
-    `earlier_unavailable` and one sentence naming why."""
+    """The nearest rulings for the card `line` in the `tracked` repositories,
+    `asked` left out, as the keys `ask` answers; when the search cannot answer,
+    `earlier_unavailable` and the sentence naming why."""
     try:
-        query = earlier_rulings.search_query(area, earlier_rulings.owners_of(tracked))
-        found = earlier_rulings.recall(
-            context.ruling_search.search(query), area=area, tracked=tracked, asked=asked
+        read = _read_nearest(
+            context.ruling_search, tracked, earlier_rulings.SearchTexts.of_card(line), asked
         )
-    except (protocol.ClaimError, OSError) as error:
-        reason = " ".join(str(error).split())
-        return {"earlier_unavailable": f"the earlier rulings could not be searched: {reason}"}
-    return earlier_rulings.earlier_json(found)
+    except earlier_rulings.RulingsUnavailableError as error:
+        return {"earlier_unavailable": str(error)}
+    return {"earlier": read.rulings, "earlier_more": read.more}
 
 
 def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object]:
     """Puts `card` on item `number` of the discovered repository `label` in the
     item's turn, and answers its line as `aco rulings --json` gives it and, once
-    the turn has ended, the earlier rulings of the card's area in every
+    the turn has ended, the nearest earlier rulings for the card in every
     repository found; refused when no repository found has that label."""
     asked_by = session_role()
     discovery = inbox.discovered()
@@ -159,7 +188,7 @@ def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object
         "link": board_link.configured_board_url_or_none(
             board_link.CardLink(label, number, asked.line.index)
         ),
-        **_earlier(context, key, asked.line.area, tracked),
+        **_earlier(context, key, asked.line, tracked),
     }
 
 

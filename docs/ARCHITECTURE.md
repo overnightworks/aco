@@ -37,7 +37,7 @@ flowchart LR
     Port --> GitHub["GitHub adapter<br/>github.py"]
     GitHub -->|"plain reads: ETag, 304"| Responses[("response store<br/>cache directory")]
     Port --> StateBoard["state-ref item store<br/>state_board.py"]
-    Mcp -->|"ask: earlier rulings; read_rulings: the nearest rulings of a question"| Search["ruling search port<br/>forge.py, github_search.py"]
+    Mcp -->|"ask and read_rulings: the nearest rulings, first hundred hits"| Search["ruling search port<br/>forge.py, github_search.py"]
     Board["board (aco serve)<br/>board/, frontend/"]
     Mcp["aco mcp --direct, one process per message<br/>cmd_mcp.py, mcp_server.py, installed_code.py"]
     Relay["aco mcp (relay)<br/>cmd_mcp.py, mcp_relay.py"] -->|"each message to a fresh process"| Mcp
@@ -89,10 +89,9 @@ flowchart LR
   forge needs its own contract for them before it can attach (the module
   docstring of `forge.py`).
 - The **ruling search** (`forge.RulingSearch`) is a port of its own, because it
-  spans owners where the reader is bound to one repository. The `ask` tool of
-  `aco mcp` filters its hits with the pure `earlier_rulings.py`: `ask` reads
-  every page of an area's query, `read_rulings` the first hundred hits of a
-  question's grouped query and ranks the ruled lines in them itself.
+  spans owners where the reader is bound to one repository. Both `ask` and
+  `read_rulings` of `aco mcp` read the first hundred hits of one grouped query
+  and rank the ruled lines in them with the pure `earlier_rulings.py`.
 - The **board probe** (`forge.BoardProbe`) is a third port of its own: whether an
   issue, or a repository's newest one, changed since an opaque token. Its GitHub
   adapter (`github_probe.py`) reads the status line itself, because `gh` exits
