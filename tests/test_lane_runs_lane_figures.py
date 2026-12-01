@@ -384,7 +384,7 @@ def test_the_experiment_is_the_tag_every_known_record_states_when_no_run_is_lost
         ),
     ],
 )
-def test_the_sample_and_the_recut_are_taken_or_true_if_any_known_record_states_it(
+def test_the_sample_and_the_recut_combine_taken_and_true_first_then_unknown_then_the_rest(
     entries: tuple[lane_runs.RunEntry, ...], sample: Sample | None, recut: bool | None
 ) -> None:
     """Spec: LANREC-109."""

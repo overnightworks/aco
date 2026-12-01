@@ -81,7 +81,7 @@ def _side_json(side: SideStats) -> dict[str, object]:
 
 def _figure_text(name: str, figure: Figure) -> str:
     median = _UNKNOWN if figure.median is None else figure.median
-    return f"  {name}: median {median}, n {figure.n}, unknown {figure.unknown}"
+    return f"{_STAGE_INDENT}{name}: median {median}, n {figure.n}, unknown {figure.unknown}"
 
 
 def _stage_text(name: str, choices: StageChoices, indent: str) -> str:
@@ -102,7 +102,7 @@ def _total_text(name: str, total: StageTotal) -> str:
 
 def _risk_text(block: RiskBlock) -> list[str]:
     lines = [
-        f"  risk {_NO_RISK if block.risk is None else block.risk}: "
+        f"{_STAGE_INDENT}risk {_NO_RISK if block.risk is None else block.risk}: "
         f"{_lanes_text(block.lanes, block.outcomes)}"
     ]
     for stage, figures in block.stages.items():
