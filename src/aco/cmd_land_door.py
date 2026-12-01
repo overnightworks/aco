@@ -29,9 +29,7 @@ _NOT_STARTED = (
 )
 _GATE_FIRST = "do what its next: lines say, quality_gate first"
 _WHAT_TO_DO = _GATE_FIRST + ", then re-run aco land {number} --head <sha>, not quality merge"
-_NOT_MERGED = (
-    "pull request #{number} was not merged: quality merge exited {code}; " + _WHAT_TO_DO
-)
+_NOT_MERGED = "pull request #{number} was not merged: quality merge exited {code}; " + _WHAT_TO_DO
 _MERGED_AFTER_FAILURE = (
     "pull request #{number} merged through quality merge, which exited {code}; " + _GATE_FIRST
 )
