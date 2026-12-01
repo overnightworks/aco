@@ -27,18 +27,17 @@ _NOT_STARTED = (
     "pull request #{number} was not merged: quality merge could not start ({foreign}); "
     "install quality, then re-run aco land {number} --head <sha>"
 )
-_NOT_MERGED = (
-    "pull request #{number} was not merged: quality merge exited {code}; do what its next: lines "
-    "say, quality_gate first, then re-run aco land {number} --head <sha>, not quality merge"
-)
 _GATE_FIRST = "do what its next: lines say, quality_gate first"
+_WHAT_TO_DO = _GATE_FIRST + ", then re-run aco land {number} --head <sha>, not quality merge"
+_NOT_MERGED = (
+    "pull request #{number} was not merged: quality merge exited {code}; " + _WHAT_TO_DO
+)
 _MERGED_AFTER_FAILURE = (
     "pull request #{number} merged through quality merge, which exited {code}; " + _GATE_FIRST
 )
 _UNREADABLE_AFTER_FAILURE = (
     "pull request #{number} may still be merging ({foreign}); quality merge exited {code}; "
-    + _GATE_FIRST
-    + ", then re-run aco land {number} --head <sha>, not quality merge"
+    + _WHAT_TO_DO
 )
 _STILL_OPEN_AFTER_SUCCESS = "quality merge exited 0 and the pull request is still open"
 _KILL_LINE = (
