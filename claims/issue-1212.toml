@@ -1,5 +1,5 @@
 claim_id = "83222c1d22fa4d69b6463a039b19077a"
-agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
 role = "builder"
 base = "8e4defb5995267f9cc2fa2d7c73a1749517eede9"
 branch = "claude/issue-1212-running-attempt-hold"
