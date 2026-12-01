@@ -2,14 +2,13 @@
 `wait` and `step` it writes around the untouched `next`, the order of the body and the
 label, and what it refuses."""
 
-from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, searchless
 from cli_fixtures import track_board_config
-from github_fixtures import FakeForge
+from label_witness import LabelWitnessForge
 from option_cards import card, ruled_card
 
 from aco import body, decide, forge, item_step, item_wait, protocol, workboard
@@ -19,17 +18,6 @@ NUMBER = 90
 STEP = "Rotate the deploy key."
 TODAY = date(2026, 11, 8)
 _CARD = item_step.StepCard("Why.", "make rotate", "See it.")
-
-
-@dataclass
-class _LabelWitness(FakeForge):
-    """A fake forge that keeps the body the item held at each label call."""
-
-    bodies_at_label: list[str | None] = field(default_factory=list[str | None])
-
-    def add_label(self, number: int, label: str) -> None:
-        self.bodies_at_label.append(self.item_bodies.get(number))
-        super().add_label(number, label)
 
 
 def _stepped_item() -> str:
@@ -43,9 +31,9 @@ def _world(
     *,
     state: forge.ItemState = forge.ItemState.OPEN,
     author_is_member: bool = True,
-) -> tuple[RunContext, _LabelWitness]:
+) -> tuple[RunContext, LabelWitnessForge]:
     track_board_config(clone, 'storage = "github"\n')
-    served = _LabelWitness()
+    served = LabelWitnessForge()
     served.issue_references[NUMBER] = forge.ItemReference(
         state, "Titel", item_body, author_is_member=author_is_member
     )

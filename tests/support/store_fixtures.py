@@ -400,3 +400,10 @@ def seed_state_ref_checkout(
     stub_board_config_tracked(monkeypatch)
     monkeypatch.setenv("PATH", path_without_gh(tmp_path))
     monkeypatch.chdir(worktree_path)
+
+
+def stored_item_file(remote: Path, worktree: Path, item_id: str) -> bytes:
+    """The bytes of `item_id`'s file on the state ref `remote` holds, as `worktree` fetches it."""
+    state = store.fetch_state(worktree=worktree, remote=f"file://{remote}")
+    assert state.tip is not None
+    return store.read_item_files(worktree, state.tip)[f"{item_id}.md"]

@@ -15,7 +15,7 @@
 [file_lines]
 "src/aco/body.py" = 1142
 "src/aco/checkout.py" = 2019
-"src/aco/cli.py" = 816
+"src/aco/cli.py" = 810
 "src/aco/cmd_claim.py" = 1132
 "src/aco/github.py" = 1088
 "src/aco/protocol.py" = 1517
@@ -481,7 +481,6 @@ uncited = [
     "PIN-06",
     "PIN-07",
     "PIN-08",
-    "PIN-11",
     "PIN-16",
     "PIN-18",
     "PIN-19",

@@ -18,6 +18,7 @@ from . import (
     expectations,
     protocol,
     report,
+    usage,
     workboard,
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
@@ -53,8 +54,11 @@ class _RecordGivenFlag(argparse.Action):
         setattr(namespace, _GIVEN_FLAGS, (*given, flag))
 
 
-def add_arguments(parser: argparse.ArgumentParser) -> None:
+def add_parser(commands: usage.Subcommands, name: str) -> None:
     """`rule`'s own flags; the `--json` flag stays `report`'s one declaration."""
+    parser = commands.add_parser(
+        name, help="rule one proposed expectation line, transcribing the operator's word"
+    )
     parser.add_argument(
         "item", type=workboard.parse_item_reference, help="the item whose expectation line is ruled"
     )
@@ -102,6 +106,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         metavar="HASH",
         help="the hash of the card the decider saw; with several --line, after its --line",
     )
+    report.add_json_flag(parser)
 
 
 class _RuleReason(StrEnum):
