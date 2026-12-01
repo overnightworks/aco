@@ -43,7 +43,9 @@ from .container_verdict import (
     HeldVerdict,
     UnprintableRowVerdict,
     childless_container_verdict,
+    verdict_if_childless,
 )
+from .item_attempt import OUTCOME_MISSING, AttemptStage
 from .item_wait import active_wait_text, waits_on_operator
 
 DEFAULT_PRIORITY_LABELS = ("security", "data", "ci", "product", "ux", "cleanup")
@@ -53,6 +55,8 @@ DEFAULT_IDEA_LABEL = "idea"
 # An item carrying the idea label is never proposed: it is pulled into work
 # only after the operator takes the label off, so `next` lists it apart.
 IDEA_REASON = "idea"
+# An unclaimed item whose attempt ended is only closed, never proposed as work.
+ATTEMPT_ENDED_REASON = "attempt ended; close it"
 # Typed markers, labels so both storages carry them: an item waiting on the operator's ruling,
 # which no agent pulls and `next` names apart, and a fleet plan, an item binding other repositories.
 NEEDS_OPERATOR_LABEL = "needs-operator"
@@ -601,6 +605,9 @@ class BoardItem:
     # Whether only the operator's ruling frees this item, decided once by
     # `_waits_on_operator`: `next` names it under `waiting on operator:`, never cuts it.
     waits_on_operator: bool
+    # Whether `next` lists this item under `close:` because its attempt ended, decided once by
+    # `_closes_ended_attempt`.
+    closes_ended_attempt: bool
     # `actionable_reason` as `next`'s text prints it under `SKIPPED`:
     # through `protocol.terminal_text`. The prose itself, a cut slice's title
     # quoted by `_quoted_prose` included, is one reason
@@ -1612,10 +1619,8 @@ def _board_item(
     active_claim, claim_age, claim_old = _claim_projection(claim, context.claim_ages, observed_at)
     open_blockers = context.blockers[issue.number]
     container_progress = context.container_progress.get(issue.number)
-    childless_verdict = (
-        None
-        if container_progress is None or container_progress.open_count
-        else childless_container_verdict(parsed)
+    childless_verdict = verdict_if_childless(
+        parsed, None if container_progress is None else container_progress.open_count
     )
     actionability = _ActionabilityFacts(
         kind=issue.kind,
@@ -1629,6 +1634,7 @@ def _board_item(
         idea=idea,
         operator_wait=waits_on_operator(parsed.wait) or parsed.cards_wait_on_operator,
         read_state=parsed.read_state,
+        attempt=parsed.attempt,
         malformed_defect=(
             contract.defects[0] if parsed.read_state is BodyReadState.MALFORMED else None
         ),
@@ -1676,6 +1682,7 @@ def _board_item(
         actionable=actionable_reason is None,
         actionable_reason=actionable_reason,
         waits_on_operator=_waits_on_operator(actionability),
+        closes_ended_attempt=_closes_ended_attempt(actionability),
         terminal_actionable_reason=(
             None if actionable_reason is None else protocol.terminal_text(actionable_reason)
         ),
@@ -2094,17 +2101,18 @@ def zero_cost_closes(board: Board) -> tuple[int, ...]:
     """Every item `next` can close for free right now, regardless of which
     row ranks first: every childless container with no undispatched `[[slice]]` row
     (`_qualifying_actions`'s `CloseContainerAction` rows, not only the top-ranked one)
-    union every landed-but-open item (`board.recovery`), in first-seen order. Neither
-    needs a claim first."""
+    union every item whose attempt ended (`BoardItem.closes_ended_attempt`) union every
+    landed-but-open item (`board.recovery`), in first-seen order. None needs a claim first."""
     closable_containers = (
         action.container.number
         for action in _qualifying_actions(board)
         if isinstance(action, CloseContainerAction)
     )
+    ended_attempts = (item.number for item in board.items if item.closes_ended_attempt)
     recovery_numbers = (item.number for item in board.recovery)
     seen: set[int] = set()
     ordered: list[int] = []
-    for number in (*closable_containers, *recovery_numbers):
+    for number in (*closable_containers, *ended_attempts, *recovery_numbers):
         if number not in seen:
             seen.add(number)
             ordered.append(number)
@@ -2117,8 +2125,8 @@ def closable_container_number(
     """The container `release --merged`/`item close` names as freshly closable
     once a child landed, decided like `_qualifying_actions`'s `CloseContainerAction`:
     a non-container, a parent holding another open child, an uncut row, an option
-    line or an operator wait is never named. Whether a parent relation exists is the
-    caller's read; this only decides once one is given.
+    line, an operator wait or a running attempt is never named. Whether a parent
+    relation exists is the caller's read; this only decides once one is given.
     """
     if parent.kind is not ItemKind.CONTAINER:
         return None
@@ -2128,8 +2136,8 @@ def closable_container_number(
     if parsed.read_state is not BodyReadState.VALID:
         return None
     # Only a close is judged here, so this test needs no read of `parent`'s own parent.
-    required = parent_completion(parsed) is ParentCompletion.REQUIRED
-    return parent.reference.number if required else None
+    closable = isinstance(childless_container_verdict(parsed), CloseVerdict)
+    return parent.reference.number if closable else None
 
 
 def container_next_action(item: BoardItem) -> NextAction | None:
@@ -2336,24 +2344,7 @@ class _ActionabilityFacts:
     childless_container_reason: str | None = None
     childless_verdict: ChildlessContainerVerdict | None = None
     held_container_reason: str | None = None
-
-
-class ParentCompletion(StrEnum):
-    """What a parent's body says about closing it with its last open child
-    (LAND-21, LAND-22, LAND-79, LAND-92): an uncut row forbids it, an option
-    line or operator `wait` holds it, otherwise it is required."""
-
-    REQUIRED = "required"
-    FORBIDDEN = "forbidden"
-    HELD = "held"
-
-
-def parent_completion(parsed: ParsedBody) -> ParentCompletion:
-    """The completion of a parent whose last child just landed, as `next` reads it."""
-    verdict = childless_container_verdict(parsed)
-    if isinstance(verdict, CloseVerdict):
-        return ParentCompletion.REQUIRED
-    return ParentCompletion.HELD if isinstance(verdict, HeldVerdict) else ParentCompletion.FORBIDDEN
+    attempt: AttemptStage | None = None
 
 
 def _childless_container_reason(
@@ -2373,8 +2364,8 @@ def _childless_container_reason(
                 f"slice row {row} {key} holds a line break or control character; "
                 "make it one printable line"
             )
-        case HeldVerdict():
-            return "held by an option line sent back to its head"
+        case HeldVerdict(hold=hold):
+            return hold.skipped_reason
         case _:
             return None
 
@@ -2415,6 +2406,29 @@ def _waits_on_operator(facts: _ActionabilityFacts) -> bool:
     return facts.operator_wait and facts.active_claim is None
 
 
+def _closes_ended_attempt(facts: _ActionabilityFacts) -> bool:
+    """Whether `next` lists this item under `close:`: an unclaimed item that is no container,
+    idea or operator wait, reads valid and whose attempt ended."""
+    return (
+        facts.kind is not ItemKind.CONTAINER
+        and not facts.idea
+        and facts.read_state is BodyReadState.VALID
+        and facts.attempt is AttemptStage.ENDED
+        and facts.active_claim is None
+        and not _waits_on_operator(facts)
+    )
+
+
+def _attempt_reason(facts: _ActionabilityFacts) -> str | None:
+    """Why a non-container is no work although nothing else holds it: its attempt ended and
+    waits to be closed, or runs unclaimed without its outcome."""
+    if _closes_ended_attempt(facts):
+        return ATTEMPT_ENDED_REASON
+    if facts.attempt is AttemptStage.RUNNING and facts.active_claim is None:
+        return OUTCOME_MISSING
+    return None
+
+
 def _actionable_reason(facts: _ActionabilityFacts) -> str | None:
     if facts.idea:
         return IDEA_REASON
@@ -2433,7 +2447,7 @@ def _actionable_reason(facts: _ActionabilityFacts) -> str | None:
             or facts.held_container_reason
             or "container; claim a child"
         )
-    return _claim_or_completeness_reason(facts)
+    return _attempt_reason(facts) or _claim_or_completeness_reason(facts)
 
 
 def _held_children_reason(

@@ -14,7 +14,6 @@ from typing import cast
 import pytest
 from board_fixtures import (
     MINIMAL_BLOCK_TOML,
-    OPERATOR_WAIT,
     REPOSITORY,
     RULED_ON,
     TRIGGER_WAIT,
@@ -2386,59 +2385,6 @@ def test_closable_container_number_leaves_a_parent_with_an_uncut_row_open_under_
     children = (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),)
 
     assert workboard.closable_container_number(parent, children, storage) == expected
-
-
-@pytest.mark.parametrize(
-    ("parent_body", "expected"),
-    [
-        pytest.param(
-            complete_contract("keiner"),
-            workboard.ParentCompletion.REQUIRED,
-            id="no_row_and_no_next_work_requires_closing",
-        ),
-        pytest.param(
-            complete_contract(""),
-            workboard.ParentCompletion.REQUIRED,
-            id="no_row_and_an_empty_next_line_requires_closing",
-        ),
-        pytest.param(
-            complete_contract("Cut slice 2."),
-            workboard.ParentCompletion.REQUIRED,
-            id="no_row_requires_closing_although_next_names_work",
-        ),
-        pytest.param(
-            complete_contract("Cut slice 2.", wait=OPERATOR_WAIT),
-            workboard.ParentCompletion.HELD,
-            id="an_operator_wait_holds_the_parent_open_although_no_row_is_left",
-        ),
-        pytest.param(
-            complete_contract("keiner", wait=TRIGGER_WAIT),
-            workboard.ParentCompletion.REQUIRED,
-            id="no_row_requires_closing_although_a_trigger_wait_holds",
-        ),
-        pytest.param(
-            complete_contract("keiner", slice=slice_entries("Scheibe 1")),
-            workboard.ParentCompletion.FORBIDDEN,
-            id="an_uncut_row_forbids_closing_although_next_names_no_work",
-        ),
-        pytest.param(
-            complete_contract("Cut slice 2.", slice=slice_entries("Scheibe 1")),
-            workboard.ParentCompletion.FORBIDDEN,
-            id="an_uncut_row_forbids_closing_with_next_work",
-        ),
-        pytest.param(
-            complete_contract("keiner", slice=slice_entries("Scheibe\nzwei")),
-            workboard.ParentCompletion.FORBIDDEN,
-            id="an_unprintable_uncut_row_forbids_closing",
-        ),
-    ],
-)
-def test_parent_completion_reads_only_the_uncut_rows(
-    parent_body: str, expected: workboard.ParentCompletion
-) -> None:
-    parsed = parse_body(parent_body, storage=Storage.GITHUB)
-
-    assert workboard.parent_completion(parsed) is expected
 
 
 def test_a_complete_block_item_is_body_complete_with_no_dependency_projection() -> None:

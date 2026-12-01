@@ -7,6 +7,14 @@ from functools import cache
 from pathlib import Path
 
 from . import ahead_of_caller, body, checkout, forge, protocol, refusal_text, wide_scope, workboard
+from .container_verdict import (
+    ChildlessContainerVerdict,
+    CloseVerdict,
+    CutVerdict,
+    HeldVerdict,
+    UnprintableRowVerdict,
+    childless_container_verdict,
+)
 from .session import RunContext, paths_outside_claim, trunk_lane_shared_reading
 
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
@@ -328,12 +336,12 @@ class _ParentRequirement:
 
     `last_child` says this landing closes the parent's one remaining open
     child, the only case in which closing the parent can be required or
-    permitted; `completion` is what the parent's own body says about closing
-    it, and `FORBIDDEN` holds whether or not this is the last child.
+    permitted; `verdict` is what the parent's own body says about closing it,
+    and a refusal to close it holds whether or not this is the last child.
     """
 
     reference: workboard.IssueReference
-    completion: workboard.ParentCompletion
+    verdict: ChildlessContainerVerdict
     last_child: bool
 
 
@@ -386,16 +394,16 @@ def _parent_requirement(
         if child.state is workboard.ChildState.OPEN
         and (isinstance(child, workboard.ForeignChild) or child.number != item.number)
     )
-    completion = workboard.parent_completion(parsed_parent)
+    verdict = childless_container_verdict(parsed_parent)
     if not remaining:
-        return _ParentRequirement(parent.reference, completion, True)
+        return _ParentRequirement(parent.reference, verdict, True)
     if not parsed_parent.contract.next:
         children = "child" if len(remaining) == 1 else "children"
         return workboard.ClassificationDefect(
             f"leaves parent {parent.reference} open with {len(remaining)} other open "
             f"{children}, whose body carries no Next line"
         )
-    return _ParentRequirement(parent.reference, completion, False)
+    return _ParentRequirement(parent.reference, verdict, False)
 
 
 def _parent_closing_defect(
@@ -403,29 +411,25 @@ def _parent_closing_defect(
     requirement: _ParentRequirement | None,
 ) -> workboard.ClassificationDefect | None:
     """Whether closing the parent, or leaving it open, contradicts its body (LAND-21, LAND-79,
-    LAND-92)."""
+    LAND-92, LAND-96, LAND-97)."""
     if requirement is None:
         return None
-    parent_closed = requirement.reference in closing
-    if parent_closed and requirement.completion is workboard.ParentCompletion.FORBIDDEN:
-        return workboard.ClassificationDefect(
-            f"closes parent {requirement.reference} although its body still holds "
-            "an uncut slice row; cut it or delete the row first"
-        )
-    if parent_closed and requirement.completion is workboard.ParentCompletion.HELD:
-        return workboard.ClassificationDefect(
-            f"closes parent {requirement.reference} although it still holds "
-            "an open option line or an operator wait; rule the line or answer the step first"
-        )
-    if (
-        requirement.last_child
-        and requirement.completion is workboard.ParentCompletion.REQUIRED
-        and not parent_closed
-    ):
-        return workboard.ClassificationDefect(
-            f"closes the last open child of parent {requirement.reference}; close the parent too"
-        )
-    return None
+    reference = requirement.reference
+    parent_closed = reference in closing
+    match requirement.verdict:
+        case CutVerdict() | UnprintableRowVerdict() if parent_closed:
+            return workboard.ClassificationDefect(
+                f"closes parent {reference} although its body still holds "
+                "an uncut slice row; cut it or delete the row first"
+            )
+        case HeldVerdict(hold=hold) if parent_closed:
+            return workboard.ClassificationDefect(f"closes parent {reference} {hold.close_refusal}")
+        case CloseVerdict() if requirement.last_child and not parent_closed:
+            return workboard.ClassificationDefect(
+                f"closes the last open child of parent {reference}; close the parent too"
+            )
+        case _:
+            return None
 
 
 def _closing_defect(
