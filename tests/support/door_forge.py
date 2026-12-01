@@ -2,7 +2,7 @@
 the squash the door scripted, once the fake `quality` merged it."""
 
 import re
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, replace
 
 from fake_quality import FakeQuality
 from github_fixtures import FakeForge, merge_on_the_forge
@@ -17,11 +17,6 @@ class DoorForge(FakeForge):
 
     quality_door: FakeQuality | None = None
     read_back_error: forge.ForgeError | None = None
-
-    @classmethod
-    def over(cls, base: FakeForge) -> DoorForge:
-        """A door forge holding `base`'s arrangement, its collections shared."""
-        return cls(**{item.name: getattr(base, item.name) for item in fields(base) if item.init})
 
     def landing(self, number: int) -> forge.Landing:
         door = self.quality_door

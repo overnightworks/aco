@@ -19,6 +19,7 @@ from fake_quality import (
     install,
     run_attached_on_a_cap_clock,
 )
+from forge_over import forge_over
 from github_fixtures import FakeForge, LandedWorld, landed_world, landing_readiness, serve_forge
 from queue_forge import QueueForge
 
@@ -155,10 +156,10 @@ def wrapped_forge(base: FakeForge, case: DoorCase, quality: FakeQuality | None) 
     """`base` as a forge with a merge queue where the case has the rule, else one that reads the
     pull request merged once the fake `quality` merged it."""
     if case.queue_rule:
-        queue = QueueForge.over(base)
+        queue = forge_over(QueueForge, base)
         queue.queue_branches = {"main"}
         return queue
-    door = DoorForge.over(base)
+    door = forge_over(DoorForge, base)
     door.quality_door = quality
     door.read_back_error = case.read_back_error
     return door
