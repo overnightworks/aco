@@ -149,9 +149,10 @@ def _step_reason(reason: str | None) -> str:
     stripped = "" if reason is None else reason.strip()
     if not stripped:
         raise ReasonUsageError("--step needs --reason, one line of text")
-    if len(stripped.splitlines()) > 1:
-        raise ReasonUsageError("--reason is one line")
-    return stripped
+    try:
+        return protocol.outbound_text(stripped, "reason", maximum=body.WHOLE_REASON_TEXT_MAXIMUM)
+    except protocol.ClaimError as error:
+        raise ReasonUsageError("--reason must be one bounded line of text") from error
 
 
 def _emit_step_withdrawn(

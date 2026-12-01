@@ -24,14 +24,13 @@ from store_fixtures import item_record, seed_state_ref_checkout
 
 from aco import body, forge, protocol, store
 
-pytestmark = pytest.mark.usefixtures("frozen_today")
-
 PASTE_STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See it."}
 ACTIONS_STEP = {"purpose": "Why.", "actions": "Run the script.", "expected": "See it."}
 ACTIONS_STEP_WITH_ANSWER = {**ACTIONS_STEP, "answer": "The code."}
 UNTIL_WAIT = {"until": date(2026, 9, 30), "since": date(2026, 8, 31)}
 LABEL = "needs-operator"
 REASON = "ran make rotate"
+REASON_REFUSAL = "--reason must be one bounded line of text"
 NOW = f'The head withdrew the step "Decide." on {FROZEN_CLI_NOW.date().isoformat()}: {REASON}'
 STATE_REF_ITEM = "aco-000001"
 
@@ -82,7 +81,7 @@ def _stepped(step: dict[str, str] | None) -> str:
     return holding_for_the_operator(item_body(card()), step)
 
 
-@pytest.mark.usefixtures("github_world")
+@pytest.mark.usefixtures("github_world", "frozen_today")
 class TestStepWithdrawn:
     @pytest.mark.parametrize(
         "step",
@@ -216,9 +215,11 @@ def test_an_item_with_no_operator_wait_refuses_before_any_write(
         pytest.param(
             ["--step", "--reason", "  "], "--step needs --reason, one line of text", id="empty"
         ),
-        pytest.param(
-            ["--step", "--reason", "ran it\nthen more"], "--reason is one line", id="line-break"
-        ),
+        pytest.param(["--step", "--reason", "ran it\nthen more"], REASON_REFUSAL, id="line-break"),
+        pytest.param(["--step", "--reason", "ran \x1b[31mit"], REASON_REFUSAL, id="escape"),
+        pytest.param(["--step", "--reason", "ran\tit"], REASON_REFUSAL, id="tab"),
+        pytest.param(["--step", "--reason", "ran \u202eit"], REASON_REFUSAL, id="bidi-override"),
+        pytest.param(["--step", "--reason", "x" * 513], REASON_REFUSAL, id="too-long"),
         pytest.param(
             ["--line", "2", "--reason", REASON], "--reason belongs to --step", id="with-line"
         ),
@@ -243,7 +244,7 @@ def test_a_missing_or_unusable_reason_refuses_invalid_usage_before_any_forge_cal
     )
 
 
-@pytest.mark.usefixtures("github_world")
+@pytest.mark.usefixtures("github_world", "frozen_today")
 def test_json_names_the_item_and_the_step_in_order(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -259,7 +260,7 @@ def test_json_names_the_item_and_the_step_in_order(
     )
 
 
-@pytest.mark.usefixtures("github_world")
+@pytest.mark.usefixtures("github_world", "frozen_today")
 @pytest.mark.parametrize("as_json", [pytest.param(False, id="text"), pytest.param(True, id="json")])
 def test_a_label_the_forge_will_not_remove_keeps_the_written_body_and_warns(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], as_json: bool
