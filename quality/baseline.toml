@@ -13,7 +13,7 @@
 "check_status.check" = 19
 
 [file_lines]
-"src/aco/body.py" = 1133
+"src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
 "src/aco/cli.py" = 804
 "src/aco/cmd_claim.py" = 1132
@@ -21,11 +21,11 @@
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1534
-"src/aco/workboard.py" = 2590
+"src/aco/workboard.py" = 2589
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3316
 "tests/test_checkout.py" = 2037
-"tests/test_cli.py" = 11851
+"tests/test_cli.py" = 11842
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -53,7 +53,7 @@
 "release_transition" = 69
 
 [function_lines."src/aco/workboard.py"]
-"_board_item" = 95
+"_board_item" = 94
 "build_board" = 93
 
 [function_lines."tests/support/github_fixtures.py"]

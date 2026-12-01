@@ -59,7 +59,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | an unknown argument, or a value of the wrong type, or not exactly one of `option` and `other`, or a blank `other` | — | — | MCP-35 |
 | the forge's check of the answer's write answers `not verified` or `overwritten` | — | — | MCP-36 |
 | `read_inbox` with arguments | — | — | MCP-37 |
-| `read_startable` | — | — | MCP-95, MCP-96, MCP-97 |
+| `read_startable` | — | — | MCP-95, MCP-96, MCP-97, MCP-147, MCP-148 |
 | `read_startable` over a repository whose board `aco board` refuses | — | — | MCP-98 |
 | `read_startable` with arguments | — | — | MCP-99 |
 | an open item a member wrote whose block has an operator `wait` | — | — | MCP-39, MCP-41, MCP-94 |
@@ -263,9 +263,11 @@ The session's starter names the role the session asks and marks for in its envir
 ## Reading what can start
 
 - MCP-95: `read_startable` answers `structuredContent` and the same JSON as text: `root`, per `repository` its `startable`, `uncut`, `audits_due` or `unavailable`, and `unreadable` (E-MCP-23).
-- MCP-96: A repository's `startable` is every item of its board's `ready_now` in `aco board --json`'s order, each `number`, `title`, `kind`, `size`, `priority_bucket` and its contract's `next` (E-MCP-23).
-- MCP-97: `uncut` is every container `aco next` would cut (NEXT-05, NEXT-69): `item`, its cut row's `index` and `title`, `rows` (uncut rows); `audits_due` the names of its due audits (E-MCP-23).
+- MCP-96: A repository's `startable` is every item of its board's `ready_now` in `aco board --json`'s order, each `number`, `title`, `kind`, `size`, `priority_bucket`, `next` and `caller` (E-MCP-23).
+- MCP-97: `uncut` is every container `aco next` would cut (NEXT-05, NEXT-69): `item`, its cut row's `index` and `title`, `rows` (uncut rows), `caller`; `audits_due` the names of its due audits (E-MCP-23).
 - MCP-98: A repository whose board `aco board` refuses is `unavailable` with the refusal's sentence; the others are still answered, and the call is no tool error.
+- MCP-147: A `startable` row's `caller` is that item's `caller` in `aco board --json` (BOARD-69 to BOARD-72), `null` when unknown (E-MCP-23).
+- MCP-148: An `uncut` row's `caller` is its container's `caller` in `aco board --json`, `null` when unknown (E-MCP-23).
 - MCP-99: `read_startable` called with any argument is a tool error `read_startable takes no arguments`; nothing is read.
 
 ## Reading the nearest rulings
@@ -547,11 +549,11 @@ Nothing is read or written.
 
 ### E-MCP-23 -- the boards read, one refused, and an argument
 
-Setup: `owner/a` holds a ready item `#7` of size `M` and a container `#9` whose body has two uncut slices, and its recurring audit `security` is due; `owner/b` holds nothing; the forge of `owner/c` fails its listing with `the forge is down`
+Setup: `owner/a` holds a ready item `#7`, written by a member, of size `M` and typing `operator`, and a container `#9` whose body has two uncut slices, and its recurring audit `security` is due; `owner/b` holds nothing; the forge of `owner/c` fails its listing with `the forge is down`
 
 ```text
 > {"jsonrpc":"2.0","id":25,"method":"tools/call","params":{"name":"read_startable"}}
-< {"jsonrpc":"2.0","id":25,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","startable":[{"number":7,"title":"Work","kind":"task","size":"M","priority_bucket":"unlabelled","next":"Do the work."}],"uncut":[{"item":9,"index":1,"title":"First slice","rows":2}],"audits_due":["security"]},{"repository":"owner/b","startable":[],"uncut":[],"audits_due":[]},{"repository":"owner/c","unavailable":"the forge is down"}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":25,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","startable":[{"number":7,"title":"Work","kind":"task","size":"M","priority_bucket":"unlabelled","next":"Do the work.","caller":"operator"}],"uncut":[{"item":9,"index":1,"title":"First slice","rows":2,"caller":null}],"audits_due":["security"]},{"repository":"owner/b","startable":[],"uncut":[],"audits_due":[]},{"repository":"owner/c","unavailable":"the forge is down"}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":26,"method":"tools/call","params":{"name":"read_startable","arguments":{"limit":1}}}
 < {"jsonrpc":"2.0","id":26,"result":{"content":[{"type":"text","text":"read_startable takes no arguments"}],"isError":true}}
 ```

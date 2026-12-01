@@ -435,8 +435,8 @@ def test_board_json_pins_the_raw_envelope_text_for_a_single_item(
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
 
-    assert capsys.readouterr().out == (
-        '{"ok": true, "reason": "projected", "items": [{"number": 10, "title": "Plain item", '
+    item = (
+        '{"number": 10, "title": "Plain item", '
         '"labels": [], "kind": null, "priority_category": 6, "priority_bucket": "unlabelled", '
         '"priority_order": 0, "container": null, "container_parent": null, "scope": null, '
         '"contract": {"now": "Work is ready.", "next": "Ship #10.", '
@@ -447,20 +447,11 @@ def test_board_json_pins_the_raw_envelope_text_for_a_single_item(
         '"stage": "text-only", "age_days": 1, "idle_days": 1, "active_claim": null, '
         '"claim_age": null, "claim_old": false, "unblocks_count": 0, "score": -10, '
         '"actionable": true, "actionable_reason": null, "size": null, "has_slices": false, '
-        '"open_blockers": [], "foreign_blockers": []}], '
-        '"ready_now": [{"number": 10, "title": "Plain item", "labels": [], "kind": null, '
-        '"priority_category": 6, "priority_bucket": "unlabelled", "priority_order": 0, '
-        '"container": null, "container_parent": null, "scope": null, '
-        '"contract": {"now": "Work is ready.", "next": "Ship #10.", '
-        '"done_when": "The work is merged.", "defects": []}, "next_step": "Ship #10.", '
-        '"contract_complete": true, "idea": false, "expectation_state": "-", '
-        '"expectation_progress": {"open": 0, "total": 0}, "ruling_landings": null, '
-        '"ruling_old": null, "wait": null, "freed_on": null, "freed_days": null, '
-        '"stage": "text-only", "age_days": 1, "idle_days": 1, "active_claim": null, '
-        '"claim_age": null, "claim_old": false, "unblocks_count": 0, "score": -10, '
-        '"actionable": true, "actionable_reason": null, "size": null, "has_slices": false, '
-        '"open_blockers": [], "foreign_blockers": []}], "stale": [], '
-        '"recovery": [], "landings": [], "uncut": [], "requests": 3}\n'
+        '"open_blockers": [], "foreign_blockers": [], "caller": null, "caller_item": null}'
+    )
+    assert capsys.readouterr().out == (
+        f'{{"ok": true, "reason": "projected", "items": [{item}], "ready_now": [{item}], '
+        '"stale": [], "recovery": [], "landings": [], "uncut": [], "requests": 3}\n'
     )
 
 
