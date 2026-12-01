@@ -1,16 +1,26 @@
 """The one fake `quality`: a script on `PATH` that stands for `quality merge`, behaving as a test
 scripts it. It logs its arguments, writes the rows a test gives it, signals its parent when told
 to, reacts to SIGINT by exiting or by ignoring it (every SIGINT it receives is logged), and exits
-with the scripted status. Whether the door "merged" is a marker the fake forge reads."""
+with the scripted status. Whether the door "merged" is a marker the fake forge reads, and a ready
+marker says its SIGINT handler is in place and its signals are sent, so a test never races the
+interpreter's start-up."""
 
 import json
 import os
 import sys
+import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+
+from aco import process
+
+_READY_POLLS = 6000
+_READY_POLL_SECONDS = 0.005
 
 _SCRIPT = """#!{python}
 import json, os, signal, sys
@@ -43,6 +53,7 @@ sys.stderr.write(script["stderr"])
 sys.stderr.flush()
 for number in script["signal_parent"]:
     os.kill(os.getppid(), number)
+(directory / "ready").touch()
 while script["hang"]:
     signal.pause()
 finish()
@@ -87,6 +98,29 @@ class FakeQuality:
         return len(log.read_text().splitlines()) if log.exists() else 0
 
     @property
+    def ready(self) -> bool:
+        return (self.directory / "ready").exists()
+
+    def wait_until_ready(self) -> None:
+        """Return once the door has installed its SIGINT handler and sent its signals."""
+        for _ in range(_READY_POLLS):
+            if self.ready:
+                return
+            time.sleep(_READY_POLL_SECONDS)
+        raise AssertionError("the fake quality never became ready")
+
+    def cap_clock(self, interrupt_after: float, kill_after: float) -> Callable[[], float]:
+        """A clock for `process.run_attached` that reaches the interrupt cap only once the door is
+        ready and the kill grace only once it logged a SIGINT, whatever the machine's speed."""
+
+        def now() -> float:
+            if not self.ready:
+                return 0.0
+            return interrupt_after if self.interrupts() == 0 else interrupt_after + kill_after
+
+        return now
+
+    @property
     def merged(self) -> bool:
         return (self.directory / "merged").exists()
 
@@ -103,3 +137,12 @@ def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, door: Door) -> Fake
     monkeypatch.setenv("PATH", f"{shims}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("FAKE_QUALITY_DIRECTORY", str(directory))
     return FakeQuality(directory, door)
+
+
+def run_attached_on_a_cap_clock(
+    monkeypatch: pytest.MonkeyPatch, quality: FakeQuality, interrupt_after: float, kill_after: float
+) -> None:
+    """`process.run_attached` measures its caps on `quality.cap_clock`; the real clock stays for
+    every other module."""
+    clock = quality.cap_clock(interrupt_after, kill_after)
+    monkeypatch.setattr(process, "time", SimpleNamespace(monotonic=clock))

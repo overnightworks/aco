@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from fake_quality import Door, OnInterrupt, install
+from fake_quality import Door, OnInterrupt, install, run_attached_on_a_cap_clock
 
 from aco import process
 
@@ -85,6 +85,8 @@ def test_run_attached_forwards_at_most_one_sigint_and_kills_on_the_cap(
 ) -> None:
     """Spec: LANDCMD-82, LANDCMD-87, LANDCMD-90."""
     quality = install(monkeypatch, tmp_path, case.door)
+    if case.interrupt_after != NEVER:
+        run_attached_on_a_cap_clock(monkeypatch, quality, case.interrupt_after, case.kill_after)
 
     result = process.run_attached(
         COMMAND, interrupt_after=case.interrupt_after, kill_after=case.kill_after
@@ -105,7 +107,9 @@ def test_a_signal_before_the_command_exists_is_forwarded_once_it_runs(
         command: list[str], *, stdin: int, start_new_session: bool
     ) -> subprocess.Popen[bytes]:
         os.kill(os.getpid(), signal.SIGTERM)
-        return start(command, stdin=stdin, start_new_session=start_new_session)
+        started = start(command, stdin=stdin, start_new_session=start_new_session)
+        quality.wait_until_ready()
+        return started
 
     monkeypatch.setattr(process.subprocess, "Popen", start_after_a_signal)
 
