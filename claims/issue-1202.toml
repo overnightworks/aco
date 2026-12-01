@@ -1,0 +1,8 @@
+claim_id = "2e13cd5726094a9cb22564854135c4f8"
+agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
+role = "builder"
+base = "1298777bb2493b0a8af1a688c74db5d3b82f5597"
+branch = "claude/issue-1202-aco-refuses-to-close-a-running-attempt"
+scope = ["docs/ARCHITECTURE.md", "quality/baseline.toml", "specs/body-block.spec.md", "specs/land.spec.md", "specs/outcome.spec.md", "specs/release.spec.md", "src/aco/body.py", "src/aco/body_outside.py", "src/aco/cmd_land.py", "src/aco/cmd_release.py", "src/aco/item_attempt.py", "tests/support/attempt_tables.py", "tests/support/github_fixtures.py", "tests/support/store_fixtures.py", "tests/test_cmd_check_attempt.py", "tests/test_cmd_item_attempt_state_ref.py", "tests/test_cmd_land_attempt.py", "tests/test_cmd_outcome_state_ref.py", "tests/test_cmd_release_attempt.py", "tests/test_item_attempt.py"]
+opened_commit = "8c9485b2b115e45987828e3c92ee884dc229a7dc"
+whole_reason = "The typed stage, the one sentence and the refusals on every close path are one rule: a path left out closes a running attempt silently, and body.py's room is paid in the same slice that spends it."
