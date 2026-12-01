@@ -182,7 +182,7 @@ release commits; it writes nothing and asks no forge
 ### The GitHub call record
 
 Every `gh` call an aco process starts leaves one JSON line in `github-calls.jsonl` under the
-state directory: the command, the repository, the quota the call spends (core, GraphQL or search)
+state directory: the command, the repository, the quota the call spends (core, GraphQL or search),
 how it ended, and its shape: the method and the URL with every value reduced to a placeholder.
 `github_calls.py` owns it, and `github.py` records at the two places that start
 `gh`. `github_failure.py` owns the quota of a call and derives from it the limit a refusal names.
