@@ -3,6 +3,6 @@ agent = "Claude c86d82fe-60d0-4bf0-a477-07e09631ea1a"
 role = "builder"
 base = "c848ba50e8557d5b69d0784b0bc5e00e600e42e8"
 branch = "claude/issue-1091-a-rate-limit-refusal-names-the-refused-r"
-scope = ["docs/ARCHITECTURE.md", "specs/github-calls.spec.md", "specs/github-responses.spec.md", "specs/output.spec.md", "src/aco/github.py", "src/aco/github_failure.py", "src/aco/github_probe.py", "src/aco/github_responses.py", "tests/support/fake_gh.py", "tests/test_github_calls.py", "tests/test_github_failure.py", "tests/test_github_failure_reset.py", "tests/test_github_paging.py", "tests/test_github_responses.py"]
+scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "quality/baseline.toml", "quality/config.toml", "specs/github-calls.spec.md", "specs/github-responses.spec.md", "specs/output.spec.md", "src/aco/github.py", "src/aco/github_calls.py", "src/aco/github_failure.py", "src/aco/github_head.py", "src/aco/github_paging.py", "src/aco/github_probe.py", "src/aco/github_responses.py", "tests/support/fake_gh.py", "tests/test_github.py", "tests/test_github_calls.py", "tests/test_github_failure.py", "tests/test_github_failure_reset.py", "tests/test_github_head.py", "tests/test_github_paging.py", "tests/test_github_responses.py"]
 opened_commit = "34c4815b5ef70d811712c6f5e4b5d8bec98734a0"
 whole_reason = "The head moves into every refused call and the follow-up read goes in one change, or a refusal names no reset at all."
