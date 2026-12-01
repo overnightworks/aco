@@ -14,6 +14,8 @@ from option_cards import (
     ask_card,
     asked_form,
     card_body,
+    open_options,
+    option_changed,
     pictureless_card,
     recorded_card,
     shown_hash,
@@ -26,18 +28,6 @@ from aco.expectations import ExpectationCardDefectError, ask_line
 
 ASKED_DAY = date(2026, 12, 1)
 BODY_PREFIX = "body malformed: "
-
-
-def open_options() -> list[dict[str, object]]:
-    """The options of the open card."""
-    return cast(list[dict[str, object]], ask_card()["options"])
-
-
-def option_changed(index: int, **changes: object) -> dict[str, object]:
-    """The open card with its option `index` changed."""
-    options = open_options()
-    options[index] = {**options[index], **changes}
-    return ask_card(options=options)
 
 
 def body_defects_of(card: dict[str, object]) -> tuple[str, ...]:

@@ -1,11 +1,12 @@
 """The `ask` arguments and answer records read from JSON (`specs/card-contract.spec.md`)."""
 
 from collections.abc import Callable, MutableMapping
+from dataclasses import FrozenInstanceError
 from datetime import date
 from typing import Any, cast
 
 import pytest
-from option_cards import GOLDEN_CARD_HASH, ask_card
+from option_cards import GOLDEN_CARD_HASH, ask_card, option_changed
 
 from aco.card_contract import AskAnswer, AskArguments, CardContractError
 
@@ -132,9 +133,8 @@ def test_a_card_with_a_state_key_or_a_bad_option_is_refused_with_the_card_contra
     None
 ):
     """Spec: CARD-12. Example: E-CARD-02."""
-    options = cast(list[dict[str, object]], ask_card()["options"])
-    options[0] = {**options[0], "extra": "x"}
-    value = arguments_json(item=True, asked_by=" head", card=ask_card(ruling="A", options=options))
+    card = {**option_changed(0, extra="x"), "ruling": "A"}
+    value = arguments_json(item=True, asked_by=" head", card=card)
 
     assert str(CardContractError(refused(AskArguments.from_json, value))) == (
         "item must be an integer; "
@@ -182,7 +182,23 @@ def test_arguments_written_as_json_read_back_as_equal_records() -> None:
 
     again = AskArguments.from_json(arguments.to_json())
 
+    assert again == arguments
     assert arguments_fields(again) == arguments_fields(arguments)
+
+
+@pytest.mark.parametrize(
+    ("record", "field"),
+    [
+        pytest.param(lambda: AskArguments.from_json(arguments_json()), "item", id="arguments"),
+        pytest.param(lambda: AskAnswer.from_json(answer_json()), "written", id="answer"),
+    ],
+)
+def test_a_record_refuses_assigning_a_field(record: Callable[[], object], field: str) -> None:
+    """Spec: CARD-09, CARD-14"""
+    read = record()
+
+    with pytest.raises(FrozenInstanceError):
+        setattr(read, field, None)
 
 
 def test_a_valid_answer_reads_into_its_fields() -> None:
@@ -228,5 +244,5 @@ def test_an_answer_written_as_json_reads_back_as_an_equal_record() -> None:
 
     again = AskAnswer.from_json(answer.to_json())
 
-    assert (again.card_hash, again.written) == (answer.card_hash, answer.written)
+    assert again == answer
     assert answer.to_json() == answer_json()
