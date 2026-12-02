@@ -135,7 +135,8 @@ def test_a_block_without_a_said_twice_table_is_valid() -> None:
 def test_a_wrong_said_twice_table_is_refused_by_its_key(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
-    """Spec: BODY-148, BODY-149, BODY-150, BODY-151, BODY-152, BODY-153, BODY-154, BODY-177"""
+    """Spec: BODY-148, BODY-149, BODY-150, BODY-151, BODY-152, BODY-153, BODY-154, BODY-177,
+    BODY-181"""
     assert _defects(hand_written(table)) == expected
 
 

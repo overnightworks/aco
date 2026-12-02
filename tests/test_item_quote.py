@@ -91,7 +91,7 @@ def test_words_whose_hash_is_not_the_hash_of_their_text_and_source_are_edited(
 def test_a_wrong_words_table_is_refused_by_its_key(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
-    """Spec: BODY-154, BODY-155, BODY-177"""
+    """Spec: BODY-154, BODY-155, BODY-177, BODY-181"""
     assert _defects(table) == expected
 
 
