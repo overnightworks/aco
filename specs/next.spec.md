@@ -38,7 +38,7 @@ other printable space are text.
 | no actionable item at all | NEXT-01 | NEXT-01 |
 | a work item is the top action | NEXT-02, NEXT-03 | NEXT-11 |
 | an item has an open dependent in any repository | NEXT-72 | NEXT-11 |
-| an item's level is `first` | NEXT-02, NEXT-78..87 | NEXT-11 |
+| an item's level is `first` | NEXT-02, NEXT-78..88 | NEXT-11 |
 | that action, run outside a linked non-default worktree | NEXT-41 | NEXT-11 |
 | that action's scope is wide and the body names no `whole` | NEXT-42 | NEXT-11 |
 | that item's expectations are proposed or old-ruled | NEXT-04 | NEXT-11 |
@@ -95,7 +95,7 @@ other printable space are text.
 
 ## A work item action
 
-- NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (`first ` per E-NEXT-27), `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch; exit `0`.
+- NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (NEXT-88), `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch; exit `0` (E-NEXT-01).
 - NEXT-72: An item's score adds 20 per open dependent in any repository, counted as `unblocks_count` (`github`: the listing's count; `state-ref`: open `blocked_by` items); it ranks as `blocker`.
 - NEXT-41: From any other checkout, where `claim` refuses, `Run:` is `aco start <n> --slug=<slug>`, the title's slug, else the id: `!!! ???` gives the number under `github`, the id under `state-ref` (E-NEXT-14).
 - NEXT-42: A scope `claim` calls wide here (four paths, or a directory such as `src`) and no body `whole` ends `Run:` with `--whole <reason>`; with `whole` set, it is left out (E-NEXT-14).
@@ -118,6 +118,7 @@ other printable space are text.
 - NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first` by a head's label, `first` by the caller, then `normal`.
 - NEXT-86: Inside a level, the order is a critical label or a Bug, then a blocker (NEXT-72), then the last open child of a container one of whose children closed, then the rest.
 - NEXT-87: Then the higher score, then the critical label's place in `security`, `data`, `ci` with a Bug after them, then the container, then the number.
+- NEXT-88: The first line prints `first ` before `score` when the item's level is `first` (NEXT-78, E-NEXT-27).
 
 `aco` reads only the label. The ruled line that a head names for it in the item's prose is the head's judgement, which `aco` does not check.
 

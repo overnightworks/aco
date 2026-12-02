@@ -1,5 +1,5 @@
 """`aco next` names the first-ranked item with `first ` before its score when its level is
-`first` (`specs/next.spec.md` NEXT-02, NEXT-80, E-NEXT-27), under both storages."""
+`first` (`specs/next.spec.md` NEXT-02, NEXT-80, NEXT-88, E-NEXT-27), under both storages."""
 
 from collections.abc import Callable
 
@@ -66,7 +66,7 @@ def test_next_names_the_labelled_item_first_with_its_level(
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: NEXT-02, NEXT-80, NEXT-85 (E-NEXT-27)."""
+    """Spec: NEXT-02, NEXT-80, NEXT-85, NEXT-88 (E-NEXT-27)."""
     expected_first_line = arrange(monkeypatch, request)
 
     result = run_cli(["next"], capsys)
