@@ -190,6 +190,13 @@ SUB_ORDERS = {
     "uppercase-Data-label": (("Data",), 0, None, False, (0, "data", 1)),
     "ci-label": (("ci",), 0, None, False, (0, "ci", 2)),
     "bug-after-the-critical-labels": ((), 0, ItemKind.BUG, False, (0, "bug", 3)),
+    "critical-label-on-a-bug-keeps-the-labels-place": (
+        ("data",),
+        0,
+        ItemKind.BUG,
+        False,
+        (0, "data", 1),
+    ),
     "critical-label-before-a-blocker": (("ci",), 2, None, False, (0, "ci", 2)),
     "blocker": ((), 2, None, False, (1, "blocker", 0)),
     "blocker-before-a-last-child": ((), 1, None, True, (1, "blocker", 0)),
