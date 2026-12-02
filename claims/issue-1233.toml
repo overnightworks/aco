@@ -1,0 +1,8 @@
+claim_id = "618bded97d5141b3b663d2c34f62517c"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "55f9d51a77b0f91e7d75e082c72c39e2e4637c86"
+branch = "claude/issue-1233-public-picture-defect-and-build-forge"
+scope = ["src/aco/card_picture.py", "src/aco/cmd_item_common.py", "src/aco/cmd_mcp.py", "src/aco/cmd_release.py", "src/aco/expectation_grammar.py", "src/aco/session.py", "tests/conftest.py", "tests/test_card_picture.py", "tests/test_cli.py", "tests/test_cmd_reset.py", "tests/test_cmd_rule.py"]
+opened_commit = "43b32460793a3c1a37ae4631041be38744b817c5"
+whole_reason = "One rename of two private names reaches every module that reads or names them; split, a module would keep reading a name that no longer exists."
