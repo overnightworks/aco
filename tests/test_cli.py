@@ -1336,12 +1336,10 @@ def test_start_from_a_linked_worktree_checks_against_the_main_checkouts_board_co
     tmp_path: Path,
     stand_in_a_lane: Callable[[pytest.MonkeyPatch, Path, Path], Path],
 ) -> None:
-    """The claim's checks read the main
-    checkout's `board.toml`, never the one a lane the caller stands in has
-    committed -- whether `start` builds a new worktree or claims afresh in
-    the item's own released lane -- so a lane that makes `security` its idea
-    label must not let #314 pass the security item the main checkout
-    ranks first."""
+    """The claim's checks read the main checkout's `board.toml`, never the one a lane the
+    caller stands in has committed -- whether `start` builds a new worktree or claims afresh in
+    the item's own released lane -- so a lane that makes `security` its idea label must not
+    let #314 pass the security item the main checkout ranks first."""
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
     lane = stand_in_a_lane(monkeypatch, repo, tmp_path)

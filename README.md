@@ -74,7 +74,6 @@ other key is refused by name (`specs/storage-pin.spec.md`).
 |---|---|
 | `storage` | `"github"` (default) or `"state-ref"` |
 | `canonical_remote` | git remote holding the state ref and naming the trunk (`origin`) |
-| `priority_labels` | ordered labels ranking critical work (`security`, `data`, `ci`, `product`, `ux`, `cleanup`) |
 | `idea_label` | label marking an idea, never proposed by `next` (`idea`) |
 | `merge_method` | `"merge"` or `"squash"` for `aco land`; absent, a squash where the forge allows one, else a merge commit; where a merge queue applies, the queue's own method (`specs/land.spec.md`) |
 | `lane_shared` | paths a lane may change beyond its scope; a trailing `/` covers a directory |

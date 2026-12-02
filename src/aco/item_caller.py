@@ -42,18 +42,23 @@ def caller_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     return defects
 
 
+def _kind_text(data: Mapping[str, object]) -> str | None:
+    if CALLER_KEY not in data:
+        return None
+    return cast("Mapping[str, str]", data[CALLER_KEY])[KIND_KEY]
+
+
 def caller_kind(data: Mapping[str, object]) -> CallerKind | None:
     """The kind of the `caller` table of a block `caller_defects` has found valid, none when
     the block has no table."""
-    if CALLER_KEY not in data:
-        return None
-    return CallerKind(cast("Mapping[str, str]", data[CALLER_KEY])[KIND_KEY])
+    kind = _kind_text(data)
+    return None if kind is None else CallerKind(kind)
 
 
 def render_caller(data: Mapping[str, object]) -> list[str]:
-    """The block lines of the `caller` table, which `caller_defects` has already found
-    valid, none when absent."""
-    kind = caller_kind(data)
+    """The block lines of the `caller` table, none when absent. The text of the kind is
+    written as given: refusing a wrong one is `caller_defects`' job."""
+    kind = _kind_text(data)
     if kind is None:
         return []
     return ["", f"[{CALLER_KEY}]", f"{KIND_KEY} = {toml_string(kind)}"]

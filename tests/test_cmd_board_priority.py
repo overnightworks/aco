@@ -1,5 +1,5 @@
 """`aco board --json` gives every item a level and its source, and orders by it
-(`specs/next.spec.md` NEXT-78..81, `specs/board.spec.md` BOARD-73..75). The forge is the only
+(`specs/next.spec.md` NEXT-78..87, `specs/board.spec.md` BOARD-73..75). The forge is the only
 fake."""
 
 import json
@@ -12,6 +12,7 @@ from board_fixtures import (
     typed_body,
     typed_container,
 )
+from board_json import board_json
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 
@@ -212,19 +213,15 @@ WORLDS = {
 }
 
 
-def _board(capsys: pytest.CaptureFixture[str]) -> dict[str, list[dict[str, object]]]:
-    return json.loads(run_cli(["board", "--json"], capsys).stdout)
-
-
 @pytest.mark.usefixtures("github_world")
 @pytest.mark.parametrize("world", WORLDS.values(), ids=WORLDS.keys())
 def test_the_board_orders_by_level_and_names_each_items_source(
     world: _World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: NEXT-78, NEXT-79, NEXT-80, NEXT-81, BOARD-71."""
+    """Spec: NEXT-79, NEXT-80, NEXT-81, NEXT-82, NEXT-83, NEXT-84, NEXT-85, BOARD-71."""
     serve_forge(monkeypatch, world.forge)
 
-    items = _board(capsys)["items"]
+    items = board_json(capsys)["items"]
 
     assert [
         (row["number"], row["priority_level"], row["priority_source"], row["priority_category"])
@@ -239,7 +236,7 @@ def test_the_level_keys_stand_before_the_category_in_every_row(
     """Spec: BOARD-74, BOARD-75."""
     serve_forge(monkeypatch, WORLDS["label-outranks-an-operator-wish"].forge)
 
-    board = _board(capsys)
+    board = board_json(capsys)
 
     names = [list(row)[list(row).index("priority_level") :][:3] for row in board["ready_now"]]
     assert names == [["priority_level", "priority_source", "priority_category"]] * 2
@@ -249,10 +246,10 @@ def test_the_level_keys_stand_before_the_category_in_every_row(
 def test_a_wish_goes_first_on_the_board_and_in_next_and_stays_as_actionable(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: BOARD-73, NEXT-78 -- two unlabelled items, the higher number typed `operator`."""
+    """Spec: BOARD-73, NEXT-80 -- two unlabelled items, the higher number typed `operator`."""
     serve_forge(monkeypatch, FakeForge(board_issues=(_task(41), _task(42, "operator"))))
 
-    board = _board(capsys)
+    board = board_json(capsys)
     picked = json.loads(run_cli(["next", "--json"], capsys).stdout)["number"]
 
     assert [row["number"] for row in board["items"]] == [42, 41]

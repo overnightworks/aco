@@ -7,7 +7,7 @@
 "GitHubForge._board_dependency" = 18
 
 [ccn."src/aco/workboard.py"]
-"build_board" = 26
+"build_board" = 22
 
 [ccn."tests/test_cmd_status.py"]
 "check_status.check" = 19
@@ -20,11 +20,11 @@
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1534
-"src/aco/workboard.py" = 2589
+"src/aco/workboard.py" = 2556
 "tests/support/cli_fixtures.py" = 888
-"tests/test_board.py" = 3316
+"tests/test_board.py" = 3308
 "tests/test_checkout.py" = 2037
-"tests/test_cli.py" = 11842
+"tests/test_cli.py" = 11841
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -52,8 +52,8 @@
 "release_transition" = 69
 
 [function_lines."src/aco/workboard.py"]
-"_board_item" = 94
-"build_board" = 93
+"_board_item" = 91
+"build_board" = 90
 
 [function_lines."tests/support/github_fixtures.py"]
 "landed_observations" = 61
@@ -366,7 +366,6 @@ uncited = [
     "LAND-42",
     "LAND-43",
     "LAND-44",
-    "LAND-49",
     "LAND-50",
     "LAND-51",
     "LAND-53",

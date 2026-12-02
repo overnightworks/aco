@@ -2,7 +2,6 @@
 holds it: its own, else its nearest open container's, never a non-member's or a defective
 body's (`specs/board.spec.md` BOARD-69..BOARD-73). The forge is the only fake."""
 
-import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,6 +11,7 @@ from board_fixtures import (
     typed_body,
     typed_container,
 )
+from board_json import board_json
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
@@ -88,10 +88,6 @@ def _forge_of_every_case() -> FakeForge:
     )
 
 
-def _board(capsys: pytest.CaptureFixture[str]) -> dict[str, list[dict[str, object]]]:
-    return json.loads(run_cli(["board", "--json"], capsys).stdout)
-
-
 def _callers(rows: list[dict[str, object]]) -> dict[object, tuple[object, object]]:
     return {row["number"]: (row["caller"], row["caller_item"]) for row in rows}
 
@@ -107,7 +103,7 @@ def test_an_item_reads_the_kind_of_its_own_table_or_its_nearest_containers(
     """Spec: BOARD-69, BOARD-70, BOARD-71, BOARD-72"""
     serve_forge(monkeypatch, _forge_of_every_case())
 
-    callers = _callers(_board(capsys)["items"])
+    callers = _callers(board_json(capsys)["items"])
 
     assert callers[number] == expected
 
@@ -121,7 +117,7 @@ def test_every_row_of_every_group_carries_both_keys(
     serve_forge(monkeypatch, _forge_of_every_case())
     expected = {param.values[0]: param.values[1] for param in ITEM_CALLERS}
 
-    callers = _callers(_board(capsys)[group])
+    callers = _callers(board_json(capsys)[group])
 
     assert callers
     assert callers == {number: expected[number] for number in callers}
@@ -142,7 +138,7 @@ def test_a_kind_changes_the_actionability_of_no_item(
         ),
     )
 
-    board = _board(capsys)
+    board = board_json(capsys)
 
     assert {row["number"] for row in board["ready_now"]} == {41, 42}
     assert {
@@ -186,7 +182,7 @@ def test_a_state_ref_child_takes_the_kind_of_the_container_item_newtyped_body(
         .strip()
     )
 
-    callers = _callers(_board(capsys)["items"])
+    callers = _callers(board_json(capsys)["items"])
 
     container_number = items.item_number(container)
     assert callers == {

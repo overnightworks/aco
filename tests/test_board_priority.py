@@ -1,4 +1,4 @@
-"""The level of every open item and the rank inside it (`specs/next.spec.md`, NEXT-78..81),
+"""The level of every open item and the rank inside it (`specs/next.spec.md`, NEXT-78..87),
 decided without a forge or a state ref."""
 
 from collections.abc import Mapping
@@ -110,12 +110,6 @@ OWN_LEVELS = {
 }
 
 
-@pytest.mark.parametrize(("board", "expected"), OWN_LEVELS.values(), ids=OWN_LEVELS.keys())
-def test_an_items_own_level(board: _Board, expected: dict[int, Outcome]) -> None:
-    """Spec: NEXT-78, NEXT-79."""
-    assert board.levels() == expected
-
-
 def _wish_and_blocker(wish_level: _Item, caller: CallerKind | None = None) -> _Board:
     """Item 1 blocks `wish_level`, numbered 2."""
     return _Board(
@@ -180,11 +174,14 @@ LIFTS = {
 }
 
 
-@pytest.mark.parametrize(("board", "expected"), LIFTS.values(), ids=LIFTS.keys())
-def test_a_blocker_takes_the_highest_level_it_blocks(
+LEVELS = OWN_LEVELS | LIFTS
+
+
+@pytest.mark.parametrize(("board", "expected"), LEVELS.values(), ids=LEVELS.keys())
+def test_an_items_level_is_its_own_or_the_highest_it_blocks(
     board: _Board, expected: dict[int, Outcome]
 ) -> None:
-    """Spec: NEXT-80."""
+    """Spec: NEXT-78, NEXT-79, NEXT-80, NEXT-81, NEXT-82, NEXT-83, NEXT-84."""
     assert board.levels() == expected
 
 
@@ -214,7 +211,7 @@ def test_priority_rank_sub_order(
     completes_container: bool,
     expected: tuple[int, str, int],
 ) -> None:
-    """Spec: NEXT-81."""
+    """Spec: NEXT-86, NEXT-87, BOARD-76."""
     rank = board_priority.priority_rank(
         labels, unblocks_count, kind=kind, completes_container=completes_container
     )
@@ -223,7 +220,7 @@ def test_priority_rank_sub_order(
 
 
 def test_levels_go_critical_then_first_by_head_then_first_by_caller_then_normal() -> None:
-    """Spec: NEXT-81."""
+    """Spec: NEXT-85."""
     levels = (
         (board_priority.Level.NORMAL, None),
         (board_priority.Level.FIRST, board_priority.LevelSource.CALLER),

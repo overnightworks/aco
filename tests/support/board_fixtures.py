@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 import pytest
 
@@ -460,7 +461,7 @@ MALFORMED_WHOLE = "x" * 513
 def typed_body(contract_next: str, kind: str | None, *, malformed: bool = False) -> str:
     """A complete contract whose block types `kind` as its caller, none when `kind` is None;
     `malformed` breaks the block."""
-    entries: dict[str, object] = {} if kind is None else {"caller": {"kind": kind}}
+    entries: dict[str, Any] = {} if kind is None else {"caller": {"kind": kind}}
     if malformed:
         entries["whole"] = MALFORMED_WHOLE
     return complete_contract(contract_next, **entries)

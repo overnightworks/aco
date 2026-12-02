@@ -1518,6 +1518,15 @@ def _completes_container(issue_number: int, context: _BoardBuildContext) -> bool
     return progress.closed >= 1 and progress.open_count == 1
 
 
+def _item_rank(issue: Issue, context: _BoardBuildContext) -> board_priority.PriorityRank:
+    return board_priority.priority_rank(
+        issue.labels,
+        context.unblocks[issue.number],
+        kind=issue.kind,
+        completes_container=_completes_container(issue.number, context),
+    )
+
+
 def _child_containers(container_progress: Mapping[int, ContainerProgress]) -> dict[int, int]:
     """Each open child's number mapped to the number of its open container."""
     return {
@@ -1550,12 +1559,7 @@ def _board_item(
     stage = _board_stage(issue, claim, context)
     idea = has_label(issue.labels, config.idea_label)
     unblocks_count = context.unblocks[issue.number]
-    rank = board_priority.priority_rank(
-        issue.labels,
-        unblocks_count,
-        kind=issue.kind,
-        completes_container=_completes_container(issue.number, context),
-    )
+    rank = _item_rank(issue, context)
     level = context.levels[issue.number]
     active_claim, claim_age, claim_old = _claim_projection(claim, context.claim_ages, observed_at)
     open_blockers = context.blockers[issue.number]
@@ -1668,13 +1672,8 @@ class BoardBuildInputs:
     open_pull_requests_supported: bool = True
 
 
-def build_board(inputs: BoardBuildInputs) -> Board:
-    issues = inputs.issues
-    recent_merged_pull_requests = inputs.recent_merged_pull_requests
-    config = inputs.config
-    repository = inputs.repository
-    observed_at = inputs.now.astimezone(UTC)
-    parsed_bodies = {
+def _parsed_bodies(issues: Sequence[Issue], config: BoardConfig) -> dict[int, ParsedBody]:
+    return {
         issue.number: (
             parse_body(issue.body, storage=config.storage)
             if issue.unreadable is None
@@ -1682,6 +1681,15 @@ def build_board(inputs: BoardBuildInputs) -> Board:
         )
         for issue in issues
     }
+
+
+def build_board(inputs: BoardBuildInputs) -> Board:
+    issues = inputs.issues
+    recent_merged_pull_requests = inputs.recent_merged_pull_requests
+    config = inputs.config
+    repository = inputs.repository
+    observed_at = inputs.now.astimezone(UTC)
+    parsed_bodies = _parsed_bodies(issues, config)
     blockers: dict[int, tuple[IssueReference, ...]] = {
         issue.number: open_dependency_blockers(
             inputs.dependencies.get(issue.number, ()), repository
