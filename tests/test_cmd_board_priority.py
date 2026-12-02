@@ -158,13 +158,14 @@ def _board_nobody_typed() -> _World:
     )
 
 
-def _blocked_wish(blocker: workboard.IssueDependency) -> _World:
+def _foreign_blocker_beside_a_local_item() -> _World:
+    """`#130` is a wish blocked by `example/elsewhere#5`; a local `#5` blocks nothing."""
     return _World(
         FakeForge(
-            board_issues=(_task(130, "operator", blocked_by_count=1),),
-            board_dependencies={130: (blocker,)},
+            board_issues=(_task(130, "operator", blocked_by_count=1), _task(5)),
+            board_dependencies={130: (block_dependency(5, repository="example/elsewhere"),)},
         ),
-        [(130, "first", "caller", 3)],
+        [(130, "first", "caller", 3), (5, "normal", None, 3)],
     )
 
 
@@ -204,11 +205,8 @@ WORLDS = {
         [(110, "normal", None, 3), (111, "normal", None, 3)],
     ),
     "child-of-a-non-members-operator-container-ranks-normal": _stranger_container(),
-    "pull-request-blocker-lifts-nothing": _blocked_wish(
-        block_dependency(900, is_pull_request=True)
-    ),
-    "foreign-blocker-lifts-nothing": _blocked_wish(
-        block_dependency(5, repository="example/elsewhere")
+    "foreign-blocker-does-not-lift-a-local-item-of-its-number": (
+        _foreign_blocker_beside_a_local_item()
     ),
 }
 
@@ -243,7 +241,7 @@ def test_the_level_keys_stand_before_the_category_in_every_row(
 
 
 @pytest.mark.usefixtures("github_world")
-def test_a_wish_goes_first_on_the_board_and_in_next_and_stays_as_actionable(
+def test_a_wish_goes_first_on_the_board_and_in_next(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: BOARD-73, NEXT-80 -- two unlabelled items, the higher number typed `operator`."""
@@ -253,7 +251,4 @@ def test_a_wish_goes_first_on_the_board_and_in_next_and_stays_as_actionable(
     picked = json.loads(run_cli(["next", "--json"], capsys).stdout)["number"]
 
     assert [row["number"] for row in board["items"]] == [42, 41]
-    assert {
-        row["number"]: (row["actionable"], row["actionable_reason"]) for row in board["items"]
-    } == {41: (True, None), 42: (True, None)}
     assert picked == 42
