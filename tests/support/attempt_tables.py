@@ -53,12 +53,25 @@ def _toml_value(value: object) -> str:
     return value.isoformat() if isinstance(value, date) else json.dumps(value)
 
 
-def _table_lines(header: str, table: dict[str, object]) -> list[str]:
-    scalars = [(key, value) for key, value in table.items() if not isinstance(value, dict)]
-    tables = [(key, value) for key, value in table.items() if isinstance(value, dict)]
-    lines = [f"[{header}]", *(f"{key} = {_toml_value(value)}" for key, value in scalars)]
-    for key, value in tables:
-        lines.extend(["", *_table_lines(f"{header}.{key}", value)])
+def _is_array_of_tables(value: object) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(entry, dict) for entry in value)
+
+
+def _is_nested(value: object) -> bool:
+    return isinstance(value, dict) or _is_array_of_tables(value)
+
+
+def _table_lines(header: str, table: dict[str, object], *, in_array: bool = False) -> list[str]:
+    nested = [(key, value) for key, value in table.items() if _is_nested(value)]
+    scalars = [(key, value) for key, value in table.items() if not _is_nested(value)]
+    lines = [
+        f"[[{header}]]" if in_array else f"[{header}]",
+        *(f"{key} = {_toml_value(value)}" for key, value in scalars),
+    ]
+    for key, value in nested:
+        entries = value if isinstance(value, list) else [value]
+        for entry in entries:
+            lines.extend(["", *_table_lines(f"{header}.{key}", entry, in_array=isinstance(value, list))])
     return lines
 
 

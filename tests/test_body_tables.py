@@ -12,7 +12,7 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
 from cli_fixtures import run_cli
 from item_base import edit_item
 from option_cards import open_option_entry
-from said_twice_tables import FENCE_TEXT, RECORD, WORDS
+from said_twice_tables import FENCE_TEXT, RECORD, words_of
 from store_fixtures import item_record, seed_state_ref_checkout
 
 from aco import body
@@ -22,13 +22,18 @@ TABLES = [
     pytest.param("caller", {"kind": "ruling"}, id="caller"),
     pytest.param("attempt", OPEN_TABLE, id="attempt-open"),
     pytest.param("attempt", ENDED_TABLE, id="attempt-ended"),
+    pytest.param(
+        "attempt",
+        {**ENDED_TABLE, "words": [words_of(FENCE_TEXT), words_of(" padded ")]},
+        id="attempt-words",
+    ),
     pytest.param("said_twice", RECORD, id="said-twice"),
     pytest.param(
-        "said_twice", {**RECORD, "words": {**WORDS, "text": FENCE_TEXT}}, id="said-twice-fence-text"
+        "said_twice", {**RECORD, "words": words_of(FENCE_TEXT)}, id="said-twice-fence-text"
     ),
     pytest.param(
         "said_twice",
-        {**RECORD, "words": {**WORDS, "text": " padded "}},
+        {**RECORD, "words": words_of(" padded ")},
         id="said-twice-padded-text",
     ),
 ]
@@ -36,9 +41,15 @@ STORE_EDITS = [
     pytest.param("caller", {"kind": "agent"}, {"kind": "person"}, id="caller"),
     pytest.param("attempt", OPEN_TABLE, ENDED_TABLE, id="attempt"),
     pytest.param(
+        "attempt",
+        ENDED_TABLE,
+        {**ENDED_TABLE, "words": [words_of(FENCE_TEXT)]},
+        id="attempt-words",
+    ),
+    pytest.param(
         "said_twice",
         RECORD,
-        {**RECORD, "words": {**WORDS, "text": FENCE_TEXT}},
+        {**RECORD, "words": words_of(FENCE_TEXT)},
         id="said-twice",
     ),
 ]

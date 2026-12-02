@@ -5,7 +5,7 @@ import tomllib
 
 import pytest
 from mcp_echoes import without
-from said_twice_tables import FENCE_TEXT, HASH, HASHED_WORDS, WORDS
+from said_twice_tables import FENCE_TEXT, HASH, HASHED_WORDS, WORDS, words_of
 
 from aco import item_quote
 
@@ -28,13 +28,32 @@ def _refused(key: str, reason: str) -> list[tuple[str, str]]:
     "table",
     [
         pytest.param(WORDS, id="complete"),
-        pytest.param({**WORDS, "text": "a\n\n  b \n"}, id="lines-and-padding"),
-        pytest.param({**WORDS, "hash": "sha256:" + "a" * 64}, id="hash-of-other-words"),
+        pytest.param(words_of("a\n\n  b \n"), id="lines-and-padding"),
     ],
 )
 def test_a_complete_words_table_has_no_defect(table: dict[str, object]) -> None:
-    """Spec: BODY-154, BODY-156"""
+    """Spec: BODY-154, BODY-169"""
     assert _defects(table) == []
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        pytest.param({**WORDS, "text": "a\n\n  b \n"}, id="text-changed"),
+        pytest.param({**WORDS, "source": "chat with someone else"}, id="source-changed"),
+        pytest.param({**WORDS, "hash": "sha256:" + "a" * 64}, id="hash-of-other-words"),
+    ],
+)
+def test_words_whose_hash_is_not_the_hash_of_their_text_and_source_are_edited(
+    table: dict[str, object],
+) -> None:
+    """Spec: BODY-177"""
+    assert _defects(table) == [
+        (
+            f"{PATH}.hash",
+            f"{PATH} was edited after it was recorded; a corrected quote is recorded anew",
+        )
+    ]
 
 
 @pytest.mark.parametrize(
@@ -58,6 +77,11 @@ def test_a_complete_words_table_has_no_defect(table: dict[str, object]) -> None:
             {**WORDS, "hash": HASH[len("sha256:") :]}, _refused("hash", HASH_REASON), id="no-prefix"
         ),
         pytest.param(
+            {**WORDS, "text": "changed", "hash": "abc"},
+            _refused("hash", HASH_REASON),
+            id="a-form-defect-stands-alone-without-the-compare",
+        ),
+        pytest.param(
             {**WORDS, "speaker": "x"},
             [(f"{PATH}.speaker", f"unknown key {PATH}.speaker")],
             id="a-fourth-key",
@@ -67,7 +91,7 @@ def test_a_complete_words_table_has_no_defect(table: dict[str, object]) -> None:
 def test_a_wrong_words_table_is_refused_by_its_key(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
-    """Spec: BODY-154, BODY-155"""
+    """Spec: BODY-154, BODY-155, BODY-177"""
     assert _defects(table) == expected
 
 
@@ -106,7 +130,7 @@ def test_the_render_picks_the_string_form_reads_back_equal_and_no_line_can_close
     text: str, is_multiline: bool
 ) -> None:
     """Spec: BODY-154, BODY-157"""
-    table = {**WORDS, "text": text}
+    table = words_of(text)
 
     rendered = "\n".join(item_quote.render_quote(table, PATH))
 
@@ -114,6 +138,16 @@ def test_the_render_picks_the_string_form_reads_back_equal_and_no_line_can_close
     assert not [line for line in rendered.splitlines() if line.lstrip().startswith(("```", "~~~"))]
     text_line = rendered.splitlines()[2]
     assert text_line.startswith('text = """') == is_multiline
+
+
+def test_the_array_form_renders_each_entry_under_its_own_double_bracket_header() -> None:
+    """Spec: BODY-178, BODY-180"""
+    entries = [words_of(FENCE_TEXT), words_of("one line")]
+    rendered = "\n".join(
+        line for entry in entries for line in item_quote.render_quote(entry, PATH, in_array=True)
+    )
+
+    assert tomllib.loads(rendered)["quote"]["words"] == entries
 
 
 def test_the_words_table_hashes_text_and_source_as_compact_key_sorted_json() -> None:

@@ -4,10 +4,15 @@ from datetime import date
 
 from attempt_tables import written_by_hand
 
-HASH = "sha256:" + "0123456789abcdef" * 4
+from aco import item_quote
+
+SOURCE = "chat with the head"
+# The hash of `WORDS`' text and source as BODY-169 says it, computed by hand: a table of other
+# words under it is an edited quote.
+HASH = "sha256:40b2a3431229bb95643539b476399c62895d4409087da602b53065f97e022d96"
 WORDS: dict[str, object] = {
     "text": "I said this last week already.",
-    "source": "chat with the head",
+    "source": SOURCE,
     "hash": HASH,
 }
 # Words whose hash was computed by hand from the sentence of BODY-169 (sha256 of the compact,
@@ -27,6 +32,11 @@ RECORD: dict[str, object] = {
 # A line of three backticks, a tilde line, a trailing space and a line break: what must not
 # end the block's fence, and what a rewrite must not strip.
 FENCE_TEXT = "first\n```\n~~~\nlast \n"
+
+
+def words_of(text: str, source: str = SOURCE) -> dict[str, object]:
+    """The words table of `text` said at `source`, stamped with its hash as aco writes it."""
+    return {**item_quote.quote_table(text, source)}
 
 
 def hand_written(table: dict[str, object]) -> str:

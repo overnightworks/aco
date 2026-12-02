@@ -29,6 +29,7 @@ from . import (
     cmd_mcp,
     cmd_next,
     cmd_outcome,
+    cmd_quote,
     cmd_recording,
     cmd_release,
     cmd_rescope,
@@ -105,10 +106,6 @@ ROLE_ON_LIVE_CLAIM_HELP = (
     "coordinator with --coordinator-override"
 )
 ITEM_REF_HELP = "an item, as aco-xxxxxx, #n, or the bare number n"
-
-
-def _add_bootstrap_parser(commands: usage.Subcommands, name: str) -> None:
-    commands.add_parser(name, help="create refs/aco/state if it does not exist yet")
 
 
 def _add_reset_parser(commands: usage.Subcommands, name: str) -> None:
@@ -600,9 +597,7 @@ class _RepositoryCommand:
 
 
 _COMMANDS: dict[str, _RepositoryCommand] = {
-    "bootstrap": _RepositoryCommand(
-        _add_bootstrap_parser, lambda _parsed, context: cmd_bootstrap.run(context)
-    ),
+    "bootstrap": _RepositoryCommand(cmd_bootstrap.add_parser, cmd_bootstrap.run),
     "reset": _RepositoryCommand(_add_reset_parser, cmd_reset.run),
     "status": _RepositoryCommand(_add_status_parser, cmd_status.run),
     "board": _RepositoryCommand(_add_board_parser, cmd_board.run),
@@ -623,6 +618,7 @@ _COMMANDS: dict[str, _RepositoryCommand] = {
     "cut": _RepositoryCommand(_add_cut_parser, cmd_cut.run),
     "rule": _RepositoryCommand(cmd_rule.add_parser, cmd_rule.run),
     "outcome": _RepositoryCommand(cmd_outcome.add_parser, cmd_outcome.run),
+    "quote": _RepositoryCommand(cmd_quote.add_parser, cmd_quote.run),
     "withdraw": _RepositoryCommand(cmd_withdraw.add_parser, cmd_withdraw.run),
     "wait": _RepositoryCommand(cmd_wait.add_parser, cmd_wait.run),
     "check": _RepositoryCommand(_add_check_parser, cmd_check.run),

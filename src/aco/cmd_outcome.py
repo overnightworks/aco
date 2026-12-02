@@ -2,14 +2,19 @@
 # ruff: noqa: T201 - the outcome command writes its result line to stdout
 
 import argparse
-import os
 from datetime import date
 from enum import StrEnum
 from functools import partial
-from pathlib import Path
 
 from . import body, decide, item_attempt, protocol, report, usage, workboard
-from .cmd_item_common import PartialWriteError, label_as_an_attempt, refuse_partial_write
+from .cmd_item_common import (
+    NotAnAttemptError,
+    PartialWriteError,
+    attempt_table_of,
+    block_with_attempt,
+    refuse_partial_write,
+    write_attempt_block,
+)
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -76,10 +81,6 @@ class _OutcomeReason(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
-class NotAnAttemptError(protocol.ClaimError):
-    """OUTCOME-05: an item whose block holds no `attempt` table."""
-
-
 class AlreadyEndedError(protocol.ClaimError):
     """OUTCOME-06: an attempt that already carries its ending."""
 
@@ -129,21 +130,16 @@ def _ending(parsed: argparse.Namespace, today: date) -> item_attempt.Ending:
 def _ended_data(fresh: decide.FreshItem, ending: item_attempt.Ending) -> dict[str, object]:
     """The fresh item's block with its attempt ended, refused when it holds no attempt, an
     ended one, or an ending the grammar refuses."""
-    label = workboard.item_label(fresh.number, fresh.storage)
-    table = item_attempt.attempt_table(fresh.located.data)
-    if table is None:
-        raise NotAnAttemptError(f"{label} is no attempt: its block holds no attempt table")
+    table = attempt_table_of(fresh)
     if item_attempt.has_ended(table):
+        label = workboard.item_label(fresh.number, fresh.storage)
         raise AlreadyEndedError(
             f"{label} already ended as {table[item_attempt.OUTCOME_KEY]} "
             f"on {table[item_attempt.ENDED_ON_KEY]}"
         )
-    ended = item_attempt.ended_attempt(table, ending)
-    data = {**fresh.located.data, item_attempt.ATTEMPT_KEY: ended}
-    defects = item_attempt.attempt_defects(data)
-    if defects:
-        raise InvalidEndingError(defects[0][1])
-    return data
+    return block_with_attempt(
+        fresh, item_attempt.ended_attempt(table, ending), refusal=InvalidEndingError
+    )
 
 
 def _emit_ended(
@@ -169,15 +165,12 @@ def _end_the_attempt(parsed: argparse.Namespace, context: RunContext) -> int:
     ending = _ending(parsed, context.today())
     number = int(parsed.item)
     try:
-        with decide.turn(
-            context, number, command="outcome", environment=os.environ, home=Path.home()
-        ) as fresh:
-            new_body = body.replace_block(fresh.body, fresh.located, _ended_data(fresh, ending))
-            decide.write_item_body(context.forge_writer, number, new_body, replacing=fresh.body)
-            label_as_an_attempt(context, number, new_body)
+        storage = write_attempt_block(
+            context, number, command="outcome", compose=partial(_ended_data, ending=ending)
+        )
     except PartialWriteError as error:
         return refuse_partial_write(error, _OutcomeReason.PARTIAL_WRITE, as_json=parsed.json)
-    _emit_ended(number, ending, fresh.storage, as_json=parsed.json)
+    _emit_ended(number, ending, storage, as_json=parsed.json)
     return 0
 
 

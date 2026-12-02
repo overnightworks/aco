@@ -34,8 +34,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162, BODY-170..BODY-176 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `said_twice` valid or defective | BODY-146..BODY-157, BODY-169 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162, BODY-170..BODY-181 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `said_twice` valid or defective | BODY-146..BODY-155, BODY-157, BODY-169, BODY-177, BODY-181 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `caller` valid or defective | BODY-164..BODY-168 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
@@ -72,8 +72,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-06: Prose beside the block — headings, a `Blocked by: nichts` line, another tool's section — carries no contract: prose plus one complete block prints `body ok`, exit `0`, except BODY-109.
 - BODY-07: A block whose lines end in CRLF is read like any other: a complete CRLF body prints `body ok`, exit `0`; a rewrite keeps CRLF but re-renders the block's fields canonically, not byte-for-byte.
 - BODY-109: A header line (BODY-110) outside every fence prints `body malformed: aco: <header> on line <line> is outside the aco block` per line in body order, exit `2`, after BODY-01..04, alone (see E-BODY-20).
-- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]` or a table header BODY-163 lists, up to 3 spaces before, blanks within and after, a `#` comment.
-- BODY-163: The table headers BODY-109 refuses outside every fence: `[record]`, `[caller]`, `[attempt]`, `[said_twice]` and `[said_twice.words]`.
+- BODY-110: A header line: `[[expectation]]`, `[[expectation.option]]`, `[[slice]]` or a name BODY-163 lists in single or double brackets, up to 3 spaces before, blanks within and after, a `#` comment.
+- BODY-163: The table names BODY-109 refuses outside every fence: `record`, `caller`, `attempt`, `attempt.words`, `said_twice` and `said_twice.words`.
 
 ## Projection keys
 
@@ -337,7 +337,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 ## `attempt`, a trial item's what was tried and how it ended
 
 - BODY-129: A block with no `[attempt]` table is valid and no attempt: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
-- BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the eight below prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
+- BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the nine below prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
 - BODY-131: `tried` and `before` (`none` if nothing before) must be one-line strings; a missing, blank or two-line one prints `body malformed: attempt.<key>: ...`, exit `2`. These alone: valid but for BODY-160.
 - BODY-132: The ending keys `outcome`, `ended_on`, `why`, `evidence`, `reopens_when` come all together or none; some prints `body malformed: attempt: attempt lacks <missing keys>: ...`, exit `2`.
 - BODY-133: `outcome` is `kept`, `taken_back`, `dropped` or `replaced`; any other value prints `body malformed: attempt.outcome: attempt.outcome must be kept, taken_back, dropped, or replaced`, exit `2`.
@@ -351,6 +351,9 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-174: `line` is accepted exactly when the block's `[[expectation]]` entry at that 1-based index (as `aco rulings` prints it) carries `via = "board"`: ruled on the board, with a letter or `other` (ABRD-78).
 - BODY-175: Any other `line` prints `body malformed: attempt.shown.line: attempt.shown.line <N> names no line of this item ruled on the board`, exit `2` (see E-BODY-31).
 - BODY-176: BODY-175 covers an index past the end, a yes/no, withdrawn, open or returned line, and a line ruled with `via` `chat` or `default`.
+- BODY-178: An `[attempt]`, running or ended, may carry `[[attempt.words]]` entries, each a quote as BODY-154, BODY-155 and BODY-169 say, a field named `attempt.words[<i>].<key>` (see E-BODY-32).
+- BODY-179: A `words` that is no array or empty prints `body malformed: attempt.words: attempt.words must be an array of one or more tables`; a non-table entry, `attempt.words[<i>] must be a table`.
+- BODY-180: Any write keeps every `[[attempt.words]]` entry in order, value for value, `text` unstripped, after the `[attempt]` keys, byte-stable through a second write.
 - BODY-137: Any write of the block keeps the `[attempt]` table key for key and value for value, after `[step]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
 - BODY-158: An `[attempt]` without the ending keys runs, one with them has ended; aco's refusal to close, land, release or store a running attempt names its subject, `is`, and BODY-159's phrase.
 - BODY-159: The refusal phrase is `an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item`.
@@ -371,9 +374,11 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-153: A `words` that is missing or no table prints `body malformed: said_twice.words: said_twice.words must be a table`, exit `2` (see E-BODY-28).
 - BODY-154: `text` is a required non-blank string of any characters, lines included; `source` a required one-line string; a defect or another key prints `body malformed: said_twice.words.<key>: ...`, exit `2`.
 - BODY-155: A `hash` that is missing or no content hash prints `body malformed: said_twice.words.hash: said_twice.words.hash must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-28).
-- BODY-156: `aco check -` checks only the form of `hash`: a well-formed hash that is not the hash of `text` prints `body ok`, exit `0`.
+- BODY-156 (retired).
 - BODY-157: Any write keeps `[said_twice]` and its words value for value, `text` unstripped, after `[attempt]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
-- BODY-169: `said_twice.words.hash` is `sha256:` and the SHA-256 hex of `text` and `source` as compact, key-sorted UTF-8 JSON, as BODY-89 hashes a card; `aco check -` checks only its form (BODY-156).
+- BODY-169: `said_twice.words.hash` is `sha256:` and the SHA-256 hex of `text` and `source` as compact, key-sorted UTF-8 JSON, as BODY-89 hashes a card; `aco check -` compares it (BODY-177).
+- BODY-177: A quote whose `hash` is not BODY-169's prints `body malformed: <path>.hash: <path> was edited after it was recorded; a corrected quote is recorded anew`, exit `2` (see E-BODY-32).
+- BODY-181: In BODY-177, `<path>` is `said_twice.words` or `attempt.words[<i>]`, 0-based; a quote whose `text`, `source` or `hash` does not pass BODY-154 or BODY-155 prints only that defect.
 
 ## `caller`, whom the item serves
 
@@ -409,6 +414,7 @@ Two cards, one kind each. A card that chooses the work ("Which does aco build ne
 - No reader guesses through a defect: a malformed body is refused by name, never treated as an empty or partial block.
 - No reader maps one line form onto the other: a yes/no line and an option line are each read at their own index, and `yes` never reads as `A`.
 - BODY-160, BODY-162, BODY-171..BODY-176, LANDCMD-101, LAND-97, REL-76, REL-77, OUTCOME-16, OUTCOME-17 and OUTCOME-19 are tripwires for cooperative agents, not boundaries (overnightworks/marketplace#1191 line 1). They catch aco closing, landing or releasing a running attempt, and ending or storing an attempt as kept without a board answer on a line of the same item. Three things pass: a hand-typed `via = "board"`, a board answer on a card that did not show the attempt (the rule proves an answer on this item's card, not what the card showed), and a hand edit that moves the lines so that `shown.line` names another board-ruled line. A close on the forge's page, a merge outside `aco land` that the forge closes, and a hand write of the state ref are not stopped; the next read of such a state-ref item refuses it by BODY-160. The boundary is agents under their own OS user (platform#885), not built.
+- BODY-177 is a tripwire for cooperative agents, not a boundary (overnightworks/marketplace#1191 line 1). It catches an edit of his quoted words in place: a `[said_twice.words]` table or an `[[attempt.words]]` entry whose `text`, `source` or `hash` changed after aco stamped it, at every read and at every write that checks the body. These pass: removing an `[[attempt.words]]` entry, the whole `[attempt]` table (which drops its words) or the whole `[said_twice]` table, reordering entries, a hand edit that also writes the matching hash, and a quote copied with its hash into another record. The hash guards the quote in the record, never the original at its source. An edit on the forge's page or a hand write of the state ref is not stopped; the next read names it. The boundary is agents under their own OS user (platform#885), not built.
 - A said-twice record holds one event: its cause, one pointer, its day, the role that recorded it and one quote with its source; no key describes the person quoted.
 - aco checks the form of `[caller]`, never whether its kind is true: the kind is the typing head's judgement, read against the body's Caller section.
 
@@ -1399,7 +1405,7 @@ exit 2
 
 ### E-BODY-27 — a said-twice record, and one with a fourth cause
 
-Setup: bare-remote, `storage = "github"`; `<digest>` stands for `sha256:` and 64 lowercase hex digits
+Setup: bare-remote, `storage = "github"`
 
 ````console
 $ aco check - <<'BODY'
@@ -1418,7 +1424,7 @@ recorded_by = "chief"
 [said_twice.words]
 text = "I said this last week already."
 source = "chat with the head"
-hash = "<digest>"
+hash = "sha256:40b2a3431229bb95643539b476399c62895d4409087da602b53065f97e022d96"
 ```
 BODY
 body ok
@@ -1517,3 +1523,37 @@ exit 2
 ````
 
 Without `shown` it prints `body malformed: attempt.shown: attempt.shown is required beside outcome kept`, and with `outcome = "dropped"` and `shown` it prints `body malformed: attempt.shown: attempt.shown belongs only to outcome kept`, exit `2` each.
+
+### E-BODY-32 — his words edited in place, and removed
+
+Setup: bare-remote, `storage = "github"`; E-BODY-23's ended body with this entry after its `[attempt]` keys
+
+````console
+$ aco check - <<'BODY'
+<E-BODY-23's first body, with these lines after `reopens_when`>
+
+[[attempt.words]]
+text = "Try it weekly, and drop it if nobody reads it."
+source = "chat with the head"
+hash = "sha256:7d1b93a1d8ce55b66deb8027465bf96a20fc53c8b24f942e150ab1fcccb51322"
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+<the body above, with this line as `text`>
+text = "Try it monthly, and drop it if nobody reads it."
+BODY
+2> body malformed: attempt.words[0].hash: attempt.words[0] was edited after it was recorded; a corrected quote is recorded anew
+exit 2
+$ aco check - <<'BODY'
+<the body above, without its `[[attempt.words]]` entry>
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+<E-BODY-27's first body, with this line as `text`>
+text = "I said this last month already."
+BODY
+2> body malformed: said_twice.words.hash: said_twice.words was edited after it was recorded; a corrected quote is recorded anew
+exit 2
+````

@@ -1,10 +1,13 @@
-"""What the `item` subcommands share (`specs/item.spec.md`): the `--json` `reason`
-vocabulary and the refusals and reads more than one subcommand makes."""
+"""What the `item` subcommands share (`specs/item.spec.md`), `outcome` and `quote` among them:
+the `--json` `reason` vocabulary and the refusals and reads more than one subcommand makes."""
 
+import os
+from collections.abc import Callable
 from enum import StrEnum
+from pathlib import Path
 from typing import cast
 
-from . import body, forge, item_attempt, protocol, report, state_board
+from . import body, decide, forge, item_attempt, protocol, report, state_board, workboard
 from .session import RunContext
 
 
@@ -120,3 +123,49 @@ def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> N
             failed=f"set the label {label} on #{number}",
             recovery=f"set it with gh issue edit {number} --add-label {label}",
         ) from error
+
+
+class NotAnAttemptError(protocol.ClaimError):
+    """OUTCOME-05, QUOTE-03: an item whose block holds no `attempt` table."""
+
+
+def attempt_table_of(fresh: decide.FreshItem) -> dict[str, object]:
+    """The `attempt` table of the fresh item's block, refused when it holds none."""
+    table = item_attempt.attempt_table(fresh.located.data)
+    if table is None:
+        label = workboard.item_label(fresh.number, fresh.storage)
+        raise NotAnAttemptError(f"{label} is no attempt: its block holds no attempt table")
+    return table
+
+
+def write_attempt_block(
+    context: RunContext,
+    number: int,
+    *,
+    command: str,
+    compose: Callable[[decide.FreshItem], dict[str, object]],
+) -> body.Storage:
+    """The turn of a command that rewrites an item's `attempt` table, the storage of the item
+    it wrote returned: `compose` takes the item read afresh under its lock and returns its
+    block with the new table or raises a refusal; the body is written once, then the
+    `attempt` label follows under `github`. The item's wait signal stays, since no card is
+    answered."""
+    with decide.turn(
+        context, number, command=command, environment=os.environ, home=Path.home()
+    ) as fresh:
+        new_body = body.replace_block(fresh.body, fresh.located, compose(fresh))
+        decide.write_item_body(context.forge_writer, number, new_body, replacing=fresh.body)
+        label_as_an_attempt(context, number, new_body)
+    return fresh.storage
+
+
+def block_with_attempt(
+    fresh: decide.FreshItem, table: dict[str, object], *, refusal: type[protocol.ClaimError]
+) -> dict[str, object]:
+    """The fresh item's block with `table` as its `attempt`, refused as `refusal` with the
+    grammar's first sentence when the block would not be valid."""
+    data = {**fresh.located.data, item_attempt.ATTEMPT_KEY: table}
+    defects = item_attempt.attempt_defects(data)
+    if defects:
+        raise refusal(defects[0][1])
+    return data

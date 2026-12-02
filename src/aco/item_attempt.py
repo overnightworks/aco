@@ -12,6 +12,7 @@ from typing import cast
 
 from .card_rules import is_non_blank_text, is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, is_board_ruled_line, one_of
+from .item_quote import render_quote, words_defects
 from .toml_text import toml_string
 
 ATTEMPT_KEY = "attempt"
@@ -25,9 +26,12 @@ EVIDENCE_KEY = "evidence"
 REOPENS_WHEN_KEY = "reopens_when"
 SHOWN_KEY = "shown"
 SHOWN_LINE_KEY = "line"
+WORDS_KEY = "words"
+WORDS_PATH = f"{ATTEMPT_KEY}.{WORDS_KEY}"
 _OPEN_KEYS = (TRIED_KEY, BEFORE_KEY)
 _ENDING_KEYS = (OUTCOME_KEY, ENDED_ON_KEY, WHY_KEY, EVIDENCE_KEY, REOPENS_WHEN_KEY)
-_KNOWN_KEYS = frozenset((*_OPEN_KEYS, *_ENDING_KEYS, SHOWN_KEY))
+_OWN_KEYS = (*_OPEN_KEYS, *_ENDING_KEYS, SHOWN_KEY)
+_KNOWN_KEYS = frozenset((*_OWN_KEYS, WORDS_KEY))
 
 
 KEPT = "kept"
@@ -118,6 +122,20 @@ def _shown_defects(
     return []
 
 
+def _words_defects(table: Mapping[str, object]) -> list[tuple[str, str]]:
+    """The refusals of `words`: an array of one or more tables, each a quote."""
+    if WORDS_KEY not in table:
+        return []
+    entries = table[WORDS_KEY]
+    if not isinstance(entries, list) or not entries:
+        return [(WORDS_PATH, f"{WORDS_PATH} must be an array of one or more tables")]
+    return [
+        defect
+        for index, entry in enumerate(entries)
+        for defect in words_defects(entry, f"{WORDS_PATH}[{index}]")
+    ]
+
+
 def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `attempt`, none when it is absent."""
     if ATTEMPT_KEY not in data:
@@ -133,6 +151,7 @@ def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     ]
     defects.extend(_partial_ending_defects(table))
     defects.extend(_shown_defects(data, table))
+    defects.extend(_words_defects(table))
     defects.extend(
         (f"{ATTEMPT_KEY}.{key}", f"unknown key {ATTEMPT_KEY}.{key}")
         for key in sorted(set(table) - _KNOWN_KEYS)
@@ -154,18 +173,19 @@ def _rendered_value(value: object) -> str:
 
 
 def render_attempt(data: Mapping[str, object]) -> list[str]:
-    """The block lines of the `attempt` table, which `attempt_defects` has already found
-    valid, none when absent."""
+    """The block lines of the `attempt` table and its `[[attempt.words]]` entries, which
+    `attempt_defects` has already found valid, none when absent."""
     if ATTEMPT_KEY not in data:
         return []
     table = _as_table(data[ATTEMPT_KEY])
     return [
         "",
         f"[{ATTEMPT_KEY}]",
+        *(f"{key} = {_rendered_value(table[key])}" for key in _OWN_KEYS if key in table),
         *(
-            f"{key} = {_rendered_value(table[key])}"
-            for key in (*_OPEN_KEYS, *_ENDING_KEYS, SHOWN_KEY)
-            if key in table
+            line
+            for entry in cast("list[dict[str, object]]", table.get(WORDS_KEY, []))
+            for line in render_quote(entry, WORDS_PATH, in_array=True)
         ),
     ]
 
@@ -244,3 +264,10 @@ def ended_attempt(table: Mapping[str, object], ending: Ending) -> dict[str, obje
         REOPENS_WHEN_KEY: ending.reopens_when,
         **shown,
     }
+
+
+def quoted_attempt(table: Mapping[str, object], words: Mapping[str, str]) -> dict[str, object]:
+    """`table` with the quote `words` appended after every entry of its `words`; every other
+    key stays."""
+    entries = cast("list[object]", table.get(WORDS_KEY, []))
+    return {**table, WORDS_KEY: [*entries, words]}

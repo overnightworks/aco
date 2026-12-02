@@ -1,7 +1,7 @@
 """The block's table headers that stand on a line outside every fence. The block never
 reads such a line, so a body holding one is refused instead of losing the table. The
-array headers are data here; the single tables' header names come from the caller.
-Below `body`, this module returns plain findings and knows no defect type."""
+array headers are data here; the caller names the other tables, each matched as `[name]` and
+as `[[name]]`. Below `body`, this module returns plain findings and knows no defect type."""
 
 import re
 from collections.abc import Iterable
@@ -29,9 +29,10 @@ def _header_pattern(tables: Iterable[str]) -> re.Pattern[str]:
     """0 to 3 spaces of indent (four make an indented code block), blanks (spaces or
     tabs) inside the brackets and around the dot, trailing blanks and a trailing `#`
     comment."""
+    names = tuple(tables)
     headers = (
-        *(_header(name, r"\[\[", r"\]\]") for name in _ARRAY_TABLES),
-        *(_header(name, r"\[", r"\]") for name in tables),
+        *(_header(name, r"\[\[", r"\]\]") for name in (*_ARRAY_TABLES, *names)),
+        *(_header(name, r"\[", r"\]") for name in names),
     )
     return re.compile(rf"^ {{0,3}}(?P<header>{'|'.join(headers)})[ \t]*(?:#.*)?$")
 

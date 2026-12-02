@@ -8,10 +8,16 @@ from datetime import date, datetime
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from mcp_echoes import without
-from said_twice_tables import FENCE_TEXT, RECORD, WORDS, hand_written
+from said_twice_tables import FENCE_TEXT, RECORD, WORDS, hand_written, words_of
 
 from aco import body, item_quote, item_said_twice
 
+EDITED_WORDS = [
+    (
+        "said_twice.words.hash",
+        "said_twice.words was edited after it was recorded; a corrected quote is recorded anew",
+    )
+]
 ONE_LINE = "must be a non-empty one-line string"
 CAUSE_REASON = "must be not_written, not_found, or not_followed"
 ROLE_REASON = "must be one unpadded non-empty line of at most 512 characters"
@@ -38,14 +44,11 @@ def _with(**changes: object) -> dict[str, object]:
         pytest.param(_with(cause="not_followed"), id="not-followed"),
         pytest.param(_with(said_on=date(2999, 1, 1)), id="said-in-the-future"),
         pytest.param(_with(recorded_by="r" * 512), id="role-at-the-limit"),
-        pytest.param(_with(words={**WORDS, "text": " both\n sides "}), id="padded-multiline-text"),
-        pytest.param(
-            _with(words={**WORDS, "hash": "sha256:" + "f" * 64}), id="hash-of-other-words"
-        ),
+        pytest.param(_with(words=words_of(" both\n sides ")), id="padded-multiline-text"),
     ],
 )
 def test_a_complete_said_twice_table_is_valid(table: dict[str, object]) -> None:
-    """Spec: BODY-147, BODY-152, BODY-156"""
+    """Spec: BODY-147, BODY-152, BODY-169"""
     parsed = body.parse_body(hand_written(table))
 
     assert parsed.read_state is body.BodyReadState.VALID
@@ -113,6 +116,16 @@ def test_a_block_without_a_said_twice_table_is_valid() -> None:
             id="words-text-blank",
         ),
         pytest.param(
+            _with(words={**WORDS, "hash": "sha256:" + "f" * 64}),
+            EDITED_WORDS,
+            id="hash-of-other-words",
+        ),
+        pytest.param(
+            _with(words={**WORDS, "text": " both\n sides "}),
+            EDITED_WORDS,
+            id="padded-multiline-text-under-the-hash-of-other-words",
+        ),
+        pytest.param(
             _with(topic="x"),
             [("said_twice.topic", "unknown key said_twice.topic")],
             id="unknown-key",
@@ -122,7 +135,7 @@ def test_a_block_without_a_said_twice_table_is_valid() -> None:
 def test_a_wrong_said_twice_table_is_refused_by_its_key(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
-    """Spec: BODY-148, BODY-149, BODY-150, BODY-151, BODY-152, BODY-153, BODY-154"""
+    """Spec: BODY-148, BODY-149, BODY-150, BODY-151, BODY-152, BODY-153, BODY-154, BODY-177"""
     assert _defects(hand_written(table)) == expected
 
 
