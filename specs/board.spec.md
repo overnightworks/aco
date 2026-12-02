@@ -151,7 +151,7 @@ does, before either reads a single issue -- cited there, not restated.
 - BOARD-72: An item whose body does not read (BODY-50, BOARD-54) carries `caller` and `caller_item` `null`, and a child's walk ends at it; so does a chain that comes back to an item it passed.
 - BOARD-73: `caller` moves no item's `actionable` or `actionable_reason`; it moves the order only through the level (`specs/next.spec.md`, NEXT-78).
 - BOARD-74: Each item object carries `priority_level`, `critical`, `first` or `normal` (NEXT-78, NEXT-83), before `priority_category`.
-- BOARD-75: Each item object carries `priority_source` after `priority_level`: whose setting gave a `first` level, `head` for the label `priority:first` or `caller` for the caller `operator`, and `null` otherwise.
+- BOARD-75: Each item object carries `priority_source` after `priority_level`: `head` when the label `priority:first` gave a `first` level, `caller` when the caller `operator` did, else `null`.
 - BOARD-76: `priority_bucket` is the item's critical label or `bug` when its own label or kind is critical, else `blocker`, `last-child` or `unlabelled`.
 
 ## Never
