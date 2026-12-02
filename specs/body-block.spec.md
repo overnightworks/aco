@@ -34,7 +34,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
 | `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
-| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162, BODY-170..BODY-181 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162, BODY-170..BODY-182 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `said_twice` valid or defective | BODY-146..BODY-155, BODY-157, BODY-169, BODY-177, BODY-181 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `caller` valid or defective | BODY-164..BODY-168 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
@@ -352,7 +352,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-175: Any other `line` prints `body malformed: attempt.shown.line: attempt.shown.line <N> names no line of this item ruled on the board`, exit `2` (see E-BODY-31).
 - BODY-176: BODY-175 covers an index past the end, a yes/no, withdrawn, open or returned line, and a line ruled with `via` `chat` or `default`.
 - BODY-178: An `[attempt]`, running or ended, may carry `[[attempt.words]]` entries, each a quote as BODY-154, BODY-155 and BODY-169 say, a field named `attempt.words[<i>].<key>` (see E-BODY-32).
-- BODY-179: A `words` that is no array or empty prints `body malformed: attempt.words: attempt.words must be an array of one or more tables`; a non-table entry, `attempt.words[<i>] must be a table`.
+- BODY-179: A `words` that is no array or empty prints `body malformed: attempt.words: attempt.words must be an array of one or more tables`, exit `2`.
+- BODY-182: An `[[attempt.words]]` entry that is no table prints `body malformed: attempt.words[<i>]: attempt.words[<i>] must be a table`, exit `2`.
 - BODY-180: Any write keeps every `[[attempt.words]]` entry in order, value for value, `text` unstripped, after the `[attempt]` keys, byte-stable through a second write.
 - BODY-137: Any write of the block keeps the `[attempt]` table key for key and value for value, after `[step]` and ahead of every `[[expectation]]` and `[[slice]]` table, byte-stable through a second write.
 - BODY-158: An `[attempt]` without the ending keys runs, one with them has ended; aco's refusal to close, land, release or store a running attempt names its subject, `is`, and BODY-159's phrase.

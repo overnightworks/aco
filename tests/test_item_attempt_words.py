@@ -54,7 +54,7 @@ def test_an_attempt_with_quoted_words_is_valid(table: dict[str, object]) -> None
 def test_words_that_are_no_array_of_tables_are_refused(
     words: object, expected: list[tuple[str, str]]
 ) -> None:
-    """Spec: BODY-179"""
+    """Spec: BODY-179, BODY-182"""
     defects = body_defects(hand_written({**OPEN_TABLE, "words": words}))
 
     assert defects == expected
@@ -69,7 +69,7 @@ def test_an_edited_entry_is_named_by_its_index() -> None:
     assert defects == [(f"{PATH}[1].hash", f"{PATH}[1] {EDITED}")]
 
 
-def test_a_rewrite_keeps_each_entry_after_the_shown_line_and_changes_no_byte() -> None:
+def test_a_rewrite_keeps_each_entry_after_the_shown_line() -> None:
     """Spec: BODY-180"""
     words = [words_of(FENCE_TEXT), words_of(" padded\nlines "), words_of("One line.")]
     table = {**ENDED_TABLE, "shown": {"line": 1}, "words": words}
