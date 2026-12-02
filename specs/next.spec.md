@@ -95,7 +95,7 @@ other printable space are text.
 
 ## A work item action
 
-- NEXT-02: The top-ranked item prints `<label> score <s>: <title>`, `first ` before `score` when its level is `first` (E-NEXT-27), then `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch, exit `0` (E-NEXT-01).
+- NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (`first ` per E-NEXT-27), `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch; exit `0`.
 - NEXT-72: An item's score adds 20 per open dependent in any repository, counted as `unblocks_count` (`github`: the listing's count; `state-ref`: open `blocked_by` items); it ranks as `blocker`.
 - NEXT-41: From any other checkout, where `claim` refuses, `Run:` is `aco start <n> --slug=<slug>`, the title's slug, else the id: `!!! ???` gives the number under `github`, the id under `state-ref` (E-NEXT-14).
 - NEXT-42: A scope `claim` calls wide here (four paths, or a directory such as `src`) and no body `whole` ends `Run:` with `--whole <reason>`; with `whole` set, it is left out (E-NEXT-14).
@@ -110,12 +110,12 @@ other printable space are text.
 
 - NEXT-78: Every open item has one level, `critical`, `first` or `normal`; no configuration sets it.
 - NEXT-79: An item is `critical` when it carries the label `security`, `data` or `ci` (any case) or is a Bug, its own and never inherited along the container chain.
-- NEXT-80: Else an item is `first` when it or its nearest open container on the same board carries the label `priority:first`, or when its caller is `operator` (`specs/board.spec.md`, BOARD-69, BOARD-70). Else it is `normal`.
+- NEXT-80: Else an item is `first` when it or its nearest open container on the same board carries `priority:first`, or when its caller is `operator` (BOARD-69, BOARD-70). Else it is `normal`.
 - NEXT-81: `priority:first` is read from the item's labels: the forge's under `github`, the `[record]` table's `labels` under `state-ref`. The container walk ends where BOARD-72 ends a caller's.
 - NEXT-82: A label counts on any item, whoever wrote it; a label on an item whose body does not read gives no level and passes none.
 - NEXT-83: An open item that an open item of the same board names as a blocker takes the higher of its own level and that item's, with that item's source, through every link of such a chain.
-- NEXT-84: A blocker is named through the forge's native blocked-by relation under `github` and through the `[record]`'s `blocked_by` under `state-ref`; a dependent in another repository and a pull request lift nothing.
-- NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: level `critical`, then `first` set by a head's label, then `first` set by the caller, then `normal`.
+- NEXT-84: A blocker is named by the forge's native blocked-by relation under `github` and by the `[record]`'s `blocked_by` under `state-ref`; a dependent in another repository or a pull request lifts nothing.
+- NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first` by a head's label, `first` by the caller, then `normal`.
 - NEXT-86: Inside a level, the order is a critical label or a Bug, then a blocker (NEXT-72), then the last open child of a container one of whose children closed, then the rest.
 - NEXT-87: Then the higher score, then the critical label's place in `security`, `data`, `ci` with a Bug after them, then the container, then the number.
 
