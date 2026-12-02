@@ -1,5 +1,5 @@
 claim_id = "0d1ac324e948437198ad9506bdf07589"
-agent = "Claude 9f51b412-5bf4-476a-921f-6a524c590917"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
 role = "builder"
 base = "75e4937f1fa3f6cf90ad718e05ddee3f038ec79c"
 branch = "claude/issue-1230-quoted-words-carry-a-hash-aco-checks"
