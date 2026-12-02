@@ -11515,7 +11515,7 @@ def test_an_item_command_works_through_the_one_forge_its_run_context_builds(
         [pytest.MonkeyPatch, Path, Callable[[str], None]], tuple[FakeForge, list[str]]
     ],
 ) -> None:
-    """`session._build_forge`, asked through `RunContext.forge`,
+    """`session.build_forge`, asked through `RunContext.forge`,
     is the one place a run's forge is constructed -- an item command never
     builds a `GitHubForge` or a state-ref board of its own beside it."""
     client, argv = arrange(monkeypatch, empty_checkout, pipe_onto_stdin)
@@ -11528,7 +11528,7 @@ def test_an_item_command_works_through_the_one_forge_its_run_context_builds(
     def unused(*_args: object, **_kwargs: object) -> None:
         pytest.fail("an item command built a forge beside its run context")
 
-    monkeypatch.setattr(session, "_build_forge", build_forge)
+    monkeypatch.setattr(session, "build_forge", build_forge)
     monkeypatch.setattr(github, "GitHubForge", unused)
     monkeypatch.setattr(session, "_state_ref_forge", unused)
 

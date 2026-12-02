@@ -19,7 +19,7 @@ from datetime import date
 from enum import StrEnum
 from typing import NamedTuple, cast
 
-from .card_picture import _expectation_picture_defect
+from .card_picture import picture_defect
 from .card_rules import ASKED_BY, asked_by_defect, card_rule_defects
 from .toml_text import toml_multiline_string, toml_string
 
@@ -207,7 +207,7 @@ def _letter_defect(letters: tuple[str, ...]) -> Callable[[object], str | None]:
 EXPECTATION_OPTIONAL_FIELDS: tuple[tuple[str, Callable[[object], str | None]], ...] = (
     ("question", _expectation_question_defect),
     ("example", _non_empty_string_defect),
-    (_PICTURE, _expectation_picture_defect),
+    (_PICTURE, picture_defect),
 )
 _EXPECTATION_KNOWN_KEYS = frozenset(
     {"text", "ruling", "ruled_on", *(key for key, _ in EXPECTATION_OPTIONAL_FIELDS)}
@@ -493,7 +493,7 @@ def _option_line_picture_defects(prefix: str, entry: dict[str, object]) -> list[
     defects = [
         defect
         for path, picture in pictures
-        for defect in _field_defect(path, _expectation_picture_defect(picture))
+        for defect in _field_defect(path, picture_defect(picture))
     ]
     total = sum(len(picture.encode("utf-8")) for _, picture in pictures if isinstance(picture, str))
     if total > OPTION_LINE_PICTURES_MAXIMUM_BYTES:

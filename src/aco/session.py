@@ -138,7 +138,7 @@ def _state_ref_forge(context: RunContext) -> state_board.StateRefBoard:
     )
 
 
-def _build_forge(context: RunContext) -> forge.ForgeReader:
+def build_forge(context: RunContext) -> forge.ForgeReader:
     """The forge adapter for `context`'s own `storage` pin,
     never chosen by the canonical remote's host: `github` (the default)
     builds `github.GitHubForge`; `state-ref` builds
@@ -161,7 +161,7 @@ def run_context(repo: forge.RepositoryId | None) -> RunContext:
     repository at all."""
     return RunContext(
         repo,
-        build_forge=_build_forge,
+        build_forge=build_forge,
         ruling_search=github_search.GitHubRulingSearch(github.bounded_command),
         board_probe=github_probe.GitHubBoardProbe(github.response_command),
     )
@@ -435,7 +435,7 @@ class RunContext:
         self.now = now
         self.ruling_search = ruling_search
         self.board_probe = board_probe
-        self._build_forge = build_forge
+        self._forge_builder = build_forge
         self._fetched_trunk_remote: str | None = None
 
     def for_directory(self, directory: Path, *, is_toplevel: bool = False) -> RunContext:
@@ -446,7 +446,7 @@ class RunContext:
         child holds it as read instead of asking git a second time."""
         child = RunContext(
             self.repo,
-            build_forge=self._build_forge,
+            build_forge=self._forge_builder,
             directory=directory,
             today=self.today,
             now=self.now,
@@ -466,7 +466,7 @@ class RunContext:
         configuration names when that is another."""
         child = RunContext(
             self.repo,
-            build_forge=self._build_forge,
+            build_forge=self._forge_builder,
             directory=self.directory,
             today=self.today,
             now=self.now,
@@ -665,7 +665,7 @@ class RunContext:
 
     @cached_property
     def forge(self) -> forge.ForgeReader:
-        return self._build_forge(self)
+        return self._forge_builder(self)
 
     @property
     def forge_writer(self) -> forge.ForgeWriter:

@@ -354,7 +354,7 @@ def test_context_refusal(
         monkeypatch.setattr(
             session,
             "run_context",
-            lambda repo: searchless(repo, build_forge=session._build_forge, directory=directory),
+            lambda repo: searchless(repo, build_forge=session.build_forge, directory=directory),
         )
 
     def forbidden(*args, **kwargs):

@@ -124,7 +124,7 @@ from aco.body import BodyReadState, ContractDefect, parse_body, render_block
 )
 def test_expectation_picture_is_refused_by_the_parser(picture: str, match: str) -> None:
     """A body carrying the bad picture reads MALFORMED at
-    `expectation[0].picture`; `card_picture._expectation_picture_defect`
+    `expectation[0].picture`; `card_picture.picture_defect`
     is the one owner of the rule."""
     malformed_body = block_body(
         render_block(
@@ -150,7 +150,7 @@ def test_expectation_picture_allows_an_internal_anchor_href_with_surrounding_spa
     lookahead, so a greedy `\\s*` must not be free to backtrack onto that
     whitespace and misread it as an external value's first character."""
     picture = '<svg><a href = "#x"><circle cx="5" cy="5" r="4"/></a></svg>'
-    assert card_picture._expectation_picture_defect(picture) is None
+    assert card_picture.picture_defect(picture) is None
 
 
 def test_expectation_picture_allows_an_unrelated_animation_to_an_external_url() -> None:
@@ -163,7 +163,7 @@ def test_expectation_picture_allows_an_unrelated_animation_to_an_external_url() 
         '<svg><animate attributeName="href" to="#ok"/>'
         '<animate attributeName="x" to="http://evil.example"/></svg>'
     )
-    assert card_picture._expectation_picture_defect(picture) is None
+    assert card_picture.picture_defect(picture) is None
 
 
 def test_expectation_picture_allows_an_animated_href_with_every_values_segment_internal() -> None:
@@ -171,4 +171,4 @@ def test_expectation_picture_allows_an_animated_href_with_every_values_segment_i
     two internal anchors are as harmless as one, so a picture must not be
     refused just because `values` contains a semicolon."""
     picture = '<svg><animate attributeName="href" values="#a;#b"/></svg>'
-    assert card_picture._expectation_picture_defect(picture) is None
+    assert card_picture.picture_defect(picture) is None
