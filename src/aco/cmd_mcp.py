@@ -375,7 +375,7 @@ def record_said_twice(label: str, told: item_said_twice.SaidTwice) -> dict[str, 
     defects = item_said_twice.said_twice_defects({item_said_twice.SAID_TWICE_KEY: table})
     if defects:
         raise protocol.ClaimError("; ".join(message for _, message in defects))
-    # Storage is proven `github` above, so the cast is honest: `session._build_forge` builds
+    # Storage is proven `github` above, so the cast is honest: `session.build_forge` builds
     # exactly a `github.GitHubForge` for every other storage pin.
     client = cast(github.GitHubForge, context.forge)
     written = decide.record_said_twice(context, told, table, close=client.close_issue)

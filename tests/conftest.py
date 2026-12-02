@@ -108,7 +108,7 @@ def frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         session,
         "run_context",
-        lambda repo: searchless(repo, build_forge=session._build_forge, today=FROZEN_CLI_NOW.date),
+        lambda repo: searchless(repo, build_forge=session.build_forge, today=FROZEN_CLI_NOW.date),
     )
 
 

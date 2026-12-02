@@ -600,7 +600,7 @@ def test_reset_ignores_repo_without_resolving_a_forge(
     def forbidden(*args, **kwargs):
         pytest.fail("reset must not resolve a forge")
 
-    monkeypatch.setattr(session, "_build_forge", forbidden)
+    monkeypatch.setattr(session, "build_forge", forbidden)
     capsys.readouterr()
     result = run_cli([*repo, "reset", *mode], capsys)
     remote = state_ref_tip(bare_remote)

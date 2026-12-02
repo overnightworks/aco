@@ -1,5 +1,5 @@
 """The card picture rules: whether an `[[expectation]]` card's inline-SVG
-picture is safe to show. Pure; the one entry is `_expectation_picture_defect`, which
+picture is safe to show. Pure; the one entry is `picture_defect`, which
 `expectation_grammar` calls for the field table and the line read.
 """
 
@@ -97,7 +97,7 @@ def _expectation_picture_content_refusals(value: str) -> tuple[tuple[bool, str],
     )
 
 
-def _expectation_picture_defect(value: object) -> str | None:
+def picture_defect(value: object) -> str | None:
     """The refusal sentence for an invalid `[[expectation]]` picture, or
     `None` for a valid one: an inline SVG, rooted at `<svg`, at
     most `EXPECTATION_PICTURE_MAXIMUM_BYTES`, and free of every refusal
