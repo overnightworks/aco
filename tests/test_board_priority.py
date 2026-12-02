@@ -204,7 +204,7 @@ SUB_ORDERS = {
     SUB_ORDERS.values(),
     ids=SUB_ORDERS.keys(),
 )
-def test_priority_rank_sub_order(
+def test_inside_a_level_critical_goes_first_then_a_blocker_then_a_last_child_then_the_rest(
     labels: tuple[str, ...],
     unblocks_count: int,
     kind: ItemKind | None,
@@ -228,4 +228,11 @@ def test_levels_go_critical_then_first_by_head_then_first_by_caller_then_normal(
         (board_priority.Level.FIRST, board_priority.LevelSource.HEAD),
     )
 
-    assert [board_priority.level_order(level, source) for level, source in levels] == [3, 2, 0, 1]
+    ordered = sorted(levels, key=lambda level: board_priority.level_order(*level))
+
+    assert ordered == [
+        (board_priority.Level.CRITICAL, None),
+        (board_priority.Level.FIRST, board_priority.LevelSource.HEAD),
+        (board_priority.Level.FIRST, board_priority.LevelSource.CALLER),
+        (board_priority.Level.NORMAL, None),
+    ]
