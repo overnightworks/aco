@@ -45,6 +45,8 @@ flowchart LR
     Mcp --> Repos
     Mcp --> Inbox
     Mcp -->|"read_startable: the board's startable work in each checkout"| Startable["startable projection<br/>inbox.py"]
+    Mcp -->|"read_attempts: what was tried, per board"| Attempts["attempts projection<br/>attempts.py"]
+    Attempts --> Inbox
     Plans["aco fleet-plans<br/>cmd_fleet_plans.py"]
     Plans --> Repos
     Plans --> Inbox
@@ -158,8 +160,9 @@ stranger's; a state-ref item counts as a member's, since only a writer of the
 state ref can create one), because in a public repository a stranger can open an
 issue carrying a card. `inbox.py` owns that per-repository read; `aco rulings`
 and `aco next` stay unfiltered, and so is `read_startable` of `aco mcp`, which
-projects the board `aco board --json` builds in each repository's checkout. It
-and `aco fleet-plans` share the discovery and the concurrent read and keep no
+projects the board `aco board --json` builds in each repository's checkout.
+`read_attempts` reads only members' items, as `inbox.py` does, and passes the response
+store. `aco mcp` and `aco fleet-plans` share the discovery and the concurrent read and keep no
 state of their own; their GitHub reads pass the response store. The write tools of `aco mcp` and the
 board's step answer each write one line or wait in the item's turn, and `record_said_twice` writes one new
 item per call, the session's word that he explained again

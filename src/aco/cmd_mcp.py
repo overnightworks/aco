@@ -4,12 +4,13 @@ startable and rulings reads and the card, answer, step and said-twice writes it 
 import argparse
 import os
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TextIO, cast
 
 from . import (
+    attempts,
     board_link,
     body,
     card_rules,
@@ -60,12 +61,12 @@ def read_inbox() -> dict[str, object]:
     return inbox.inbox_json(inbox.read(inbox.discovered(), inbox.read_repository))
 
 
-def read_startable() -> dict[str, object]:
-    """What can start on the board of every repository the scan found; a repository
-    whose board cannot be read is listed with the sentence."""
+def _read_boards(read_board: Callable[[RunContext], Mapping[str, object]]) -> dict[str, object]:
+    """What `read_board` gives for the checkout of every repository the scan found; a
+    repository whose board cannot be read is listed with the sentence."""
     discovery = inbox.discovered()
     entries = inbox.read_each(
-        discovery, lambda repository: inbox.startable_reading(inbox.context_of(repository))
+        discovery, lambda repository: read_board(inbox.context_of(repository))
     )
     return {
         "root": str(discovery.root),
@@ -77,6 +78,16 @@ def read_startable() -> dict[str, object]:
         ],
         "unreadable": inbox.unreadable_json(discovery.unavailable),
     }
+
+
+def read_startable() -> dict[str, object]:
+    """What can start on the board of every repository the scan found."""
+    return _read_boards(inbox.startable_reading)
+
+
+def read_attempts() -> dict[str, object]:
+    """What was tried on the board of every repository the scan found."""
+    return _read_boards(attempts.attempts_reading)
 
 
 @dataclass(frozen=True)
@@ -388,6 +399,7 @@ def serve(requests: Iterable[bytes], replies: TextIO) -> None:
         record_said_twice,
         read_startable,
         read_rulings,
+        read_attempts,
     )
 
     def answer(request: bytes) -> str | None:

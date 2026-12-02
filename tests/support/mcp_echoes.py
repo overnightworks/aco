@@ -16,6 +16,11 @@ STARTABLE: dict[str, object] = {
     "repositories": [{"repository": "owner/a", "startable": [], "uncut": [], "audits_due": []}],
     "unreadable": [],
 }
+ATTEMPTS: dict[str, object] = {
+    "root": "/work",
+    "repositories": [{"repository": "owner/a", "attempts": [], "more": 0}],
+    "unreadable": [],
+}
 
 
 def echoing_ask(label: str, number: int, card: Mapping[str, object]) -> Mapping[str, object]:
@@ -75,6 +80,7 @@ def serve(
     record_said_twice: mcp_server.RecordSaidTwice = echoing_said_twice,
     read_startable: mcp_server.ReadStartable = lambda: STARTABLE,
     read_rulings: mcp_server.ReadRulings = echoing_read_rulings,
+    read_attempts: mcp_server.ReadAttempts = lambda: ATTEMPTS,
 ) -> dict[str, Any]:
     tools = mcp_server.Tools(
         read_inbox,
@@ -85,6 +91,7 @@ def serve(
         record_said_twice,
         read_startable,
         read_rulings,
+        read_attempts,
     )
     line = mcp_server.reply(message if isinstance(message, str) else json.dumps(message), tools)
     assert line is not None

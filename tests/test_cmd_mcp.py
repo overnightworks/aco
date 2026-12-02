@@ -137,6 +137,7 @@ def test_a_session_lists_the_tool_and_reads_the_waiting_lines_of_every_repositor
         "answer_step",
         "record_said_twice",
         "read_startable",
+        "read_attempts",
         "read_rulings",
     ]
     assert inbox["isError"] is False
