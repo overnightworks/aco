@@ -4,13 +4,15 @@ and the defects the codec reads out of a refused body."""
 import json
 import tomllib
 from datetime import date, timedelta
+from typing import cast
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import FROZEN_CLI_NOW, CliRun, run_cli
+from label_witness import LabelWitnessForge
 from store_fixtures import item_record
 
-from aco import body, item_attempt
+from aco import body, forge, item_attempt
 
 OPEN_TABLE: dict[str, object] = {"tried": "A top role.", "before": "none"}
 ENDED_TABLE: dict[str, object] = {
@@ -54,11 +56,20 @@ def _toml_value(value: object) -> str:
 
 
 def _is_array_of_tables(value: object) -> bool:
-    return isinstance(value, list) and bool(value) and all(isinstance(entry, dict) for entry in value)
+    return (
+        isinstance(value, list) and bool(value) and all(isinstance(entry, dict) for entry in value)
+    )
 
 
 def _is_nested(value: object) -> bool:
     return isinstance(value, dict) or _is_array_of_tables(value)
+
+
+def _entries(value: object) -> list[dict[str, object]]:
+    """The tables a nested value stands for: itself, or each entry of an array of tables."""
+    if isinstance(value, list):
+        return cast("list[dict[str, object]]", value)
+    return [cast("dict[str, object]", value)]
 
 
 def _table_lines(header: str, table: dict[str, object], *, in_array: bool = False) -> list[str]:
@@ -69,9 +80,10 @@ def _table_lines(header: str, table: dict[str, object], *, in_array: bool = Fals
         *(f"{key} = {_toml_value(value)}" for key, value in scalars),
     ]
     for key, value in nested:
-        entries = value if isinstance(value, list) else [value]
-        for entry in entries:
-            lines.extend(["", *_table_lines(f"{header}.{key}", entry, in_array=isinstance(value, list))])
+        for entry in _entries(value):
+            lines.extend(
+                ["", *_table_lines(f"{header}.{key}", entry, in_array=isinstance(value, list))]
+            )
     return lines
 
 
@@ -141,3 +153,11 @@ def attempt_beside_lines(attempt_toml: str, *lines: str) -> str:
     return block_body(
         MINIMAL_BLOCK_TOML + "\n[attempt]\n" + attempt_toml + "".join(f"\n{line}" for line in lines)
     )
+
+
+def served_issue(
+    raw_body: str, *, state: forge.ItemState = forge.ItemState.OPEN, is_landing: bool = False
+) -> LabelWitnessForge:
+    """A forge whose issue 7 holds `raw_body`."""
+    reference = forge.ItemReference(state, "Karte", raw_body, is_landing, author_is_member=True)
+    return LabelWitnessForge(issue_references={7: reference})
