@@ -211,7 +211,7 @@ def test_evidence_without_one_pointer_line_is_refused(evidence: object) -> None:
         ),
     ],
 )
-def test_a_key_beside_the_eight_is_refused_by_name(
+def test_a_key_beside_the_nine_is_refused_by_name(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
     """Spec: BODY-130"""
