@@ -181,7 +181,7 @@ then LAND-79, LAND-92, LAND-96 and LAND-21, and only then LAND-19.
 
 - LAND-29: `release <n> --merged <pr>` succeeds once the pull request merged into default and its merge commit's `Work-Item:` trailer names this item; LAND-55 closes an open one first unless REL-47.
 - LAND-69: A pull request's merge commit is the one GitHub recorded for its merge: a merge commit, `aco land`'s squash commit (LANDCMD-27) or `quality merge`'s; LAND-29, 62, and 64 read each alike.
-- LAND-49: A successful `--merged` release prints `freed: <label>, <label>` (or `none`) and `next: <label> [first ]score <s>: <title>` as NEXT-02 prints it (or `none`); `--json` carries `"freed": [n,...]` and `"next": n`/`null`.
+- LAND-49: A successful `--merged` release prints `freed: <label>, <label>` (or `none`) and `next:` as NEXT-02 prints its first line (or `none`); `--json` carries `"freed": [n,...]` and `"next": n`/`null`.
 - LAND-82: A successful release's `next:` (and `--json` `next`) never names the item it closed, even while the forge's open listing still shows that item.
 - LAND-30: A pull request that is not merged refuses `pull request #<n> is not merged`, exit `2`, before anything is written.
 - LAND-31: A pull request merged into a branch other than the default refuses `pull request #<n> merged into '<branch>', not the default branch '<default>'`, exit `2`.
