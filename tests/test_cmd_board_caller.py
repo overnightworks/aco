@@ -5,13 +5,12 @@ body's (`specs/board.spec.md` BOARD-69..BOARD-73). The forge is the only fake.""
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
 
 import pytest
 from board_fixtures import (
     board_issue,
-    complete_contract,
-    container_with_children,
+    typed_body,
+    typed_container,
 )
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
@@ -22,8 +21,6 @@ from aco.body import ItemKind
 
 OPERATOR = {"kind": "operator"}
 LANDED_ITEM = 31
-# A body whose block fails validation: the table it holds is never read.
-MALFORMED_WHOLE = "x" * 513
 
 ITEM_CALLERS = [
     pytest.param(30, ("operator", 30), id="container-with-its-own-kind"),
@@ -43,45 +40,27 @@ ITEM_CALLERS = [
 ]
 
 
-def _typed(contract_next: str, kind: str | None, *, malformed: bool = False) -> str:
-    entries: dict[str, Any] = {} if kind is None else {"caller": {"kind": kind}}
-    if malformed:
-        entries["whole"] = MALFORMED_WHOLE
-    return complete_contract(contract_next, **entries)
-
-
-def _typed_container(
-    number: int, open_children: tuple[int, ...], kind: str | None, *, malformed: bool = False
-) -> tuple[workboard.Issue, workboard.ChildList]:
-    return container_with_children(
-        number,
-        closed=0,
-        open_children=open_children,
-        body=_typed("Cut.", kind, malformed=malformed),
-    )
-
-
 def _forge_of_every_case() -> FakeForge:
     """`#30` types `operator` over `#31` (untyped), `#32` (`agent`), `#35` (untyped, over `#36`),
     `#37` (a non-member's, `person`, over `#38`), `#39` (malformed, over `#40`) and `#41`
     (`ruling`, over `#42`, untyped); `#33` is a non-member's standalone `operator`; `#50` and
     `#51` list each other; `#31` is landed."""
-    top, top_children = _typed_container(30, (31, 32, 35, 37, 39, 41), "operator")
-    untyped, untyped_children = _typed_container(35, (36,), None)
-    stranger, stranger_children = _typed_container(37, (38,), "person")
-    malformed, malformed_children = _typed_container(39, (40,), "agent", malformed=True)
-    nearer, nearer_children = _typed_container(41, (42,), "ruling")
-    first, first_children = _typed_container(50, (51,), None)
-    second, second_children = _typed_container(51, (50,), None)
+    top, top_children = typed_container(30, (31, 32, 35, 37, 39, 41), "operator")
+    untyped, untyped_children = typed_container(35, (36,), None)
+    stranger, stranger_children = typed_container(37, (38,), "person")
+    malformed, malformed_children = typed_container(39, (40,), "agent", malformed=True)
+    nearer, nearer_children = typed_container(41, (42,), "ruling")
+    first, first_children = typed_container(50, (51,), None)
+    second, second_children = typed_container(51, (50,), None)
     members = (top, untyped, nearer, malformed, first, second)
     tasks = (
-        board_issue(31, "Task 31", _typed("Ship 31.", None), kind=ItemKind.TASK),
-        board_issue(32, "Task 32", _typed("Ship 32.", "agent"), kind=ItemKind.TASK),
-        board_issue(33, "Task 33", _typed("Ship 33.", "operator"), author_is_member=False),
-        board_issue(36, "Task 36", _typed("Ship 36.", None), kind=ItemKind.TASK),
-        board_issue(38, "Task 38", _typed("Ship 38.", None), kind=ItemKind.TASK),
-        board_issue(40, "Task 40", _typed("Ship 40.", None), kind=ItemKind.TASK),
-        board_issue(42, "Task 42", _typed("Ship 42.", None), kind=ItemKind.TASK),
+        board_issue(31, "Task 31", typed_body("Ship 31.", None), kind=ItemKind.TASK),
+        board_issue(32, "Task 32", typed_body("Ship 32.", "agent"), kind=ItemKind.TASK),
+        board_issue(33, "Task 33", typed_body("Ship 33.", "operator"), author_is_member=False),
+        board_issue(36, "Task 36", typed_body("Ship 36.", None), kind=ItemKind.TASK),
+        board_issue(38, "Task 38", typed_body("Ship 38.", None), kind=ItemKind.TASK),
+        board_issue(40, "Task 40", typed_body("Ship 40.", None), kind=ItemKind.TASK),
+        board_issue(42, "Task 42", typed_body("Ship 42.", None), kind=ItemKind.TASK),
     )
     landing = workboard.PullRequest(
         900,
@@ -157,8 +136,8 @@ def test_a_kind_changes_the_actionability_of_no_item(
         monkeypatch,
         FakeForge(
             board_issues=(
-                board_issue(41, "Task 41", _typed("Ship 41.", None)),
-                board_issue(42, "Task 42", _typed("Ship 42.", "operator")),
+                board_issue(41, "Task 41", typed_body("Ship 41.", None)),
+                board_issue(42, "Task 42", typed_body("Ship 42.", "operator")),
             )
         ),
     )
@@ -171,7 +150,7 @@ def test_a_kind_changes_the_actionability_of_no_item(
     } == {41: (True, None), 42: (True, None)}
 
 
-def test_a_state_ref_child_takes_the_kind_of_the_container_item_new_typed(
+def test_a_state_ref_child_takes_the_kind_of_the_container_item_newtyped_body(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
