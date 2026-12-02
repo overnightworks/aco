@@ -53,7 +53,7 @@ def body_shape_defects(
 def state_ref_board(context: RunContext) -> state_board.StateRefBoard:
     """`context`'s own forge as the state-ref board, for an item command
     that has already refused every other storage pin: under `state-ref`
-    `session._build_forge` builds exactly `session._state_ref_forge`'s board, so the cast is
+    `session.build_forge` builds exactly `session._state_ref_forge`'s board, so the cast is
     honest, not a suppression -- the same narrowing `RunContext.forge_writer`
     performs for the generic writing surface."""
     return cast(state_board.StateRefBoard, context.forge)

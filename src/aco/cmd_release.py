@@ -492,7 +492,7 @@ def _verify_and_close_merged_release(
     """A github `--merged` release's forge half, run once `selected` is resolved and its releaser
     authorized: an unauthorized or mismatched-claim release never reaches the forge. `storage` is
     proven `github` here (`release_transition` returned for `state-ref`), so the cast is honest:
-    `session._build_forge` builds exactly a `github.GitHubForge` for every other storage pin. The
+    `session.build_forge` builds exactly a `github.GitHubForge` for every other storage pin. The
     close runs before the release transition, so a close failure leaves the claim live."""
     client = cast(github.GitHubForge, context.forge)
     storage = context.config.storage
@@ -632,7 +632,7 @@ def _cmd_release_landed(
         landings, identity.issue, cast(str, parsed.merged), context.config.storage
     )
     # `storage` is already proven `state-ref` by `release_transition`, so
-    # this cast is honest: `session._build_forge` builds exactly a `StateRefBoard`.
+    # this cast is honest: `session.build_forge` builds exactly a `StateRefBoard`.
     client = cast(state_board.StateRefBoard, context.forge)
     item = client.item_reference(identity.issue)
     if item.state is forge.ItemState.MISSING:
