@@ -15,9 +15,9 @@ by name, and its autouse `_isolate_agent_identity` applies to every test;
 `check_pull_request_fixtures` gives the `aco check <pr>` tests their `check_pull_request`;
 `lane_record_runs_world` gives the `aco lane-record begin` and `add` tests their world;
 `discovery_fixtures` gives the modules that run aco over a configured root their
-`config_file`, `root` and `here`; `wait_fixtures` gives the `aco wait` board tests their
-`frozen_wait_world`, and `caller_world` the `--caller` and `--now-append` tests of `item new` and
-`item edit` their board under either storage.
+`config_file`, `root` and `here`, and every module its `fleet`; `wait_fixtures` gives the
+`aco wait` board tests their `frozen_wait_world`, and `caller_world` the `--caller` and
+`--now-append` tests of `item new` and `item edit` their board under either storage.
 """
 
 from collections import Counter

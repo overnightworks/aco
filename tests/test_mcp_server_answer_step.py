@@ -26,6 +26,7 @@ def _reply(method: str, params: dict[str, object] | None = None) -> dict[str, An
         _nothing,
         _nothing,
         _nothing,
+        _nothing,
     )
     message: dict[str, object] = {"jsonrpc": "2.0", "id": 1, "method": method}
     if params is not None:

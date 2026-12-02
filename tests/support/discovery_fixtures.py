@@ -1,17 +1,26 @@
 """The arrangement of the repositories aco finds under its configured root:
 the config file, the root and one board checkout holding one open card."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 from aco_board_fixtures import board_checkout
 from board_fixtures import write_repository_config
 from board_forge import BoardForge, item_body
-from cli_fixtures import push_repository_trunk, real_git, track_board_config
+from cli_fixtures import (
+    init_bare_repository,
+    push_repository_trunk,
+    real_git,
+    set_git_identity,
+    track_board_config,
+)
+from github_fixtures import FakeForge
 from option_cards import open_option_entry
 
-from aco import workboard
+from aco import forge, github, protocol, workboard
+
+FORGE_DOWN = "the forge is down"
 
 
 def isolated_xdg_file(
@@ -110,3 +119,55 @@ def unreadable_checkout(directory: Path, remote_url: str) -> Path:
     write_repository_config(directory, 'unknown_key = "x"\n')
     real_git(directory, "add", workboard.CONFIG_PATH.as_posix())
     return directory
+
+
+@dataclass
+class Fleet:
+    """The repositories under the configured root, each a real checkout with its own
+    bare remote and the fake forge that answers for it."""
+
+    root: Path
+    bare_parent: Path
+    forges: dict[str, FakeForge] = field(default_factory=dict)
+
+    def add(self, name: str, fake: FakeForge, board_config: str = "") -> Path:
+        self.forges[f"example/{name}"] = fake
+        return discovered_checkout(
+            self.root / name,
+            f"https://github.com/example/{name}",
+            init_bare_repository(self.bare_parent / f"{name}.git"),
+            board_config,
+        )
+
+    def refs(self) -> list[str]:
+        return [
+            real_git(directory, "for-each-ref").stdout
+            for directory in (*self.root.iterdir(), *self.bare_parent.iterdir())
+            if directory.is_dir()
+        ]
+
+    def aco_files(self) -> list[Path]:
+        """Every file aco keeps inside the checkouts' git directories."""
+        return sorted(path for path in self.root.glob("*/.git/aco/**/*") if path.is_file())
+
+
+@pytest.fixture
+def fleet(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Fleet:
+    set_git_identity(monkeypatch)
+    bare_parent = tmp_path / "remotes"
+    bare_parent.mkdir()
+    world = Fleet(root, bare_parent)
+
+    def forge_of(repository: forge.RepositoryId) -> FakeForge:
+        return world.forges[repository.path]
+
+    monkeypatch.setattr(github, "GitHubForge", forge_of)
+    return world
+
+
+@dataclass
+class DownForge(FakeForge):
+    """A forge whose open listing is refused with `FORGE_DOWN`."""
+
+    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+        raise protocol.ClaimError(FORGE_DOWN)
