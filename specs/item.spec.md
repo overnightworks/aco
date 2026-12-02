@@ -189,10 +189,10 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 ## The attempt label
 
 The forge label `attempt` is a view of the body's `[attempt]` table (BODY-129..BODY-137): the read across
-boards lists attempts by it. Three writes can add the table and each sets the label under
-`storage = "github"`: `item new`, a whole-body `item edit` and `aco outcome` (OUTCOME-08). The narrow
+boards lists attempts by it. Four writes can add the table and each sets the label under
+`storage = "github"`: `item new`, a whole-body `item edit`, `aco outcome` (OUTCOME-08) and `aco quote` (QUOTE-05). The narrow
 writes (`--size`, `--whole`, `--caller`, `--now-append`, `--kind`, `rule`, `wait`, `cut`, `handover`, `rescope`) only keep a table
-one of those three labelled. A table added outside aco, through `gh issue edit`, is labelled at the next
+one of those four labelled. A table added outside aco, through `gh issue edit`, is labelled at the next
 whole-body `item edit`.
 
 - ITEM-83: Under `github`, `item new` with an `[attempt]` table in its body, open or ended, sets the label `attempt` on the created issue after the create; a body without one makes no label call.
