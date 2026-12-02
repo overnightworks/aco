@@ -60,6 +60,12 @@ def test_check_prints_body_ok_for_a_body_the_checker_accepts(
             id="without-the-words-table",
         ),
         pytest.param(
+            hand_written({**RECORD, "words": {**WORDS, "text": "I said this last month already."}}),
+            "said_twice.words.hash: said_twice.words was edited after it was recorded; "
+            "a corrected quote is recorded anew",
+            id="words-edited-after-they-were-recorded",
+        ),
+        pytest.param(
             written_by_hand("caller", {"kind": "boss"}),
             "caller.kind: caller.kind must be operator, person, incident, ruling, or agent",
             id="a-sixth-kind",
@@ -69,7 +75,8 @@ def test_check_prints_body_ok_for_a_body_the_checker_accepts(
 def test_check_refuses_a_table_by_its_key_with_exit_2(
     capsys: pytest.CaptureFixture[str], raw_body: str, refusal: str
 ) -> None:
-    """Spec: BODY-149, BODY-153, BODY-155, BODY-167. Examples: E-BODY-27, E-BODY-28, E-BODY-30."""
+    """Spec: BODY-149, BODY-153, BODY-155, BODY-167, BODY-177.
+    Examples: E-BODY-27, E-BODY-28, E-BODY-30, E-BODY-32."""
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout) == (2, "")

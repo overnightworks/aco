@@ -16,48 +16,45 @@ SOURCE = "chat of today"
 TWO_LINES = "two\nlines "
 TWO_LINES_HASH = "sha256:009abd4d4e8c80a169526af8c6bdac63a4c05c9a89059e2f45a7fb725cfd70cb"
 ENDED_ATTEMPT = state_ref_attempt_file(ENDED_TABLE)
-CLOSED_ENDED_ATTEMPT = state_ref_attempt_file(ENDED_TABLE, closed=True)
 
 
-@pytest.fixture(autouse=True)
-def git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
-
-
-@pytest.fixture
-def seeded(
-    request: pytest.FixtureRequest,
+def _seeded(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    bare_remote: Path,
+    remote: Path,
     worktree: Path,
+    content: bytes,
 ) -> None:
-    """The checkout pinned to `storage = "state-ref"` over `bare_remote`, item `ITEM_ID` holding
-    the bytes a test names through `indirect` parametrization, an ended attempt by default."""
-    content = getattr(request, "param", ENDED_ATTEMPT)
-    seed_state_ref_checkout(
-        monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": content}
-    )
+    """Pins the checkout to `storage = "state-ref"` over `remote`, item `ITEM_ID` holding
+    `content`."""
+    set_git_identity(monkeypatch)
+    items = {f"{ITEM_ID}.md": content}
+    seed_state_ref_checkout(monkeypatch, tmp_path, remote, worktree, items)
 
 
 def _shown_body(capsys: pytest.CaptureFixture[str]) -> str:
     return str(json.loads(run_cli(["item", "show", ITEM_ID, "--json"], capsys).stdout)["body"])
 
 
-@pytest.mark.usefixtures("seeded")
 @pytest.mark.parametrize(
-    "seeded",
+    "content",
     [
         pytest.param(ENDED_ATTEMPT, id="open"),
-        pytest.param(CLOSED_ENDED_ATTEMPT, id="closed"),
+        pytest.param(state_ref_attempt_file(ENDED_TABLE, closed=True), id="closed"),
     ],
-    indirect=True,
 )
 def test_an_ended_attempt_takes_a_quote_of_two_lines_unchanged_and_no_label_is_called(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    bare_remote: Path,
+    worktree: Path,
     capsys: pytest.CaptureFixture[str],
+    content: bytes,
 ) -> None:
     """Spec: QUOTE-01, QUOTE-04, QUOTE-05, QUOTE-08, BODY-180 -- the item id in the line, the
     text read back by `item show` as given, and the body passes `check -`."""
+    _seeded(monkeypatch, tmp_path, bare_remote, worktree, content)
+
     result = run_cli(["quote", ITEM_ID, "--text", TWO_LINES, "--source", SOURCE], capsys)
 
     shown = _shown_body(capsys)
@@ -72,12 +69,16 @@ def test_an_ended_attempt_takes_a_quote_of_two_lines_unchanged_and_no_label_is_c
     assert run_cli(["check", "-"], capsys, stdin=shown).status == 0
 
 
-@pytest.mark.usefixtures("seeded")
 def test_an_edit_of_the_quoted_text_in_place_is_refused_and_writes_nothing(
-    bare_remote: Path, worktree: Path, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    bare_remote: Path,
+    worktree: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: QUOTE-01, BODY-177 -- `item edit` of the shown body with one word of the text
     changed refuses `body_invalid` and the stored bytes stay as they were."""
+    _seeded(monkeypatch, tmp_path, bare_remote, worktree, ENDED_ATTEMPT)
     run_cli(["quote", ITEM_ID, "--text", TWO_LINES, "--source", SOURCE], capsys)
     stored = stored_item_file(bare_remote, worktree, ITEM_ID)
     edited = _shown_body(capsys).replace("lines", "words")
@@ -93,9 +94,8 @@ def test_an_edit_of_the_quoted_text_in_place_is_refused_and_writes_nothing(
     assert stored_item_file(bare_remote, worktree, ITEM_ID) == stored
 
 
-@pytest.mark.usefixtures("seeded")
 @pytest.mark.parametrize(
-    ("seeded", "arguments", "reason", "message"),
+    ("content", "arguments", "reason", "message"),
     [
         pytest.param(
             state_ref_attempt_file(None),
@@ -112,18 +112,21 @@ def test_an_edit_of_the_quoted_text_in_place_is_refused_and_writes_nothing(
             id="repo-flag",
         ),
     ],
-    indirect=["seeded"],
 )
 def test_a_refused_quote_names_its_reason_and_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     bare_remote: Path,
     worktree: Path,
     capsys: pytest.CaptureFixture[str],
+    content: bytes,
     arguments: list[str],
     reason: str,
     message: str,
 ) -> None:
     """Spec: QUOTE-03, QUOTE-06, QUOTE-07 -- the refusal's sentence, its `--json` envelope,
     exit 2, the stored bytes unchanged."""
+    _seeded(monkeypatch, tmp_path, bare_remote, worktree, content)
     before = stored_item_file(bare_remote, worktree, ITEM_ID)
 
     result = run_cli([*arguments, "--text", "words", "--source", SOURCE, "--json"], capsys)

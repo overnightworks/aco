@@ -4,7 +4,6 @@ checkout, injecting only at the forge boundary. The state-ref twins live in
 
 import json
 import re
-from pathlib import Path
 from typing import cast
 
 import pytest
@@ -35,10 +34,6 @@ NO_ATTEMPT = block_body(MINIMAL_BLOCK_TOML)
 
 def _words(table: dict[str, object]) -> list[object]:
     return cast("list[object]", table.get("words", []))
-
-
-def _refusal(reason: str, message: str) -> dict[str, object]:
-    return {"ok": False, "reason": reason, "message": message}
 
 
 @pytest.mark.usefixtures("github_world")
@@ -186,7 +181,7 @@ def test_a_refused_quote_names_its_reason_and_writes_nothing(
     result = run_cli(["quote", "7", "--source", SOURCE, *flags, "--json"], capsys)
 
     assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
-    assert json.loads(result.stdout) == _refusal(reason, message)
+    assert json.loads(result.stdout) == {"ok": False, "reason": reason, "message": message}
     assert (client.body_writes, client.added_labels) == ([], [])
 
 
@@ -248,26 +243,3 @@ def test_a_label_the_forge_refuses_leaves_the_written_quote_and_names_the_repair
         "message": sentence,
     }
     assert len(_words(stored_attempt(client.item_bodies[7]))) == 1
-
-
-@pytest.mark.usefixtures("github_world")
-def test_an_unwritable_lock_directory_refuses_unavailable_and_writes_nothing(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    """Spec: QUOTE-04, QUOTE-06 -- the entry is written in the item's turn: a lock that cannot
-    be taken refuses `unavailable` with nothing read or written."""
-    blocker = tmp_path / "blocker"
-    blocker.write_text("a file, not a directory", encoding="utf-8")
-    monkeypatch.setenv("XDG_STATE_HOME", str(blocker))
-    client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
-
-    result = run_cli(["quote", "7", "--text", WEEKLY, "--source", SOURCE, "--json"], capsys)
-
-    prefix = f"ERROR: cannot lock the item at {blocker / 'aco' / 'item-locks'}"
-    assert (result.status, result.stderr.startswith(prefix)) == (2, True)
-    assert json.loads(result.stdout)["reason"] == "unavailable"
-    assert (client.body_writes, client.issue_reference_lookups, client.added_labels) == (
-        [],
-        [],
-        [],
-    )

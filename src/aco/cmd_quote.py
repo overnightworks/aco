@@ -16,6 +16,11 @@ from .cmd_item_common import (
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
+_QUOTE_FLAGS = (
+    ("--text", "TEXT", "his words as he said them, stored as given"),
+    ("--source", "SOURCE", "one line saying where he said them"),
+)
+
 
 def add_parser(commands: usage.Subcommands, name: str) -> None:
     parser = commands.add_parser(
@@ -24,18 +29,8 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
     parser.add_argument(
         "item", type=workboard.parse_item_reference, help="the item whose attempt he spoke of"
     )
-    parser.add_argument(
-        "--text",
-        required=True,
-        metavar="TEXT",
-        help="his words as he said them, stored as given",
-    )
-    parser.add_argument(
-        "--source",
-        required=True,
-        metavar="SOURCE",
-        help="one line saying where he said them",
-    )
+    for flag, metavar, meaning in _QUOTE_FLAGS:
+        parser.add_argument(flag, required=True, metavar=metavar, help=meaning)
     report.add_json_flag(parser)
 
 

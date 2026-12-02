@@ -16,11 +16,14 @@ from attempt_tables import (
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli, track_board_config
 from option_cards import ruled_card
+from said_twice_tables import words_of
 
 pytestmark = pytest.mark.usefixtures("clone")
 
 _SHOWN_ONE = "{ line = 1 }"
 _BOARD_CARD = ruled_card()
+_WEEKLY = words_of("Try it weekly, and drop it if nobody reads it.")
+_MONTHLY = "Try it monthly, and drop it if nobody reads it."
 
 
 @pytest.mark.parametrize(
@@ -69,12 +72,24 @@ _BOARD_CARD = ruled_card()
             "body malformed: attempt.shown: attempt.shown belongs only to outcome kept\n",
             id="shown-beside-dropped",
         ),
+        pytest.param(
+            hand_written({**ENDED_TABLE, "words": [_WEEKLY]}), 0, "body ok\n", "", id="words-intact"
+        ),
+        pytest.param(
+            hand_written({**ENDED_TABLE, "words": [{**_WEEKLY, "text": _MONTHLY}]}),
+            2,
+            "",
+            "body malformed: attempt.words[0].hash: attempt.words[0] was edited after it was "
+            "recorded; a corrected quote is recorded anew\n",
+            id="words-edited",
+        ),
     ],
 )
 def test_check_prints_the_verdict_on_an_attempt_table(
     capsys: pytest.CaptureFixture[str], raw_body: str, status: int, stdout: str, stderr: str
 ) -> None:
-    """Spec: BODY-129, BODY-133, BODY-170..BODY-172, BODY-174. Example: E-BODY-23, E-BODY-31."""
+    """Spec: BODY-129, BODY-133, BODY-170..BODY-172, BODY-174, BODY-177, BODY-178.
+    Example: E-BODY-23, E-BODY-31, E-BODY-32."""
     result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)

@@ -1,5 +1,6 @@
-"""`aco check` on a body that carries his quoted words (`specs/body-block.spec.md` BODY-177,
-E-BODY-32): an edit in place is named wherever the body is read, a removal reads as before."""
+"""`aco check <n>` on an item whose stored body carries an edited quote of his words
+(`specs/body-block.spec.md` BODY-177). The cases of `aco check -` are in
+`test_cmd_check_attempt.py` and `test_cmd_check_tables.py`."""
 
 from pathlib import Path
 
@@ -7,55 +8,15 @@ import pytest
 from attempt_tables import ENDED_TABLE, hand_written, served_issue, state_ref_attempt_file
 from cli_fixtures import run_cli
 from github_fixtures import serve_forge
-from said_twice_tables import RECORD, words_of
-from said_twice_tables import hand_written as said_twice_written
+from said_twice_tables import words_of
 from store_fixtures import seed_state_ref_checkout
 
 FIRST = words_of("Try it weekly, and drop it if nobody reads it.")
 EDITED_FIRST = {**FIRST, "text": "Try it monthly, and drop it if nobody reads it."}
-SAID = words_of("I said this last week already.")
-EDITED_SAID = {**SAID, "text": "I said this last month already."}
 EDITED_ENTRY = (
     "attempt.words[0].hash: attempt.words[0] was edited after it was recorded; "
     "a corrected quote is recorded anew"
 )
-EDITED_SAID_TWICE = (
-    "said_twice.words.hash: said_twice.words was edited after it was recorded; "
-    "a corrected quote is recorded anew"
-)
-
-
-@pytest.mark.usefixtures("clone")
-@pytest.mark.parametrize(
-    ("raw_body", "status", "stdout", "stderr"),
-    [
-        pytest.param(
-            hand_written({**ENDED_TABLE, "words": [FIRST]}), 0, "body ok\n", "", id="entry-intact"
-        ),
-        pytest.param(
-            hand_written({**ENDED_TABLE, "words": [EDITED_FIRST]}),
-            2,
-            "",
-            f"body malformed: {EDITED_ENTRY}\n",
-            id="entry-edited",
-        ),
-        pytest.param(hand_written(ENDED_TABLE), 0, "body ok\n", "", id="entry-removed"),
-        pytest.param(
-            said_twice_written({**RECORD, "words": EDITED_SAID}),
-            2,
-            "",
-            f"body malformed: {EDITED_SAID_TWICE}\n",
-            id="said-twice-words-edited",
-        ),
-    ],
-)
-def test_check_names_an_edit_of_his_words_and_passes_their_removal(
-    capsys: pytest.CaptureFixture[str], raw_body: str, status: int, stdout: str, stderr: str
-) -> None:
-    """Spec: BODY-177, BODY-178. Example: E-BODY-32."""
-    result = run_cli(["check", "-"], capsys, stdin=raw_body)
-
-    assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)
 
 
 @pytest.mark.usefixtures("github_world")

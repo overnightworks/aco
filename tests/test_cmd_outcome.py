@@ -19,6 +19,7 @@ from attempt_tables import (
     YESTERDAY,
     end_attempt,
     hand_written,
+    served_issue,
     stored_attempt,
 )
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
@@ -36,14 +37,6 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     freeze_cli_now(monkeypatch)
 
 
-def _served(
-    raw: str, *, state: forge.ItemState = forge.ItemState.OPEN, is_landing: bool = False
-) -> LabelWitnessForge:
-    """A forge whose issue 7 is `raw`."""
-    reference = forge.ItemReference(state, "Karte", raw, is_landing, author_is_member=True)
-    return LabelWitnessForge(issue_references={7: reference})
-
-
 _end = partial(end_attempt, "7")
 
 
@@ -58,7 +51,7 @@ class TestEnded:
     ) -> None:
         """Spec: OUTCOME-01, OUTCOME-08, OUTCOME-14 -- the ended table is written in one body
         write, then the attempt label is set, and the written body passes `check -`."""
-        client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         result = _end(capsys, outcome=outcome)
         written = client.item_bodies[7]
         assert (result.status, result.stdout, result.stderr) == (
@@ -90,7 +83,7 @@ class TestEnded:
         expected: date,
     ) -> None:
         """Spec: OUTCOME-03 -- `--ended-on` is today's UTC date when omitted, and no later."""
-        client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         result = _end(capsys, *flags)
         assert (result.status, result.stdout) == (0, f"ENDED #7 dropped {expected}\n")
         assert stored_attempt(client.item_bodies[7])["ended_on"] == expected
@@ -100,7 +93,7 @@ class TestEnded:
     ) -> None:
         """Spec: OUTCOME-07 -- a close by hand is repaired by the outcome written after it."""
         client = serve_forge(
-            monkeypatch, _served(hand_written(OPEN_TABLE), state=forge.ItemState.CLOSED)
+            monkeypatch, served_issue(hand_written(OPEN_TABLE), state=forge.ItemState.CLOSED)
         )
         result = _end(capsys)
         assert (result.status, result.stdout) == (0, f"ENDED #7 dropped {TODAY}\n")
@@ -113,7 +106,7 @@ class TestEnded:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: OUTCOME-12 -- `--json` prints reason `ended`, item, outcome and ended_on."""
-        serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         result = run_cli(["outcome", "7", "replaced", *ENDING_FLAGS, "--json"], capsys)
         assert (result.status, json.loads(result.stdout)) == (
             0,
@@ -139,7 +132,7 @@ NO_ATTEMPT = block_body(MINIMAL_BLOCK_TOML)
     ("served", "flags", "reason", "message"),
     [
         pytest.param(
-            _served(hand_written(OPEN_TABLE)),
+            served_issue(hand_written(OPEN_TABLE)),
             ["--ended-on", str(TOMORROW)],
             "invalid_usage",
             f"--ended-on {TOMORROW} is after today's UTC date {TODAY}; "
@@ -147,35 +140,35 @@ NO_ATTEMPT = block_body(MINIMAL_BLOCK_TOML)
             id="a-later-day",
         ),
         pytest.param(
-            _served(NO_ATTEMPT),
+            served_issue(NO_ATTEMPT),
             [],
             "not_an_attempt",
             "#7 is no attempt: its block holds no attempt table",
             id="no-attempt-table",
         ),
         pytest.param(
-            _served(hand_written(ENDED_TABLE)),
+            served_issue(hand_written(ENDED_TABLE)),
             [],
             "already_ended",
             "#7 already ended as dropped on 2026-11-01",
             id="already-ended",
         ),
         pytest.param(
-            _served(hand_written(OPEN_TABLE)),
+            served_issue(hand_written(OPEN_TABLE)),
             ["--reopens-when", "one\ntwo"],
             "invalid_usage",
             "attempt.reopens_when must be a non-empty one-line string",
             id="a-reopening-over-two-lines",
         ),
         pytest.param(
-            _served("", state=forge.ItemState.MISSING),
+            served_issue("", state=forge.ItemState.MISSING),
             [],
             "invalid_item",
             "#7 does not exist",
             id="missing-item",
         ),
         pytest.param(
-            _served(hand_written(OPEN_TABLE), is_landing=True),
+            served_issue(hand_written(OPEN_TABLE), is_landing=True),
             [],
             "invalid_item",
             "#7 is a pull request, not an issue; outcome needs an issue",
@@ -210,7 +203,7 @@ class TestUsage:
         outcome: str,
     ) -> None:
         """Spec: OUTCOME-02 -- a misspelling refuses as the parser does."""
-        client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         result = _end(capsys, outcome=outcome)
         assert result.status == 2
         assert all(name in result.stderr for name in item_attempt.OUTCOMES)
@@ -224,7 +217,7 @@ class TestUsage:
         missing: str,
     ) -> None:
         """Spec: OUTCOME-04 -- each of the three flags is required."""
-        client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         flags = list(ENDING_FLAGS)
         position = flags.index(missing)
         del flags[position : position + 2]
@@ -236,7 +229,7 @@ class TestUsage:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: OUTCOME-03 -- `--ended-on` takes `YYYY-MM-DD` only, the parser's own refusal."""
-        client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         message = "argument --ended-on: 'soon' is not a date as YYYY-MM-DD"
         result = _end(capsys, "--ended-on", "soon", "--json")
         assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
@@ -247,7 +240,7 @@ class TestUsage:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: OUTCOME-04 -- every `--evidence` is one entry of the written array, in order."""
-        client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+        client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
         result = _end(capsys, "--evidence", "overnightworks/aco#1080")
         assert result.status == 0
         assert stored_attempt(client.item_bodies[7])["evidence"] == [
@@ -276,7 +269,7 @@ def test_a_label_the_forge_refuses_leaves_the_written_body_and_names_the_repair(
 ) -> None:
     """Spec: OUTCOME-09 -- the ending stands, exit 2, `partial_write` with `written` and
     `failed`, and the sentence names the command that sets the label by hand."""
-    served = _served(hand_written(OPEN_TABLE))
+    served = served_issue(hand_written(OPEN_TABLE))
     served.add_label_error = protocol.ClaimError("label refused (simulated)")
     client = serve_forge(monkeypatch, served)
     result = run_cli(["outcome", "7", "dropped", *ENDING_FLAGS, "--json"], capsys)
@@ -300,7 +293,7 @@ def test_a_write_the_check_answers_refuses_with_its_sentence_and_sets_no_label(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: OUTCOME-11 -- the body check's answer is OUT-10's refusal and the label waits."""
-    served = _served(hand_written(OPEN_TABLE))
+    served = served_issue(hand_written(OPEN_TABLE))
     served.update_item_body_error = forge.ForgeBodyNotVerifiedError(7, "timeout")
     served.update_item_body_lands_before_error = True
     client = serve_forge(monkeypatch, served)
@@ -319,7 +312,7 @@ def test_an_unwritable_lock_directory_refuses_unavailable_and_writes_nothing(
     blocker = tmp_path / "blocker"
     blocker.write_text("a file, not a directory", encoding="utf-8")
     monkeypatch.setenv("XDG_STATE_HOME", str(blocker))
-    client = serve_forge(monkeypatch, _served(hand_written(OPEN_TABLE)))
+    client = serve_forge(monkeypatch, served_issue(hand_written(OPEN_TABLE)))
     result = run_cli(["outcome", "7", "dropped", *ENDING_FLAGS, "--json"], capsys)
     prefix = f"ERROR: cannot lock the item at {blocker / 'aco' / 'item-locks'}"
     assert (result.status, result.stderr.startswith(prefix)) == (2, True)
