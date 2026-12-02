@@ -14,7 +14,7 @@ def _hand_written(table: dict[str, object]) -> str:
     return written_by_hand("caller", table)
 
 
-@pytest.mark.parametrize("kind", item_caller.CALLER_KINDS)
+@pytest.mark.parametrize("kind", item_caller.CallerKind)
 def test_a_caller_table_with_each_kind_is_valid(kind: str) -> None:
     """Spec: BODY-165"""
     parsed = body.parse_body(_hand_written({"kind": kind}))

@@ -876,7 +876,7 @@ _RANKINGS = {
         (workboard.PullRequest(90, "Fixes #31", "", "branch"),),
         {32: (block_dependency(31),)},
         [(30, "ci"), (31, "blocker"), (32, "unlabelled")],
-        [0, 1, 6],
+        [0, 1, 3],
         1,
     ),
     # The Bug carries the lower issue number, so a number tie-break would give `[1, 30]`.
@@ -888,7 +888,7 @@ _RANKINGS = {
         [0, 0],
         0,
     ),
-    # The Bug and a product competitor carry the lowest numbers; a number tie-break would
+    # The Bug and an unlabelled competitor carry the lowest numbers; a number tie-break would
     # give `[1, 2, 40, 41, 42]`.
     "a-bug-last-inside-the-critical-category": _Ranking(
         (
@@ -896,20 +896,20 @@ _RANKINGS = {
             board_issue(41, "Data", "", labels=("data",)),
             board_issue(42, "CI", "", labels=("ci",)),
             _bug(1),
-            board_issue(2, "Product work", "", labels=("product",)),
+            board_issue(2, "Plain work", ""),
         ),
         (),
         {},
-        [(40, "security"), (41, "data"), (42, "ci"), (1, "bug"), (2, "product")],
+        [(40, "security"), (41, "data"), (42, "ci"), (1, "bug"), (2, "unlabelled")],
         [0, 0, 0, 0, 3],
         0,
     ),
-    # Category always wins over score, and the product item has the lower number too.
-    "a-bug-ahead-of-a-higher-scoring-product-item": _Ranking(
-        (board_issue(2, "Product work", "", labels=("product",)), _bug(40)),
+    # Category always wins over score, and the unlabelled item has the lower number too.
+    "a-bug-ahead-of-a-higher-scoring-unlabelled-item": _Ranking(
+        (board_issue(2, "Plain work", ""), _bug(40)),
         (workboard.PullRequest(90, "Fixes #2", "", "branch"),),
         {},
-        [(40, "bug"), (2, "product")],
+        [(40, "bug"), (2, "unlabelled")],
         [0, 3],
         1,
     ),
@@ -1161,23 +1161,23 @@ def test_board_json_carries_a_nonzero_priority_order_for_a_critical_label() -> N
     security_item = workboard.Issue(
         60, "Security work", ("security",), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
     )
-    ux_item = workboard.Issue(
-        61, "UX work", ("ux",), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
+    data_item = workboard.Issue(
+        61, "Data work", ("data",), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
     )
 
     projected = projected_board(
-        (security_item, ux_item),
+        (security_item, data_item),
         (),
         (),
         (),
-        BoardConfig(priority_labels=("ux", "security")),
+        BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
     )
     payload = cmd_board.board_payload(projected)
     by_number = {item["number"]: item for item in _payload_items(payload)}
 
-    assert by_number[60]["priority_order"] == 1
-    assert by_number[61]["priority_order"] == 0
+    assert by_number[60]["priority_order"] == 0
+    assert by_number[61]["priority_order"] == 1
 
 
 def test_next_action_names_the_top_actionable_work_item() -> None:
@@ -1603,16 +1603,6 @@ def test_a_fenced_closing_keyword_confers_no_stage() -> None:
     assert projected.items[0].stage is workboard.Stage.TEXT_ONLY
 
 
-def test_board_configuration_requires_unique_ordered_labels(tmp_path: Path) -> None:
-    config_path = tmp_path / "board.toml"
-    config_path.write_text('priority_labels = ["ux", "security"]\n')
-    assert workboard.load_config(config_path).priority_labels == ("ux", "security")
-
-    config_path.write_text("priority_labels = []\n")
-    with pytest.raises(ClaimError, match="priority_labels"):
-        workboard.load_config(config_path)
-
-
 @pytest.mark.parametrize(
     "write_unreadable",
     [
@@ -1636,11 +1626,11 @@ def test_board_configuration_fails_loud_on_an_unreadable_file(
 
 def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) -> None:
     config_path = tmp_path / "board.toml"
-    config_path.write_text('priority_labels = ["ux", "security"]\nidea_label = "idea"\n')
+    config_path.write_text('idea_label = "idea"\n')
 
-    assert workboard.load_config(config_path) == BoardConfig(("ux", "security"), "idea")
+    assert workboard.load_config(config_path) == BoardConfig("idea")
 
-    config_path.write_text('priority_labels = ["ux"]\n')
+    config_path.write_text("")
     assert workboard.load_config(config_path).idea_label == "idea"
     assert workboard.load_config(tmp_path / "absent.toml").idea_label == "idea"
 
@@ -1693,20 +1683,22 @@ def test_board_configuration_refuses_an_unknown_key_by_name(tmp_path: Path) -> N
     with pytest.raises(ClaimError, match="unknown top-level key annotation, bodies"):
         workboard.load_config(config_path)
 
+    config_path.write_text('priority_labels = ["ux"]\n')
+    with pytest.raises(ClaimError, match="unknown top-level key priority_labels"):
+        workboard.load_config(config_path)
+
 
 def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> None:
     """Spec: PIN-63."""
     config_path = tmp_path / "board.toml"
     config_path.write_text(
-        'priority_labels = ["ux"]\nidea_label = "idea"\n'
-        'canonical_remote = "upstream"\n'
+        'idea_label = "idea"\ncanonical_remote = "upstream"\n'
         'storage = "state-ref"\nlane_shared = ["scripts/whitelist.py", "tests/"]\n'
         'dependency_paths = ["pyproject.toml", "uv.lock", ".github/workflows/"]\n'
         'surface_paths = ["ui/"]\n'
     )
 
     assert workboard.load_config(config_path) == BoardConfig(
-        ("ux",),
         "idea",
         "upstream",
         Storage.STATE_REF,

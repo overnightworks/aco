@@ -244,7 +244,7 @@ class ParsedBody:
     # state-ref body without one. `items.py` is its one reader.
     record: Mapping[str, object] | None = None
     attempt: item_attempt.AttemptStage | None = None
-    caller: str | None = None
+    caller: item_caller.CallerKind | None = None
 
 
 def _line_ending(raw_line: str) -> str:

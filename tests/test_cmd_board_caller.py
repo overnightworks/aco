@@ -149,7 +149,7 @@ def test_every_row_of_every_group_carries_both_keys(
 
 
 @pytest.mark.usefixtures("github_world")
-def test_a_kind_changes_neither_the_order_nor_the_actionability_of_the_board(
+def test_a_kind_changes_the_actionability_of_no_item(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: BOARD-73 -- two unlabelled items, the higher number typed `operator`."""
@@ -164,15 +164,11 @@ def test_a_kind_changes_neither_the_order_nor_the_actionability_of_the_board(
     )
 
     board = _board(capsys)
-    picked = json.loads(run_cli(["next", "--json"], capsys).stdout)["number"]
 
-    assert [row["number"] for row in board["items"]] == [41, 42]
-    assert [row["number"] for row in board["ready_now"]] == [41, 42]
-    assert [(row["actionable"], row["actionable_reason"]) for row in board["items"]] == [
-        (True, None),
-        (True, None),
-    ]
-    assert picked == 41
+    assert {row["number"] for row in board["ready_now"]} == {41, 42}
+    assert {
+        row["number"]: (row["actionable"], row["actionable_reason"]) for row in board["items"]
+    } == {41: (True, None), 42: (True, None)}
 
 
 def test_a_state_ref_child_takes_the_kind_of_the_container_item_new_typed(

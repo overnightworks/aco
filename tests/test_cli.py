@@ -437,7 +437,8 @@ def test_board_json_pins_the_raw_envelope_text_for_a_single_item(
 
     item = (
         '{"number": 10, "title": "Plain item", '
-        '"labels": [], "kind": null, "priority_category": 6, "priority_bucket": "unlabelled", '
+        '"labels": [], "kind": null, "priority_level": "normal", "priority_source": null, '
+        '"priority_category": 3, "priority_bucket": "unlabelled", '
         '"priority_order": 0, "container": null, "container_parent": null, "scope": null, '
         '"contract": {"now": "Work is ready.", "next": "Ship #10.", '
         '"done_when": "The work is merged.", "defects": []}, "next_step": "Ship #10.", '
@@ -1338,14 +1339,14 @@ def test_start_from_a_linked_worktree_checks_against_the_main_checkouts_board_co
     """The claim's checks read the main
     checkout's `board.toml`, never the one a lane the caller stands in has
     committed -- whether `start` builds a new worktree or claims afresh in
-    the item's own released lane -- so a lane that drops `security` from the
-    priority labels must not let #314 pass the security item the main
-    checkout ranks first."""
+    the item's own released lane -- so a lane that makes `security` its idea
+    label must not let #314 pass the security item the main checkout
+    ranks first."""
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
     lane = stand_in_a_lane(monkeypatch, repo, tmp_path)
     (lane / workboard.CONFIG_PATH).parent.mkdir()
-    (lane / workboard.CONFIG_PATH).write_text('priority_labels = ["cleanup"]\n')
+    (lane / workboard.CONFIG_PATH).write_text('idea_label = "security"\n')
     real_git(lane, "add", str(workboard.CONFIG_PATH))
     real_git(lane, "commit", "-q", "-m", "lane changes its board config")
     security = board_issue(
@@ -4262,12 +4263,12 @@ def test_next_skips_a_frozen_item_and_names_it_as_such(
     assert payload["skipped"] == [{"number": 301, "reason": f"waiting: {WAIT_TRIGGER}"}]
 
 
-def test_board_reads_priority_configuration_from_the_checkout_root(
+def test_board_reads_the_idea_label_from_the_checkout_root(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     toplevel = tmp_path / "checkout"
-    write_repository_config(toplevel, 'priority_labels = ["ux", "security"]\n')
+    write_repository_config(toplevel, 'idea_label = "security"\n')
     nested_directory = toplevel / "src" / "aco"
     nested_directory.mkdir(parents=True)
     monkeypatch.chdir(nested_directory)
@@ -4298,7 +4299,7 @@ def test_board_reads_priority_configuration_from_the_checkout_root(
 
     projected = board_read.build_board(run_context_over(client), ())
 
-    assert [item.number for item in projected.items] == [21, 20]
+    assert [(item.number, item.idea) for item in projected.items] == [(20, True), (21, False)]
     assert observed == [toplevel_read, trunk_head_read]
 
 
