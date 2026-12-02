@@ -16,25 +16,31 @@ OPERATOR_CALLER = '[caller]\nkind = "operator"\n'
 UNTYPED, WISH, LABELLED = 41, 42, 43
 
 
-def _on_github(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> str:
-    """A forge board of #41 (untyped), #42 (a wish) and #43 (labelled); `next`'s first line."""
+def _numbers_on_board(top: int) -> tuple[int, ...]:
+    """#41 (untyped) and #42 (a wish), plus #43 (labelled) when it is to top `next`."""
+    return (UNTYPED, WISH, LABELLED) if top == LABELLED else (UNTYPED, WISH)
+
+
+def _on_github(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, top: int) -> str:
+    """A forge board whose top item is #`top`; `next`'s first line."""
     request.getfixturevalue("github_world")
-    issues = (
-        board_issue(UNTYPED, f"Task {UNTYPED}", typed_body(f"Ship {UNTYPED}.", None)),
-        board_issue(WISH, f"Task {WISH}", typed_body(f"Ship {WISH}.", "operator")),
+    issues = tuple(
         board_issue(
-            LABELLED,
-            f"Task {LABELLED}",
-            typed_body(f"Ship {LABELLED}.", None),
-            labels=(FIRST_LABEL,),
-        ),
+            number,
+            f"Task {number}",
+            typed_body(f"Ship {number}.", "operator" if number == WISH else None),
+            labels=(FIRST_LABEL,) if number == LABELLED else (),
+        )
+        for number in _numbers_on_board(top)
     )
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
-    return f"#{LABELLED} first score -10: Task {LABELLED}"
+    return f"#{top} first score -10: Task {top}"
 
 
-def _on_the_state_ref(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> str:
-    """The same three items as records on the state ref; `next`'s first line."""
+def _on_the_state_ref(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, top: int
+) -> str:
+    """The same items as records on the state ref; `next`'s first line."""
     set_git_identity(monkeypatch)
     files = {
         f"{items.format_item_id(number)}.md": state_ref_body(
@@ -45,6 +51,7 @@ def _on_the_state_ref(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRe
             (WISH, OPERATOR_CALLER, ()),
             (LABELLED, "", (FIRST_LABEL,)),
         )
+        if number in _numbers_on_board(top)
     }
     seed_state_ref_checkout(
         monkeypatch,
@@ -53,21 +60,29 @@ def _on_the_state_ref(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRe
         request.getfixturevalue("worktree"),
         files,
     )
-    return f"{items.format_item_id(LABELLED)} first score -10: Item {LABELLED}"
+    return f"{items.format_item_id(top)} first score -10: Item {top}"
 
 
+@pytest.mark.parametrize(
+    "top",
+    [
+        pytest.param(LABELLED, id="a-head-label-sets-first"),
+        pytest.param(WISH, id="the-caller-sets-first"),
+    ],
+)
 @pytest.mark.parametrize(
     "arrange",
     [pytest.param(_on_github, id="github"), pytest.param(_on_the_state_ref, id="state-ref")],
 )
-def test_next_names_the_labelled_item_first_with_its_level(
-    arrange: Callable[[pytest.MonkeyPatch, pytest.FixtureRequest], str],
+def test_next_names_the_top_item_first_with_its_level(
+    arrange: Callable[[pytest.MonkeyPatch, pytest.FixtureRequest, int], str],
+    top: int,
     monkeypatch: pytest.MonkeyPatch,
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: NEXT-02, NEXT-80, NEXT-85, NEXT-88 (E-NEXT-27)."""
-    expected_first_line = arrange(monkeypatch, request)
+    expected_first_line = arrange(monkeypatch, request, top)
 
     result = run_cli(["next"], capsys)
 
