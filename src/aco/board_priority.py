@@ -90,8 +90,13 @@ def _label_place(labels: tuple[str, ...], wanted: Sequence[str]) -> int | None:
     return min(matches, default=None)
 
 
-def _is_critical(item: RankSource) -> bool:
-    return _label_place(item.labels, CRITICAL_LABELS) is not None or item.kind is ItemKind.BUG
+def _critical_place(labels: tuple[str, ...], kind: ItemKind | None) -> int | None:
+    """An item's place among the critical ones: its critical label's place, a Bug's the one
+    after the last label; `None` when it is not critical."""
+    place = _label_place(labels, CRITICAL_LABELS)
+    if place is None and kind is ItemKind.BUG:
+        return len(CRITICAL_LABELS)
+    return place
 
 
 def _lifted(
@@ -129,7 +134,7 @@ def item_levels(
     own: dict[int, ItemLevel] = {}
     for item in items:
         caller = callers.get(item.number)
-        if _is_critical(item):
+        if _critical_place(item.labels, item.kind) is not None:
             own[item.number] = _CRITICAL
         elif nearest_on_chain(item.number, head_set, parsed_bodies, container_of) is not None:
             own[item.number] = _FIRST_BY_HEAD
@@ -150,11 +155,10 @@ def priority_rank(
     """Where an item sits inside its level: its critical label or a Bug's native kind
     (category 0, competing by score among themselves); a blocker (1); a container's last open
     child once a sibling has closed (2); the rest (3)."""
-    place = _label_place(labels, CRITICAL_LABELS)
+    place = _critical_place(labels, kind)
     if place is not None:
-        return PriorityRank(_CRITICAL_CATEGORY, CRITICAL_LABELS[place], place)
-    if kind is ItemKind.BUG:
-        return PriorityRank(_CRITICAL_CATEGORY, "bug", len(CRITICAL_LABELS))
+        bucket = CRITICAL_LABELS[place] if place < len(CRITICAL_LABELS) else "bug"
+        return PriorityRank(_CRITICAL_CATEGORY, bucket, place)
     if unblocks_count:
         return PriorityRank(_BLOCKER_CATEGORY, "blocker", 0)
     if completes_container:
