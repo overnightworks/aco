@@ -9307,10 +9307,11 @@ def _route_a_land_rerun_by_a_merge_the_remote_alone_holds(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> object:
     """A rerun of `land` for a pull request merged on the remote alone: the
-    item its release routes to, by the new merge commit's own trailer."""
+    exit code once its release routed to the item the new merge commit's own
+    trailer names, and the claims left standing."""
     _release_cleanup_scenario(monkeypatch, tmp_path, merge_into_main=False, landed_elsewhere=True)
-    merge_sha = real_git(tmp_path / "remote.git", "rev-parse", "main").stdout.strip()
-    return cmd_land._land_release_routing(None, merge_sha, run_context_over(FakeForge()))
+    status = issue_claim.main(["--repo", REPOSITORY, "land", "12", "--head", MERGE_COMMIT_SHA])
+    return status, dict(store.fetch_state(worktree=Path("."), remote="origin").claims)
 
 
 @pytest.mark.parametrize(
@@ -9320,7 +9321,7 @@ def _route_a_land_rerun_by_a_merge_the_remote_alone_holds(
         pytest.param(_release_a_merge_the_remote_alone_holds, (0, False), id="release-merged"),
         pytest.param(
             _route_a_land_rerun_by_a_merge_the_remote_alone_holds,
-            WORK_ITEM_ISSUE,
+            (0, {}),
             id="land-rerun-routing",
         ),
     ],
