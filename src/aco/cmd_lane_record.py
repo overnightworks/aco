@@ -4,7 +4,7 @@
 import argparse
 import json
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import partial
@@ -313,11 +313,10 @@ def _live_claim(parsed: argparse.Namespace, context: RunContext) -> _LiveClaim:
     try:
         storage = context.config.storage
         if parsed.branch is None:
-            label = workboard.item_label(parsed.item, storage)
             identity: protocol.ClaimIdentity = protocol.IssueIdentity(parsed.item)
         else:
-            label = f"lane {parsed.branch}"
             identity = protocol.LaneIdentity()
+        label = workboard.claim_label(identity, parsed.branch, storage)
         claim = workboard.selected_store_claim(
             context.observation, identity, parsed.branch, None, storage
         )
@@ -346,9 +345,7 @@ def _open_runs(
 
 def _stored_runs(context: RunContext, live: _LiveClaim) -> lane_runs.RunsFile:
     """The runs stored with `live`, none when it stores none; unusable ones are unavailable."""
-    if live.stored is None:
-        return lane_runs.RunsFile()
-    return lane_runs.read_stored_runs(context.toplevel, live.stored, live.label)
+    return lane_runs.stored_runs(context.toplevel, live.stored, live.label)
 
 
 def _descends(directory: Path, ancestor: str, tip: str) -> bool:
@@ -440,7 +437,7 @@ def _run_line(entry: lane_runs.RunEntry, label: str) -> str:
     return f"run {entry.run} of {label}: start {entry.start_tip or 'none'}, {recorded}, {follows}"
 
 
-def _print_shown(label: str, runs: lane_runs.RunsFile, lane: Mapping[str, object]) -> None:
+def _print_shown(label: str, runs: lane_runs.RunsFile) -> None:
     for entry in runs.runs:
         print(_run_line(entry, label))
         if entry.added is not None:
@@ -448,14 +445,12 @@ def _print_shown(label: str, runs: lane_runs.RunsFile, lane: Mapping[str, object
     state = "complete" if lane_runs.is_complete(runs) else "incomplete"
     named = label if label.startswith("lane ") else f"lane {label}"
     print(f"{named}: {state}")
-    print(f"  record {_compact(lane)}")
+    print(f"  record {_compact(lane_runs.lane_object(lane_runs.lane_figures(runs)))}")
 
 
 def _show(parsed: argparse.Namespace, context: RunContext) -> int:
     live = _live_claim(parsed, context)
     stored = _stored_runs(context, live)
-    shown = stored.holds_runs()
-    lane = lane_runs.lane_object(lane_runs.lane_figures(stored)) if shown else None
     if parsed.json:
         report.emit_json(
             True,
@@ -463,14 +458,12 @@ def _show(parsed: argparse.Namespace, context: RunContext) -> int:
             item=parsed.item,
             branch=live.claim.branch,
             claim_id=live.claim.claim_id,
-            runs=[lane_runs.run_object(entry) for entry in stored.runs],
-            complete=lane_runs.is_complete(stored) if shown else None,
-            lane=lane,
+            **lane_runs.stored_object(stored),
         )
-    elif lane is None:
+    elif not stored.holds_runs():
         print(f"{live.label} has no stored runs")
     else:
-        _print_shown(live.label, stored, lane)
+        _print_shown(live.label, stored)
     return 0
 
 

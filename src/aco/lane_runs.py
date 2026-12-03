@@ -120,6 +120,14 @@ def read_stored_runs(toplevel: Path, stored: protocol.ObjectId, label: str) -> R
         ) from error
 
 
+def stored_runs(toplevel: Path, stored: protocol.ObjectId | None, label: str) -> RunsFile:
+    """The runs stored with the claim called `label`, none when it stores none; unusable ones
+    are unavailable."""
+    if stored is None:
+        return RunsFile()
+    return read_stored_runs(toplevel, stored, label)
+
+
 def _members(
     value: object, where: str, required: Collection[str], optional: Collection[str] = ()
 ) -> dict[str, object]:
@@ -257,6 +265,17 @@ def lane_object(figures: lane_record.LaneFigures) -> dict[str, object]:
         "experiment": figures.experiment,
         "sample": figures.sample,
         "recut": figures.recut,
+    }
+
+
+def stored_object(runs: RunsFile) -> dict[str, object]:
+    """The stored shape of `runs`: each run, and whether the lane is complete and its figures,
+    both none while no run is stored."""
+    shown = runs.holds_runs()
+    return {
+        "runs": [run_object(entry) for entry in runs.runs],
+        "complete": is_complete(runs) if shown else None,
+        "lane": lane_object(lane_figures(runs)) if shown else None,
     }
 
 

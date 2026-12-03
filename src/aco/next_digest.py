@@ -62,28 +62,20 @@ def _this_session_agent() -> str | None:
         return None
 
 
-def _claim_label(claim: protocol.ActiveClaim, context: session.RunContext) -> str:
-    if isinstance(claim.identity, protocol.IssueIdentity):
-        return workboard.item_label(claim.identity.issue, context.config.storage)
-    return f"lane {claim.branch}"
-
-
 def _stored_runs(
     claim: protocol.ActiveClaim, context: session.RunContext
 ) -> lane_runs.RunsFile | RunsUnavailable:
-    stored = context.observation.runs.get(claim.claim_id)
-    if stored is None:
-        return lane_runs.RunsFile()
+    label = workboard.claim_label(claim.identity, claim.branch, context.config.storage)
     try:
-        return lane_runs.read_stored_runs(context.toplevel, stored, _claim_label(claim, context))
+        return lane_runs.stored_runs(
+            context.toplevel, context.observation.runs.get(claim.claim_id), label
+        )
     except protocol.ClaimUnavailableError as error:
         return RunsUnavailable(str(error))
 
 
 def _read_trunk(context: session.RunContext) -> _Trunk:
-    tip = checkout.resolved_commit(context.trunk_ref, directory=context.toplevel)
-    if tip is None:
-        return None
+    tip = cast(str, checkout.resolved_commit(context.trunk_ref, directory=context.toplevel))
     client = cast(github.GitHubForge, context.forge)
     return cmd_land_checks.read_trunk(tip, lambda sha: client.commit_checks(sha, push_only=True))
 
@@ -93,8 +85,7 @@ def read_digest(
     pull_requests: Sequence[workboard.PullRequest],
 ) -> Digest:
     """The digest of the claims `context.observation` holds and the open `pull_requests` the board
-    already read; a
-    `git worktree list` that fails raises `ClaimError`."""
+    already read; a `git worktree list` that fails raises `ClaimError`."""
     live_claims = tuple(context.observation.claims.values())
     entries = store.worktree_entries(context.toplevel)
     session_agent = _this_session_agent()
@@ -184,15 +175,6 @@ def digest_lines(digest: Digest, storage: body.Storage) -> list[str]:
     return [*lines, ""]
 
 
-def _stored_json(stored: lane_runs.RunsFile) -> dict[str, object]:
-    shown = stored.holds_runs()
-    return {
-        "runs": [lane_runs.run_object(entry) for entry in stored.runs],
-        "complete": lane_runs.is_complete(stored) if shown else None,
-        "lane": lane_runs.lane_object(lane_runs.lane_figures(stored)) if shown else None,
-    }
-
-
 def _claim_json(entry: ClaimDigest) -> dict[str, object]:
     stored = entry.stored
     return {
@@ -201,7 +183,7 @@ def _claim_json(entry: ClaimDigest) -> dict[str, object]:
         "worktree": None if entry.worktree is None else str(entry.worktree.path),
         "head": None if entry.worktree is None else entry.worktree.head,
         "pull_request": entry.pull_request,
-        "stored": None if isinstance(stored, RunsUnavailable) else _stored_json(stored),
+        "stored": None if isinstance(stored, RunsUnavailable) else lane_runs.stored_object(stored),
         "stored_unavailable": stored.sentence if isinstance(stored, RunsUnavailable) else None,
     }
 
