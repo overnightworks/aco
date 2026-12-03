@@ -1643,8 +1643,24 @@ def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
         checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
 
 
+NAMINGS_WITH_THEIR_REPAIR = pytest.mark.parametrize(
+    ("naming", "repair"),
+    [
+        pytest.param(
+            checkout.ITEM_NAMING,
+            "pass --slug to choose a different worktree",
+            id="item-form-names-slug",
+        ),
+        pytest.param(
+            checkout.BRANCH_NAMING, "pass another --branch", id="branch-form-names-another-branch"
+        ),
+    ],
+)
+
+
+@NAMINGS_WITH_THEIR_REPAIR
 def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     repo = bare_remote_repository_with_one_commit(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
@@ -1652,12 +1668,15 @@ def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
     real_git(repo, "worktree", "add", "-q", str(worktree), "-b", "codex/issue-9-old-slug")
     monkeypatch.chdir(repo)
 
-    with pytest.raises(ClaimError, match="exists on branch 'codex/issue-9-old-slug'"):
-        checkout.existing_start_worktree(worktree, "codex/issue-9-widget", checkout.ITEM_NAMING)
+    with pytest.raises(
+        ClaimError, match="exists on branch 'codex/issue-9-old-slug'.*" + re.escape(repair) + "$"
+    ):
+        checkout.existing_start_worktree(worktree, "codex/issue-9-widget", naming)
 
 
+@NAMINGS_WITH_THEIR_REPAIR
 def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     """A clean linked worktree on the exact
     same branch name, but belonging to an entirely different repository,
@@ -1669,14 +1688,15 @@ def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
     _foreign_main, foreign_worktree = _repo_with_linked_worktree(foreign_root)
     monkeypatch.chdir(caller)
 
-    with pytest.raises(ClaimError, match="belongs to a different repository"):
-        checkout.existing_start_worktree(
-            foreign_worktree, "codex/issue-1-widget", checkout.ITEM_NAMING
-        )
+    with pytest.raises(
+        ClaimError, match="belongs to a different repository.*" + re.escape(repair) + "$"
+    ):
+        checkout.existing_start_worktree(foreign_worktree, "codex/issue-1-widget", naming)
 
 
+@NAMINGS_WITH_THEIR_REPAIR
 def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itself(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     """A path resolving into the middle of some
     repository's own working tree -- rather than a checkout root by itself --
@@ -1687,12 +1707,15 @@ def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itse
     nested.mkdir()
     monkeypatch.chdir(caller)
 
-    with pytest.raises(ClaimError, match="is not a checkout root by itself"):
-        checkout.existing_start_worktree(nested, "codex/issue-1-widget", checkout.ITEM_NAMING)
+    with pytest.raises(
+        ClaimError, match="is not a checkout root by itself.*" + re.escape(repair) + "$"
+    ):
+        checkout.existing_start_worktree(nested, "codex/issue-1-widget", naming)
 
 
+@NAMINGS_WITH_THEIR_REPAIR
 def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     """`path` resolving to this repository's own
     main checkout, not a linked worktree, must never be adopted -- only a
@@ -1701,9 +1724,12 @@ def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
     monkeypatch.chdir(caller)
 
     with pytest.raises(
-        ClaimError, match="is a repository's own main checkout, not a linked worktree"
+        ClaimError,
+        match="is a repository's own main checkout, not a linked worktree.*"
+        + re.escape(repair)
+        + "$",
     ):
-        checkout.existing_start_worktree(caller, "codex/issue-1-widget", checkout.ITEM_NAMING)
+        checkout.existing_start_worktree(caller, "codex/issue-1-widget", naming)
 
 
 def _conventional_checkout(tmp_path: Path) -> Path:
