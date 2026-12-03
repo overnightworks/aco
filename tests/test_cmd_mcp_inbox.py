@@ -1,6 +1,7 @@
 """`read_inbox` through `cli.main(["mcp", "--direct"])` over the board's test forge: the
 session's own repository in full, every other as its count (`specs/mcp.spec.md`)."""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -98,42 +99,47 @@ def test_a_repository_with_nothing_waiting_is_a_count_of_zero_and_a_failed_read_
     ]
 
 
-def test_a_session_in_the_root_or_outside_every_checkout_lists_every_repository_in_full(
-    two_repositories: tuple[Path, Path], root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Spec: MCP-160"""
+def _the_root(root: Path, _tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(root)
+
+
+def _outside_every_checkout(_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     outside = tmp_path / "elsewhere"
     outside.mkdir()
-    expected = [("board-forge/a", [7]), ("board-forge/b", [3, 5])]
-    answers = []
-    for directory in (root, outside):
-        monkeypatch.chdir(directory)
-        answers.append(_summary(_read(monkeypatch)))
-
-    assert answers == [expected, expected]
+    monkeypatch.chdir(outside)
 
 
-def test_a_session_in_a_checkout_the_scan_could_not_read_lists_every_repository_in_full(
-    two_repositories: tuple[Path, Path], root: Path, monkeypatch: pytest.MonkeyPatch
+def _an_unreadable_checkout(root: Path, _tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(
+        unreadable_checkout(root / "broken", "https://github.com/board-forge/broken")
+    )
+
+
+def _a_removed_directory(_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    removed = tmp_path / "removed"
+    removed.mkdir()
+    monkeypatch.chdir(removed)
+    removed.rmdir()
+
+
+@pytest.mark.parametrize(
+    "enter_session_directory",
+    [
+        pytest.param(_the_root, id="in-the-root"),
+        pytest.param(_outside_every_checkout, id="outside-every-checkout"),
+        pytest.param(_an_unreadable_checkout, id="in-a-checkout-the-scan-could-not-read"),
+        pytest.param(_a_removed_directory, id="in-a-working-directory-that-was-removed"),
+    ],
+)
+def test_a_session_without_a_readable_own_repository_lists_every_repository_in_full(
+    two_repositories: tuple[Path, Path],
+    root: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    enter_session_directory: Callable[[Path, Path, pytest.MonkeyPatch], None],
 ) -> None:
     """Spec: MCP-160"""
-    broken = unreadable_checkout(root / "broken", "https://github.com/board-forge/broken")
-    monkeypatch.chdir(broken)
-
-    result = _read(monkeypatch)
-
-    assert _summary(result) == [("board-forge/a", [7]), ("board-forge/b", [3, 5])]
-
-
-def test_a_session_whose_working_directory_cannot_be_read_lists_every_repository_in_full(
-    two_repositories: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Spec: MCP-160"""
-
-    def vanished() -> Path:
-        raise FileNotFoundError
-
-    monkeypatch.setattr(Path, "cwd", vanished)
+    enter_session_directory(root, tmp_path, monkeypatch)
 
     result = _read(monkeypatch)
 
