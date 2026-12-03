@@ -2,7 +2,6 @@
 recorded releases; no forge is built."""
 
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -12,66 +11,55 @@ from cli_fixtures import (
     run_cli,
     track_board_config,
 )
+from lane_record_fixtures import stage_counts
 from store_fixtures import (
+    at,
     lineage_observation,
     publish_claims_from_a_second_clone,
+    push_release_commit,
+    release_message,
     state_ref_tip,
+    stats,
 )
 
-from aco import lane_measure, store, workboard
+from aco import lane_measure, workboard
 from aco.lane_record import (
-    FindingStage,
     LaneOutcome,
     LaneRecord,
     ProductionSize,
     Sample,
-    StageCounts,
 )
 from aco.routing_line import RoutingLine, RoutingStage
 
 UNUSED_TAG = "tag:unused"
 FINDING_STAGES = ("review", "gate", "ci", "test")
-UNKNOWN_STAGE_FIGURES = {
-    "fix_rounds": {"total": None, "n": 0, "unknown": 1},
-    "misses": {"total": None, "n": 0, "unknown": 1},
-}
 UNKNOWN_TOTAL = {"total": None, "n": 0, "unknown": 1}
+UNKNOWN_TOTAL_OF_TWO = {"total": None, "n": 0, "unknown": 2}
+UNKNOWN_STAGE_FIGURES = {"fix_rounds": UNKNOWN_TOTAL, "misses": UNKNOWN_TOTAL}
 
 
-def unknown_risk_block(lanes: int) -> list[str]:
+def unknown_risk_block(lanes: int, review_choice: str | None = None) -> list[str]:
     """The `(none)` block of `lanes` landed lanes that state no per-stage figure, sample or
-    re-cut."""
+    re-cut, and no stage choice but `review_choice` at the review, if given."""
+    unknown = f"total unknown, n 0, unknown {lanes}"
     lines = [f"  risk (none): lanes {lanes} (landed {lanes}, abandoned 0)"]
     for stage in FINDING_STAGES:
-        lines.append(f"    fix_rounds_{stage}: total unknown, n 0, unknown {lanes}")
-        lines.append(f"    misses_{stage}: total unknown, n 0, unknown {lanes}")
+        lines.append(f"    fix_rounds_{stage}: {unknown}")
+        lines.append(f"    misses_{stage}: {unknown}")
+        if stage == "review" and review_choice is not None:
+            lines.append(f"    lanes_review: {review_choice} {lanes}, unknown 0")
+            lines.extend(
+                f"    {figure}_review {review_choice}: {unknown}"
+                for figure in ("fix_rounds", "misses", "lanes_with_miss", "lanes_with_miss_not_ci")
+            )
+        elif stage != "ci":
+            lines.append(f"    lanes_{stage}: unknown {lanes}")
+    lines.append(f"    lanes_with_miss: {unknown}")
+    lines.append(f"    lanes_with_miss_not_ci: {unknown}")
     lines.append(f"    sample: unknown {lanes}")
     lines.append(f"    leak: total unknown, n 0, unknown {lanes}")
     lines.append(f"    recuts: total unknown, n 0, unknown {lanes}")
     return lines
-
-
-def at(moment: str) -> int:
-    return int(datetime.fromisoformat(moment).replace(tzinfo=UTC).timestamp())
-
-
-def push_release_commit(
-    monkeypatch: pytest.MonkeyPatch, worktree: Path, remote: Path, message: str, committed_at: int
-) -> None:
-    """Append a commit of `message`, dated `committed_at` (Unix seconds), to the state ref of
-    `remote`, on the tree its tip already holds."""
-    tip = state_ref_tip(remote)
-    assert tip is not None
-    real_git(worktree, "fetch", "-q", str(remote), store.STATE_REF)
-    monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{committed_at} +0000")
-    commit = real_git(
-        worktree, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", message
-    ).stdout.strip()
-    real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
-
-
-def release_message(trailers: tuple[str, ...]) -> str:
-    return "\n".join(["release lane", "", *trailers])
 
 
 def routing(
@@ -153,11 +141,6 @@ def recorded(clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch) ->
     return clone
 
 
-def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
-    result = run_cli(["stats", *arguments], capsys)
-    return result.status, result.stdout, result.stderr
-
-
 def test_the_text_compares_two_groups_figure_by_figure(
     recorded: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -179,7 +162,7 @@ def test_the_text_compares_two_groups_figure_by_figure(
         "  test: unknown 2",
         "  gate: unknown 2",
         "  land: haiku-5.5/low 1, unknown 1",
-        *unknown_risk_block(2),
+        *unknown_risk_block(2, review_choice="opus-5.5/medium"),
         "B tag:builder-opus: lanes 1 (landed 1, abandoned 0)",
         "  wall_seconds: median 1200, n 1, unknown 0",
         "  fix_rounds: median 0, n 1, unknown 0",
@@ -230,6 +213,16 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
     assert (payload["ok"], payload["reason"]) == (True, "compared")
     assert payload["a"]["figures"]["fix_rounds"] == {"median": 1.5, "n": 2, "unknown": 0}
     assert payload["a"]["stages"]["land"] == {"choices": {"haiku-5.5/low": 1}, "unknown": 1}
+    assert payload["a"]["risks"][0]["stages"]["review"]["by_choice"] == {
+        "opus-5.5/medium": {
+            "lanes": 2,
+            "fix_rounds": UNKNOWN_TOTAL_OF_TWO,
+            "misses": UNKNOWN_TOTAL_OF_TWO,
+            "lanes_with_miss": UNKNOWN_TOTAL_OF_TWO,
+            "lanes_with_miss_not_ci": UNKNOWN_TOTAL_OF_TWO,
+        }
+    }
+    assert payload["a"]["risks"][0]["lanes_with_miss"] == UNKNOWN_TOTAL_OF_TWO
     assert payload["b"] == {
         "group": "tag:builder-opus",
         "lanes": 1,
@@ -255,25 +248,17 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
                 "risk": None,
                 "lanes": 1,
                 "outcomes": {"landed": 1, "abandoned": 0},
-                "stages": {stage: UNKNOWN_STAGE_FIGURES for stage in FINDING_STAGES},
+                "stages": {
+                    stage: {**UNKNOWN_STAGE_FIGURES, "by_choice": None if stage == "ci" else {}}
+                    for stage in FINDING_STAGES
+                },
+                "lanes_with_miss": UNKNOWN_TOTAL,
+                "lanes_with_miss_not_ci": UNKNOWN_TOTAL,
                 "sample": {"choices": {}, "unknown": 1},
                 "leak": UNKNOWN_TOTAL,
                 "recuts": UNKNOWN_TOTAL,
             }
         ],
-    }
-
-
-def stage_counts(
-    fix_rounds: tuple[int, int, int, int],
-    blocking: tuple[int, int, int, int],
-    misses: tuple[int, int, int, int] | None,
-) -> dict[FindingStage, StageCounts]:
-    return {
-        stage: StageCounts(
-            fix_rounds[position], blocking[position], misses[position] if misses else None
-        )
-        for position, stage in enumerate(FindingStage)
     }
 
 
@@ -338,10 +323,13 @@ def test_a_group_prints_one_block_per_risk_class_with_totals_per_stage(
     assert [line for line in blocks if line.startswith("    ") and "_ci:" in line] == [
         "    fix_rounds_ci: total 1, n 1, unknown 0",
         "    misses_ci: total 1, n 1, unknown 0",
+        "    lanes_with_miss_not_ci: total 0, n 1, unknown 0",
         "    fix_rounds_ci: total 0, n 2, unknown 0",
         "    misses_ci: total unknown, n 0, unknown 2",
+        "    lanes_with_miss_not_ci: total unknown, n 0, unknown 2",
         "    fix_rounds_ci: total unknown, n 0, unknown 1",
         "    misses_ci: total unknown, n 0, unknown 1",
+        "    lanes_with_miss_not_ci: total unknown, n 0, unknown 1",
     ]
 
 
@@ -361,6 +349,7 @@ def test_json_lists_the_risk_blocks_with_their_stage_totals(
     assert risks[0]["stages"]["ci"] == {
         "fix_rounds": {"total": 1, "n": 1, "unknown": 0},
         "misses": {"total": 1, "n": 1, "unknown": 0},
+        "by_choice": None,
     }
     assert risks[1]["stages"]["ci"]["misses"] == {"total": None, "n": 0, "unknown": 2}
 

@@ -10,6 +10,7 @@ from typing import cast
 import pytest
 
 from aco import forge, lane_record_file, protocol, release_record, store, workboard
+from aco.lane_record import FindingStage, StageCounts
 from aco.routing_line import RoutingStage
 from aco.session import RunContext
 
@@ -179,3 +180,16 @@ def land_arguments_with_record(directory: Path, head: str, pull_request: int) ->
     `directory` approving it, for a lane whose claim stores no run."""
     record = approving_record_file(directory, head)
     return [str(pull_request), "--head", head, "--record", str(record)]
+
+
+def stage_counts(
+    fix_rounds: tuple[int, int, int, int],
+    blocking: tuple[int, int, int, int],
+    misses: tuple[int, int, int, int] | None,
+) -> dict[FindingStage, StageCounts]:
+    return {
+        stage: StageCounts(
+            fix_rounds[position], blocking[position], misses[position] if misses else None
+        )
+        for position, stage in enumerate(FindingStage)
+    }

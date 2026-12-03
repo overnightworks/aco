@@ -127,15 +127,32 @@ class StageFigures:
 
 
 @dataclass(frozen=True)
+class ChoiceFigures:
+    """The lanes of a block that state one choice of a routed finding stage, with that stage's own
+    figures and the lanes with a miss at a later stage, with and without `ci`. A stage with no
+    later finding stage has no such count: `None`."""
+
+    lanes: int
+    fix_rounds: StageTotal
+    misses: StageTotal
+    lanes_with_miss: StageTotal | None
+    lanes_with_miss_not_ci: StageTotal | None
+
+
+@dataclass(frozen=True)
 class RiskBlock:
     """The lanes of one risk class, `None` for the lanes that state no risk. `leak` is the
     blocking findings only a taken sample's final gate raised, `None` for `material` lanes, whose
-    gate is no sample; `recuts` counts the lanes that follow a re-cut."""
+    gate is no sample; `recuts` counts the lanes that follow a re-cut. `lanes_with_miss` counts the
+    lanes with a miss later than the review, `lanes_with_miss_not_ci` the same without `ci`."""
 
     risk: str | None
     lanes: int
     outcomes: Mapping[LaneOutcome, int]
     stages: Mapping[FindingStage, StageFigures]
+    by_choice: Mapping[FindingStage, Mapping[str, ChoiceFigures]]
+    lanes_with_miss: StageTotal
+    lanes_with_miss_not_ci: StageTotal
     sample: StageChoices
     leak: StageTotal | None
     recuts: StageTotal
@@ -216,20 +233,86 @@ def _risk_blocks(records: Sequence[LaneRecord]) -> tuple[RiskBlock, ...]:
     )
 
 
+_ROUTED_STAGE: Mapping[FindingStage, RoutingStage] = {
+    FindingStage.REVIEW: RoutingStage.REVIEW,
+    FindingStage.GATE: RoutingStage.GATE,
+    FindingStage.TEST: RoutingStage.TEST,
+}
+"""The finding stages that run on a recorded choice; `ci` runs on none."""
+_STAGES_AFTER: Mapping[FindingStage, tuple[FindingStage, ...]] = {
+    FindingStage.REVIEW: (FindingStage.GATE, FindingStage.CI, FindingStage.TEST),
+    FindingStage.GATE: (FindingStage.CI, FindingStage.TEST),
+    FindingStage.TEST: (),
+}
+"""The stages whose misses a routed stage's choice let through, in the order lane.md runs them."""
+_MISS_STAGES = _STAGES_AFTER[FindingStage.REVIEW]
+
+
+def _without_ci(stages: Iterable[FindingStage]) -> tuple[FindingStage, ...]:
+    return tuple(stage for stage in stages if stage is not FindingStage.CI)
+
+
+def _stage_figures(records: Sequence[LaneRecord], stage: FindingStage) -> StageFigures:
+    return StageFigures(
+        fix_rounds=_stage_total(_stage_values(records, stage, lambda counts: counts.fix_rounds)),
+        misses=_stage_total(_stage_values(records, stage, lambda counts: counts.misses)),
+    )
+
+
+def _lanes_with_miss(records: Sequence[LaneRecord], stages: Sequence[FindingStage]) -> StageTotal:
+    """Per lane 1 when its misses at `stages` sum to 1 or more, 0 when to 0, unknown when it
+    states any of them unknown."""
+    return _stage_total([_lane_has_miss(record, stages) for record in records])
+
+
+def _lanes_with_miss_after(
+    records: Sequence[LaneRecord], stages: Sequence[FindingStage]
+) -> StageTotal | None:
+    """The lanes with a miss at `stages`; no figure when no stage follows."""
+    return _lanes_with_miss(records, stages) if stages else None
+
+
+def _lane_has_miss(record: LaneRecord, stages: Sequence[FindingStage]) -> int | None:
+    misses = [_count_at(record, stage, lambda counts: counts.misses) for stage in stages]
+    return None if None in misses else int(sum(miss or 0 for miss in misses) >= 1)
+
+
+def _choice_figures(
+    records: Sequence[LaneRecord], stage: FindingStage, routed: RoutingStage
+) -> dict[str, ChoiceFigures]:
+    lanes_by_choice: dict[str, list[LaneRecord]] = {}
+    for record in records:
+        if record.routing is not None and routed in record.routing.stages:
+            lanes_by_choice.setdefault(record.routing.stages[routed], []).append(record)
+    later = _STAGES_AFTER[stage]
+    return {choice: _choice_of(lanes, stage, later) for choice, lanes in lanes_by_choice.items()}
+
+
+def _choice_of(
+    lanes: Sequence[LaneRecord], stage: FindingStage, later: Sequence[FindingStage]
+) -> ChoiceFigures:
+    own = _stage_figures(lanes, stage)
+    return ChoiceFigures(
+        lanes=len(lanes),
+        fix_rounds=own.fix_rounds,
+        misses=own.misses,
+        lanes_with_miss=_lanes_with_miss_after(lanes, later),
+        lanes_with_miss_not_ci=_lanes_with_miss_after(lanes, _without_ci(later)),
+    )
+
+
 def _risk_block(risk: str | None, records: Sequence[LaneRecord]) -> RiskBlock:
     return RiskBlock(
         risk=risk,
         lanes=len(records),
         outcomes=_outcomes(records),
-        stages={
-            stage: StageFigures(
-                fix_rounds=_stage_total(
-                    _stage_values(records, stage, lambda counts: counts.fix_rounds)
-                ),
-                misses=_stage_total(_stage_values(records, stage, lambda counts: counts.misses)),
-            )
-            for stage in FindingStage
+        stages={stage: _stage_figures(records, stage) for stage in FindingStage},
+        by_choice={
+            stage: _choice_figures(records, stage, routed)
+            for stage, routed in _ROUTED_STAGE.items()
         },
+        lanes_with_miss=_lanes_with_miss(records, _MISS_STAGES),
+        lanes_with_miss_not_ci=_lanes_with_miss(records, _without_ci(_MISS_STAGES)),
         sample=_choices(
             [record.sample for record in records if record.sample is not None], records
         ),
