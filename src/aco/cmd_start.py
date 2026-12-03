@@ -1,5 +1,4 @@
 """The `start` command (`specs/start.spec.md`)."""
-# ruff: noqa: T201 - the start command writes its result lines to stdout
 
 import argparse
 from dataclasses import asdict

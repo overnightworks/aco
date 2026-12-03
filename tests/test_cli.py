@@ -6167,12 +6167,9 @@ def test_status_scope_index_never_rescans_scope_pairs(
     )
     opened_at = datetime(2026, 8, 21, tzinfo=UTC)
     ages: dict[str, datetime] = {claim.claim_id: opened_at for claim in claims}
-
-    def scope_pair_scan(*args, **kwargs):
-        pytest.fail("status must use its single scope index")
-
-    monkeypatch.setattr(protocol, "claims_conflict", scope_pair_scan)
-
+    monkeypatch.setattr(
+        protocol, "claims_conflict", lambda *_a, **_k: pytest.fail("status must use its index")
+    )
     read = cmd_status.StatusRead(claims, claim_overlap.HeldClaims.of_scopes(claims), ())
 
     assert _status(read, None, ages, body.Storage.GITHUB) == 0

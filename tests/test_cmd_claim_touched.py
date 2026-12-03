@@ -32,7 +32,7 @@ def stand_in(
     return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
-def bob(*commits: str, **flags: bool) -> tuple[Standing, ...]:
+def bob(*commits: str, pushed_only: bool = False, unrelated: bool = False) -> tuple[Standing, ...]:
     """Bob's claim on issue 55 over `src/widget.py`, its branch committing `commits`."""
     return (
         Standing(
@@ -41,7 +41,8 @@ def bob(*commits: str, **flags: bool) -> tuple[Standing, ...]:
             branch=PEER_BRANCH,
             agent="Bob",
             commits=commits,
-            **flags,
+            pushed_only=pushed_only,
+            unrelated=unrelated,
         ),
     )
 
@@ -63,7 +64,7 @@ def test_a_touched_path_meets_a_claim_scope_without_a_rescope(
     capsys: pytest.CaptureFixture[str],
     peer: tuple[Standing, ...],
 ) -> None:
-    """Spec: CLAIM-77, CLAIM-78, E-CLAIM-08"""
+    """Spec: CLAIM-77, CLAIM-78"""
     stand_in(standing=peer)
     serve_item(monkeypatch, ("src/work.py",))
 
@@ -250,7 +251,7 @@ def test_an_unread_lane_shared_reading_warns_once_and_every_claim_overlaps_on_it
 def test_a_branch_sharing_no_history_with_the_trunk_prints_gits_own_detail(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: E-CLAIM-09"""
+    """Spec: CLAIM-80"""
     standpoint = stand_in(standing=bob("README.md", unrelated=True))
     serve_item(monkeypatch, ("README.md",))
     oid = real_git(standpoint.directory, "rev-parse", PEER_BRANCH).stdout.strip()
