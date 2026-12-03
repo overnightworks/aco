@@ -14,6 +14,7 @@ from board_fixtures import (
     blocked_issue,
     board_issue,
     complete_contract,
+    container_with_children,
 )
 from claim_worktrees import StandIn, Standpoint, claim, make_stand_in, standing_claims
 from github_fixtures import FakeForge, serve_forge
@@ -240,6 +241,131 @@ def test_claim_allows_an_open_dependency_with_out_of_order(
     assert status == 0
     assert "WARNING: #10 is blocked by #9 (open)" in capsys.readouterr().out
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
+
+
+def alike_items_numbered_ten_and_eleven() -> tuple[workboard.Issue, ...]:
+    return (claimable(10, "Earlier number"), claimable(11, "Later number"))
+
+
+def standalone_item_behind_an_open_container() -> tuple[workboard.Issue, ...]:
+    """Container #5 with open children #6 and #7, and the standalone #8 to claim."""
+    container, _ = container_with_children(
+        5, closed=0, open_children=(6, 7), body=complete_contract("Cut the children.")
+    )
+    return (
+        container,
+        claimable(6, "First child"),
+        claimable(7, "Second child"),
+        claimable(8, "Standalone"),
+    )
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        pytest.param(None, id="without-a-reason"),
+        pytest.param(OUT_OF_ORDER_REASON, id="with-a-reason"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("issues", "children", "claimed"),
+    [
+        pytest.param(alike_items_numbered_ten_and_eleven(), {}, 11, id="ahead-only-by-number"),
+        pytest.param(
+            standalone_item_behind_an_open_container(),
+            {5: container_with_children(5, closed=0, open_children=(6, 7))[1]},
+            8,
+            id="ahead-only-by-container",
+        ),
+    ],
+)
+def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_number(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    issues: tuple[workboard.Issue, ...],
+    children: dict[int, workboard.ChildList],
+    claimed: int,
+    reason: str | None,
+) -> None:
+    """Spec: CLM-39, CLM-40, E-CLM-12."""
+    standpoint = stand_in(branch=lane_branch(claimed))
+    serve_board(monkeypatch, issues).children.update(children)
+    flags = () if reason is None else ("--out-of-order", reason)
+
+    status = claim(*flags, scope=CLAIMED_SCOPE, issue=claimed)
+
+    captured = capsys.readouterr()
+    assert status == 0
+    assert "higher-priority" not in captured.out + captured.err
+    assert "WARNING" not in captured.out + captured.err
+    assert claimed_issues(standpoint) == [protocol.IssueIdentity(claimed)]
+
+
+@pytest.mark.parametrize(
+    ("issues", "dependencies", "score"),
+    [
+        pytest.param(
+            issues_behind_a_top_item(),
+            dependency_of_the_dependent(),
+            10,
+            id="category",
+        ),
+        pytest.param(
+            (
+                board_issue(
+                    10,
+                    "Two-line next",
+                    complete_contract("First.\nSecond.", scope=list(CLAIMED_SCOPE)),
+                ),
+                board_issue(
+                    11,
+                    "Top work",
+                    complete_contract("Only one.", scope=TOP_SCOPE),
+                ),
+            ),
+            {},
+            -10,
+            id="score",
+        ),
+        pytest.param(
+            (
+                board_issue(
+                    10,
+                    "Labelled ci",
+                    complete_contract("Claim #10.", scope=list(CLAIMED_SCOPE)),
+                    labels=("ci",),
+                ),
+                board_issue(
+                    11,
+                    "Top work",
+                    complete_contract("Claim #11.", scope=TOP_SCOPE),
+                    labels=("security",),
+                ),
+            ),
+            {},
+            -10,
+            id="critical-label",
+        ),
+    ],
+)
+def test_claim_refuses_for_an_item_ahead_by_category_score_or_critical_label(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    issues: tuple[workboard.Issue, ...],
+    dependencies: dict[int, tuple[workboard.IssueDependency, ...]],
+    score: int,
+) -> None:
+    """Spec: CLM-08, CLM-39."""
+    standpoint = stand_in(branch=lane_branch(10))
+    serve_board(monkeypatch, issues, dependencies=dependencies)
+
+    status = claim(scope=CLAIMED_SCOPE, issue=10)
+
+    assert status == 2
+    assert f"{HIGHER_PRIORITY} (score {score})" in capsys.readouterr().err
+    assert claimed_issues(standpoint) == []
 
 
 def test_claim_does_not_require_out_of_order_for_the_top_ranked_item(

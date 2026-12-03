@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, write_repository_config
-from cli_fixtures import fresh_observation, real_git, run_cli, stub_board_config_tracked
+from cli_fixtures import fresh_observation, head_sha, real_git, run_cli, stub_board_config_tracked
 
 from aco import body, items, lineage_stamp, process, protocol, store
 
@@ -429,6 +429,27 @@ def seed_state_ref_checkout(
     stub_board_config_tracked(monkeypatch)
     monkeypatch.setenv("PATH", path_without_gh(tmp_path))
     monkeypatch.chdir(worktree_path)
+
+
+LANE_BRANCH = "codex/state-ref-claim"
+
+
+def enter_claim_lane(
+    monkeypatch: pytest.MonkeyPatch,
+    worktree: Path,
+    branch: str = LANE_BRANCH,
+    *,
+    name: str = "lane",
+) -> str:
+    """A real linked worktree on the new `branch` as this run's checkout and
+    cwd, answering its head. The pin is committed first (an empty commit
+    when it is), so the lane carries it and `claim` finds it clean."""
+    real_git(worktree, "add", ".aco/board.toml")
+    real_git(worktree, "commit", "-q", "--allow-empty", "-m", "pin state-ref storage")
+    lane = worktree.parent / name
+    real_git(worktree, "worktree", "add", "-q", "-b", branch, str(lane))
+    monkeypatch.chdir(lane)
+    return head_sha(lane)
 
 
 def stored_item_file(remote: Path, worktree: Path, item_id: str) -> bytes:
