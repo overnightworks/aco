@@ -34,6 +34,7 @@ from aco import body, protocol, store, workboard
 from aco.lane_record import (
     LaneOutcome,
     LaneRecord,
+    LaneSharedAt,
     ProductionSize,
     ReleasedLane,
     compute_record,
@@ -42,6 +43,7 @@ from aco.lane_record import (
 )
 from aco.lane_record_file import parse_record_file
 from aco.routing_line import parse_routing_line
+from aco.session import LaneSharedEntry, LaneSharedUnavailable
 
 ROUTING_TRAILERS = (
     "lane_build: sonnet-5.5/high",
@@ -281,13 +283,14 @@ def compute_for(
     config: workboard.BoardConfig = CONFIG,
     opened_commit: str | None = None,
     state_tip_known: bool = True,
+    lane_shared: LaneSharedAt = lambda _revision: (),
 ) -> tuple[str, ...]:
     claim = standing_active_claim(
         lane=True, opened_commit=opened_commit or history.opened_commit, base=history.claim_commit
     )
     state_tip = history.tip if state_tip_known else None
     released = ReleasedLane(claim, outcome, merge_commit, RELEASED_AT, state_tip)
-    return compute_record(history.path, config, released, lambda _revision: ()).trailers()
+    return compute_record(history.path, config, released, lane_shared).trailers()
 
 
 def landed_outcome(merge_commit: str) -> protocol.LandedRelease:
@@ -729,3 +732,63 @@ class RejectsOnce:
             self._rejected = True
             raise protocol.PushRejectedError("simulated rejection")
         self._real.push(worktree=worktree, remote=remote, ref=ref, new_oid=new_oid)
+
+
+def uncovered_trailer(figures: tuple[str, ...]) -> list[str]:
+    return [line for line in figures if line.startswith("lane_uncovered")]
+
+
+def test_a_rename_into_the_claim_from_outside_counts_its_old_path(history: LaneHistory) -> None:
+    """Spec: LANREC-112"""
+    real_git(history.path, "config", "diff.renames", "true")
+    (history.path / "docs").mkdir()
+    real_git(history.path, "mv", "src/a.py", "docs/a.py")
+    merge = history.commit("Renaming", MERGED_AT)
+    claim_scope = ("docs",)
+    claim = standing_active_claim(
+        lane=True, opened_commit=history.opened_commit, base=history.claim_commit, scope=claim_scope
+    )
+    released = ReleasedLane(claim, landed_outcome(merge), merge, RELEASED_AT, history.tip)
+
+    figures = compute_record(history.path, CONFIG, released, lambda _revision: ()).trailers()
+
+    assert uncovered_trailer(figures) == ["lane_uncovered: 1"]
+
+
+def test_a_lane_shared_entry_of_the_merges_first_parent_covers_a_changed_path(
+    history: LaneHistory,
+) -> None:
+    """Spec: LANREC-112, PIN-66"""
+    merge = history.land("Landing")
+
+    def shared_at_the_first_parent(revision: str) -> tuple[LaneSharedEntry, ...]:
+        return (LaneSharedEntry("tests/t.py", tracked=True),) if revision == f"{merge}^1" else ()
+
+    figures = compute_for(
+        history, landed_outcome(merge), merge_commit=merge, lane_shared=shared_at_the_first_parent
+    )
+
+    assert uncovered_trailer(figures) == ["lane_uncovered: 0"]
+
+
+def test_a_defective_lane_shared_configuration_leaves_the_uncovered_count_unknown(
+    history: LaneHistory,
+) -> None:
+    """Spec: LANREC-113"""
+    merge = history.land("Landing")
+
+    figures = compute_for(
+        history,
+        landed_outcome(merge),
+        merge_commit=merge,
+        lane_shared=lambda _revision: LaneSharedUnavailable("an unknown key"),
+    )
+
+    assert uncovered_trailer(figures) == []
+
+
+def test_an_abandoned_lane_has_no_uncovered_count(history: LaneHistory) -> None:
+    """Spec: LANREC-113"""
+    figures = compute_for(history, protocol.AbandonedRelease("stopped"), merge_commit=None)
+
+    assert uncovered_trailer(figures) == []
