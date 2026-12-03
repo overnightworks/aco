@@ -5,7 +5,7 @@ import argparse
 from dataclasses import asdict
 from pathlib import Path
 
-from . import body, checkout, cmd_claim, forge, protocol, workboard
+from . import body, checkout, claim_overlap, cmd_claim, forge, protocol, workboard
 from .session import RunContext
 
 _MOVED_REFUSAL = "the trunk moved after start checked it; run start again"
@@ -89,7 +89,7 @@ def _checked_start_resume(
 def _print_start_resume(
     live: protocol.ActiveClaim,
     observed: protocol.ClaimState,
-    storage: body.Storage,
+    context: RunContext,
     versioning: cmd_claim.ScopeVersioning,
 ) -> None:
     """`start`'s own resume path: prints the
@@ -97,16 +97,9 @@ def _print_start_resume(
     claim `run` already found in the store -- the same
     `observed.claims` lookup `status`/`release` use -- rather than minting a
     second, fresh id for an item that already has one."""
-    print(f"CLAIMED {workboard.claim_subject(live, storage)}: {live.claim_id}")
-    touches = protocol.conflicting_claims(tuple(observed.claims.values()), live)
-    print(
-        cmd_claim.claim_cost_line(
-            versioning.versioned_files,
-            versioning.versioned_files_total,
-            live.scope,
-            touches,
-            storage,
-        )
+    overlap = claim_overlap.claim_overlap(live, tuple(observed.claims.values()), context)
+    cmd_claim.print_claimed(
+        live, versioning=versioning, overlap=overlap, storage=context.config.storage
     )
 
 
@@ -209,7 +202,7 @@ def _claim_in_start_worktree(
             resumed, parsed, context=context.for_directory(target.path)
         )
         cmd_claim.print_lane_worktree(target)
-        _print_start_resume(resumed, observed, context.config.storage, versioning)
+        _print_start_resume(resumed, observed, context, versioning)
         return 0
     cmd_claim.print_lane_worktree(target)
     # The main checkout's one observation, the same snapshot the lookup above
@@ -268,7 +261,7 @@ def _rebuild_and_resume(
     except protocol.ClaimError as error:
         return cmd_claim.refuse_built_worktree(error, target, command=_START_COMMAND)
     _track_own_branch(target, context)
-    _print_start_resume(resumed, observed, context.config.storage, versioning)
+    _print_start_resume(resumed, observed, context, versioning)
     return 0
 
 
@@ -313,4 +306,4 @@ def _check_build_and_claim(
         return result
     _track_own_branch(target, check_context)
     claimed, claims = result
-    return cmd_claim.report_claim(plan, claimed, claims, as_json=False)
+    return cmd_claim.report_claim(plan, claimed, claims, check_context, as_json=False)

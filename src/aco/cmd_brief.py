@@ -10,6 +10,7 @@ from typing import cast
 
 from . import (
     checkout,
+    claim_overlap,
     cmd_status,
     expectations,
     forge,
@@ -60,18 +61,6 @@ def _brief_live_claim(worktree: Path, state: protocol.ClaimState, item: int) -> 
         claim.claim_id
     ]
     return _BriefClaim(claim, opened_at)
-
-
-def _lane_tip(branch: str) -> str | None:
-    """`branch`'s current commit -- local first, then `origin/` -- or `None`
-    when neither ref resolves (a deleted or not-yet-pushed lane branch). A
-    git failure that keeps either read from answering
-    raises instead of being read the same way as an absent ref."""
-    for ref in (branch, f"origin/{branch}"):
-        commit = checkout.resolved_commit(ref)
-        if commit is not None:
-            return commit
-    return None
 
 
 def _print_brief_claim(
@@ -273,12 +262,10 @@ def _brief_report(parsed: argparse.Namespace, context: RunContext) -> int:
         tip: str | None = None
         touched: tuple[str, ...] = ()
     else:
-        tip = _lane_tip(live.claim.branch)
-        touched = (
-            checkout.lane_changed_paths(tip, trunk=context.trunk_ref, directory=context.toplevel)
-            if tip is not None
-            else ()
+        change = claim_overlap.lane_change(
+            live.claim.branch, trunk=context.trunk_ref, directory=context.toplevel
         )
+        tip, touched = change.tip, change.paths
     observed_at = datetime.now(UTC)
     composition = _BriefComposition(
         item_body,

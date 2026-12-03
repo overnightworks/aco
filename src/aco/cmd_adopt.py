@@ -205,7 +205,7 @@ def _adopt_afresh(
     if isinstance(built, int):
         return built
     claimed, live = built
-    cmd_claim.report_claim(claim_plan, claimed, live, as_json=False)
+    cmd_claim.report_claim(claim_plan, claimed, live, context, as_json=False)
     _leave_the_line(adoption, resumed=False)
     return 0
 
