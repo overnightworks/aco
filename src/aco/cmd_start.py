@@ -49,12 +49,12 @@ def _resumable_start_claim(
     return None
 
 
-_RESUME_SCOPE_MISMATCH = "live claim scope differs; release it first"
+RESUME_SCOPE_MISMATCH = "live claim scope differs; release it first"
 
 
 def _refuse_resume_scope_mismatch(live: protocol.ActiveClaim, parsed: argparse.Namespace) -> None:
     if parsed.scope is not None and protocol.valid_scope(parsed.scope) != live.scope:
-        raise protocol.ClaimUnavailableError(_RESUME_SCOPE_MISMATCH)
+        raise protocol.ClaimUnavailableError(RESUME_SCOPE_MISMATCH)
 
 
 def _checked_start_resume(

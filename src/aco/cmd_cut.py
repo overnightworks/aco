@@ -400,7 +400,7 @@ def _child_title(label: str, link: body.SliceRow | None, title: str | None) -> s
     return link.title
 
 
-_CUT_ROW_SCOPE_ALREADY_SET = "slice {index} already names a scope; edit the container instead"
+CUT_ROW_SCOPE_ALREADY_SET = "slice {index} already names a scope; edit the container instead"
 
 
 def _cut_row_scope(
@@ -414,7 +414,7 @@ def _cut_row_scope(
     if link is not None and link.scope is not None:
         if requested is not None:
             raise protocol.ClaimUnavailableError(
-                _CUT_ROW_SCOPE_ALREADY_SET.format(index=link.index)
+                CUT_ROW_SCOPE_ALREADY_SET.format(index=link.index)
             )
         return link.scope
     return requested

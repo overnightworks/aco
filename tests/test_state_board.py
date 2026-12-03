@@ -2735,7 +2735,7 @@ class TestCliStateRefForge:
                 "Slice C",
                 2,
                 None,
-                cmd_cut._CUT_ROW_SCOPE_ALREADY_SET.format(index=1),
+                cmd_cut.CUT_ROW_SCOPE_ALREADY_SET.format(index=1),
                 id="refuses-a-row-that-already-names-one",
             ),
             pytest.param(
