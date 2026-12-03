@@ -95,7 +95,8 @@ def _print_claim_status_lines(
 ) -> None:
     state = "CONFLICT" if claim.claim_id in context.index.conflict_ids else "CLAIMED"
     print(
-        f"{state} {workboard.claim_subject(claim, context.storage)}: {claim_holder(claim)} "
+        f"{state} {workboard.claim_subject(claim, context.storage)}: "
+        f"{claim_json.claim_holder(claim)} "
         f"base={claim.base} branch={protocol.terminal_text(claim.branch)} claim={claim.claim_id}"
         f"{workboard.claim_age_suffix(opened_at, observed_at)}"
     )
@@ -244,17 +245,13 @@ def _status_path(
         print(_lane_shared_unavailable_line(lane_shared))
 
 
-def claim_holder(claim: protocol.ActiveClaim) -> str:
-    return f"{protocol.terminal_text(claim.agent)} ({protocol.terminal_text(claim.role)})"
-
-
 def _print_path_holders(
     holders: tuple[protocol.ActiveClaim, ...], path: str, storage: body.Storage
 ) -> None:
     for claim in holders:
         print(
             f"CLAIMED {path} {workboard.claim_subject(claim, storage)}: "
-            f"{claim_holder(claim)} "
+            f"{claim_json.claim_holder(claim)} "
             f"claim={claim.claim_id}"
         )
         if claim.whole_reason is not None:

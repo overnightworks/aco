@@ -14,7 +14,8 @@ from functools import partial
 from pathlib import Path
 from typing import cast
 
-from . import lane_record, lane_record_file, protocol, state_runs
+from . import lane_record, lane_record_file, protocol, state_runs, workboard
+from .body import Storage
 from .routing_line import NO_STAGE, RoutingStage, stage_choice_fits
 
 RUNS_FILE_VERSION = 1
@@ -118,6 +119,23 @@ def read_stored_runs(toplevel: Path, stored: protocol.ObjectId, label: str) -> R
         raise protocol.ClaimUnavailableError(
             f"the stored runs of {label} cannot be used: {error}"
         ) from error
+
+
+def stored_runs_label(
+    identity: protocol.ClaimIdentity, branch: str | None, storage: Storage
+) -> str:
+    """What the stored runs of a claim call it: its item label, or `lane <branch>`."""
+    if isinstance(identity, protocol.IssueIdentity):
+        return workboard.item_label(identity.issue, storage)
+    return f"lane {branch}"
+
+
+def stored_runs(toplevel: Path, stored: protocol.ObjectId | None, label: str) -> RunsFile:
+    """The runs stored with the claim called `label`, none when it stores none; unusable ones
+    are unavailable."""
+    if stored is None:
+        return RunsFile()
+    return read_stored_runs(toplevel, stored, label)
 
 
 def _members(
@@ -226,6 +244,49 @@ def verdict_objects(verdicts: Iterable[lane_record.JudgedVerdict]) -> list[dict[
         {"stage": str(judged.stage), "verdict": str(judged.verdict), "sha": judged.sha}
         for judged in verdicts
     ]
+
+
+def run_object(entry: RunEntry) -> dict[str, object]:
+    added = entry.added
+    return {
+        "run": entry.run,
+        "start_tip": entry.start_tip,
+        "follows": entry.follows,
+        "end_tip": None if added is None else added.end_tip,
+        "ran": None if added is None else [str(stage) for stage in added.ran],
+        "record": None if added is None else record_object(added.record),
+    }
+
+
+def _counts_object(figures: lane_record.LaneFigures, kind: str) -> dict[str, int] | None:
+    """One count kind per finding stage: a whole object, or `None` when a stage's is unknown."""
+    counts = {str(stage): getattr(figures.counts[stage], kind) for stage in figures.counts}
+    return None if None in counts.values() else counts
+
+
+def lane_object(figures: lane_record.LaneFigures) -> dict[str, object]:
+    return {
+        "stages": {str(stage): choice for stage, choice in figures.stages.items()},
+        "fix_rounds": _counts_object(figures, "fix_rounds"),
+        "blocking": _counts_object(figures, "blocking"),
+        "misses": _counts_object(figures, "misses"),
+        "verdicts": verdict_objects(figures.verdicts),
+        "risk": figures.risk,
+        "experiment": figures.experiment,
+        "sample": figures.sample,
+        "recut": figures.recut,
+    }
+
+
+def stored_object(runs: RunsFile) -> dict[str, object]:
+    """The stored shape of `runs`: each run, and whether the lane is complete and its figures,
+    both none while no run is stored."""
+    shown = runs.holds_runs()
+    return {
+        "runs": [run_object(entry) for entry in runs.runs],
+        "complete": is_complete(runs) if shown else None,
+        "lane": lane_object(lane_figures(runs)) if shown else None,
+    }
 
 
 def _sequence(runs: RunsFile) -> tuple[RunAdded | None, ...]:

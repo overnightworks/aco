@@ -12,6 +12,7 @@ from . import (
     body,
     checkout,
     expectations,
+    next_digest,
     policy,
     protocol,
     recurring_audit,
@@ -288,6 +289,7 @@ class _NextReport:
     ahead: tuple[ahead_of_caller.JudgedEntry, ...] | ahead_of_caller.Unavailable
     audits: tuple[recurring_audit.Finding, ...]
     trunk_ref: str
+    digest: next_digest.Digest | None = None
 
 
 _AUDIT_SENTENCES = {
@@ -459,6 +461,7 @@ def _next_json(next_report: _NextReport, storage: body.Storage) -> None:
         ],
         **_ahead_json(next_report.ahead, storage),
         **_audits_json(next_report.audits, storage),
+        **({} if next_report.digest is None else next_digest.digest_json(next_report.digest)),
     }
     if next_report.action is not None:
         payload.update(_next_action_payload(next_report.action, storage, site=next_report.site))
@@ -501,7 +504,9 @@ def _next(next_report: _NextReport, storage: body.Storage) -> None:
     first action, unconditionally -- regardless of that
     action's own rank, so a closable container or a recovery item never goes
     unmentioned merely because something else pulled ahead of it."""
-    lines: list[str] = []
+    lines = (
+        [] if next_report.digest is None else next_digest.digest_lines(next_report.digest, storage)
+    )
     if next_report.recovery:
         lines.append("RECOVERY")
         lines.extend(
@@ -570,8 +575,18 @@ def _with_head(
 def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
     as_json = parsed.json
     try:
-        issues = context.forge.list_open_board_issues()
-        observed = board_read.observed_board(context, listings=board_read.OpenListings(issues))
+        listings = (
+            board_read.fetch_open_listings(context.forge)
+            if parsed.digest
+            else board_read.OpenListings(context.forge.list_open_board_issues())
+        )
+        issues = listings.issues
+        observed = board_read.observed_board(context, listings=listings)
+        digest = (
+            next_digest.read_digest(context, listings.pull_requests or ())
+            if parsed.digest
+            else None
+        )
         storage = context.config.storage
         projected = observed.board
         action = workboard.next_action(projected)
@@ -600,6 +615,7 @@ def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
         ahead=board_read.ahead_of_caller_reading(context),
         audits=audits,
         trunk_ref=context.trunk_ref,
+        digest=digest,
     )
     if as_json:
         _next_json(next_report, storage)

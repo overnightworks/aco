@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY, complete_contract
-from claim_worktrees import ISSUE, StandIn, held_by_ada, lane_held_by_ada, make_stand_in
+from claim_worktrees import ISSUE, StandIn, Standing, held_by_ada, lane_held_by_ada, make_stand_in
 from cli_fixtures import CliRun, real_git, run_cli
 from lane_record_fixtures import lane_record_object, write_lane_record_file
 from lane_run_entries import commit_runs_file
@@ -150,6 +150,51 @@ def standing_claims_of(world: World) -> list[protocol.ActiveClaim]:
     return list(state.claims.values())
 
 
+def github_runs_world(
+    stand_in: StandIn,
+    bare_remote: Path,
+    scratch: Path,
+    standing: tuple[Standing, ...] | None = None,
+) -> World:
+    """Item `ISSUE` under `github`: claimed by Ada from the linked worktree the command runs in,
+    unless `standing` names the live claims."""
+    standpoint = stand_in(standing=held_by_ada(HELD_SCOPE) if standing is None else standing)
+    return World(
+        body.Storage.GITHUB,
+        str(ISSUE),
+        (str(ISSUE),),
+        f"#{ISSUE}",
+        ("--repo", REPOSITORY),
+        standpoint.directory,
+        bare_remote,
+        scratch,
+    )
+
+
+def state_ref_runs_world(
+    stand_in: StandIn,
+    bare_remote: Path,
+    scratch: Path,
+    capsys: pytest.CaptureFixture[str],
+    standing: tuple[Standing, ...] = (),
+) -> World:
+    """A minted item claimed by Ada under `state-ref`, beside the claims `standing` names."""
+    standpoint = stand_in(
+        board_config=f'storage = "{body.Storage.STATE_REF.value}"\n', standing=standing
+    )
+    minted = run_cli(
+        ["item", "new", "--title", "Runs"],
+        capsys,
+        stdin=complete_contract("Build it.", scope=["src"], whole="the scenario claims it as one"),
+    )
+    item = minted.stdout.strip()
+    claimed = run_cli(["claim", item, "--agent", "Ada", "--scope", "src"], capsys)
+    assert claimed.status == 0, claimed.stderr
+    return World(
+        body.Storage.STATE_REF, item, (item,), item, (), standpoint.directory, bare_remote, scratch
+    )
+
+
 @pytest.fixture(params=[body.Storage.GITHUB, body.Storage.STATE_REF], ids=["github", "state-ref"])
 def lane_record_runs_world(
     request: pytest.FixtureRequest,
@@ -163,29 +208,8 @@ def lane_record_runs_world(
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     if request.param is body.Storage.GITHUB:
-        standpoint = stand_in(standing=held_by_ada(HELD_SCOPE))
-        return World(
-            body.Storage.GITHUB,
-            str(ISSUE),
-            (str(ISSUE),),
-            f"#{ISSUE}",
-            ("--repo", REPOSITORY),
-            standpoint.directory,
-            bare_remote,
-            scratch,
-        )
-    standpoint = stand_in(board_config=f'storage = "{body.Storage.STATE_REF.value}"\n')
-    minted = run_cli(
-        ["item", "new", "--title", "Runs"],
-        capsys,
-        stdin=complete_contract("Build it.", scope=["src"], whole="the scenario claims it as one"),
-    )
-    item = minted.stdout.strip()
-    claimed = run_cli(["claim", item, "--agent", "Ada", "--scope", "src"], capsys)
-    assert claimed.status == 0, claimed.stderr
-    return World(
-        body.Storage.STATE_REF, item, (item,), item, (), standpoint.directory, bare_remote, scratch
-    )
+        return github_runs_world(stand_in, bare_remote, scratch)
+    return state_ref_runs_world(stand_in, bare_remote, scratch, capsys)
 
 
 @pytest.fixture

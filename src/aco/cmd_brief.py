@@ -10,6 +10,7 @@ from typing import cast
 
 from . import (
     checkout,
+    claim_json,
     claim_overlap,
     cmd_status,
     expectations,
@@ -70,7 +71,7 @@ def _print_brief_claim(
     lane_shared: LaneSharedReading,
 ) -> None:
     print(
-        f"{cmd_status.claim_holder(claim)} branch={protocol.terminal_text(claim.branch)} "
+        f"{claim_json.claim_holder(claim)} branch={protocol.terminal_text(claim.branch)} "
         f"base={claim.base}"
         f"{workboard.claim_age_suffix(opened_at, observed_at)}"
     )

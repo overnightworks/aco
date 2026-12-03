@@ -1,6 +1,9 @@
 """What `aco land` makes of a pull request's own checks and of the default branch's: the names still
 running, the first that failed, and the refusal their state earns (`specs/land.spec.md`)."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
+
 from . import forge, protocol, report, workboard
 
 
@@ -27,6 +30,43 @@ def failed_check(
 def failed_trunk_check(checks: tuple[forge.CheckRun, ...]) -> forge.CheckRun | None:
     """The first failed check of the trunk: a skipped or neutral one is not a failure."""
     return failed_check(checks, forge.CHECK_CONCLUSIONS_NOT_FAILED)
+
+
+@dataclass(frozen=True)
+class TrunkRed:
+    """The first failed check of the trunk at `sha`."""
+
+    sha: str
+    check: forge.CheckRun
+
+
+@dataclass(frozen=True)
+class TrunkUnreadable:
+    """The trunk's checks at `sha` that could not be read, and why."""
+
+    sha: str
+    error: str
+
+
+def read_trunk(
+    sha: str, read_checks: Callable[[str], tuple[forge.CheckRun, ...]]
+) -> TrunkRed | TrunkUnreadable | None:
+    """LANDCMD-54, LANDCMD-55: what the default branch's checks at `sha` say, `None` when the
+    trunk is not red."""
+    try:
+        failed = failed_trunk_check(read_checks(sha))
+    except protocol.ClaimError as error:
+        return TrunkUnreadable(sha, str(error))
+    return None if failed is None else TrunkRed(sha, failed)
+
+
+def trunk_line(reading: TrunkRed | TrunkUnreadable) -> str:
+    """The one line that names a red or unreadable trunk."""
+    if isinstance(reading, TrunkUnreadable):
+        return f"trunk: unreadable at {reading.sha[:7]}: {protocol.terminal_text(reading.error)}"
+    name = protocol.terminal_text(reading.check.name)
+    conclusion = protocol.terminal_text(str(reading.check.conclusion))
+    return f"trunk: red at {reading.sha[:7]}: {name} ({conclusion})"
 
 
 def checks_refusal(number: int, checks: tuple[forge.CheckRun, ...]) -> str | None:
