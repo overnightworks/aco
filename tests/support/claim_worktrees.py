@@ -33,6 +33,9 @@ class Standing:
     branch: str = "claude/issue-55-held"
     agent: str = "Ada"
     resource: str | None = None
+    commits: tuple[str, ...] = ()
+    pushed_only: bool = False
+    unrelated: bool = False
 
     def intent(self, claim_id: str) -> protocol.ClaimIntent:
         identity = (
@@ -85,6 +88,8 @@ def make_stand_in(
         if board_config is not None:
             track_board_config(github_clone, board_config)
         _commit_trunk(github_clone, more_trunk_files)
+        for held in standing:
+            _commit_standing_branch(github_clone, held)
         intents = tuple(held.intent(f"held-{position}") for position, held in enumerate(standing))
         publish_claims_from_a_second_clone(github_clone, bare_remote, intents)
         directory = github_clone
@@ -196,6 +201,29 @@ def assert_json_refusal_object(err: str, out: str, *, reason: str) -> None:
     expected = {"ok": False, "reason": reason, "message": message}
     assert out == json.dumps(expected) + "\n"
     assert json.loads(out) == expected
+
+
+def _commit_standing_branch(clone: Path, held: Standing) -> None:
+    """The branch a standing claim names, committing the paths it changes: kept
+    locally, or only as `origin/<branch>` when `pushed_only`, and sharing no
+    history with the trunk when `unrelated`."""
+    if not held.commits:
+        return
+    if held.unrelated:
+        real_git(clone, "checkout", "-q", "--orphan", held.branch)
+        real_git(clone, "rm", "-rfq", ".")
+    else:
+        real_git(clone, "checkout", "-q", "-b", held.branch)
+    for name in held.commits:
+        (clone / name).parent.mkdir(parents=True, exist_ok=True)
+        (clone / name).write_text("changed on the branch\n")
+    real_git(clone, "add", ".")
+    real_git(clone, "commit", "-q", "-m", "branch work")
+    if held.pushed_only:
+        real_git(clone, "push", "-q", "origin", held.branch)
+    real_git(clone, "checkout", "-q", "main")
+    if held.pushed_only:
+        real_git(clone, "branch", "-q", "-D", held.branch)
 
 
 def _commit_trunk(clone: Path, trunk_files: tuple[str, ...]) -> None:

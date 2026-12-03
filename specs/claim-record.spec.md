@@ -35,6 +35,7 @@ an item as `specs/landing-grammar.spec.md` names it: `#<n>` under
 | under twelve versioned files | CLAIM-28 | — | — |
 | wide scope with `--whole` | CLAIM-29 | CLAIM-29 | — |
 | scope overlapping a live claim | CLAIM-31, CLAIM-33, CLAIM-34 | CLAIM-35 | — |
+| a live claim's branch touched paths outside its scope, or is unread | CLAIM-77..CLAIM-82 | CLAIM-78, CLAIM-79, STAT-34 | — |
 | disjoint sibling prefixes | CLAIM-32 | CLAIM-35 | — |
 | resource requested | CLAIM-41, CLAIM-42, CLAIM-43 | CLAIM-41 | CLAIM-44 |
 | claim opened over an hour ago | — | CLAIM-47, CLAIM-48 | CLAIM-49 |
@@ -117,6 +118,12 @@ an item as `specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-33: An overlap names the deeper path, so a live claim on `docs` met by a claim on `docs/guide.md` is named `on docs/guide.md`, never `on docs`.
 - CLAIM-34: An overlap of more than three paths names the first three and counts the rest, `docs/a.md, docs/b.md, docs/c.md, and 2 more`.
 - CLAIM-35: Sibling prefixes never meet: `docs` and `docs2/guide.md` are disjoint, so `aco status --path docs2/guide.md` prints `UNCLAIMED docs2/guide.md`, exit `0`.
+- CLAIM-77: A live claim's touched paths are the paths `git diff --name-only <trunk>...<tip>` lists for its branch (BRIEF-04, BRIEF-05) that LAND-88 leaves uncovered; no record ever stores them.
+- CLAIM-78: Each overlap CLAIM-31..34, CLM-19, STAT-06, STAT-08 and STAT-24 name meets every claim's scope and touched paths alike, the claimant's own too: a branch that changed `src/a.py` meets `on src/a.py`.
+- CLAIM-79: A claim whose branch resolves neither locally nor as `origin/<branch>`, and every claim while `aco status` finds no trunk (STAT-31), has no touched paths and overlaps on its scope alone, silently.
+- CLAIM-80: A live claim whose branch read or diff fails overlaps on its scope alone; claim, start and adopt print `WARNING: issue <label>'s branch is unread, so it overlaps on its scope alone: <git detail>`.
+- CLAIM-81: Claim, start and adopt print each such warning on stdout before `CLAIMED`, on stderr under `--json` (CLM-16), git's detail escaped as NEXT-37; a refused claim reads no branch and warns of none.
+- CLAIM-82: With a trunk that fails to resolve or read, claim, start and adopt print one `WARNING: the trunk is unread, so every claim overlaps on its scope alone: <git detail>` and count scopes alone.
 
 ## Roles
 
@@ -161,6 +168,7 @@ an item as `specs/landing-grammar.spec.md` names it: `#<n>` under
 ## Never
 
 - A claim never refuses on overlapping scope: two lanes may hold the same file, and the overlap is a printed note, never a gate.
+- A claim, start or adopt never refuses because a branch or the trunk is unread for touched paths: the warning says so and the claim stands.
 - The width gate never reads a git failure as a path that is no directory: it counts every directory git or the checkout names, or the command refuses with git's own detail.
 - No claim, rescope or release ever writes a file outside the repository's own git directory, and none of them creates the state ref: only `aco bootstrap` does.
 - A released or rewritten claim record is never reused: neither its claim id nor a resource integer it held ever returns to a later claim.
@@ -273,4 +281,42 @@ Setup: bare-remote, bootstrapped, `claims/` holds `issue-72.toml` and `issue-٧�
 $ aco status
 2> ERROR: claim key has a malformed issue number: 'issue-٧٢'
 exit 2
+```
+
+### E-CLAIM-08 — a touched path meets a scope without a rescope
+
+Setup: bare-remote, bootstrapped; issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `AGENTS.md`, whose branch commits a change to `README.md`; a linked worktree on `ada/issue-42`
+
+```console
+$ aco claim 42 --scope README.md
+CLAIMED issue #42: <claim-id>
+1 of 6 versioned files (17%); overlaps issue #55 on README.md
+exit 0
+$ aco status
+CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id> 0h 0m
+  README.md
+  overlaps issue #55 (<claim-id-55>)
+CLAIMED issue #55: Bob (builder) base=<sha> branch=bob/issue-55 claim=<claim-id-55> 0h 0m
+  AGENTS.md
+  overlaps issue #42 (<claim-id>)
+exit 0
+```
+
+### E-CLAIM-09 — an unread branch warns and counts its scope alone
+
+Setup: bare-remote, bootstrapped; issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `AGENTS.md`, whose branch is an orphan commit `<oid>` sharing no history with `main`; a linked worktree on `ada/issue-42`
+
+```console
+$ aco claim 42 --scope README.md
+WARNING: issue #55's branch is unread, so it overlaps on its scope alone: fatal: refs/remotes/origin/main...<oid>: no merge base
+CLAIMED issue #42: <claim-id>
+1 of 6 versioned files (17%); overlaps no other open claims
+exit 0
+$ aco status
+CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id> 0h 0m
+  README.md
+CLAIMED issue #55: Bob (builder) base=<sha> branch=bob/issue-55 claim=<claim-id-55> 0h 0m
+  AGENTS.md
+  WARNING: issue #55's branch is unread, so it overlaps on its scope alone: fatal: refs/remotes/origin/main...<oid>: no merge base
+exit 0
 ```

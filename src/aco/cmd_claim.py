@@ -14,6 +14,7 @@ from . import (
     body,
     checkout,
     claim_json,
+    claim_overlap,
     forge,
     items,
     policy,
@@ -25,40 +26,6 @@ from . import (
 )
 
 DEFAULT_CLAIM_ROLE = "builder"
-
-
-def _touch_line(
-    own_scope: tuple[str, ...], claim: protocol.ScopedClaim, storage: body.Storage
-) -> str:
-    """One overlapping claim, named with the paths where its scope meets
-    `own_scope` -- the fact a claimant needs to know they hold both scopes
-    at once, not only the other item's name."""
-    paths = protocol.named_with_overflow_count(protocol.scope_overlap_paths(own_scope, claim.scope))
-    return f"{workboard.claim_subject(claim, storage)} on {paths}"
-
-
-def _touch_summary(
-    own_scope: tuple[str, ...], touches: tuple[protocol.ScopedClaim, ...], storage: body.Storage
-) -> str:
-    if not touches:
-        return "overlaps no other open claims"
-    return "overlaps " + ", ".join(_touch_line(own_scope, claim, storage) for claim in touches)
-
-
-def claim_cost_line(
-    covered_file_count: int,
-    versioned_file_count: int,
-    own_scope: tuple[str, ...],
-    touches: tuple[protocol.ScopedClaim, ...],
-    storage: body.Storage,
-) -> str:
-    percent = (
-        0 if versioned_file_count == 0 else round(100 * covered_file_count / versioned_file_count)
-    )
-    return (
-        f"{covered_file_count} of {versioned_file_count} versioned files ({percent}%); "
-        f"{_touch_summary(own_scope, touches, storage)}"
-    )
 
 
 @dataclass(frozen=True)
@@ -846,7 +813,7 @@ def claim_write(
         return 2
     print_claim_checks(plan, as_json=parsed.json)
     claimed, live = committed_claim(plan, writer)
-    return report_claim(plan, claimed, live, as_json=parsed.json)
+    return report_claim(plan, claimed, live, context, as_json=parsed.json)
 
 
 @dataclass(frozen=True)
@@ -985,26 +952,41 @@ def committed_claim(
     return claimed, tuple(new_state.claims.values())
 
 
+def print_claimed(
+    claimed: protocol.ActiveClaim,
+    *,
+    versioning: ScopeVersioning,
+    overlap: claim_overlap.ClaimOverlap,
+    storage: body.Storage,
+) -> None:
+    """`CLAIMED`, the cost line, and before them the warnings of an overlap
+    that could not read a branch or the trunk."""
+    for warning in overlap.warnings:
+        print(warning)
+    print(f"CLAIMED {workboard.claim_subject(claimed, storage)}: {claimed.claim_id}")
+    print(
+        claim_overlap.claim_cost_line(
+            versioning.versioned_files, versioning.versioned_files_total, overlap, storage
+        )
+    )
+
+
 def report_claim(
     plan: _ClaimPlan,
     claimed: protocol.ActiveClaim,
     live: tuple[protocol.ActiveClaim, ...],
+    context: session.RunContext,
     *,
     as_json: bool,
 ) -> int:
-    touches = protocol.conflicting_claims(live, claimed)
+    overlap = claim_overlap.claim_overlap(claimed, live, context)
     if as_json:
-        return _claim_json(claimed, versioning=plan.versioning, touches=touches, checks=plan.checks)
-    print(f"CLAIMED {workboard.claim_subject(claimed, plan.storage)}: {claimed.claim_id}")
-    print(
-        claim_cost_line(
-            plan.versioning.versioned_files,
-            plan.versioning.versioned_files_total,
-            plan.requested.scope,
-            touches,
-            plan.storage,
+        for warning in overlap.warnings:
+            print(warning, file=sys.stderr)
+        return _claim_json(
+            claimed, versioning=plan.versioning, touches=overlap.touches, checks=plan.checks
         )
-    )
+    print_claimed(claimed, versioning=plan.versioning, overlap=overlap, storage=plan.storage)
     return 0
 
 

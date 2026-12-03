@@ -287,12 +287,23 @@ def paths_outside_claim(
 ) -> tuple[str, ...]:
     """The `paths` neither a `scope` entry (equal, or an ancestor directory)
     nor a lane-shared entry covers, in the order given: the one decider of
-    what a claim leaves uncovered, which `brief` and the landing check share."""
+    what a claim leaves uncovered, which `brief`, the landing check and a
+    claim's held paths share."""
     return tuple(
         path
         for path in paths
         if not _scope_covers(scope, path) and not lane_shared_covers(lane_shared, path)
     )
+
+
+def uncovered_paths(
+    scope: tuple[str, ...], paths: Iterable[str], lane_shared: Callable[[], LaneSharedReading]
+) -> tuple[str, ...]:
+    """The `paths` a claim's `scope` and the trunk's lane-shared entries leave
+    uncovered (LAND-88). The `lane_shared` reader runs only when the scope
+    alone leaves a path uncovered."""
+    outside = paths_outside_claim(scope, (), paths)
+    return paths_outside_claim(scope, lane_shared(), outside) if outside else ()
 
 
 def _lane_shared_entries(

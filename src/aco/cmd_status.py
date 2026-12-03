@@ -10,8 +10,10 @@ from enum import StrEnum
 from . import (
     board_read,
     body,
+    checkout,
     claim_conflicts,
     claim_json,
+    claim_overlap,
     protocol,
     report,
     workboard,
@@ -26,15 +28,18 @@ from .session import (
 
 
 def _status_claims(
-    claims: tuple[protocol.ActiveClaim, ...], issue: int | None
+    claims: tuple[protocol.ActiveClaim, ...], held: claim_overlap.HeldClaims, issue: int | None
 ) -> tuple[tuple[protocol.ActiveClaim, ...], claim_conflicts.ClaimConflictIndex]:
+    """The related claims as stored, and the conflict index over their held
+    paths."""
+    widened = held.widened(claims)
     selected = tuple(
         claim
-        for claim in claims
+        for claim in widened
         if issue is None
         or (isinstance(claim.identity, protocol.IssueIdentity) and claim.identity.issue == issue)
     )
-    index = claim_conflicts.claim_conflict_index(claims)
+    index = claim_conflicts.claim_conflict_index(widened)
     if not selected:
         return (), index
     related_ids = (
@@ -73,13 +78,12 @@ def _overlap_note(
 
 @dataclass(frozen=True)
 class _ClaimReportContext:
-    """`index` and `storage` together: the two facts every
-    claim in one `status` read shares -- bundled so adding `storage`
-    beside the pre-existing `index` never pushes a caller past PLR0913's
-    five-argument ceiling."""
+    """The facts every claim in one `status` read shares -- bundled so a
+    caller never passes PLR0913's five arguments."""
 
     index: claim_conflicts.ClaimConflictIndex
     storage: body.Storage
+    held: claim_overlap.HeldClaims
 
 
 def _print_claim_status_lines(
@@ -101,8 +105,12 @@ def _print_claim_status_lines(
         print(f"  resource {claim.resource.name}={claim.resource.value}")
     if claim.whole_reason is not None:
         print(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
+    if (detail := context.held.unread.get(claim.claim_id)) is not None:
+        print(f"  {claim_overlap.unread_branch_warning(claim, detail, context.storage)}")
     note = _overlap_note(
-        claims_by_id, claim_conflicts.overlap_peer_ids(context.index, claim), context.storage
+        claims_by_id,
+        claim_conflicts.overlap_peer_ids(context.index, context.held.widen(claim)),
+        context.storage,
     )
     if note is not None:
         print(f"  {note}")
@@ -121,21 +129,27 @@ def _print_related_claims(
     return 2 if any(claim.claim_id in context.index.conflict_ids for claim in related) else 0
 
 
+@dataclass(frozen=True)
+class StatusRead:
+    """What one `status` read holds: the live claims, their held paths and
+    the trunk's lane-shared entries."""
+
+    claims: tuple[protocol.ActiveClaim, ...]
+    held: claim_overlap.HeldClaims
+    lane_shared: LaneSharedReading
+
+
 def _status(
-    claims: tuple[protocol.ActiveClaim, ...],
-    issue: int | None,
-    ages: Mapping[str, datetime],
-    storage: body.Storage,
-    lane_shared: LaneSharedReading = (),
+    read: StatusRead, issue: int | None, ages: Mapping[str, datetime], storage: body.Storage
 ) -> int:
     """Every related claim's block, then the lane-shared files once, named only beside a claim that
     may write them."""
     observed_at = datetime.now(UTC)
-    related, index = _status_claims(claims, issue)
+    related, index = _status_claims(read.claims, read.held, issue)
     if related:
-        context = _ClaimReportContext(index, storage)
-        exit_code = _print_related_claims(claims, related, context, ages, observed_at)
-        shared = lane_shared_line(lane_shared)
+        context = _ClaimReportContext(index, storage, read.held)
+        exit_code = _print_related_claims(read.claims, related, context, ages, observed_at)
+        shared = lane_shared_line(read.lane_shared)
         if shared is not None:
             print(shared)
         return exit_code
@@ -161,7 +175,7 @@ class _StatusReason(StrEnum):
 def _status_claim_json(
     claim: protocol.ActiveClaim,
     claims_by_id: Mapping[str, protocol.ActiveClaim],
-    index: claim_conflicts.ClaimConflictIndex,
+    context: _ClaimReportContext,
     ages: Mapping[str, datetime],
     observed_at: datetime,
 ) -> dict[str, object]:
@@ -170,31 +184,34 @@ def _status_claim_json(
         **claim_json.claim_identity_fields(claim),
         **claim_json.resource_fields(claim.resource),
         **({"whole": claim.whole_reason} if claim.whole_reason is not None else {}),
-        "overlaps": _overlap_subjects(claims_by_id, claim_conflicts.overlap_peer_ids(index, claim)),
-        "state": "CONFLICT" if claim.claim_id in index.conflict_ids else "CLAIMED",
+        "overlaps": _overlap_subjects(
+            claims_by_id, claim_conflicts.overlap_peer_ids(context.index, context.held.widen(claim))
+        ),
+        "state": "CONFLICT" if claim.claim_id in context.index.conflict_ids else "CLAIMED",
         "age": age,
         "old": old,
     }
 
 
 def _status_json(
-    claims: tuple[protocol.ActiveClaim, ...],
+    read: StatusRead,
     issue: int | None,
     ages: Mapping[str, datetime],
     tip: protocol.ObjectId | None,
-    lane_shared: LaneSharedReading = (),
+    storage: body.Storage,
 ) -> int:
     observed_at = datetime.now(UTC)
-    related, index = _status_claims(claims, issue)
+    related, index = _status_claims(read.claims, read.held, issue)
     if not related:
         reason = _StatusReason.UNCLAIMED
     elif any(claim.claim_id in index.conflict_ids for claim in related):
         reason = _StatusReason.CONFLICT
     else:
         reason = _StatusReason.CLAIMED
-    claims_by_id: dict[str, protocol.ActiveClaim] = {claim.claim_id: claim for claim in claims}
+    claims_by_id: dict[str, protocol.ActiveClaim] = {claim.claim_id: claim for claim in read.claims}
+    context = _ClaimReportContext(index, storage, read.held)
     claims_payload = [
-        _status_claim_json(claim, claims_by_id, index, ages, observed_at) for claim in related
+        _status_claim_json(claim, claims_by_id, context, ages, observed_at) for claim in related
     ]
     report.emit_json(
         reason is not _StatusReason.CONFLICT,
@@ -202,7 +219,7 @@ def _status_json(
         issue=issue,
         tip=tip,
         claims=claims_payload,
-        **lane_shared_json(lane_shared),
+        **lane_shared_json(read.lane_shared),
     )
     return 2 if reason is _StatusReason.CONFLICT else 0
 
@@ -319,6 +336,21 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
         return report.refuse(_StatusReason.UNAVAILABLE, error, as_json=parsed.json)
 
 
+def _held_claims(
+    context: RunContext, claims: tuple[protocol.ActiveClaim, ...], lane_shared: LaneSharedReading
+) -> claim_overlap.HeldClaims:
+    """Each claim's held paths against the trunk; with no trunk resolving
+    (STAT-31) every claim holds its scope alone. Any other failure reading
+    the trunk refuses."""
+    try:
+        trunk = context.trunk_ref
+    except checkout.TrunkUnknownError:
+        return claim_overlap.HeldClaims.of_scopes(claims)
+    return claim_overlap.held_claims(
+        claims, trunk=trunk, directory=context.toplevel, lane_shared=lambda: lane_shared
+    )
+
+
 def _status_read(parsed: argparse.Namespace, context: RunContext) -> int:
     worktree = context.toplevel
     state = context.observation
@@ -334,6 +366,7 @@ def _status_read(parsed: argparse.Namespace, context: RunContext) -> int:
         return 0
     ages = board_read.claim_ages(worktree, state)
     issue = protocol.optional_issue_number(parsed.issue)
+    read = StatusRead(claims, _held_claims(context, claims, lane_shared), lane_shared)
     if parsed.json:
-        return _status_json(claims, issue, ages, state.tip, lane_shared)
-    return _status(claims, issue, ages, context.config.storage, lane_shared)
+        return _status_json(read, issue, ages, state.tip, context.config.storage)
+    return _status(read, issue, ages, context.config.storage)

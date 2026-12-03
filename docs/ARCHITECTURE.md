@@ -290,6 +290,9 @@ but not grow.
 - Claims live in the state ref, one tree of `claims/` and `resources/`. The
   ref is the one serialization point, and a claim needs no issue, so a lane
   without one can hold it.
+- A claim's touched paths are derived from its branch at each read and never
+  stored (`claim_overlap`). So the record keeps who works where, and the branch
+  shows what is really edited without a write or a forge read.
 - On GitHub, kind and the parent and blocker relations live on the forge's
   native fields (issue type, sub-issue, blocked-by), so each fact has one
   owner and no reader derives one from the body. Under the state-ref item

@@ -15,7 +15,7 @@ from .container_verdict import (
     UnprintableRowVerdict,
     childless_container_verdict,
 )
-from .session import RunContext, paths_outside_claim, trunk_lane_shared_reading
+from .session import RunContext, trunk_lane_shared_reading, uncovered_paths
 
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
@@ -231,16 +231,13 @@ def claim_scope_defect(
     paths = listed()
     if isinstance(paths, workboard.ClassificationDefect):
         return paths
-    outside = paths_outside_claim(claim.scope, (), sorted(paths))
-    if outside:
-        # The trunk is read only when the scope alone leaves a path uncovered.
-        outside = paths_outside_claim(
-            claim.scope,
-            trunk_lane_shared_reading(
-                context.run.configured_canonical_remote, context.run.toplevel
-            ),
-            outside,
-        )
+    outside = uncovered_paths(
+        claim.scope,
+        sorted(paths),
+        lambda: trunk_lane_shared_reading(
+            context.run.configured_canonical_remote, context.run.toplevel
+        ),
+    )
     if outside:
         named = protocol.named_with_overflow_count(
             tuple(
