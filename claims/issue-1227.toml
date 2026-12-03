@@ -1,0 +1,7 @@
+claim_id = "58128b54e43043d2a8281fb4ec154e72"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "b0891f873c0a1216037360a6c133321d8cb43689"
+branch = "claude/issue-1227-dependency-paths-pnpm-workspace"
+scope = [".aco/board.toml"]
+opened_commit = "cd295b91809573e8280b16a43b6ce7fcf3e7e1ea"
