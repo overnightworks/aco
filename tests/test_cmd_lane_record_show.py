@@ -11,7 +11,8 @@ from typing import cast
 
 import pytest
 from claim_worktrees import assert_json_refusal_object
-from cli_fixtures import git_on_path, real_git
+from cli_fixtures import real_git
+from git_on_path import git_on_path
 from lane_record_fixtures import (
     UNKNOWN,
     four,

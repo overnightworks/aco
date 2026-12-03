@@ -15,7 +15,8 @@ from check_pull_request_fixtures import (
     listing_of,
     rendered,
 )
-from cli_fixtures import git_on_path, real_git
+from cli_fixtures import real_git
+from git_on_path import git_on_path
 from store_fixtures import claim_intent
 
 from aco import protocol
