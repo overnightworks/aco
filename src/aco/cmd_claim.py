@@ -246,7 +246,7 @@ def _out_of_order_check(
     if highest is None or issue is None:
         return None
     claimed_item = next((item for item in projected.items if item.number == issue), None)
-    if claimed_item is None or workboard.board_rank(highest) >= workboard.board_rank(claimed_item):
+    if claimed_item is None or workboard.precedence(highest) >= workboard.precedence(claimed_item):
         return None
     return _SliceCheck(
         "warning" if out_of_order_reason is not None else "error",

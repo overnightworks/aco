@@ -20,7 +20,7 @@
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1534
-"src/aco/workboard.py" = 2556
+"src/aco/workboard.py" = 2546
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3308
 "tests/test_checkout.py" = 2037
@@ -32,7 +32,7 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2462
-"tests/test_state_board.py" = 5820
+"tests/test_state_board.py" = 5801
 "tests/test_store.py" = 4233
 
 [function_lines."src/aco/board_read.py"]
