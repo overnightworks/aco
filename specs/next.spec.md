@@ -197,7 +197,7 @@ other printable space are text.
 - NEXT-44: The object always carries `ideas`, a bare number array after `waiting_on_operator`, `[]` when no item carries the idea label (NEXT-43).
 - NEXT-46: The object always carries `with_head`, after `ideas`: `{number, lines}` per item named by NEXT-45, `lines` the bare line indexes, `[]` when no line is with its head.
 - NEXT-35: Under `storage = "state-ref"` each item these fields name, `number` included, is the `aco-xxxxxx` id the text prints, a string in place of the bare number.
-- NEXT-24: `--json` on a dispatched refusal (BOARD-02, BOARD-42) or on NEXT-101's refusal inside the command prints OUT-nn's envelope with the sentence as `message` and `reason` from the table below, exit `2` (see E-NEXT-08).
+- NEXT-24: `--json` on a dispatched refusal (BOARD-02, BOARD-42) or NEXT-101's refusal prints OUT-nn's envelope with the sentence as `message`, `reason` from the table below, exit `2` (E-NEXT-08).
 
 `reason`, by which refusal fired:
 
@@ -759,6 +759,8 @@ exit 0
 ```
 
 ### E-NEXT-29 — the same under `--json`
+
+Setup: as E-NEXT-28
 
 ```console
 $ aco next --digest --json | jq -c '{claims: [.claims[] | {issue, branch, this_session, worktree, pull_request, complete: .stored.complete, risk: .stored.lane.risk}], unclaimed_worktrees, trunk}'
