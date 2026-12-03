@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 import pytest
-from cli_fixtures import forbid_forge_resolution
-from lane_record_fixtures import stage_counts, stats
+from cli_fixtures import forbid_forge_resolution, stats
+from lane_record_fixtures import stage_counts
 from store_fixtures import (
     at,
     publish_claims_from_a_second_clone,

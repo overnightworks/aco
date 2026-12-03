@@ -9,9 +9,10 @@ from cli_fixtures import (
     forbid_forge_resolution,
     real_git,
     run_cli,
+    stats,
     track_board_config,
 )
-from lane_record_fixtures import stage_counts, stats
+from lane_record_fixtures import stage_counts
 from store_fixtures import (
     at,
     lineage_observation,
