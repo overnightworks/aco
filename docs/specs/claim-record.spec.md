@@ -163,7 +163,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 
 ## One claim's own `--json` field order
 
-- CLAIM-69: Every command's `--json` claim view sits in `docs/specs/output.spec.md`'s envelope (OUT-nn), spreading `issue`/`lane`, `claim_id`, `agent`, `role`, `base`, `branch`, `scope` before view-only fields.
+- CLAIM-69: Every command's `--json` claim view sits in `docs/specs/output.spec.md`'s envelope (OUT-nn), spreading `issue`/`lane`, `claim_id`, `agent`, `role`, `base`, `branch`, scope before any view-only field.
 
 ## Never
 

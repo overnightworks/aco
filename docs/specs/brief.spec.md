@@ -66,7 +66,7 @@ object. A refusal reaching the shared collection point prints
 
 ## `--json`
 
-- BRIEF-06: `aco brief <item> --json` prints `docs/specs/output.spec.md`'s envelope, `reason: "composed"`, `"body", "claim", "tip", "touched"` (as `TOUCHED`), `"claim"` `null` without a live claim (E-BRIEF-14).
+- BRIEF-06: `aco brief <item> --json` prints `docs/specs/output.spec.md`'s envelope, `reason: "composed"`, `"body", "claim", "tip", "touched"` (as `TOUCHED`), `"claim"` null without a live claim (see E-BRIEF-14).
 - BRIEF-27: `"outside_claim"`, after `"touched"`, lists each touched path, in order, that LAND-88 leaves uncovered, `[]` when none, `null` without a live claim (see E-BRIEF-04).
 - BRIEF-32: `"touched_surfaces"`, after `"outside_claim"`, lists each touched path, in order, that a `surface_paths` entry (PIN-63) covers, `[]` when none does or no claim is live (see E-BRIEF-20).
 - BRIEF-33: Text `aco brief` shows no surface: its four sections stay as BRIEF-01 says, whatever `surface_paths` names.
