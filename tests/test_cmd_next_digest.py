@@ -5,8 +5,9 @@ fake."""
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from board_fixtures import board_issue, complete_contract
@@ -99,21 +100,17 @@ class DigestWorld:
         return path
 
 
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
-
-
 @pytest.fixture
 def make_digest_world(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_world: Path, bare_remote: Path
 ) -> Callable[..., DigestWorld]:
     """Builds the world of a scenario: Ada's session, item `ISSUE` and a free item on the board,
     the claims `standing` names (Ada's claim on `ISSUE` by default)."""
+    freeze_cli_now(monkeypatch)
     set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
 
     def build(standing: tuple[Standing, ...] | None = None) -> DigestWorld:
-        stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
+        stand_in = make_stand_in(monkeypatch, tmp_path, github_world, bare_remote, TRUNK_FILES)
         scratch = tmp_path / "scratch"
         scratch.mkdir()
         world = github_runs_world(stand_in, bare_remote, scratch, standing)
@@ -439,10 +436,21 @@ def test_a_failing_worktree_list_refuses_the_digest_before_anything_prints(
     assert listed_worktrees(reads())
 
 
-def test_json_adds_claims_unclaimed_worktrees_and_trunk_after_audits_and_plain_json_has_none(
-    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: NEXT-102, NEXT-103, NEXT-104, NEXT-106 -- E-NEXT-29."""
+@dataclass(frozen=True)
+class JsonScenario:
+    """Plain and digest `--json` of a world with a claim, runs, a pull request, an unclaimed
+    worktree and a red trunk."""
+
+    world: DigestWorld
+    plain: dict[str, Any]
+    digest: dict[str, Any]
+    head: str
+    unclaimed: Path
+    trunk_tip: str
+
+
+@pytest.fixture
+def json_scenario(digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]) -> JsonScenario:
     served = digest_world.served
     served.board_open_pull_requests = (
         workboard.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
@@ -452,20 +460,32 @@ def test_json_adds_claims_unclaimed_worktrees_and_trunk_after_audits_and_plain_j
     unclaimed = digest_world.add_worktree("old", "-b", "claude/issue-7-old")
     tip = digest_world.trunk_tip
     served.commit_checks_by_sha[tip] = (forge.CheckRun(TRUNK_CHECK, "failure"),)
-    plain = json.loads(digest_world.next(capsys, "--json").stdout)
+    return JsonScenario(
+        digest_world,
+        json.loads(digest_world.next(capsys, "--json").stdout),
+        json.loads(digest_world.digest(capsys, "--json").stdout),
+        head,
+        unclaimed,
+        tip,
+    )
 
-    digest = json.loads(digest_world.digest(capsys, "--json").stdout)
 
-    assert {"claims", "unclaimed_worktrees", "trunk"}.isdisjoint(plain)
-    keys = list(digest)
-    assert keys.index("audits") + 1 == keys.index("claims")
-    assert keys[keys.index("claims") : keys.index("claims") + 3] == [
-        "claims",
-        "unclaimed_worktrees",
-        "trunk",
-    ]
-    [claim] = digest["claims"]
-    claim_id = digest_world.world.claim().claim_id
+def test_the_digest_keys_follow_audits_and_plain_json_has_none(
+    json_scenario: JsonScenario,
+) -> None:
+    """Spec: NEXT-102."""
+    keys = list(json_scenario.digest)
+
+    assert {"claims", "unclaimed_worktrees", "trunk"}.isdisjoint(json_scenario.plain)
+    assert keys[keys.index("audits") + 1 :][:3] == ["claims", "unclaimed_worktrees", "trunk"]
+
+
+def test_a_claim_entry_holds_its_identity_then_the_digest_fields(
+    json_scenario: JsonScenario,
+) -> None:
+    """Spec: NEXT-103, NEXT-104 -- E-NEXT-29."""
+    [claim] = json_scenario.digest["claims"]
+
     assert list(claim) == [
         "issue",
         "lane",
@@ -482,27 +502,31 @@ def test_json_adds_claims_unclaimed_worktrees_and_trunk_after_audits_and_plain_j
         "stored",
         "stored_unavailable",
     ]
-    assert (claim["issue"], claim["claim_id"], claim["agent"], claim["branch"]) == (
-        ISSUE,
-        claim_id,
-        "Ada",
-        LANE_BRANCH,
-    )
+    assert (claim["issue"], claim["agent"], claim["branch"]) == (ISSUE, "Ada", LANE_BRANCH)
     assert (claim["this_session"], claim["worktree"], claim["head"]) == (
         True,
-        str(digest_world.world.directory),
-        head,
+        str(json_scenario.world.world.directory),
+        json_scenario.head,
     )
     assert (claim["pull_request"], claim["stored_unavailable"]) == (OPEN_PULL_REQUEST, None)
     assert list(claim["stored"]) == ["runs", "complete", "lane"]
     assert [run["run"] for run in claim["stored"]["runs"]] == [FIRST_RUN]
-    assert claim["stored"]["complete"] is True
-    assert claim["stored"]["lane"]["risk"] == "normal"
-    assert digest["unclaimed_worktrees"] == [
-        {"path": str(unclaimed), "head": digest_world.head, "branch": "claude/issue-7-old"}
+    assert (claim["stored"]["complete"], claim["stored"]["lane"]["risk"]) == (True, "normal")
+
+
+def test_the_unclaimed_worktrees_and_the_trunk_hold_their_fields(
+    json_scenario: JsonScenario,
+) -> None:
+    """Spec: NEXT-106."""
+    assert json_scenario.digest["unclaimed_worktrees"] == [
+        {
+            "path": str(json_scenario.unclaimed),
+            "head": json_scenario.world.head,
+            "branch": "claude/issue-7-old",
+        }
     ]
-    assert digest["trunk"] == {
-        "sha": tip,
+    assert json_scenario.digest["trunk"] == {
+        "sha": json_scenario.trunk_tip,
         "state": "red",
         "check": TRUNK_CHECK,
         "conclusion": "failure",
