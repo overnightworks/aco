@@ -2,14 +2,17 @@
 overlap such a path makes with the adopted listing, and the warning an unread branch
 leaves while the adoption goes on."""
 
+from dataclasses import replace
+
 import pytest
 from adoption_world import (
     ADOPTED_BODY,
     AdoptionWorld,
     adopt,
+    adopted_claim,
     hold_a_peer_branch,
 )
-from cli_fixtures import ADOPTED_PULL_REQUEST, stub_one_git_call
+from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, stub_one_git_call
 
 PEER_BRANCH = "claude/issue-9-lock"
 TRUNK = "refs/remotes/origin/main"
@@ -51,4 +54,29 @@ def test_adopt_warns_before_claimed_for_an_unread_branch_and_still_writes_the_li
     assert result.status == 0
     assert lines[lines.index(warning) + 1].startswith("CLAIMED lane ")
     assert answered
+    assert world.forge.body_writes == [(ADOPTED_PULL_REQUEST, ADOPTED_BODY)]
+
+
+def test_adopt_warns_once_for_a_trunk_resolving_nowhere_and_still_claims_and_writes_the_line(
+    world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: CLAIM-82"""
+    real_git(world.clone, "push", "-q", "origin", "HEAD:refs/heads/renamed")
+    world.forge.default_branch_name = "renamed"
+    world.serve(lambda landing: replace(landing, target_branch="renamed"))
+    real_git(world.clone, "update-ref", "-d", TRUNK)
+    real_git(world.clone, "symbolic-ref", "-d", "refs/remotes/origin/HEAD")
+
+    result = adopt(capsys)
+
+    lines = result.stdout.splitlines()
+    warnings = [line for line in lines if line.startswith("WARNING: the trunk is unread, so ")]
+    assert result.status == 0
+    assert len(warnings) == 1
+    assert warnings[0].startswith(
+        "WARNING: the trunk is unread, so every claim overlaps on its scope alone: "
+        "cannot determine the trunk: "
+    )
+    assert lines[lines.index(warnings[0]) + 1].startswith("CLAIMED lane ")
+    assert adopted_claim(world).branch == ADOPTED_BRANCH
     assert world.forge.body_writes == [(ADOPTED_PULL_REQUEST, ADOPTED_BODY)]
