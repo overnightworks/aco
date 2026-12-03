@@ -4,7 +4,6 @@ under `github`, and none under `state-ref`. `aco outcome`'s own label is in
 `test_cmd_outcome.py`."""
 
 import json
-from pathlib import Path
 
 import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written, state_ref_attempt_file
@@ -12,7 +11,7 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import CliRun, run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from item_base import edit_item
-from store_fixtures import seed_state_ref_checkout
+from store_fixtures import SeedItem
 
 from aco import body, forge, item_attempt, protocol
 
@@ -152,21 +151,9 @@ class TestStateRef:
         set_git_identity(monkeypatch)
 
     @pytest.fixture(autouse=True)
-    def seeded(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        bare_remote: Path,
-        worktree: Path,
-    ) -> None:
+    def seeded(self, seed_item: SeedItem) -> None:
         """A state-ref checkout whose item `STATE_REF_ITEM` is no attempt."""
-        seed_state_ref_checkout(
-            monkeypatch,
-            tmp_path,
-            bare_remote,
-            worktree,
-            {f"{STATE_REF_ITEM}.md": state_ref_attempt_file(None)},
-        )
+        seed_item(state_ref_attempt_file(None))
 
     def test_item_new_with_the_table_calls_no_label(
         self, capsys: pytest.CaptureFixture[str]

@@ -63,8 +63,8 @@ def test_a_running_attempt_refuses_the_release_with_its_item_open_and_its_claim_
     github_clone: Path,
     bare_remote: Path,
 ) -> None:
-    """Spec: BODY-158, REL-76. Example: E-REL-35 -- exit 2 with the sentence, nothing closed, the
-    claim live."""
+    """Spec: BODY-158, BODY-159, REL-76. Example: E-REL-35 -- exit 2 with the sentence, nothing
+    closed, the claim live."""
     client = _merged_github_item(
         monkeypatch, github_clone, bare_remote, hand_written(OPEN_TABLE), forge.ItemState.OPEN
     )

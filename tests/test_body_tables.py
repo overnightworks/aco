@@ -2,18 +2,16 @@
 a quote's words unstripped, at their place, under both storages (`specs/body-block.spec.md`)."""
 
 import json
-import tomllib
-from pathlib import Path
 
 import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE
 from block_rewrites import data_after_codec_rewrite, data_after_item_edit_write
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
+from board_fixtures import complete_contract
 from cli_fixtures import run_cli
 from item_base import edit_item
 from option_cards import open_option_entry
 from said_twice_tables import FENCE_TEXT, RECORD, WORDS
-from store_fixtures import item_record, seed_state_ref_checkout
+from store_fixtures import SeedItem, state_ref_body
 
 from aco import body
 
@@ -133,25 +131,7 @@ def test_an_item_edit_write_to_a_github_item_keeps_the_table(
 
 
 def _state_ref_item(key: str, table: dict[str, object]) -> str:
-    data = {
-        **tomllib.loads(MINIMAL_BLOCK_TOML),
-        "record": item_record(title="Versuch", state="open", kind="task"),
-        key: table,
-    }
-    return block_body(body.render_block(data).removesuffix("\n"))
-
-
-def _seed(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
-    held: str,
-) -> None:
-    """The checkout pinned to `storage = "state-ref"`, its state ref holding the one item."""
-    seed_state_ref_checkout(
-        monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": held.encode()}
-    )
+    return state_ref_body("Prose before.", tables={key: table})
 
 
 def _stored(capsys: pytest.CaptureFixture[str], key: str) -> object:
@@ -161,17 +141,14 @@ def _stored(capsys: pytest.CaptureFixture[str], key: str) -> object:
 
 @pytest.mark.parametrize(("key", "stored", "edited"), STORE_EDITS)
 def test_an_item_edit_under_state_ref_stores_the_edited_table(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
+    seed_item: SeedItem,
     capsys: pytest.CaptureFixture[str],
     key: str,
     stored: dict[str, object],
     edited: dict[str, object],
 ) -> None:
     """Spec: BODY-137, BODY-157, BODY-168"""
-    _seed(monkeypatch, tmp_path, bare_remote, worktree, _state_ref_item(key, stored))
+    seed_item(_state_ref_item(key, stored).encode())
 
     result = edit_item(ITEM_ID, capsys, stdin=_state_ref_item(key, edited))
 
@@ -184,10 +161,7 @@ def test_an_item_edit_under_state_ref_stores_the_edited_table(
 
 @pytest.mark.parametrize(("key", "stored", "wrong", "refusal"), REFUSED_EDITS)
 def test_an_item_edit_under_state_ref_refuses_a_wrong_table_and_keeps_the_stored_one(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
+    seed_item: SeedItem,
     capsys: pytest.CaptureFixture[str],
     key: str,
     stored: dict[str, object],
@@ -195,7 +169,7 @@ def test_an_item_edit_under_state_ref_refuses_a_wrong_table_and_keeps_the_stored
     refusal: str,
 ) -> None:
     """Spec: BODY-133, BODY-137, BODY-149, BODY-157, BODY-167"""
-    _seed(monkeypatch, tmp_path, bare_remote, worktree, _state_ref_item(key, stored))
+    seed_item(_state_ref_item(key, stored).encode())
 
     result = edit_item(ITEM_ID, capsys, stdin=_state_ref_item(key, wrong))
 

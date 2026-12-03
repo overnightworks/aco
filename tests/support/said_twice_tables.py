@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from attempt_tables import written_by_hand
+from block_tables import written_by_hand
 
 HASH = "sha256:" + "0123456789abcdef" * 4
 WORDS: dict[str, object] = {

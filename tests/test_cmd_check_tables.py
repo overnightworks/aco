@@ -4,7 +4,7 @@
 lines outside the block that are no table header (BODY-109, BODY-110)."""
 
 import pytest
-from attempt_tables import written_by_hand
+from block_tables import written_by_hand
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli
 from mcp_echoes import without

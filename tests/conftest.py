@@ -6,8 +6,8 @@ modules share, and `github_world`, the GitHub-checkout
 world check many modules share; everything else stays local to its test
 module. The one exception is registration: `cli_fixtures`, `adoption_world`,
 `release_cleanup_world`, `check_pull_request_fixtures`, `lane_record_runs_world`,
-`discovery_fixtures`, `wait_fixtures`, `audit_world` and `caller_world` are loaded as pytest plugins
-(`pytest_plugins` below).
+`discovery_fixtures`, `wait_fixtures`, `audit_world`, `caller_world` and `store_fixtures` are
+loaded as pytest plugins (`pytest_plugins` below).
 `cli_fixtures` gives every test module its `bare_remote` and `worktree` fixtures
 by name, and its autouse `_isolate_agent_identity` applies to every test;
 `adoption_world` gives every module its `world` fixture, and
@@ -17,7 +17,8 @@ by name, and its autouse `_isolate_agent_identity` applies to every test;
 `discovery_fixtures` gives the modules that run aco over a configured root their
 `config_file`, `root` and `here`, and every module its `fleet`; `wait_fixtures` gives the
 `aco wait` board tests their `frozen_wait_world`, and `caller_world` the `--caller` and
-`--now-append` tests of `item new` and `item edit` their board under either storage.
+`--now-append` tests of `item new` and `item edit` their board under either storage;
+`store_fixtures` gives every module `seed_item`, the state-ref checkout holding one item.
 """
 
 from collections import Counter
@@ -35,6 +36,7 @@ from aco.cmd_mcp import ROLE_ENV
 # of a fixture only to receive it as a parameter reads as unused to ruff.
 pytest_plugins = [
     "cli_fixtures",
+    "store_fixtures",
     "adoption_world",
     "release_cleanup_world",
     "check_pull_request_fixtures",

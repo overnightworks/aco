@@ -104,7 +104,7 @@ def test_check_judges_a_state_ref_record_beside_its_attempt(
     stdout: str,
     stderr: str,
 ) -> None:
-    """Spec: BODY-160, BODY-161. Example: E-BODY-29."""
+    """Spec: BODY-159, BODY-160, BODY-161. Example: E-BODY-29."""
     track_board_config(clone, 'storage = "state-ref"\n')
     raw_body = state_ref_attempt_file(table, closed=closed).decode()
 

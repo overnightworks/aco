@@ -10,7 +10,7 @@ from aco_board_fixtures import BoardClient, Lister
 from attempt_tables import OPEN_TABLE, end_attempt, stored_attempt
 from cli_fixtures import CliRun, run_cli, set_git_identity
 from option_cards import open_option_entry
-from store_fixtures import seed_state_ref_checkout, state_ref_item_file, stored_item_file
+from store_fixtures import SeedItem, state_ref_item_file, stored_item_file
 
 from aco import expectation_grammar, items
 
@@ -20,21 +20,13 @@ LINE_ONE_REFUSAL = "attempt.shown.line 1 names no line of this item ruled on the
 
 
 @pytest.fixture
-def checkout(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
-    real_run_context: None,
-) -> None:
+def checkout(monkeypatch: pytest.MonkeyPatch, seed_item: SeedItem, real_run_context: None) -> None:
     """A state-ref checkout holding `ITEM_ID`, open with a running attempt and two open lines."""
     set_git_identity(monkeypatch)
     item_file = state_ref_item_file(
         open_option_entry(), open_option_entry(SECOND_QUESTION), attempt=OPEN_TABLE
     )
-    seed_state_ref_checkout(
-        monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": item_file}
-    )
+    seed_item(item_file)
 
 
 def _kept(capsys: pytest.CaptureFixture[str], line: int, *flags: str) -> CliRun:
