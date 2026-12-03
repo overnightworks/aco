@@ -138,7 +138,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 
 ## Reading the inbox
 
-- MCP-11: `read_inbox` answers `structuredContent` and the same JSON as text: `root`, per repository its `items` and `steps`, its `count` or `unavailable` and a reason, and `unreadable` (see E-MCP-02, E-MCP-32).
+- MCP-11: `read_inbox` answers `structuredContent` and the same JSON as text: `root`, per repository `items`, `steps`, `count` or `unavailable` with a reason, and `unreadable` (see E-MCP-02, E-MCP-32).
 - MCP-12: A line waits on the operator when it is an option line neither ruled, nor returned to its head, nor withdrawn; no other line is listed.
 - MCP-13: An item left with no waiting line is not listed; a repository left with none is listed with no `items`.
 - MCP-14: Only items a member of the repository wrote are read (ABRD-06).
