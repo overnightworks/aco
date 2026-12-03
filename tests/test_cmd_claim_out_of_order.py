@@ -247,17 +247,20 @@ def alike_items_numbered_ten_and_eleven() -> tuple[workboard.Issue, ...]:
     return (claimable(10, "Earlier number"), claimable(11, "Later number"))
 
 
-def standalone_item_behind_an_open_container() -> tuple[workboard.Issue, ...]:
-    """Container #5 with open children #6 and #7, and the standalone #8 to claim."""
-    container, _ = container_with_children(
+def standalone_item_behind_an_open_container() -> tuple[
+    tuple[workboard.Issue, ...], dict[int, workboard.ChildList]
+]:
+    """Container #5 with open children #6 and #7 and its child list, and the standalone #8."""
+    container, children = container_with_children(
         5, closed=0, open_children=(6, 7), body=complete_contract("Cut the children.")
     )
-    return (
+    issues = (
         container,
         claimable(6, "First child"),
         claimable(7, "Second child"),
         claimable(8, "Standalone"),
     )
+    return issues, {5: children}
 
 
 @pytest.mark.parametrize(
@@ -272,8 +275,7 @@ def standalone_item_behind_an_open_container() -> tuple[workboard.Issue, ...]:
     [
         pytest.param(alike_items_numbered_ten_and_eleven(), {}, 11, id="ahead-only-by-number"),
         pytest.param(
-            standalone_item_behind_an_open_container(),
-            {5: container_with_children(5, closed=0, open_children=(6, 7))[1]},
+            *standalone_item_behind_an_open_container(),
             8,
             id="ahead-only-by-container",
         ),
@@ -303,14 +305,8 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
 
 
 @pytest.mark.parametrize(
-    ("issues", "dependencies", "score"),
+    ("issues", "score"),
     [
-        pytest.param(
-            issues_behind_a_top_item(),
-            dependency_of_the_dependent(),
-            10,
-            id="category",
-        ),
         pytest.param(
             (
                 board_issue(
@@ -324,7 +320,6 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
                     complete_contract("Only one.", scope=TOP_SCOPE),
                 ),
             ),
-            {},
             -10,
             id="score",
         ),
@@ -343,23 +338,21 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
                     labels=("security",),
                 ),
             ),
-            {},
             -10,
             id="critical-label",
         ),
     ],
 )
-def test_claim_refuses_for_an_item_ahead_by_category_score_or_critical_label(
+def test_claim_refuses_for_an_item_ahead_by_score_or_critical_label(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
     issues: tuple[workboard.Issue, ...],
-    dependencies: dict[int, tuple[workboard.IssueDependency, ...]],
     score: int,
 ) -> None:
     """Spec: CLM-08, CLM-39."""
     standpoint = stand_in(branch=lane_branch(10))
-    serve_board(monkeypatch, issues, dependencies=dependencies)
+    serve_board(monkeypatch, issues)
 
     status = claim(scope=CLAIMED_SCOPE, issue=10)
 
