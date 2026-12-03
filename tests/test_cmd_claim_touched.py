@@ -279,3 +279,17 @@ def test_a_touched_path_holding_a_display_control_prints_escaped_in_the_overlap_
 
     assert status == 0
     assert cost_line(capsys).endswith("; overlaps issue #55 on src/a\\u202eb.py, src/widget.py")
+
+
+def test_a_touched_path_longer_than_forty_characters_prints_in_full_in_the_overlap_line(
+    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: CLAIM-31, CLAIM-34"""
+    long_path = "src/a-very-long-directory-name/with-a-long-file-name.py"
+    stand_in(standing=bob(long_path))
+    serve_item(monkeypatch, ("src",))
+
+    status = claim(scope=("src",))
+
+    assert status == 0
+    assert cost_line(capsys).endswith(f"; overlaps issue #55 on {long_path}, src/widget.py")

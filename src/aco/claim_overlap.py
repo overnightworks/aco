@@ -171,9 +171,14 @@ def named_paths(paths: Iterable[str]) -> str:
 def _touch_line(overlap: ClaimOverlap, claim: protocol.ActiveClaim, storage: body.Storage) -> str:
     """One overlapping claim, named with the paths where its held paths meet
     the claimant's -- the fact a claimant needs to know they hold both at once,
-    not only the other item's name."""
-    paths = named_paths(
-        protocol.scope_overlap_paths(overlap.own_held, overlap.held.paths[claim.claim_id])
+    not only the other item's name. Each path is escaped but never cut."""
+    paths = protocol.named_with_overflow_count(
+        tuple(
+            protocol.terminal_text(path)
+            for path in protocol.scope_overlap_paths(
+                overlap.own_held, overlap.held.paths[claim.claim_id]
+            )
+        )
     )
     return f"{workboard.claim_subject(claim, storage)} on {paths}"
 
