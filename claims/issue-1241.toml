@@ -1,8 +1,0 @@
-claim_id = "60f6272233264c15b0bf048eee6638c0"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "03cd8bf2cb723911f238025a6b73e6ca2c53479e"
-branch = "claude/issue-1241-claim-touched-paths-from-branch"
-scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "quality/baseline.toml", "specs/claim-record.spec.md", "specs/status.spec.md", "src/aco/claim_overlap.py", "src/aco/cmd_adopt.py", "src/aco/cmd_brief.py", "src/aco/cmd_claim.py", "src/aco/cmd_start.py", "src/aco/cmd_status.py", "src/aco/policy.py", "src/aco/session.py", "tests/support/adoption_world.py", "tests/support/claim_worktrees.py", "tests/support/cli_fixtures.py", "tests/test_cli.py", "tests/test_cmd_adopt_touched.py", "tests/test_cmd_claim_reads.py", "tests/test_cmd_claim_touched.py", "tests/test_cmd_start_touched.py", "tests/test_cmd_status_touched.py", "tests/test_state_board.py"]
-opened_commit = "0c48e103b7def66c45a85ee4c1946eeeae12e7ca"
-whole_reason = "One owner of a claim's touched paths, its four overlap readers (claim, start, adopt, status), brief's move onto it, two spec files and their tests form one reviewable change."
