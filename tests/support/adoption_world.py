@@ -13,6 +13,7 @@ from cli_fixtures import (
     ADOPTED_PULL_REQUEST,
     CliRun,
     dependabot_pull_request,
+    fresh_observation,
     pull_request_listing,
     push_repository_trunk,
     real_git,
@@ -22,7 +23,7 @@ from cli_fixtures import (
 )
 from github_fixtures import FakeForge, landing_readiness, serve_forge
 from lane_record_fixtures import land_arguments_with_record
-from store_fixtures import state_ref_tip
+from store_fixtures import claim_intent, state_ref_tip
 
 from aco import forge, protocol, store
 
@@ -155,3 +156,32 @@ def the_forge_reads_the_branch_ready(world: AdoptionWorld) -> None:
     world.forge.readiness_by_number[ADOPTED_PULL_REQUEST] = landing_readiness(
         ADOPTED_PULL_REQUEST, head_sha=world.head
     )
+
+
+def hold_a_peer_branch(
+    world: AdoptionWorld, branch: str, *, scope: tuple[str, ...], commits: tuple[str, ...]
+) -> str:
+    """Bob's live claim on issue 9 over `scope`, its local `branch` committing `commits`;
+    returns the branch's tip."""
+    current = real_git(world.clone, "branch", "--show-current").stdout.strip()
+    real_git(world.clone, "checkout", "-q", "-b", branch)
+    for name in commits:
+        (world.clone / name).write_text("changed on the peer's branch\n")
+    real_git(world.clone, "add", ".")
+    real_git(world.clone, "commit", "-q", "-m", "peer work")
+    tip = real_git(world.clone, "rev-parse", "HEAD").stdout.strip()
+    real_git(world.clone, "checkout", "-q", current)
+    store.commit_transition(
+        observed=fresh_observation(world.clone, world.remote),
+        subject=store.transition_subject("claim", protocol.IssueIdentity(9), branch),
+        intent=claim_intent(
+            identity=protocol.IssueIdentity(9),
+            agent="Bob",
+            branch=branch,
+            base=protocol.ObjectId(world.head),
+            scope=scope,
+            claim_id="b9",
+            operation_id="op-b9",
+        ),
+    )
+    return tip
