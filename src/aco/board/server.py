@@ -112,12 +112,12 @@ _Refusal = Callable[[HTTPStatus, str], None]
 
 
 class _ClientDisconnectedError(Exception):
-    """Raised only by `_BoardRequestHandler._respond`'s own socket write: the
+    """Raised only by `BoardRequestHandler._respond`'s own socket write: the
     one place a broken or reset connection is honestly the client hanging up
     rather than a server defect raising the same exception elsewhere."""
 
 
-class _BoardServer(ThreadingHTTPServer):
+class BoardServer(ThreadingHTTPServer):
     # `ThreadingHTTPServer` runs handlers as daemon threads, so `server_close`
     # never waits for one a stalled client holds -- only for a ruling write.
 
@@ -126,7 +126,7 @@ class _BoardServer(ThreadingHTTPServer):
     ) -> None:
         # Set before binding: a failed bind already calls `server_close`.
         self.boards = boards
-        super().__init__((LOOPBACK_HOST, port), _BoardRequestHandler)
+        super().__init__((LOOPBACK_HOST, port), BoardRequestHandler)
         self.token = token
         self.request_deadline_seconds = request_deadline_seconds
 
@@ -172,7 +172,7 @@ def start_board(
     was never built, rather than start a board that can only answer its API.
     """
     static.ensure_built()
-    httpd = _BoardServer(port, token, boards, request_deadline_seconds)
+    httpd = BoardServer(port, token, boards, request_deadline_seconds)
     bound_port = httpd.server_address[1]
     url = board_url(bound_port, token)
     return RunningBoard(httpd=httpd, url=url)
@@ -207,13 +207,13 @@ def _content_length(header: str) -> int | None:
     return length if length <= _MAX_REQUEST_BYTES else None
 
 
-class _BoardRequestHandler(BaseHTTPRequestHandler):
+class BoardRequestHandler(BaseHTTPRequestHandler):
     _request_scope: ExitStack
     _line: RequestLine | None = None
 
-    def _server(self) -> _BoardServer:
-        # `_BoardServer.__init__` is this handler's only constructor.
-        return cast(_BoardServer, self.server)
+    def _server(self) -> BoardServer:
+        # `BoardServer.__init__` is this handler's only constructor.
+        return cast(BoardServer, self.server)
 
     def handle_one_request(self) -> None:
         """One request, not one connection: its logline request line opens
