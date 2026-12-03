@@ -2670,7 +2670,7 @@ def test_status_and_brief_show_the_trunks_lane_shared_files_or_its_defect(
     entries: list[dict[str, object]] | None,
     defect: str | None,
 ) -> None:
-    """Spec: STAT-19, STAT-20, STAT-21, STAT-22. On a real
+    """Spec: STAT-19, STAT-20, STAT-21, STAT-22, PIN-41. On a real
     state-ref board: `status`, `status
     --json`, `brief` and `brief --json` name the trunk's lane-shared entries,
     an entry naming no tracked file marked so. A trunk configuration this aco cannot

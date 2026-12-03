@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, timedelta
+from operator import attrgetter
 from pathlib import Path
 
 import pytest
@@ -450,17 +451,17 @@ def recorded(claim: protocol.ClaimIntent, opened_commit: str) -> Record:
 
 
 def published(claim: protocol.ActiveClaim) -> Record:
-    return (
-        claim.identity,
-        claim.claim_id,
-        claim.agent,
-        claim.role,
-        claim.base,
-        claim.branch,
-        claim.scope,
-        claim.whole_reason,
-        claim.opened_commit,
-    )
+    return attrgetter(
+        "identity",
+        "claim_id",
+        "agent",
+        "role",
+        "base",
+        "branch",
+        "scope",
+        "whole_reason",
+        "opened_commit",
+    )(claim)
 
 
 def assert_world_arranged(

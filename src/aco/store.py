@@ -575,7 +575,7 @@ def _parse_ids_subtree(
 def _require_file_entry(
     path: str, entry: _ListedEntry, tip: ObjectId, sentence: str, *, suffix: str = ""
 ) -> None:
-    """CAS-29, CAS-31, CAS-32, CAS-74: an entry the read opens is a file --
+    """CAS-29, CAS-32, CAS-74: an entry the read opens is a file --
     never a directory, a submodule, or a symlink, which the archive would
     otherwise leave out without a word -- and ends in `suffix`."""
     if entry.mode not in _FILE_MODES or not path.endswith(suffix):
