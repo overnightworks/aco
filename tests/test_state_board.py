@@ -1907,10 +1907,9 @@ class TestCliStateRefForge:
     """The state-ref forge driven
     through the real CLI entry point against a real bare `file://` remote
     and a real checkout -- never through a fake or a monkeypatch of the
-    function itself, unlike every other CLI test, which stands in a stub for
-    it (`test_lazy_forge_builds_a_state_ref_board_under_the_state_ref_pin`
-    in `test_cli.py` builds the real empty board and only forbids a
-    `github.GitHubForge`)."""
+    function itself, unlike the other CLI tests, which stub the forge; the
+    lazy-forge test in `test_cli.py` builds the real empty board and only
+    forbids a `github.GitHubForge`."""
 
     def _enter_pinned_checkout(
         self, monkeypatch: pytest.MonkeyPatch, worktree: Path, *, canonical_remote: str = "origin"
