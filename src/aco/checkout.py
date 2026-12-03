@@ -1533,13 +1533,11 @@ def _configured_worktree(*, directory: Path) -> str | None:
 
 
 def _refuse_foreign_worktree(path: Path, existing: PathCheckout, naming: StartNaming) -> None:
-    """Refuse to resume `existing` -- already resolved at `path` -- unless
-    it is a linked worktree of this same repository: the caller's own common git directory, read
-    from its own
-    cwd since `existing_start_worktree` always runs from the repository
-    it is building a sibling worktree for, must equal `existing`'s; a clean
-    linked worktree from a different repository that merely happens to sit
-    on the same branch name must never be adopted as this item's own.
+    """Refuse to resume `existing` -- already resolved at `path` -- unless it is a
+    linked worktree of this same repository: the caller's own common git directory
+    (`existing_start_worktree` runs from the repository it builds a sibling for)
+    must equal `existing`'s, so a clean worktree of another repository on the same
+    branch name is never adopted.
     """
     if existing.toplevel != path.resolve():
         raise ClaimError(
@@ -1568,9 +1566,8 @@ def existing_start_worktree(path: Path, branch: str, naming: StartNaming) -> boo
     already at `path` has a detached HEAD (naming the git command that
     attaches it to `branch`), when a worktree already at `path` is dirty,
     or when something -- empty or not -- already sits at `path` without
-    being a worktree of this repository at all (`git worktree add` must never be left to adopt, and
-    potentially remove, an existing directory nobody offered up for
-    this)."""
+    being a worktree of this repository (`git worktree add` must never
+    adopt, and potentially remove, a directory nobody offered up)."""
     if not path.exists():
         if branch_exists(branch):
             raise ClaimError(
