@@ -23,7 +23,7 @@
 "src/aco/workboard.py" = 2546
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3308
-"tests/test_checkout.py" = 2037
+"tests/test_checkout.py" = 2032
 "tests/test_cli.py" = 11841
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
@@ -547,7 +547,6 @@ uncited = [
 "tests/test_board_read_graphql_exhausted.py" = { helpers = 1 }
 "tests/test_body_outside_tables.py" = { twins = 1 }
 "tests/test_card_picture.py" = { twins = 2 }
-"tests/test_checkout.py" = { twins = 1 }
 "tests/test_cli.py" = { twins = 1, helpers = 2 }
 "tests/test_cmd_bootstrap.py" = { helpers = 1 }
 "tests/test_cmd_check.py" = { twins = 3 }

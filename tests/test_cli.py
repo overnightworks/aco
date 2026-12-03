@@ -6186,10 +6186,8 @@ def _write_state_ref_pin(toplevel: Path) -> None:
 def test_lazy_forge_builds_a_state_ref_board_under_the_state_ref_pin(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The `session.RunContext`'s forge chooses its adapter by the repository's own `storage`
-    pin, never by the canonical remote's host: a state-ref
-    pin must never build a `github.GitHubForge`, even when nothing else
-    about the checkout looks unusual."""
+    """The forge of `session.RunContext` follows the repository's own `storage` pin, never the
+    canonical remote's host: a state-ref pin never builds a `github.GitHubForge`."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     monkeypatch.chdir(repo)
     _write_state_ref_pin(repo)
