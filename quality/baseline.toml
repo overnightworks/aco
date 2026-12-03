@@ -24,7 +24,7 @@
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3308
 "tests/test_checkout.py" = 2037
-"tests/test_cli.py" = 11803
+"tests/test_cli.py" = 11768
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
