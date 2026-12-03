@@ -1,0 +1,8 @@
+claim_id = "5d22645a31824b66b2e5a5aa772eb859"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "96bd1ddf8f0709d25da6dd23256c87f8432aaf27"
+branch = "claude/issue-1239-stats-lanes-with-miss-by-choice"
+scope = ["quality/baseline.toml", "specs/stats.spec.md", "src/aco/cmd_stats.py", "src/aco/lane_measure.py", "tests/support/lane_record_fixtures.py", "tests/support/store_fixtures.py", "tests/test_cmd_stats.py", "tests/test_cmd_stats_misses.py", "tests/test_lane_measure.py"]
+opened_commit = "78cf17240c15ca69b457b8f6dc7e00bcbc5994bf"
+whole_reason = "Both figures extend one risk block of one read-only command: its spec, its measuring and printing modules and their tests; split, the spec would name lines no build prints, or a text figure would ship without its --json twin."
