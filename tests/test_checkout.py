@@ -1630,9 +1630,8 @@ def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_i
 def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An ordinary directory already sitting
-    at the target path -- empty or not -- is refused outright rather than
-    left for `git worktree add` to adopt."""
+    """An ordinary directory at the target path, empty or not, is refused outright
+    rather than left for `git worktree add` to adopt."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     branch = "codex/issue-9-widget"
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
@@ -1643,18 +1642,19 @@ def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
         checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
 
 
-def _ending_in_repair(refusal: str, naming: checkout.StartNaming) -> str:
-    return f"{re.escape(refusal)}.*{re.escape(naming.repair)}$"
-
-
 EVERY_NAMING = pytest.mark.parametrize(
-    "naming", [checkout.ITEM_NAMING, checkout.BRANCH_NAMING], ids=["item-form", "branch-form"]
+    ("naming", "repair"),
+    [
+        (checkout.ITEM_NAMING, "remove it, or pass --slug to choose a different worktree"),
+        (checkout.BRANCH_NAMING, "remove it, or pass another --branch"),
+    ],
+    ids=["item-form", "branch-form"],
 )
 
 
 @EVERY_NAMING
 def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     repo = bare_remote_repository_with_one_commit(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
@@ -1662,13 +1662,13 @@ def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
     real_git(repo, "worktree", "add", "-q", str(worktree), "-b", "codex/issue-9-old-slug")
     monkeypatch.chdir(repo)
 
-    with pytest.raises(ClaimError, match=_ending_in_repair("exists on branch 'codex/", naming)):
+    with pytest.raises(ClaimError, match=rf"exists on branch 'codex/.*{re.escape(repair)}$"):
         checkout.existing_start_worktree(worktree, "codex/issue-9-widget", naming)
 
 
 @EVERY_NAMING
 def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     caller = _scratch_git_repository(tmp_path)
     foreign_root = tmp_path / "foreign"
@@ -1676,31 +1676,31 @@ def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
     _foreign_main, foreign_worktree = _repo_with_linked_worktree(foreign_root)
     monkeypatch.chdir(caller)
 
-    with pytest.raises(ClaimError, match=_ending_in_repair("belongs to a different", naming)):
+    with pytest.raises(ClaimError, match=rf"belongs to a different.*{re.escape(repair)}$"):
         checkout.existing_start_worktree(foreign_worktree, "codex/issue-1-widget", naming)
 
 
 @EVERY_NAMING
 def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itself(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     caller = _scratch_git_repository(tmp_path)
     nested = caller / "nested"
     nested.mkdir()
     monkeypatch.chdir(caller)
 
-    with pytest.raises(ClaimError, match=_ending_in_repair("is not a checkout root", naming)):
+    with pytest.raises(ClaimError, match=rf"is not a checkout root.*{re.escape(repair)}$"):
         checkout.existing_start_worktree(nested, "codex/issue-1-widget", naming)
 
 
 @EVERY_NAMING
 def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
     caller = _scratch_git_repository(tmp_path)
     monkeypatch.chdir(caller)
 
-    with pytest.raises(ClaimError, match=_ending_in_repair("own main checkout", naming)):
+    with pytest.raises(ClaimError, match=rf"own main checkout.*{re.escape(repair)}$"):
         checkout.existing_start_worktree(caller, "codex/issue-1-widget", naming)
 
 
