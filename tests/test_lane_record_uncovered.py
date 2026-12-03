@@ -5,11 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY, write_repository_config
+from board_fixtures import REPOSITORY
 from cli_fixtures import real_git, run_cli
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
 from lane_record_fixtures import LANE_BRANCH
-from merged_release import arrange_merged_pull_request, seed_open_item
+from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 from store_fixtures import lane_trailers
 
 from aco import protocol, workboard
@@ -161,9 +161,7 @@ def test_a_release_under_the_state_ref_counts_the_paths_its_claim_leaves_uncover
         scope=("src/x.py",),
     )
     seed_open_item(github_clone, bare_remote)
-    real_git(github_clone, "pull", "-q", "--ff-only", "origin", "main")
-    write_repository_config(github_clone, 'storage = "state-ref"\n')
-    real_git(github_clone, "checkout", "-q", LANDING_BRANCH)
+    adopt_state_ref_storage(github_clone, lane_branch=LANDING_BRANCH)
 
     result = run_cli(
         ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merged.merge_commit],

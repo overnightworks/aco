@@ -1,7 +1,7 @@
 """`aco check <pr>`: declarations, dependency paths and parents in the real GitHub world."""
 
 from dataclasses import replace
-from typing import NoReturn
+from pathlib import Path
 
 import pytest
 from board_fixtures import (
@@ -34,11 +34,12 @@ from check_pull_request_fixtures import (
     unavailable,
 )
 from cli_fixtures import pull_request_listing
+from git_on_path import git_on_path
 from github_fixtures import LANDING_BRANCH, MERGE_COMMIT_SHA
 from option_cards import open_option_entry, returned_option_entry
 from store_fixtures import claim_intent
 
-from aco import body, forge, policy, protocol
+from aco import body, forge, protocol
 
 WORK_ITEM_BODY = "Work-Item: #72\n\nCloses #72"
 NO_ITEM_BODY = "No-Item: docs\n\nTidy the README."
@@ -470,18 +471,20 @@ def test_a_pull_request_changing_only_paths_its_claim_covers_is_accepted(
 
 
 def test_a_listing_the_claim_scope_covers_never_reads_the_trunk_configuration(
-    check_pull_request: PullRequestCheck, monkeypatch: pytest.MonkeyPatch
+    check_pull_request: PullRequestCheck, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Spec: LAND-90"""
-
-    def trunk_read(*_: object) -> NoReturn:
-        raise AssertionError("the trunk's lane_shared was read")
-
-    monkeypatch.setattr(policy, "trunk_lane_shared_reading", trunk_read)
+    git_calls = git_on_path(monkeypatch, tmp_path)
     covered = declares(
         WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 4, item_world(listing_of("README.md"))
     )
+
     check_pull_request(covered, [])
+
+    trunk_configuration_reads = [
+        call for call in git_calls() if "cat-file" in call and call[-1].endswith(":.aco/board.toml")
+    ]
+    assert trunk_configuration_reads == []
 
 
 @pytest.mark.parametrize(("case", "flags"), rendered(UNCOVERED_PATHS))

@@ -529,11 +529,11 @@ class BoardConfig:
     # Which adapter owns this repository's board and item data: the pin's, never
     # guessed from the remote's own host.
     storage: Storage = Storage.GITHUB
-    # Repository files, and directories (an entry ending `/`), a lane may
-    # change beyond its scope: registries that follow every code change
-    # mechanically -- a dead-code whitelist -- and tests, so no lane can
-    # know in advance whether it will need one. Only the trunk's committed
-    # copy is read (`session.trunk_lane_shared_reading`).
+    # Repository files, and directories (an entry ending `/`), whose changes never count
+    # as outside a lane's claim or as meeting another: registries that follow every code
+    # change mechanically -- a dead-code whitelist -- and tests, so no lane can know in
+    # advance whether it will need one. Only the trunk's committed copy is read
+    # (`session.trunk_lane_shared_reading`).
     lane_shared: tuple[str, ...] = ()
     # The repository's own history convention for `aco land`: a forge may allow several
     # methods while the repository keeps one, so a pin here beats the forge's allowed ones.

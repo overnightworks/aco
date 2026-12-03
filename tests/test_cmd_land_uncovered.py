@@ -10,6 +10,7 @@ from landing_world_parts import landing_listing
 from store_fixtures import claim_intent, lane_trailers, publish_claims_from_a_second_clone
 
 from aco import protocol, store
+from aco.workboard import MergeMethod
 
 UNCOVERED = "uncovered: feature.txt"
 OVERLAPS = "overlaps issue #55 on feature.txt"
@@ -66,13 +67,13 @@ def test_a_landing_notes_its_uncovered_path_and_the_claim_it_meets_before_it_mer
     assert "rescope" not in real_git(bare_remote, "log", "--format=%s", store.STATE_REF).stdout
 
 
-def test_a_landing_rerun_after_the_merge_prints_no_notes(
+def test_a_landing_resumed_after_the_merge_prints_no_notes_and_its_release_still_counts(
     github_clone: Path,
     bare_remote: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANDCMD-102"""
+    """Spec: LANDCMD-102, LANDCMD-18"""
     world = lane_landing_world(
         github_clone,
         bare_remote,
@@ -84,14 +85,17 @@ def test_a_landing_rerun_after_the_merge_prints_no_notes(
         scope=("README.md",),
         arrange=listing_the_lane_feature,
     )
-    capsys.readouterr()
-    arguments = ["land", "12", "--head", world.head]
-    run_cli(arguments, capsys)
-
-    rerun = run_cli(arguments, capsys)
-
-    assert (rerun.status, rerun.stdout.splitlines()[0]) == (
-        0,
-        "LANDED pull request #12 already; nothing left to release",
+    world.forge.merge_landing(
+        12,
+        head_sha=world.head,
+        method=MergeMethod.MERGE,
+        title="feat: land the lane (#12)",
+        body="Work-Item: #72",
     )
-    assert UNCOVERED not in rerun.stdout
+    capsys.readouterr()
+
+    resumed = run_cli(["land", "12", "--head", world.head], capsys)
+
+    assert (resumed.status, UNCOVERED in resumed.stdout) == (0, False)
+    assert resumed.stdout.startswith("RELEASED issue #72: ")
+    assert "lane_uncovered: 1" in lane_trailers(bare_remote)

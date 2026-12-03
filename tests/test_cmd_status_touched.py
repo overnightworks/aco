@@ -126,7 +126,7 @@ def test_an_unread_branch_warns_in_its_block_right_after_the_scope_lines(
     tip = arrange(pin, "docs/b.md")
     answered = stub_one_git_call(
         monkeypatch,
-        ["diff", "--name-only", f"{TRUNK}...{tip}"],
+        ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"],
         exit_status=128,
         stderr="fatal: broken \x1b[31m",
     )
@@ -156,7 +156,7 @@ def test_status_path_reads_no_branch(
     tip = arrange("", "docs/b.md")
     answered = stub_one_git_call(
         monkeypatch,
-        ["diff", "--name-only", f"{TRUNK}...{tip}"],
+        ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"],
         exit_status=128,
         stderr="fatal: broken",
     )
