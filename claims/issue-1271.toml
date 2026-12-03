@@ -1,7 +1,0 @@
-claim_id = "bc5ae93a07f44139b5fbe7cb861c7b52"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "1675bc2fa6f8cb2a259e9966461e54df68f0a8f6"
-branch = "claude/issue-1271-freeze-attempts"
-scope = [".aco/ahead-of-caller.toml"]
-opened_commit = "628a652f350fe57128a64b71209fd464a237f1d5"
