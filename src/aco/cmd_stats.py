@@ -6,8 +6,8 @@ from collections.abc import Mapping
 from enum import StrEnum
 
 from . import lane_measure, lane_record, protocol, report, store, usage
-from .lane_measure import Figure, RiskBlock, SideStats, StageChoices, StageTotal
-from .lane_record import LaneOutcome
+from .lane_measure import ChoiceFigures, Figure, RiskBlock, SideStats, StageChoices, StageTotal
+from .lane_record import FindingStage, LaneOutcome
 from .session import RunContext
 
 _DESCRIPTION = (
@@ -21,7 +21,7 @@ _UNKNOWN = "unknown"
 _NO_RISK = "(none)"
 _STAGE_INDENT = "  "
 _RISK_INDENT = "    "
-_NO_LEAK = f"{_RISK_INDENT}leak: —"
+_NO_FIGURE = "—"
 
 
 class _StatsReason(StrEnum):
@@ -50,18 +50,41 @@ def _total_json(total: StageTotal) -> dict[str, object]:
     return {"total": total.total, "n": total.n, "unknown": total.unknown}
 
 
+def _optional_total_json(total: StageTotal | None) -> dict[str, object] | None:
+    return None if total is None else _total_json(total)
+
+
+def _choice_json(figures: ChoiceFigures) -> dict[str, object]:
+    return {
+        "lanes": figures.lanes,
+        "fix_rounds": _total_json(figures.fix_rounds),
+        "misses": _total_json(figures.misses),
+        "lanes_with_miss": _optional_total_json(figures.lanes_with_miss),
+        "lanes_with_miss_not_ci": _optional_total_json(figures.lanes_with_miss_not_ci),
+    }
+
+
+def _stage_figures_json(block: RiskBlock, stage: FindingStage) -> dict[str, object]:
+    figures = block.stages[stage]
+    return {
+        "fix_rounds": _total_json(figures.fix_rounds),
+        "misses": _total_json(figures.misses),
+        "by_choice": (
+            {choice: _choice_json(chosen) for choice, chosen in block.by_choice[stage].items()}
+            if stage in block.by_choice
+            else None
+        ),
+    }
+
+
 def _risk_json(block: RiskBlock) -> dict[str, object]:
     return {
         "risk": block.risk,
         "lanes": block.lanes,
         "outcomes": _outcomes_json(block.outcomes),
-        "stages": {
-            stage.value: {
-                "fix_rounds": _total_json(figures.fix_rounds),
-                "misses": _total_json(figures.misses),
-            }
-            for stage, figures in block.stages.items()
-        },
+        "stages": {stage.value: _stage_figures_json(block, stage) for stage in block.stages},
+        "lanes_with_miss": _total_json(block.lanes_with_miss),
+        "lanes_with_miss_not_ci": _total_json(block.lanes_with_miss_not_ci),
         "sample": _stage_json(block.sample),
         "leak": None if block.leak is None else _total_json(block.leak),
         "recuts": _total_json(block.recuts),
@@ -84,9 +107,13 @@ def _figure_text(name: str, figure: Figure) -> str:
     return f"{_STAGE_INDENT}{name}: median {median}, n {figure.n}, unknown {figure.unknown}"
 
 
+def _ranked(counts: Mapping[str, int]) -> list[tuple[str, int]]:
+    """The choices by their lane count, most first, ties by name."""
+    return sorted(counts.items(), key=lambda choice: (-choice[1], choice[0]))
+
+
 def _stage_text(name: str, choices: StageChoices, indent: str) -> str:
-    ranked = sorted(choices.counts.items(), key=lambda choice: (-choice[1], choice[0]))
-    counted = [f"{choice} {count}" for choice, count in ranked]
+    counted = [f"{choice} {count}" for choice, count in _ranked(choices.counts)]
     return f"{indent}{name}: {', '.join([*counted, f'{_UNKNOWN} {choices.unknown}'])}"
 
 
@@ -95,9 +122,30 @@ def _lanes_text(lanes: int, outcomes: Mapping[LaneOutcome, int]) -> str:
     return f"lanes {lanes} ({counted})"
 
 
-def _total_text(name: str, total: StageTotal) -> str:
+def _total_text(name: str, total: StageTotal | None) -> str:
+    if total is None:
+        return f"{_RISK_INDENT}{name}: {_NO_FIGURE}"
     shown = _UNKNOWN if total.total is None else total.total
     return f"{_RISK_INDENT}{name}: total {shown}, n {total.n}, unknown {total.unknown}"
+
+
+def _choices_text(block: RiskBlock, stage: FindingStage) -> list[str]:
+    chosen = block.by_choice[stage]
+    lanes = StageChoices(
+        {choice: figures.lanes for choice, figures in chosen.items()},
+        block.lanes - sum(figures.lanes for figures in chosen.values()),
+    )
+    lines = [_stage_text(f"lanes_{stage.value}", lanes, _RISK_INDENT)]
+    for choice, _ in _ranked(lanes.counts):
+        figures = chosen[choice]
+        for name, total in (
+            ("fix_rounds", figures.fix_rounds),
+            ("misses", figures.misses),
+            ("lanes_with_miss", figures.lanes_with_miss),
+            ("lanes_with_miss_not_ci", figures.lanes_with_miss_not_ci),
+        ):
+            lines.append(_total_text(f"{name}_{stage.value} {choice}", total))
+    return lines
 
 
 def _risk_text(block: RiskBlock) -> list[str]:
@@ -112,10 +160,14 @@ def _risk_text(block: RiskBlock) -> list[str]:
                 _total_text(f"misses_{stage.value}", figures.misses),
             )
         )
+        if stage in block.by_choice:
+            lines.extend(_choices_text(block, stage))
     lines.extend(
         (
+            _total_text("lanes_with_miss", block.lanes_with_miss),
+            _total_text("lanes_with_miss_not_ci", block.lanes_with_miss_not_ci),
             _stage_text("sample", block.sample, _RISK_INDENT),
-            _NO_LEAK if block.leak is None else _total_text("leak", block.leak),
+            _total_text("leak", block.leak),
             _total_text("recuts", block.recuts),
         )
     )

@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tomllib
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -435,3 +436,26 @@ def stored_item_file(remote: Path, worktree: Path, item_id: str) -> bytes:
     state = store.fetch_state(worktree=worktree, remote=f"file://{remote}")
     assert state.tip is not None
     return store.read_item_files(worktree, state.tip)[f"{item_id}.md"]
+
+
+def at(moment: str) -> int:
+    return int(datetime.fromisoformat(moment).replace(tzinfo=UTC).timestamp())
+
+
+def push_release_commit(
+    monkeypatch: pytest.MonkeyPatch, worktree: Path, remote: Path, message: str, committed_at: int
+) -> None:
+    """Append a commit of `message`, dated `committed_at` (Unix seconds), to the state ref of
+    `remote`, on the tree its tip already holds."""
+    tip = state_ref_tip(remote)
+    assert tip is not None
+    real_git(worktree, "fetch", "-q", str(remote), store.STATE_REF)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{committed_at} +0000")
+    commit = real_git(
+        worktree, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", message
+    ).stdout.strip()
+    real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
+
+
+def release_message(trailers: tuple[str, ...]) -> str:
+    return "\n".join(["release lane", "", *trailers])
