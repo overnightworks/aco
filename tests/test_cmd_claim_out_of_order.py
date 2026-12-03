@@ -288,7 +288,7 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
     claimed: int,
     reason: str | None,
 ) -> None:
-    """Spec: CLM-39, CLM-40, E-CLM-12."""
+    """Spec: CLM-39, CLM-40."""
     standpoint = stand_in(branch=lane_branch(claimed))
     serve_board(monkeypatch, issues).children.update(children)
     flags = () if reason is None else ("--out-of-order", reason)
