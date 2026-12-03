@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from board_fixtures import block_body
+from board_fixtures import block_body, write_repository_config
 from cli_fixtures import fresh_observation, landed_from_another_clone, push_lane_branch, real_git
 from github_fixtures import (
     LANDING_BRANCH,
@@ -90,6 +90,15 @@ def arrange_merged_pull_request(
     )
     publish_claims_from_a_second_clone(clone, remote, intents)
     return MergedPullRequest(forge, merge_commit, claim_base)
+
+
+def adopt_state_ref_storage(clone: Path, *, lane_branch: str | None) -> None:
+    """`clone` on the trunk the merge made, configured for state-ref storage and, with
+    `lane_branch`, checked out on the lane's branch, as a lane's own session runs `release`."""
+    real_git(clone, "pull", "-q", "--ff-only", "origin", "main")
+    write_repository_config(clone, 'storage = "state-ref"\n')
+    if lane_branch is not None:
+        real_git(clone, "checkout", "-q", lane_branch)
 
 
 def state_ref_claims(clone: Path, remote: Path) -> dict[str, protocol.ActiveClaim]:

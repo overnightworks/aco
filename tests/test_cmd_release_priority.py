@@ -5,10 +5,10 @@ NEXT-80, NEXT-88), under both storages."""
 from collections.abc import Callable
 
 import pytest
-from board_fixtures import REPOSITORY, board_issue, typed_body, write_repository_config
-from cli_fixtures import real_git, run_cli
+from board_fixtures import REPOSITORY, board_issue, typed_body
+from cli_fixtures import run_cli
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
-from merged_release import arrange_merged_pull_request, seed_open_item
+from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 
 from aco import items, protocol
 
@@ -62,9 +62,7 @@ def _on_the_state_ref(
     seed_open_item(clone, remote)
     seed_open_item(clone, remote, number=PLAIN)
     seed_open_item(clone, remote, number=LABELLED, labels=(FIRST_LABEL,))
-    real_git(clone, "pull", "-q", "--ff-only", "origin", "main")
-    write_repository_config(clone, 'storage = "state-ref"\n')
-    real_git(clone, "checkout", "-q", LANDING_BRANCH)
+    adopt_state_ref_storage(clone, lane_branch=LANDING_BRANCH)
     return (
         ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merged.merge_commit],
         f"next: {items.format_item_id(LABELLED)} first score -10: Item",

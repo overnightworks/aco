@@ -40,7 +40,7 @@ def test_adopt_warns_before_claimed_for_an_unread_branch_and_still_writes_the_li
     tip = hold_a_peer_branch(world, PEER_BRANCH, scope=("uv.lock",), commits=("pyproject.toml",))
     answered = stub_one_git_call(
         monkeypatch,
-        ["diff", "--name-only", f"{TRUNK}...{tip}"],
+        ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"],
         exit_status=128,
         stderr="fatal: broken",
     )

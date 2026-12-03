@@ -123,7 +123,7 @@ def test_an_unreadable_peer_branch_warns_before_the_overlap_line_and_the_pull_re
     """Spec: LAND-100, CLAIM-80"""
     tip = commit_peer_branch(github_clone, "docs/x.md")
     git_calls = git_on_path(
-        monkeypatch, tmp_path, failing=["diff", "--name-only", f"{TRUNK}...{tip}"]
+        monkeypatch, tmp_path, failing=["diff", "--name-only", "-z", f"{TRUNK}...{tip}"]
     )
     warning = (
         "WARNING: issue #55's branch is unread, so it overlaps on its scope alone: fatal: broken"
@@ -137,7 +137,7 @@ def test_an_unreadable_peer_branch_warns_before_the_overlap_line_and_the_pull_re
 
     check_pull_request(case, [])
 
-    assert ["diff", "--name-only", f"{TRUNK}...{tip}"] in [call[-3:] for call in git_calls()]
+    assert ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"] in [call[-4:] for call in git_calls()]
 
 
 def test_with_no_other_live_claim_no_branch_is_read_and_no_warning_is_printed(
