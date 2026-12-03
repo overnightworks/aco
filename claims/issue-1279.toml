@@ -3,6 +3,6 @@ agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
 role = "builder"
 base = "1675bc2fa6f8cb2a259e9966461e54df68f0a8f6"
 branch = "claude/issue-1279-resource-status-path-leave"
-scope = ["README.md", "docs/specs", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/claim_json.py", "src/aco/cli.py", "src/aco/cmd_claim.py", "src/aco/cmd_status.py", "src/aco/protocol.py", "src/aco/state_files.py", "src/aco/store.py", "tests"]
+scope = ["README.md", "docs/ARCHITECTURE.md", "docs/specs", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/claim_json.py", "src/aco/cli.py", "src/aco/cmd_claim.py", "src/aco/cmd_status.py", "src/aco/protocol.py", "src/aco/state_files.py", "src/aco/store.py", "tests"]
 opened_commit = "f8ede76386ee7c27411da9b4396c36636bb5323b"
 whole_reason = "The resource allocation runs through the store codec, the claim protocol, status and their specs and pins, which leave together."
