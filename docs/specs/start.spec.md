@@ -107,7 +107,7 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 - START-33: `--branch <b>`, no worktree at `../<repo>-worktrees/<b>` (`/` as `-`): fetch, check the claim on the fetched trunk (CLM-38, CLM-18, CLAIM-12), build `<b>` from it, claim, print E-START-20; exit `0`.
 - START-34: A `--branch` outside `fix/<slug>`, `docs/<slug>` refuses `--branch must be fix/<slug> or docs/<slug>`; a `<slug>` off START-12's shape, START-12's sentence naming `--branch slug`; exit `2`, no write.
 - START-35: `--branch` without `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (E-START-22).
-- START-36: For `--branch`, START-06, 08..11, 13..15, 17, 18, 20..23 and 25..31 hold with the lane's path and branch in place of the item's; `--branch` stands in for `--slug` in their repair clauses (`remove it, or pass another --branch`), and START-08 reads `this lane's worktree`.
+- START-36: `--branch` holds START-06, 08..11, 13..15, 17, 18, 20..23, 25..31 for its lane's path and branch; repairs say `pass another --branch`, not `--slug`; START-08 reads `this lane's worktree`.
 - START-37: `--branch` runs no slice-rule check (CLM-08..14 never fire); `--whole` keeps CLM-18's wording, never CLM-21's or CLM-22's.
 - START-38: `--pr <n> --no-item <kind>` adopts pull request `<n>` as `docs/specs/adopt.spec.md` says, its lines and refusals that file's with the command named `start`; START-03 and START-24 hold.
 
