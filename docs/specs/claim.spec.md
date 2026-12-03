@@ -10,7 +10,7 @@ missing-parent) and their `--out-of-order REASON` downgrade, the
 `docs/specs/output.spec.md` owns the `--json` envelope itself (OUT-nn: key
 order, `ok`, `message`); this file names only `claim`'s own `reason`
 values. `docs/specs/claim-record.spec.md` owns the record itself, the scope
-grammar, the width gate, roles, resources, overlap, the cost line
+grammar, the width gate, roles, overlap, the cost line
 (CLAIM-*), the malformed-body-before-no-scope priority (CLAIM-68), and one
 claim's own `--json` field order (CLAIM-69); `docs/specs/body-block.spec.md`
 owns a malformed body's own defect sentence (BODY-50) and an incomplete
@@ -49,7 +49,6 @@ sentence.
 | a replayed (interrupted) request | CLM-15, CLAIM-13 | CLM-15, CLAIM-13 | CLM-15, CLAIM-13 |
 | every check clears, with `--json` | CLM-16 | CLM-16 | CLM-16 |
 | a check refuses, with `--json` | CLM-17 | CLM-17 | CLM-17 |
-| `--resource NAME` | CLAIM-41..46 | CLAIM-41..46 | CLAIM-41..46 |
 | wide scope (width gate) | CLM-18 | CLM-18 | CLM-18 |
 | wide scope, `--whole` omitted, the item's own body names one | CLM-21 | CLM-21 | — |
 | `--whole REASON` outside BODY-61's bound | CLM-36 | CLM-36 | CLM-36 |
@@ -115,7 +114,7 @@ to the clause each names below.
 - CLM-36: A `--whole` outside BODY-61's bound refuses `whole reason must be one bounded non-empty line`, exit `2`, before any write.
 - CLM-37: An explicit wide scope, or a replayed wide one, naming no `--whole` refuses a malformed target body by its first defect as CLAIM-68, `body_invalid`; `state-ref` refuses PIN-15, `unavailable`.
 - CLM-24: Deriving scope for a target missing or a pull request refuses by name before any slice-rule check runs, `reason: "target_invalid"` under `--json` (see E-CLM-07).
-- CLM-25: The store's own refusal to write -- the identity or claim id already taken, or a resource conflict -- reports `reason: "claim_conflict"` under `--json`.
+- CLM-25: The store's own refusal to write -- the identity or claim id already taken -- reports `reason: "claim_conflict"` under `--json`.
 - CLM-31: A `state-ref` item closed or edited after the checks read it open refuses CAS-20's sentence (CAS-59), `reason: "unavailable"`, and writes no claim (see E-CLM-08).
 - CLM-26: Under `storage = "state-ref"`, `aco claim` resolves the state-ref forge like `aco rule`; `--repo` there refuses the same as PIN-04, `reason: "invalid_usage"`.
 - CLM-27: Every other refusal the handler raises -- a checkout precondition, scope grammar, an unsafe branch or claim id -- reports `reason: "unavailable"`; a missing identity refuses through OUT-05.
@@ -128,7 +127,7 @@ to the clause each names below.
 | CLM-17 (an error-level check) | `precondition_failed` |
 | CLM-24 (a missing or pull-request target while deriving scope) | `target_invalid` |
 | CLAIM-55 (item names no scope), CLAIM-54 (scope mismatch), CLAIM-68 (malformed body while deriving, `github` only), CLM-37 under `github` (malformed body behind a wide scope) | `body_invalid` |
-| CLM-25 (identity, claim id, or resource conflict) | `claim_conflict` |
+| CLM-25 (identity or claim id already taken) | `claim_conflict` |
 | CLM-26 (`--repo` under `storage = state-ref`) | `invalid_usage` |
 | a missing agent identity, before the command starts (OUT-05) | `precondition_failed` |
 

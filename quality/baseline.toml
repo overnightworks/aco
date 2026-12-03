@@ -15,16 +15,16 @@
 [file_lines]
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
-"src/aco/cmd_claim.py" = 1111
+"src/aco/cmd_claim.py" = 1097
 "src/aco/github.py" = 1078
-"src/aco/protocol.py" = 1517
+"src/aco/protocol.py" = 1410
 "src/aco/state_board.py" = 919
-"src/aco/store.py" = 1531
+"src/aco/store.py" = 1498
 "src/aco/workboard.py" = 2546
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3308
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11766
+"tests/test_cli.py" = 11738
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -33,7 +33,7 @@
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2462
 "tests/test_state_board.py" = 5801
-"tests/test_store.py" = 4094
+"tests/test_store.py" = 3977
 
 [function_lines."src/aco/board_read.py"]
 "build_board" = 69
@@ -230,15 +230,10 @@ uncited = [
     "CAS-24",
     "CAS-25",
     "CAS-26",
-    "CAS-27",
     "CAS-28",
     "CAS-29",
     "CAS-30",
-    "CAS-31",
     "CAS-33",
-    "CAS-34",
-    "CAS-35",
-    "CAS-36",
     "CAS-37",
     "CAS-38",
     "CAS-42",
@@ -263,7 +258,6 @@ uncited = [
     "CLAIM-04",
     "CLAIM-06",
     "CLAIM-07",
-    "CLAIM-08",
     "CLAIM-12",
     "CLAIM-16",
     "CLAIM-17",
@@ -275,11 +269,6 @@ uncited = [
     "CLAIM-30",
     "CLAIM-39",
     "CLAIM-40",
-    "CLAIM-42",
-    "CLAIM-43",
-    "CLAIM-44",
-    "CLAIM-45",
-    "CLAIM-46",
     "CLAIM-49",
     "CLAIM-51",
     "CLAIM-52",
@@ -599,7 +588,7 @@ uncited = [
 "tests/test_cmd_rescope_lane_mode.py" = { helpers = 1 }
 "tests/test_cmd_rule.py" = { helpers = 1 }
 "tests/test_cmd_rulings_state_ref.py" = { helpers = 1 }
-"tests/test_cmd_status.py" = { twins = 7 }
+"tests/test_cmd_status.py" = { twins = 6 }
 "tests/test_cmd_wait.py" = { helpers = 1 }
 "tests/test_cmd_wait_board.py" = { helpers = 1 }
 "tests/test_cmd_wait_rate_limit.py" = { helpers = 1 }
@@ -622,7 +611,7 @@ uncited = [
 "tests/test_session.py" = { helpers = 1 }
 "tests/test_state_board.py" = { helpers = 1 }
 "tests/test_state_export.py" = { helpers = 1 }
-"tests/test_state_files.py" = { twins = 3 }
+"tests/test_state_files.py" = { twins = 1 }
 "tests/test_state_history.py" = { helpers = 1 }
 "tests/test_state_runs.py" = { helpers = 1 }
 "tests/test_store.py" = { helpers = 3 }

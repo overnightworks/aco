@@ -1,7 +1,7 @@
 # Claim record
 
 One live claim as it is stored under `refs/aco/state`: its identity, its file
-name and fields, the scope grammar and the width gate, roles, resources,
+name and fields, the scope grammar and the width gate, roles,
 overlap, and age. `aco claim`, `aco rescope`, `aco release` and `aco status`
 all read and write this record; the commands appear here only as far as they
 make it visible, and each command's own spec cites these IDs instead of
@@ -34,14 +34,13 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 | exactly three paths, no directory | CLAIM-30 | — | — |
 | under twelve versioned files | CLAIM-28 | — | — |
 | wide scope with `--whole` | CLAIM-29 | CLAIM-29 | — |
-| scope overlapping a live claim | CLAIM-31, CLAIM-33, CLAIM-34 | CLAIM-35 | — |
+| scope overlapping a live claim | CLAIM-31, CLAIM-33, CLAIM-34 | STAT-06 | — |
 | a live claim's branch touched paths outside its scope, or is unread | CLAIM-77..CLAIM-82 | CLAIM-78, CLAIM-79, STAT-34 | — |
 | disjoint sibling prefixes | CLAIM-32 | CLAIM-35 | — |
-| resource requested | CLAIM-41, CLAIM-42, CLAIM-43 | CLAIM-41 | CLAIM-44 |
 | claim opened over an hour ago | — | CLAIM-47, CLAIM-48 | CLAIM-49 |
 | state ref rewritten | — | CLAIM-50 | — |
 | foreign claim, coordinator override | CLAIM-51 | — | CLAIM-38, CLAIM-39, CLAIM-40 |
-| hand-corrupted claim file | CLAIM-06..CLAIM-08, CLAIM-59..CLAIM-63, CLAIM-70 | CLAIM-06..CLAIM-08, CLAIM-59..CLAIM-63, CLAIM-70 | — |
+| hand-corrupted claim file | CLAIM-06, CLAIM-07, CLAIM-59..CLAIM-63, CLAIM-70 | CLAIM-06, CLAIM-07, CLAIM-59..CLAIM-63, CLAIM-70 | — |
 | hand-corrupted claim key | CLAIM-09, CLAIM-56, CLAIM-64..CLAIM-66 | CLAIM-09, CLAIM-56, CLAIM-64..CLAIM-66 | — |
 | item naming its own scope | CLAIM-53, CLAIM-54, CLAIM-55, CLAIM-67, CLAIM-68, CLAIM-73 | — | — |
 | one claim's own `--json` view | CLAIM-69 | CLAIM-69 | CLAIM-69 |
@@ -53,7 +52,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-02: An issue claim is one tree entry named `claims/issue-42.toml` under the state ref, whatever its branch is called.
 - CLAIM-03: A lane claim's entry name percent-encodes its branch, so the lane `docs/tidy-readme` is stored as `claims/lane-docs%2Ftidy-readme.toml` (see E-CLAIM-02).
 - CLAIM-04: The two key prefixes never collide: a lane branch literally named `issue-1` is stored as `claims/lane-issue-1.toml`, never as the entry of issue `#1`.
-- CLAIM-05: A claim file carries `claim_id`, `agent`, `role`, `base`, `branch`, `scope`, `opened_commit`, and only then the optional `whole_reason`, `resource_name`, `resource_value`.
+- CLAIM-05: A claim file carries `claim_id`, `agent`, `role`, `base`, `branch`, `scope`, `opened_commit`, and only then the optional `whole_reason`.
 - CLAIM-75: Without `--agent`, the agent is `$ACO_AGENT`, else `Grok $GROK_SESSION_ID`, else `Claude $CLAUDE_CODE_SESSION_ID`, the first of them non-empty; none refuses as OUT-05.
 - CLAIM-76: `aco handover` (`docs/specs/handover.spec.md`) replaces a live item claim's agent with the acting one; the role, id, branch and scope stay, and the new agent is the holder CLAIM-37 and CLAIM-38 judge.
 - CLAIM-10: A lane claim and an issue claim never conflict by identity, so a `docs/` lane claims cleanly beside a live issue claim and `aco status` lists both; only CLAIM-71 refuses that.
@@ -62,9 +61,9 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 
 ## A hand-corrupted claim file
 
-- CLAIM-06: A claim file carrying a key outside those ten makes the next state read refuse `claim file issue-42.toml at <oid> has unknown keys: ['extra']`, exit `2`.
+- CLAIM-06: A claim file carrying a key outside those eight makes the next state read refuse `claim file issue-42.toml at <oid> has unknown keys: ['extra']`, exit `2`.
 - CLAIM-07: A claim file missing a required key refuses `claim file issue-42.toml at <oid> is missing ['branch']`, exit `2`.
-- CLAIM-08: A claim file carrying `resource_value` without `resource_name` refuses `claim file issue-42.toml at <oid> has resource_value without resource_name`, exit `2`.
+- CLAIM-08 (retired).
 - CLAIM-59: A claim file whose `agent`, `role`, `base`, `branch` or `opened_commit` is empty or not text refuses `claim file issue-42.toml at <oid> field 'agent' must be non-empty text`, exit `2`.
 - CLAIM-60: A claim file whose `scope` is empty or holds a non-text entry refuses `claim file issue-42.toml at <oid> field 'scope' must be a non-empty list of text`, exit `2`.
 - CLAIM-61: A claim file whose `claim_id` is not a claim id refuses `claim file issue-42.toml at <oid> has an invalid claim id`, exit `2`.
@@ -117,7 +116,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-32: A scope meeting no live claim prints `overlaps no other open claims` on that same line, exit `0`.
 - CLAIM-33: An overlap names the deeper path, so a live claim on `docs` met by a claim on `docs/guide.md` is named `on docs/guide.md`, never `on docs`.
 - CLAIM-34: An overlap of more than three paths names the first three and counts the rest, `docs/a.md, docs/b.md, docs/c.md, and 2 more`; each name is escaped as LAND-77.
-- CLAIM-35: Sibling prefixes never meet: `docs` and `docs2/guide.md` are disjoint, so `aco status --path docs2/guide.md` prints `UNCLAIMED docs2/guide.md`, exit `0`.
+- CLAIM-35: Sibling prefixes never meet: `docs` and `docs2/guide.md` are disjoint, so two live claims on them print no `overlaps` line in `aco status`, exit `0`.
 - CLAIM-77: A live claim's touched paths are the paths `git diff --name-only <trunk>...<tip>` lists for its branch (BRIEF-04, BRIEF-05) that LAND-88 leaves uncovered; no record ever stores them.
 - CLAIM-78: Each overlap CLAIM-31..34, CLM-19, STAT-06, STAT-08 and STAT-24 name meets every claim's scope and touched paths alike, the claimant's own too: a branch that changed `src/a.py` meets `on src/a.py`.
 - CLAIM-79: A claim whose branch resolves neither locally nor as `origin/<branch>`, and every claim while `aco status` finds no trunk (STAT-31), has no touched paths and overlaps on its scope alone, silently.
@@ -132,15 +131,12 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-38: A release by a different agent or role refuses, exit `2`, naming holder and session and, for another agent, the `aco handover` route before the override (REL-12, REL-41).
 - CLAIM-39: `--coordinator-override` without `--role coordinator` refuses `a coordinator override requires --role coordinator`, exit `2`.
 - CLAIM-40: `--coordinator-override --role coordinator` releases a foreign live claim and removes its record, so `aco status` prints `UNCLAIMED issue #42`, exit `0`.
-
-## Resources
-
-- CLAIM-41: `--resource <name>` holds the lowest positive integer that name never gave out, and `aco status` prints an indented `resource port=1` line, exit `0`.
-- CLAIM-42: An explicit resource value another live claim holds refuses `port 1 is held by Ada (builder) on issue <label>`, exit `2`.
-- CLAIM-43: A resource value a released claim once held refuses `port 1 was already consumed and cannot be reused`, exit `2`.
-- CLAIM-44: A released resource value is never reassigned: after a release of `port 1`, the next `--resource port` claim succeeds and `aco status` prints its indented `resource port=2` line, exit `0`.
-- CLAIM-45: A resource value without a resource name refuses `resource value requires a resource name`, exit `2`.
-- CLAIM-46: A resource value that is zero, negative or not an integer refuses `resource value must be a positive integer`, exit `2`.
+- CLAIM-41 (retired).
+- CLAIM-42 (retired).
+- CLAIM-43 (retired).
+- CLAIM-44 (retired).
+- CLAIM-45 (retired).
+- CLAIM-46 (retired).
 
 ## Age and takeover
 
@@ -148,7 +144,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-48: A claim older than one hour is marked, so its `aco status` line ends `3h 12m old`; at or under an hour it ends `0h 59m`.
 - CLAIM-49: `aco rescope` replaces only the scope: `claim=<claim-id>`, `base=<sha>` and the printed age keep counting from the first claim (see E-CLAIM-05).
 - CLAIM-50: A claim whose `opened_commit` is not an ancestor of the fetched tip refuses `<oid> is not an ancestor of <tip>; the ref may have been rewritten`, exit `2`.
-- CLAIM-51: A stale takeover is an override release and an ordinary claim: two state-ref commits, a fresh `claim=<claim-id>`, and no reuse of the released claim's resource integer.
+- CLAIM-51: A stale takeover is an override release and an ordinary claim: two state-ref commits and a fresh `claim=<claim-id>`.
 - CLAIM-52: Closing an item never removes its claim: it stays `CLAIMED` in `aco status`, but drops from `aco board`, which reads open issues only; `RECOVERY (close or re-project)` lists an open landed item.
 
 ## The item's own scope
@@ -171,7 +167,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 - A claim, start or adopt never refuses because a branch or the trunk is unread for touched paths: the warning says so and the claim stands.
 - The width gate never reads a git failure as a path that is no directory: it counts every directory git or the checkout names, or the command refuses with git's own detail.
 - No claim, rescope or release ever writes a file outside the repository's own git directory, and none of them creates the state ref: only `aco bootstrap` does.
-- A released or rewritten claim record is never reused: neither its claim id nor a resource integer it held ever returns to a later claim.
+- A released or rewritten claim record is never reused: its claim id never returns to a later claim.
 - A record never carries the item's title, body, blockers or parent: the board owns those, and the claim owns only who works where.
 
 ## Examples

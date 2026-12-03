@@ -143,9 +143,6 @@ def _add_status_parser(commands: usage.Subcommands, name: str) -> None:
         nargs="?",
         help="show only this issue's claims and the ones they overlap",
     )
-    status.add_argument(
-        "--path", metavar="PATH", help="list holders of this path instead of by issue"
-    )
     report.add_json_flag(status)
 
 
@@ -239,11 +236,6 @@ def _add_claim_parser(commands: usage.Subcommands, name: str) -> None:
     )
     claim.add_argument("--out-of-order", metavar="REASON", help=OUT_OF_ORDER_HELP)
     claim.add_argument("--whole", metavar="REASON", help=WHOLE_HELP)
-    claim.add_argument(
-        "--resource",
-        metavar="NAME",
-        help="allocate the next free value of this named scarce resource and hold it",
-    )
     report.add_json_flag(claim)
 
 

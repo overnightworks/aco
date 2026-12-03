@@ -1,6 +1,5 @@
-"""`claims/<key>.toml` and `resources/<name>.toml` codecs: the file format of the
-claim state tree's claim and resource entries, apart from the pure transitions
-in `protocol` that decide what those entries hold.
+"""`claims/<key>.toml` codec: the file format of the claim state tree's claim entries,
+apart from the pure transitions in `protocol` that decide what those entries hold.
 """
 
 import tomllib
@@ -14,8 +13,6 @@ from .protocol import (
     InvalidClaimMarkerError,
     MalformedStateTreeError,
     ObjectId,
-    ResourceHold,
-    ResourceRecord,
     parse_claim_key,
     valid_scope,
 )
@@ -24,10 +21,6 @@ from .toml_text import toml_string
 
 def _toml_string_array(values: tuple[str, ...]) -> str:
     return "[" + ", ".join(toml_string(value) for value in values) + "]"
-
-
-def _toml_int_array(values: tuple[int, ...]) -> str:
-    return "[" + ", ".join(str(value) for value in values) + "]"
 
 
 def serialize_claim_toml(claim: ActiveClaim) -> str:
@@ -43,16 +36,13 @@ def serialize_claim_toml(claim: ActiveClaim) -> str:
     ]
     if claim.whole_reason is not None:
         lines.append(f"whole_reason = {toml_string(claim.whole_reason)}")
-    if claim.resource is not None:
-        lines.append(f"resource_name = {toml_string(claim.resource.name)}")
-        lines.append(f"resource_value = {claim.resource.value}")
     return "\n".join(lines) + "\n"
 
 
 _CLAIM_TOML_REQUIRED_KEYS = frozenset(
     {"claim_id", "agent", "role", "base", "branch", "scope", "opened_commit"}
 )
-_CLAIM_TOML_OPTIONAL_KEYS = frozenset({"whole_reason", "resource_name", "resource_value"})
+_CLAIM_TOML_OPTIONAL_KEYS = frozenset({"whole_reason"})
 _CLAIM_TOML_KEYS = _CLAIM_TOML_REQUIRED_KEYS | _CLAIM_TOML_OPTIONAL_KEYS
 
 
@@ -85,24 +75,6 @@ def _claim_toml_scope(data: Mapping[str, object], *, key: str, tip: ObjectId) ->
         raise MalformedStateTreeError(
             f"claim file {key}.toml at {tip} has an invalid scope: {error}"
         ) from error
-
-
-def _claim_toml_resource(
-    data: Mapping[str, object], *, key: str, tip: ObjectId
-) -> ResourceHold | None:
-    if "resource_name" not in data:
-        if "resource_value" in data:
-            raise MalformedStateTreeError(
-                f"claim file {key}.toml at {tip} has resource_value without resource_name"
-            )
-        return None
-    name = _claim_toml_text(data, "resource_name", key=key, tip=tip)
-    value = data.get("resource_value")
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise MalformedStateTreeError(
-            f"claim file {key}.toml at {tip} field 'resource_value' must be a positive integer"
-        )
-    return ResourceHold(name, value)
 
 
 def parse_claim_toml(content: str, *, key: str, tip: ObjectId) -> ActiveClaim:
@@ -155,32 +127,5 @@ def parse_claim_toml(content: str, *, key: str, tip: ObjectId) -> ActiveClaim:
         branch=_claim_toml_text(data, "branch", key=key, tip=tip),
         scope=_claim_toml_scope(data, key=key, tip=tip),
         opened_commit=ObjectId(opened_commit_text),
-        resource=_claim_toml_resource(data, key=key, tip=tip),
         whole_reason=whole_reason,
     )
-
-
-def serialize_resource_toml(record: ResourceRecord) -> str:
-    """The `resources/<name>.toml` content of one resource (ref-store-cas.spec.md, CAS-35)."""
-    return f"occupied = {_toml_int_array(record.occupied)}\n"
-
-
-def parse_resource_toml(content: str, *, name: str, tip: ObjectId) -> ResourceRecord:
-    try:
-        data = tomllib.loads(content)
-    except tomllib.TOMLDecodeError as error:
-        raise MalformedStateTreeError(
-            f"malformed resource file {name}.toml at {tip}: {error}"
-        ) from error
-    if set(data) != {"occupied"}:
-        raise MalformedStateTreeError(
-            f"resource file {name}.toml at {tip} must contain exactly 'occupied'"
-        )
-    occupied = data["occupied"]
-    if not isinstance(occupied, list) or any(
-        isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in occupied
-    ):
-        raise MalformedStateTreeError(
-            f"resource file {name}.toml at {tip} field 'occupied' must be positive integers"
-        )
-    return ResourceRecord(name=name, occupied=tuple(occupied))

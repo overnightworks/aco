@@ -112,33 +112,6 @@ def test_status_prints_each_display_control_of_a_stored_claim_as_its_escape(
     assert "\u202e" not in result.stdout
 
 
-def test_status_of_a_path_prints_its_holder_escaped(
-    seeded_claim: protocol.ClaimIntent, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: STAT-32"""
-    result = run_cli(["status", "--path", "src/aco/protocol.py"], capsys)
-
-    assert result.status == 0
-    assert ESCAPED_HOLDER in result.stdout.splitlines()[0]
-    assert ESCAPED_WHOLE in result.stdout.splitlines()
-
-
-def test_status_of_a_path_json_carries_a_stored_claim_as_stored(
-    seeded_claim: protocol.ClaimIntent, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: STAT-32"""
-    result = run_cli(["status", "--path", "src/aco/protocol.py", "--json"], capsys)
-
-    [claim] = json.loads(result.stdout)["claims"]
-    assert (result.status, claim["agent"], claim["role"], claim["branch"], claim["whole"]) == (
-        0,
-        seeded_claim.agent,
-        seeded_claim.role,
-        seeded_claim.branch,
-        seeded_claim.whole_reason,
-    )
-
-
 def test_a_coordinator_override_releases_a_stored_claim_holding_a_display_control(
     seeded_claim: protocol.ClaimIntent, capsys: pytest.CaptureFixture[str]
 ) -> None:

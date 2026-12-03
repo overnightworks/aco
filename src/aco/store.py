@@ -22,7 +22,7 @@ transition's already-committed parent tree still carries unchanged
 import os
 import tarfile
 import uuid
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -56,7 +56,6 @@ from .protocol import (
     PushRejectedError,
     ReleaseIntent,
     RescopeIntent,
-    ResourceRecord,
     RunsWriteIntent,
     StateLineageError,
     UncertainWriteError,
@@ -70,16 +69,13 @@ from .protocol import (
 )
 from .state_files import (
     parse_claim_toml,
-    parse_resource_toml,
     serialize_claim_toml,
-    serialize_resource_toml,
 )
 from .worktree_list import WorktreeEntry, parse_worktree_list
 
 STATE_REF = "refs/aco/state"
 CLAIMS_DIRECTORY = "claims"
 IDS_DIRECTORY = "ids"
-RESOURCES_DIRECTORY = "resources"
 # Item files: board/item data, never claim-ledger data, so it
 # is a recognized top-level entry but deliberately excluded from
 # `_parse_state_tree`'s own archive read (`read_item_files` below) -- a
@@ -102,8 +98,7 @@ _TREE_NAME_ERRORS = "surrogateescape"
 _FILE_MODES = frozenset({"100644", "100755"})
 _LAZY_DIRECTORIES = frozenset({ITEMS_DIRECTORY, RUNS_DIRECTORY})
 _STATE_TOP_LEVEL_NAMES = (
-    frozenset({SCHEMA_TOML_FILENAME, CLAIMS_DIRECTORY, IDS_DIRECTORY, RESOURCES_DIRECTORY})
-    | _LAZY_DIRECTORIES
+    frozenset({SCHEMA_TOML_FILENAME, CLAIMS_DIRECTORY, IDS_DIRECTORY}) | _LAZY_DIRECTORIES
 )
 
 
@@ -433,8 +428,8 @@ def _list_tree(
 
     `tree_ref` may be a tree oid or a commit (git dereferences a commit to
     its tree); `-t` keeps intermediate tree entries in the recursive listing
-    git would otherwise omit, so a caller can validate `claims`/`ids`/
-    `resources` themselves as well as their direct children from this one
+    git would otherwise omit, so a caller can validate `claims` and `ids`
+    themselves as well as their direct children from this one
     call -- the read side's bulk-listing counterpart to
     `_read_state_archive`, and the write side's own lookup of what it may
     reuse unchanged.
@@ -459,8 +454,8 @@ def _list_tree(
 
 def _direct_children(entries: dict[str, _ListedEntry], directory: str) -> dict[str, _ListedEntry]:
     """Only `directory`'s immediate children from a full recursive `_list_tree`
-    listing, keyed by their own name -- never a nested descendant: `claims`,
-    `ids`, and `resources` are flat directories by contract, so a deeper path
+    listing, keyed by their own name -- never a nested descendant: `claims`
+    and `ids` are flat directories by contract, so a deeper path
     is exactly the malformed shape the caller must reject.
     """
     prefix = f"{directory}/"
@@ -577,25 +572,10 @@ def _parse_ids_subtree(
     return frozenset(consumed)
 
 
-def _parse_resources_subtree(
-    entries: dict[str, _ListedEntry], archive: dict[str, bytes], *, present: bool, tip: ObjectId
-) -> Mapping[str, ResourceRecord]:
-    if not present:
-        return MappingProxyType({})
-    resources: dict[str, ResourceRecord] = {}
-    for name, entry in _direct_children(entries, RESOURCES_DIRECTORY).items():
-        resource_path = f"{RESOURCES_DIRECTORY}/{name}"
-        _require_file_entry(resource_path, entry, tip, "is not a resource file", suffix=TOML_SUFFIX)
-        resource_name = name.removesuffix(TOML_SUFFIX)
-        content = archive[resource_path].decode()
-        resources[resource_name] = parse_resource_toml(content, name=resource_name, tip=tip)
-    return MappingProxyType(resources)
-
-
 def _require_file_entry(
     path: str, entry: _ListedEntry, tip: ObjectId, sentence: str, *, suffix: str = ""
 ) -> None:
-    """CAS-29, CAS-31, CAS-32, CAS-74: an entry the read opens is a file --
+    """CAS-29, CAS-32, CAS-74: an entry the read opens is a file --
     never a directory, a submodule, or a symlink, which the archive would
     otherwise leave out without a word -- and ends in `suffix`."""
     if entry.mode not in _FILE_MODES or not path.endswith(suffix):
@@ -646,12 +626,12 @@ def _parse_runs_subtree(
 
 def _parse_state_tree(worktree: Path, tip: ObjectId) -> ClaimState:
     """Parse the full state tree at `tip`: `schema.toml` plus whichever of
-    `claims/`, `ids/`, `resources/`, `items/` are present.
+    `claims/`, `ids/`, `items/`, `runs/` are present.
 
     One recursive `ls-tree` for structure and one `git archive` for every
     blob's bytes stand in for one `ls-tree` and one
     `cat-file -p` per entry -- the process count this function pays is fixed
-    regardless of how many claims, ids, or resources the tree holds. `items/`
+    regardless of how many claims or ids the tree holds. `items/`
     is recognized here and its id -> blob oid structure is
     folded into `ClaimState.items` for free from this same `ls-tree`; its
     *content* stays excluded from that one archive read -- board data, read
@@ -683,12 +663,6 @@ def _parse_state_tree(worktree: Path, tip: ObjectId) -> ClaimState:
         consumed_ids=_parse_ids_subtree(
             entries,
             present=_subtree_oid(top_level, IDS_DIRECTORY, tip=tip) is not None,
-            tip=tip,
-        ),
-        resources=_parse_resources_subtree(
-            entries,
-            archive,
-            present=_subtree_oid(top_level, RESOURCES_DIRECTORY, tip=tip) is not None,
             tip=tip,
         ),
         items=_parse_items_subtree(
@@ -954,7 +928,7 @@ def hash_blob(worktree: Path, content: bytes) -> ObjectId:
     the public seam `session.StoreItemWriter` uses to compute
     `ItemWriteIntent.new_oid` once, before `commit_transition`'s own retry
     loop -- an item write already carries finished bytes, unlike
-    `claims/`/`resources/`, whose own entries are serialized from a record
+    `claims/`, whose own entries are serialized from a record
     (`_write_blob` below) inside the loop itself."""
     return ObjectId(
         _run_git_with_input(worktree, ["hash-object", "-w", "--stdin"], input_data=content)
@@ -1022,18 +996,17 @@ def _carried_entry(entries: Mapping[str, _ListedEntry], name: str) -> _TreeEntry
     return (entry.mode, entry.kind, entry.oid, name)
 
 
-def _reuse_or_write_mapping_subtree[SubtreeValueT](
+def _reuse_or_write_claims_subtree(
     worktree: Path,
     *,
     existing: _ExistingSubtree,
-    old_members: Mapping[str, SubtreeValueT],
-    new_members: Mapping[str, SubtreeValueT],
-    serialize: Callable[[SubtreeValueT], str],
+    old_members: Mapping[str, ActiveClaim],
+    new_members: Mapping[str, ActiveClaim],
 ) -> ObjectId | None:
-    """A `claims/`- or `resources/`-shaped subtree's new oid, reusing every
+    """`claims/`'s new subtree oid, reusing every
     member unchanged since `old_members`: frozen-dataclass
     equality on the parsed record is exactly serialization equality --
-    `serialize` is a pure function of the record's fields -- so an identical
+    `serialize_claim_toml` is a pure function of the record's fields -- so an identical
     record needs neither a new blob nor a new tree; only `mktree` for a
     directory that actually changed, never once per unchanged entry.
     An unchanged directory, an empty one included, is carried as it stands
@@ -1049,7 +1022,9 @@ def _reuse_or_write_mapping_subtree[SubtreeValueT](
         if old_members.get(name) == value:
             entries.append(_carried_entry(existing.children, entry_name))
         else:
-            entries.append(("100644", "blob", _write_blob(worktree, serialize(value)), entry_name))
+            entries.append(
+                ("100644", "blob", _write_blob(worktree, serialize_claim_toml(value)), entry_name)
+            )
     return _mktree(worktree, entries)
 
 
@@ -1144,7 +1119,7 @@ def _write_incremental_state_tree(
 
     `schema.toml` never changes after bootstrap, so it is always carried
     over; every entry a write does not change keeps its name, mode, and blob
-    (`_carried_entry`, CAS-61); each of `claims/`/`ids/`/`resources/`/
+    (`_carried_entry`, CAS-61); each of `claims/`/`ids/`/
     `items/` costs `mktree` only when it actually differs from `observed`,
     plus one `mktree` for the top -- the process count below is fixed
     regardless of the tree's size.
@@ -1156,25 +1131,17 @@ def _write_incremental_state_tree(
     top_entries: list[_TreeEntry] = [_carried_entry(existing, SCHEMA_TOML_FILENAME)]
     subtrees = {
         **_keyed_subtrees(worktree, existing, observed, new_state),
-        CLAIMS_DIRECTORY: _reuse_or_write_mapping_subtree(
+        CLAIMS_DIRECTORY: _reuse_or_write_claims_subtree(
             worktree,
             existing=_existing_subtree(existing, CLAIMS_DIRECTORY),
             old_members=observed.claims,
             new_members=new_state.claims,
-            serialize=serialize_claim_toml,
         ),
         IDS_DIRECTORY: _reuse_or_write_ids_subtree(
             worktree,
             existing=_existing_subtree(existing, IDS_DIRECTORY),
             old_ids=observed.consumed_ids,
             new_ids=new_state.consumed_ids,
-        ),
-        RESOURCES_DIRECTORY: _reuse_or_write_mapping_subtree(
-            worktree,
-            existing=_existing_subtree(existing, RESOURCES_DIRECTORY),
-            old_members=observed.resources,
-            new_members=new_state.resources,
-            serialize=serialize_resource_toml,
         ),
     }
     top_entries.extend(

@@ -43,7 +43,6 @@ class ClaimArguments:
     claim_id: str | None = None
     out_of_order: str | None = None
     whole: str | None = None
-    resource: str | None = None
 
     @classmethod
     def from_parsed(cls, parsed: argparse.Namespace) -> ClaimArguments:
@@ -57,7 +56,6 @@ class ClaimArguments:
             claim_id=parsed.claim_id,
             out_of_order=parsed.out_of_order,
             whole=parsed.whole,
-            resource=parsed.resource,
         )
 
 
@@ -120,9 +118,6 @@ def claim_request(
     claim_id = arguments.claim_id or uuid.uuid4().hex
     protocol.ClaimId(claim_id)
     whole_reason = None if arguments.whole is None else body.bounded_whole_reason(arguments.whole)
-    resource = (
-        None if arguments.resource is None else protocol.outbound_resource_name(arguments.resource)
-    )
     return protocol.ClaimRequest(
         identity=identity,
         agent=agent,
@@ -133,7 +128,6 @@ def claim_request(
         claim_id=claim_id,
         out_of_order_reason=arguments.out_of_order,
         whole_reason=whole_reason,
-        resource=resource,
         exclusive_branch=adopted,
     )
 
@@ -160,7 +154,7 @@ class ClaimReason(StrEnum):
     `aco` block, no `scope` field, or one differing from an explicit
     `--scope`). `claim_conflict` is `protocol.apply()`'s own single failure surface
     for a claim write -- identity already claimed, claim id already
-    consumed, or a resource conflict or format issue -- never split further
+    consumed -- never split further
     here. Every other refusal -- a checkout precondition, scope grammar, an
     unsafe branch or claim id -- falls to `unavailable`, matching `ask`/
     `rule`/`brief`'s own catch-all."""
@@ -185,7 +179,6 @@ def _claim_json(
         True,
         ClaimReason.CLAIMED,
         **claim_json.claim_identity_fields(claimed),
-        **claim_json.resource_fields(claimed.resource),
         versioned_files=versioning.versioned_files,
         versioned_files_total=versioning.versioned_files_total,
         share=versioning.share,
@@ -407,11 +400,6 @@ def _claim_intent_from_request(
     intent (`protocol.ClaimRequest` stays the CLI-facing input,
     `protocol.ClaimIntent` is what `protocol.apply` actually consumes), pinned to `item_pin`
     when the claim's checks judged a state-ref item open."""
-    resource_name = None
-    resource_value = None
-    if request.resource is not None:
-        resource_name = request.resource
-        resource_value = request.resource_value
     return protocol.ClaimIntent(
         identity=request.identity,
         agent=request.agent,
@@ -422,8 +410,6 @@ def _claim_intent_from_request(
         claim_id=protocol.ClaimId(request.claim_id),
         operation_id=operation_id,
         whole_reason=request.whole_reason,
-        resource_name=resource_name,
-        resource_value=resource_value,
         item_pin=item_pin,
         exclusive_branch=request.exclusive_branch,
     )
