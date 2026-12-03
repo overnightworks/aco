@@ -15,10 +15,10 @@ from check_pull_request_fixtures import (
     listing_of,
     rendered,
 )
-from cli_fixtures import real_git, stub_one_git_call
+from cli_fixtures import git_on_path, real_git
 from store_fixtures import claim_intent
 
-from aco import policy, protocol, session
+from aco import protocol
 
 WORK_ITEM_BODY = "Work-Item: #72\n\nCloses #72"
 PEER_BRANCH = "bob/issue-55"
@@ -114,15 +114,15 @@ def test_a_peer_whose_branch_only_commits_the_path_is_named(
 
 
 def test_an_unreadable_peer_branch_warns_before_the_overlap_line_and_the_pull_request_is_accepted(
-    github_clone: Path, check_pull_request: PullRequestCheck, monkeypatch: pytest.MonkeyPatch
+    github_clone: Path,
+    check_pull_request: PullRequestCheck,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """Spec: LAND-100, CLAIM-80"""
     tip = commit_peer_branch(github_clone, "docs/x.md")
-    answered = stub_one_git_call(
-        monkeypatch,
-        ["diff", "--name-only", f"{TRUNK}...{tip}"],
-        exit_status=128,
-        stderr="fatal: broken",
+    git_calls = git_on_path(
+        monkeypatch, tmp_path, failing=["diff", "--name-only", f"{TRUNK}...{tip}"]
     )
     warning = (
         "WARNING: issue #55's branch is unread, so it overlaps on its scope alone: fatal: broken"
@@ -136,7 +136,7 @@ def test_an_unreadable_peer_branch_warns_before_the_overlap_line_and_the_pull_re
 
     check_pull_request(case, [])
 
-    assert answered
+    assert ["diff", "--name-only", f"{TRUNK}...{tip}"] in [call[-3:] for call in git_calls()]
 
 
 def test_with_no_other_live_claim_no_branch_is_read_and_no_warning_is_printed(
@@ -150,20 +150,14 @@ def test_with_no_other_live_claim_no_branch_is_read_and_no_warning_is_printed(
 
 
 def test_the_trunk_configuration_is_read_once_for_the_pull_request_and_its_peers(
-    github_clone: Path, check_pull_request: PullRequestCheck, monkeypatch: pytest.MonkeyPatch
+    github_clone: Path,
+    check_pull_request: PullRequestCheck,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """Spec: LAND-90"""
     commit_peer_branch(github_clone, "docs/y.md")
-    reads: list[session.LaneSharedReading] = []
-
-    def counted_read(
-        remote: str, toplevel: Path, *, revision: str | None = None
-    ) -> session.LaneSharedReading:
-        reading = session.trunk_lane_shared_reading(remote, toplevel, revision=revision)
-        reads.append(reading)
-        return reading
-
-    monkeypatch.setattr(policy, "trunk_lane_shared_reading", counted_read)
+    git_calls = git_on_path(monkeypatch, tmp_path)
     case = accepted(
         "uncovered: docs/x.md, docs/y.md",
         "overlaps issue #55 on docs/y.md",
@@ -172,4 +166,5 @@ def test_the_trunk_configuration_is_read_once_for_the_pull_request_and_its_peers
 
     check_pull_request(case, [])
 
-    assert len(reads) == 1
+    trunk_configuration = ["cat-file", "blob", f"{TRUNK}:.aco/board.toml"]
+    assert [call[-3:] for call in git_calls()].count(trunk_configuration) == 1
