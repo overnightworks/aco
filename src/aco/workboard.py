@@ -1384,24 +1384,24 @@ def landing_rows(
     )
 
 
-def board_rank(item: BoardItem) -> tuple[int, int, int, int, int, int]:
-    """The one order `items`, `ready_now`, and every "is X ahead of Y" comparison share.
-
-    `build_board` sorts by this key; any caller that needs to know whether
-    one item outranks another — the out-of-order warning, for instance —
-    reads this instead of re-deriving its own notion of "ahead", which is
-    exactly how `board` and `next` would fall out of agreement.
-
-    The level leads; `priority_order` only reorders inside the critical category: a Bug and a
-    labelled critical item at equal score resolve by label index there. `container_parent`
-    falls back to the item's own number, so outside the completion category every group has
-    exactly one member and the tuple degenerates to the plain number tie-break.
-    """
+def precedence(item: BoardItem) -> tuple[int, int, int, int]:
+    """The parts of `board_rank` that hold a priority: level, category, score and the critical
+    label's place (NEXT-85..87). `priority_order` only reorders inside the critical category."""
     return (
         board_priority.level_order(item.priority_level, item.priority_source),
         item.priority_category,
         -item.score,
         item.priority_order,
+    )
+
+
+def board_rank(item: BoardItem) -> tuple[int, int, int, int, int, int]:
+    """The one order `build_board` sorts `items` and `ready_now` by: `precedence`, then the
+    container (`container_parent` or the item's own number) and the number, which only break
+    ties. A caller asking whether one item outranks another reads `precedence` or this, never
+    its own order."""
+    return (
+        *precedence(item),
         item.container_parent if item.container_parent is not None else item.number,
         item.number,
     )
@@ -1787,20 +1787,10 @@ def _buildable(item: BoardItem) -> bool:
 
 
 def highest_scored_actionable(board: Board) -> BoardItem | None:
-    """The highest-ranked buildable row `claim`/`start`'s own precedence
-    check (CLM-08) compares its target against -- `board`'s own top
-    *buildable* row, not necessarily `next`'s own top action: an actionable
-    item naming neither `scope` nor a slice row is one `next` still
-    recommends (`scope unknown`), but never one this walk stops on, since
-    claiming past it costs no `--out-of-order`.
-
-    `ready_now` is a filtered view of `items`, which `build_board` orders by
-    `board_rank`; filtering preserves that order, so the first buildable
-    element is `board`'s own top-ranked buildable row. Two commands over one
-    board must not disagree on *order*, so this reads that order instead of
-    maximizing score on its own — an unlabelled item with a higher score
-    must never outrank a level.
-    """
+    """The highest-ranked buildable row `claim`/`start`'s precedence check (CLM-08) compares
+    its target against: the first buildable element of `ready_now`, which `build_board` orders
+    by `board_rank`. An actionable item naming neither `scope` nor a slice row is one `next`
+    still recommends (`scope unknown`), but claiming past it costs no `--out-of-order`."""
     return next((item for item in board.ready_now if _buildable(item)), None)
 
 
