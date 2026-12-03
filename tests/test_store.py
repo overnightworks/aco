@@ -1416,10 +1416,7 @@ def test_git_push_transport_raises_on_a_non_fast_forward_push(
 ) -> None:
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     orphan_commit = commit_tree(
-        worktree,
-        tree=bootstrap_shaped_tree(worktree),
-        parent=None,
-        message="unrelated root commit\n",
+        worktree, tree=bootstrap_shaped_tree(worktree), parent=None, message="unrelated root\n"
     )
     transport = store.GitPushTransport()
 
