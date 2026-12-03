@@ -110,11 +110,8 @@ from aco import (
     body,
     checkout,
     claim_overlap,
-    cmd_check,
     cmd_claim,
     cmd_cut,
-    cmd_land,
-    cmd_next,
     cmd_start,
     cmd_status,
     forge,
@@ -3820,7 +3817,10 @@ def test_claim_refuses_a_freshly_cut_childs_incomplete_skeleton(
     defect-free but incomplete -- `now` and `next` filled, `done_when`
     empty -- so it is invisible to `next`, and refused here too, exactly as
     ruled: `claim` requires a complete projection."""
-    cut_child_body = cmd_cut._cut_child_body(90, body.Storage.GITHUB)
+    row_without_done_when = f'{MINIMAL_BLOCK_TOML}[[slice]]\nindex = 1\ntitle = "Scheibe 1"\n'
+    cut_child_body = _body_of_a_child_cut_from(
+        monkeypatch, capsys, tmp_path, 90, row_without_done_when
+    )
     child = board_issue(101, "Scheibe 1", cut_child_body)
     _configured_board_client(monkeypatch, tmp_path, open_issues=(child,))
     monkeypatch.setattr(
@@ -3907,6 +3907,22 @@ def _cuttable_slice_entries(*titles: str) -> list[dict[str, object]]:
     return [{**entry, "done_when": "D"} for entry in slice_entries(*titles)]
 
 
+def _body_of_a_child_cut_from(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    container_number: int,
+    row_toml: str,
+) -> str:
+    """The body `aco cut` writes for the child of the one row `row_toml` holds,
+    run against a fresh fake forge; what that run printed is dropped."""
+    container = container_issue(container_number, row_toml)
+    client = _configured_board_client(monkeypatch, tmp_path, open_issues=(container,))
+    assert issue_claim.main(["--repo", REPOSITORY, "cut", str(container_number)]) == 0
+    capsys.readouterr()
+    return client.created_children[0][2]
+
+
 def _one_slice_container() -> Issue:
     return container_issue(CUT_CONTAINER, _cuttable_row_toml("Scheibe 1"))
 
@@ -3936,27 +3952,10 @@ def test_the_container_a_cut_empties_of_rows_still_passes_check_stdin(
     )
 
 
-@pytest.mark.parametrize(
-    ("orphan", "idea_label"),
-    [
-        pytest.param(
-            board_issue(
-                CUT_CONTAINER,
-                "Scheibe 1",
-                cmd_cut._cut_child_body(CUT_CONTAINER, body.Storage.GITHUB, done_when="D"),
-                kind=body.ItemKind.TASK,
-            ),
-            None,
-            id="the_container_itself",
-        ),
-    ],
-)
 def test_cut_never_adopts_an_orphan_that_is_not_this_containers_recovery_shape(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
-    orphan: Issue,
-    idea_label: str | None,
 ) -> None:
     """A title match alone is too weak to adopt an orphan: a
     human-filed issue, an idea, the container's own issue, or another
@@ -3964,9 +3963,11 @@ def test_cut_never_adopts_an_orphan_that_is_not_this_containers_recovery_shape(
     without being this container's recovery shape, so `cut` creates a fresh
     child instead of silently re-parenting any of them -- once the caller
     has said the look-alike is no twin."""
+    cut_child_body = _body_of_a_child_cut_from(
+        monkeypatch, capsys, tmp_path, CUT_CONTAINER, _cuttable_row_toml("Scheibe 1")
+    )
+    orphan = board_issue(CUT_CONTAINER, "Scheibe 1", cut_child_body, kind=body.ItemKind.TASK)
     client = _configured_board_client(monkeypatch, tmp_path, open_issues=(_one_slice_container(),))
-    if idea_label is not None:
-        write_repository_config(tmp_path, f'idea_label = "{idea_label}"\n')
     monkeypatch.setattr(client, "list_open_board_issues", lambda: (_one_slice_container(), orphan))
 
     exit_code = issue_claim.main(
@@ -3980,7 +3981,7 @@ def test_cut_never_adopts_an_orphan_that_is_not_this_containers_recovery_shape(
         (
             CUT_CONTAINER,
             "Scheibe 1",
-            cmd_cut._cut_child_body(CUT_CONTAINER, body.Storage.GITHUB, done_when="D"),
+            cut_child_body,
             body.ItemKind.TASK,
         )
     ]
@@ -4398,6 +4399,9 @@ def test_next_prints_a_cut_command_that_cut_accepts(
 ) -> None:
     """Whatever `cut` command
     `next` prints for a childless container is one `cut` itself accepts."""
+    cut_child_body = _body_of_a_child_cut_from(
+        monkeypatch, capsys, tmp_path, case.container_number, _cuttable_row_toml("Scheibe 1")
+    )
     container = Issue(
         case.container_number,
         "Epic",
@@ -4485,9 +4489,7 @@ def test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_contain
         )
         assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
         command_line = next(
-            line
-            for line in capsys.readouterr().out.splitlines()
-            if line.startswith("Next: aco ")
+            line for line in capsys.readouterr().out.splitlines() if line.startswith("Next: aco ")
         )
         cut_arguments = shlex.split(command_line.removeprefix("Next: aco "))
 
