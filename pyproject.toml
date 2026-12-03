@@ -82,6 +82,7 @@ layers = [
     "__main__",
     "cli",
     "cmd_adopt | cmd_board | cmd_bootstrap | cmd_brief | cmd_check | cmd_claim | cmd_cut | cmd_fleet_plans | cmd_handover | cmd_item | cmd_land | cmd_lane_record | cmd_mcp | cmd_next | cmd_outcome | cmd_release | cmd_rescope | cmd_reset | cmd_rule | cmd_recording | cmd_rulings | cmd_serve | cmd_start | cmd_stats | cmd_status | cmd_wait | cmd_withdraw",
+    "next_digest",
     "cmd_land_door | cmd_land_checks",
     "cmd_land_merge | cmd_land_queue | landed_worktree",
     "cmd_item_edit",
@@ -133,7 +134,7 @@ layers = [
     "state_files",
     "claim_conflicts | claim_json",
     "refusal_text",
-    "protocol | process | routing_line | wide_scope | installed_code",
+    "protocol | process | routing_line | wide_scope | installed_code | worktree_list",
     "toml_text",
 ]
 # `items` may import `body`, never the reverse.

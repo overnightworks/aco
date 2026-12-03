@@ -228,6 +228,38 @@ def verdict_objects(verdicts: Iterable[lane_record.JudgedVerdict]) -> list[dict[
     ]
 
 
+def run_object(entry: RunEntry) -> dict[str, object]:
+    added = entry.added
+    return {
+        "run": entry.run,
+        "start_tip": entry.start_tip,
+        "follows": entry.follows,
+        "end_tip": None if added is None else added.end_tip,
+        "ran": None if added is None else [str(stage) for stage in added.ran],
+        "record": None if added is None else record_object(added.record),
+    }
+
+
+def _counts_object(figures: lane_record.LaneFigures, kind: str) -> dict[str, int] | None:
+    """One count kind per finding stage: a whole object, or `None` when a stage's is unknown."""
+    counts = {str(stage): getattr(figures.counts[stage], kind) for stage in figures.counts}
+    return None if None in counts.values() else counts
+
+
+def lane_object(figures: lane_record.LaneFigures) -> dict[str, object]:
+    return {
+        "stages": {str(stage): choice for stage, choice in figures.stages.items()},
+        "fix_rounds": _counts_object(figures, "fix_rounds"),
+        "blocking": _counts_object(figures, "blocking"),
+        "misses": _counts_object(figures, "misses"),
+        "verdicts": verdict_objects(figures.verdicts),
+        "risk": figures.risk,
+        "experiment": figures.experiment,
+        "sample": figures.sample,
+        "recut": figures.recut,
+    }
+
+
 def _sequence(runs: RunsFile) -> tuple[RunAdded | None, ...]:
     """The runs the lane is made of, in begin order, `None` for a lost run: one stands before
     each entry that does not follow, and an entry without a record is one."""

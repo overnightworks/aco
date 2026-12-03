@@ -13,7 +13,6 @@ from pathlib import Path
 from . import (
     checkout,
     item_handover,
-    lane_record,
     lane_record_file,
     lane_runs,
     protocol,
@@ -430,38 +429,6 @@ def _add(parsed: argparse.Namespace, context: RunContext) -> int:
     return 0
 
 
-def _run_object(entry: lane_runs.RunEntry) -> dict[str, object]:
-    added = entry.added
-    return {
-        "run": entry.run,
-        "start_tip": entry.start_tip,
-        "follows": entry.follows,
-        "end_tip": None if added is None else added.end_tip,
-        "ran": None if added is None else [str(stage) for stage in added.ran],
-        "record": None if added is None else lane_runs.record_object(added.record),
-    }
-
-
-def _counts_object(figures: lane_record.LaneFigures, kind: str) -> dict[str, int] | None:
-    """One count kind per finding stage: a whole object, or `None` when a stage's is unknown."""
-    counts = {str(stage): getattr(figures.counts[stage], kind) for stage in figures.counts}
-    return None if None in counts.values() else counts
-
-
-def _lane_object(figures: lane_record.LaneFigures) -> dict[str, object]:
-    return {
-        "stages": {str(stage): choice for stage, choice in figures.stages.items()},
-        "fix_rounds": _counts_object(figures, "fix_rounds"),
-        "blocking": _counts_object(figures, "blocking"),
-        "misses": _counts_object(figures, "misses"),
-        "verdicts": lane_runs.verdict_objects(figures.verdicts),
-        "risk": figures.risk,
-        "experiment": figures.experiment,
-        "sample": figures.sample,
-        "recut": figures.recut,
-    }
-
-
 def _compact(value: object) -> str:
     return json.dumps(value, separators=(",", ":"))
 
@@ -488,7 +455,7 @@ def _show(parsed: argparse.Namespace, context: RunContext) -> int:
     live = _live_claim(parsed, context)
     stored = _stored_runs(context, live)
     shown = stored.holds_runs()
-    lane = _lane_object(lane_runs.lane_figures(stored)) if shown else None
+    lane = lane_runs.lane_object(lane_runs.lane_figures(stored)) if shown else None
     if parsed.json:
         report.emit_json(
             True,
@@ -496,7 +463,7 @@ def _show(parsed: argparse.Namespace, context: RunContext) -> int:
             item=parsed.item,
             branch=live.claim.branch,
             claim_id=live.claim.claim_id,
-            runs=[_run_object(entry) for entry in stored.runs],
+            runs=[lane_runs.run_object(entry) for entry in stored.runs],
             complete=lane_runs.is_complete(stored) if shown else None,
             lane=lane,
         )

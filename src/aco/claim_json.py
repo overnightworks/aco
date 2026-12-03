@@ -1,4 +1,4 @@
-"""The `--json` views of one claim that `claim`, `status`, `rescope` and `release` share."""
+"""One claim's views that `claim`, `status`, `rescope`, `release`, `brief` and `next` share."""
 
 from .protocol import (
     ActiveClaim,
@@ -6,6 +6,7 @@ from .protocol import (
     LaneIdentity,
     ResourceHold,
     ScopedClaim,
+    terminal_text,
 )
 
 
@@ -54,3 +55,7 @@ def claim_identity_fields(claim: ActiveClaim) -> dict[str, object]:
         "branch": claim.branch,
         "scope": list(claim.scope),
     }
+
+
+def claim_holder(claim: ActiveClaim) -> str:
+    return f"{terminal_text(claim.agent)} ({terminal_text(claim.role)})"

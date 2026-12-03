@@ -560,17 +560,10 @@ def _land_trunk_state_line(
     merge, whose checks have finished), or why that read failed; `None`
     when the trunk is not red."""
     first_parent = checkout.git_output(["rev-parse", f"{merge_sha}^1"], directory=toplevel)
-    try:
-        failed = cmd_land_checks.failed_trunk_check(
-            client.commit_checks(first_parent, push_only=True)
-        )
-    except protocol.ClaimError as error:
-        return f"trunk: unreadable at {first_parent[:7]}: {protocol.terminal_text(str(error))}"
-    if failed is None:
-        return None
-    name = protocol.terminal_text(failed.name)
-    conclusion = protocol.terminal_text(str(failed.conclusion))
-    return f"trunk: red at {first_parent[:7]}: {name} ({conclusion})"
+    reading = cmd_land_checks.read_trunk(
+        first_parent, lambda sha: client.commit_checks(sha, push_only=True)
+    )
+    return None if reading is None else cmd_land_checks.trunk_line(reading)
 
 
 def _land_print_released_notes(client: github.GitHubForge, merge_sha: str, toplevel: Path) -> None:

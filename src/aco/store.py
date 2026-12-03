@@ -74,6 +74,7 @@ from .state_files import (
     serialize_claim_toml,
     serialize_resource_toml,
 )
+from .worktree_list import WorktreeEntry, parse_worktree_list
 
 STATE_REF = "refs/aco/state"
 CLAIMS_DIRECTORY = "claims"
@@ -1390,23 +1391,21 @@ def bootstrap(
     )
 
 
-_WORKTREE_LIST_PATH_PREFIX = "worktree "
+def worktree_entries(worktree: Path) -> tuple[WorktreeEntry, ...]:
+    """Every worktree `git worktree list` reports for this repository, the main checkout first."""
+    result = run_git(worktree, ["worktree", "list", "--porcelain"])
+    if result.exit_status != 0:
+        raise ClaimError(git_failure_detail(result))
+    return parse_worktree_list(result.stdout.decode())
 
 
 def list_worktrees(worktree: Path) -> tuple[Path, ...]:
-    """Every worktree `git worktree list` reports for this repository:
+    """The path of every worktree `git worktree list` reports for this repository:
     `reset`'s own plan and `clear_lineage_stamps` below both need the
     full set -- a lineage stamp or fetch anchor left behind in even one
     linked worktree survives the reset and trips the next `fetch_state` it
     runs there."""
-    result = run_git(worktree, ["worktree", "list", "--porcelain"])
-    if result.exit_status != 0:
-        raise ClaimError(git_failure_detail(result))
-    return tuple(
-        Path(line.removeprefix(_WORKTREE_LIST_PATH_PREFIX))
-        for line in result.stdout.decode().splitlines()
-        if line.startswith(_WORKTREE_LIST_PATH_PREFIX)
-    )
+    return tuple(entry.path for entry in worktree_entries(worktree))
 
 
 # `git show-ref --verify --quiet` (git(1)): exit 1 with empty output is the
