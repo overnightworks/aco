@@ -17,3 +17,8 @@ reason = "the said_twice table grammar is reached only through the record_said_t
 path = "src/aco/item_quote.py"
 item = "overnightworks/board#27"
 reason = "the quote table grammar is reached only through item_said_twice and the record_said_twice MCP tool; nothing outside aco calls it, and it moves with Board's said-twice records or goes"
+
+[[code]]
+path = "src/aco/inbox.py"
+item = "overnightworks/marketplace#1061"
+reason = "startable_payload and startable_reading are reached only through the read_startable MCP tool, and marketplace#1061's CEO cross-board read calls it once the CEO's role file lands (marketplace's head kept it on 03.12.2026)"
