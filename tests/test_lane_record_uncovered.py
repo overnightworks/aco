@@ -57,18 +57,21 @@ LANDED = "lane_outcome: landed"
 @dataclass(frozen=True)
 class Landing:
     """A merged pull request: the files the trunk commits before it, the files the pull request
-    itself changes, its claim's scope and the release's outcome and uncovered lines."""
+    itself changes or removes, its claim's scope and the release's outcome and uncovered lines."""
 
     first_parent: dict[str, str]
     pull_request: dict[str, str]
     scope: tuple[str, ...]
     expected: list[str]
+    removed: tuple[str, ...] = ()
 
 
-def commit_files(clone: Path, files: dict[str, str]) -> None:
+def commit_files(clone: Path, files: dict[str, str], removed: tuple[str, ...] = ()) -> None:
     for name, text in files.items():
         (clone / name).parent.mkdir(parents=True, exist_ok=True)
         (clone / name).write_text(text)
+    for name in removed:
+        (clone / name).unlink()
     real_git(clone, "add", "-A")
     real_git(clone, "commit", "-q", "-m", "arranged files")
 
@@ -83,9 +86,10 @@ def outcome_and_uncovered_lines(remote: Path) -> list[str]:
         pytest.param(
             Landing(
                 {"docs/registry.txt": "entry\n", BOARD: 'lane_shared = ["docs/registry.txt"]\n'},
-                {"docs/registry.txt": "changed\n", BOARD: ""},
+                {BOARD: ""},
                 ("feature.txt", BOARD),
                 [LANDED, "lane_uncovered: 0"],
+                removed=("docs/registry.txt",),
             ),
             id="a-tracked-entry-of-the-first-parent-covers-a-path",
         ),
@@ -121,7 +125,7 @@ def test_a_release_reads_the_lane_shared_entries_of_the_merges_first_parent(
         commit_files(github_clone, landing.first_parent)
         real_git(github_clone, "push", "-q", "origin", "main")
     real_git(github_clone, "checkout", "-q", "-b", "pull-request-base")
-    commit_files(github_clone, landing.pull_request)
+    commit_files(github_clone, landing.pull_request, landing.removed)
     arrange_merged_pull_request(
         monkeypatch,
         github_clone,
