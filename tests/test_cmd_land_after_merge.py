@@ -26,7 +26,7 @@ from github_fixtures import (
     landed_world,
 )
 
-from aco import checkout, store
+from aco import process, store
 from aco.workboard import MergeMethod
 
 
@@ -333,7 +333,7 @@ def world(
     landed = landed_world(github_clone, bare_remote, monkeypatch, extra_arrange=arrange)
     if case.error is not None:
         stub_one_git_call(monkeypatch, ["fetch", "origin"], exit_status=1, stderr=case.error)
-        probe = checkout._git_run(["fetch", "origin"], directory=github_clone)
+        probe = process.run_git(["fetch", "origin"], directory=github_clone)
         observed = (probe.exit_status, probe.stderr)
         expected = (1, case.error.encode())
         assert observed == expected

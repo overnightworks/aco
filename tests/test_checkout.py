@@ -573,8 +573,8 @@ def test_rescope_from_a_shared_checkout_names_the_known_branch(
 
 def _scratch_git_repository(tmp_path: Path, *init_options: str) -> Path:
     """An initialized repository with one committed, tracked file -- for
-    tests that drive `_dirty_paths` against real `git status --porcelain`
-    output instead of a fake standing in for `git_output` itself.
+    tests that read a real repository
+    through `git_output` instead of a fake standing in for it.
     `init_options` shape its git directory's layout."""
     repository = tmp_path / "repo"
     repository.mkdir()
@@ -587,47 +587,42 @@ def _scratch_git_repository(tmp_path: Path, *init_options: str) -> Path:
     return repository
 
 
-def test_dirty_paths_reads_a_modified_tracked_file_from_real_git_status(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def _modify_a_tracked_file(directory: Path) -> None:
+    (directory / "file").write_text("changed\n")
+
+
+def _add_an_untracked_file(directory: Path) -> None:
+    (directory / "extra.txt").write_text("new\n")
+
+
+def _rename_a_tracked_file(directory: Path) -> None:
+    real_git(directory, "mv", "file", "RENAMED")
+
+
+@pytest.mark.parametrize(
+    ("arrange", "named"),
+    [
+        # `git_output` keeps the leading space of ` M file`; stripping the whole
+        # output would turn `file` into `ile`.
+        pytest.param(_modify_a_tracked_file, "file", id="modified-tracked-file"),
+        pytest.param(_add_an_untracked_file, "extra.txt", id="untracked-file"),
+        pytest.param(_rename_a_tracked_file, "file -> RENAMED", id="rename"),
+    ],
+)
+def test_checkout_validation_names_each_dirty_path_as_real_git_status_reports_it(
+    tmp_path: Path, arrange: Callable[[Path], None], named: str
 ) -> None:
-    """`git_output` keeps the leading space of a modified file's ` M path`
-    porcelain line, which `_dirty_paths` needs before it slices off the fixed
-    three-character status prefix; stripping the whole output turns
-    `README.md` into `EADME.md`. A fake that hands `_dirty_paths` a hand-typed string
-    with the leading space intact cannot catch this; only the real reader
-    against real git output can."""
-    repository = _scratch_git_repository(tmp_path)
-    (repository / "README.md").write_text("hello\nmodified\n")
-    monkeypatch.chdir(repository)
+    """Spec: CLM-01, CLM-02, CLM-03, CLM-04, CLM-05, CLM-29. The refusal names
+    the path git itself reports, in whole -- a modified or untracked file by
+    name, a rename as `old -> new` -- so the agent sees what to commit or clean."""
+    directory, head = _real_checkout(tmp_path, linked=True, branch=_LANE_BRANCH)
+    arrange(directory)
+    candidate = dataclasses.replace(request(branch=_LANE_BRANCH), base=head)
 
-    assert checkout._dirty_paths(checkout.git_output(["status", "--porcelain"])) == ("README.md",)
+    with pytest.raises(ClaimError) as error:
+        checkout.validate_checkout(candidate, default_branch=lambda: "main", directory=directory)
 
-
-def test_dirty_paths_reads_an_untracked_file_from_real_git_status(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The untracked `?? path` line has no leading space to lose, which is
-    why a truncated name would go unnoticed there."""
-    repository = _scratch_git_repository(tmp_path)
-    (repository / "extra.txt").write_text("new\n")
-    monkeypatch.chdir(repository)
-
-    assert checkout._dirty_paths(checkout.git_output(["status", "--porcelain"])) == ("extra.txt",)
-
-
-def test_dirty_paths_reads_a_rename_from_real_git_status(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """`_dirty_paths`'s docstring claims a rename's `old -> new` line is
-    handled; prove it against a real rename rather than a hand-typed line
-    that could not tell us whether the code actually handles it."""
-    repository = _scratch_git_repository(tmp_path)
-    real_git(repository, "mv", "README.md", "RENAMED.md")
-    monkeypatch.chdir(repository)
-
-    assert checkout._dirty_paths(checkout.git_output(["status", "--porcelain"])) == (
-        "README.md -> RENAMED.md",
-    )
+    assert str(error.value) == f"claim must be acquired before the first worktree edit: {named}"
 
 
 def test_git_output_directory_runs_git_dash_c_in_that_directory(tmp_path: Path) -> None:
@@ -1044,10 +1039,10 @@ def test_file_at_revision_refuses_a_file_git_cannot_read(
 
 def _fake_trunk_log_record(*fields: str) -> str:
     """One fake `git log -z` trunk-landing record: `fields` joined by
-    `checkout._TRUNK_LANDING_FIELD_SEPARATOR`, terminated by that same
+    `checkout.TRUNK_LANDING_FIELD_SEPARATOR`, terminated by that same
     separator -- real `git log -z` framing, where the record terminator and
     the field separator are the same NUL byte."""
-    separator = checkout._TRUNK_LANDING_FIELD_SEPARATOR
+    separator = checkout.TRUNK_LANDING_FIELD_SEPARATOR
     return separator.join(fields) + separator
 
 

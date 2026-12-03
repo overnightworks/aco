@@ -1154,21 +1154,21 @@ def _git_hex_placeholder(character: str) -> str:
 # Repeated trailer values within one field join on a real newline instead:
 # git's own `unfold` guarantees one physical line per logical trailer value,
 # so a value can never itself contain the byte the split relies on.
-_TRUNK_LANDING_FIELD_SEPARATOR = "\x00"
+TRUNK_LANDING_FIELD_SEPARATOR = "\x00"
 _TRUNK_LANDING_TRAILER_VALUE_SEPARATOR = "\n"
 _TRUNK_LANDING_FIELD_COUNT = 5
 _WORK_ITEM_TRAILER = "Work-Item"
 _NO_ITEM_TRAILER = "No-Item"
 _TRUNK_LANDING_LOG_FORMAT = (
     "%H"
-    f"{_git_hex_placeholder(_TRUNK_LANDING_FIELD_SEPARATOR)}%cI"
-    f"{_git_hex_placeholder(_TRUNK_LANDING_FIELD_SEPARATOR)}"
+    f"{_git_hex_placeholder(TRUNK_LANDING_FIELD_SEPARATOR)}%cI"
+    f"{_git_hex_placeholder(TRUNK_LANDING_FIELD_SEPARATOR)}"
     f"%(trailers:key={_WORK_ITEM_TRAILER},valueonly,"
     f"separator={_git_hex_placeholder(_TRUNK_LANDING_TRAILER_VALUE_SEPARATOR)},unfold)"
-    f"{_git_hex_placeholder(_TRUNK_LANDING_FIELD_SEPARATOR)}"
+    f"{_git_hex_placeholder(TRUNK_LANDING_FIELD_SEPARATOR)}"
     f"%(trailers:key={_NO_ITEM_TRAILER},valueonly,"
     f"separator={_git_hex_placeholder(_TRUNK_LANDING_TRAILER_VALUE_SEPARATOR)},unfold)"
-    f"{_git_hex_placeholder(_TRUNK_LANDING_FIELD_SEPARATOR)}%B"
+    f"{_git_hex_placeholder(TRUNK_LANDING_FIELD_SEPARATOR)}%B"
 )
 
 
@@ -1241,7 +1241,7 @@ def trunk_landings(trunk: str, depth: int, *, directory: Path) -> tuple[TrunkLan
     # `-z` terminates every record, the last too, with the byte that separates its
     # fields, so splitting the stream on it leaves exactly one trailing empty token;
     # `sha` is never empty, so any other shape is git misbehaving.
-    fields = raw.split(_TRUNK_LANDING_FIELD_SEPARATOR)
+    fields = raw.split(TRUNK_LANDING_FIELD_SEPARATOR)
     width = _TRUNK_LANDING_FIELD_COUNT
     if fields[-1] != "" or len(fields) % width != 1:
         raise ClaimError("git returned a malformed trunk landing log")
@@ -1345,7 +1345,7 @@ def slug_from_title(title: str) -> str:
 # The shape `slug_from_title` always produces:
 # an explicit `--slug` value is held to the identical rule rather than used
 # verbatim, since it lands unescaped in a worktree path and a branch name.
-_SLUG_SHAPE_RULE = (
+SLUG_SHAPE_RULE = (
     "lowercase letters, digits, and single '-' separators only, at most 40 characters, "
     "never leading or trailing '-'"
 )
@@ -1360,7 +1360,7 @@ def validate_slug(slug: str) -> str:
     refused outright rather than silently accepted into a worktree path and
     branch name a derived slug could never produce."""
     if len(slug) > _SLUG_MAX_LENGTH or _SLUG_SHAPE_PATTERN.fullmatch(slug) is None:
-        raise ClaimError(f"--slug must be {_SLUG_SHAPE_RULE}")
+        raise ClaimError(f"--slug must be {SLUG_SHAPE_RULE}")
     return slug
 
 

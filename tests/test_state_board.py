@@ -688,7 +688,7 @@ def _fetch_state_ref_board(
 
 
 def _store_item_writer(remote: Path, worktree_path: Path) -> ItemWriter:
-    """The production `session._StoreItemWriter`, writing from `worktree_path`
+    """The production `session.StoreItemWriter`, writing from `worktree_path`
     over `remote` -- configured there as its canonical remote -- through a
     run context that stands for that checkout."""
 
@@ -698,7 +698,7 @@ def _store_item_writer(remote: Path, worktree_path: Path) -> ItemWriter:
     real_git(worktree_path, "config", "remote.canonical.url", str(remote))
     context = searchless(None, build_forge=no_forge).for_directory(worktree_path, is_toplevel=True)
     context.config = workboard.BoardConfig(canonical_remote="canonical", storage=Storage.STATE_REF)
-    return session._StoreItemWriter(context)
+    return session.StoreItemWriter(context)
 
 
 @pytest.fixture
@@ -1375,7 +1375,7 @@ class TestTwoAdapterParity:
 class TestStateRefBoardWrites:
     """`StateRefBoard`'s three mutating operations, driven
     directly against a real bare remote through the production
-    `session._StoreItemWriter` -- the same git plumbing `session._state_ref_forge`
+    `session.StoreItemWriter` -- the same git plumbing `session._state_ref_forge`
     wires in production, never a fake CAS."""
 
     def _writer(self, remote: Path, worktree_path: Path) -> ItemWriter:
@@ -2227,7 +2227,7 @@ class TestCliStateRefForge:
         worktree: Path,
     ) -> None:
         """`aco rule` under `storage = state-ref` writes
-        straight into `items/<id>.md` through `session._StoreItemWriter` -- no
+        straight into `items/<id>.md` through `session.StoreItemWriter` -- no
         `gh`, no forge -- and a second `aco rulings` invocation (its own
         fresh fetch, standing in for a second process) reads the line back
         ruled."""
@@ -2848,10 +2848,10 @@ class TestCliStateRefForge:
         before_ids = set(before_state.items)
 
         competing_write_done = {"done": False}
-        original_write_item = session._StoreItemWriter.write_item
+        original_write_item = session.StoreItemWriter.write_item
 
         def _write_item_then_race_the_container(
-            self: session._StoreItemWriter,
+            self: session.StoreItemWriter,
             item_id: str,
             *,
             expected: protocol.ObjectId | None,
@@ -2890,7 +2890,7 @@ class TestCliStateRefForge:
             return result
 
         monkeypatch.setattr(
-            session._StoreItemWriter, "write_item", _write_item_then_race_the_container
+            session.StoreItemWriter, "write_item", _write_item_then_race_the_container
         )
 
         first_status = issue_claim.main(["cut", str(CONTAINER_NUMBER), "--title", "Slice C"])
