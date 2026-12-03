@@ -110,8 +110,11 @@ item's step link or a card's link, which opens the board at that card or step; t
 
 `aco mcp` is a stdio MCP server an agent host starts for one session; its tool
 `read_inbox` returns the option lines and the steps (items whose block's `wait`
-names the operator, with that wait's step) that wait on the operator across the
-same repositories `aco serve` finds, rescanned on every call, and its tool
+names the operator, with that wait's step) that wait on the operator, in full for the
+session's own repository (the checkout its working directory is in; all of them in full
+from anywhere else) and as a count for each other of the repositories
+`aco serve` finds, rescanned on every call, with an optional `repository`
+argument listing another one in full, and its tool
 `ask` puts one decision card on an open item there, writing it once even when
 asked again, and its tool `record_answer` records the answer the operator gave
 in the chat on a card's option line, and its tool `answer_step` records the

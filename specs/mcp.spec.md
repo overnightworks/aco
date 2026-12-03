@@ -1,7 +1,7 @@
 # `aco mcp`
 
-`aco mcp` is a stdio MCP server an agent host starts for one session. Its tool `read_inbox` gives that session the decisions and the steps waiting on the operator across every
-repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the operator's nearest rulings for the card; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `record_said_twice` records that he had to explain something again; its tool `read_startable` gives what can start on every board there; its tool `read_attempts` gives what was tried on every board there; its tool `read_rulings` quotes the operator's nearest rulings for a question. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory and writes only through `ask`, `record_answer`, `step`, `answer_step` and `record_said_twice`: the CLI stays complete without it.
+`aco mcp` is a stdio MCP server an agent host starts for one session. Its tool `read_inbox` gives that session the decisions and the steps waiting on the operator in its own repository in full and as a count for every other
+repository directly under the configured root; its tool `ask` puts one decision card on an item there and shows the operator's nearest rulings for the card; its tool `record_answer` records the answer the operator gave in the chat on a card's option line; its tool `step` marks a step only the operator can take; its tool `answer_step` records the operator's chat answer to such a step; its tool `record_said_twice` records that he had to explain something again; its tool `read_startable` gives what can start on every board there; its tool `read_attempts` gives what was tried on every board there; its tool `read_rulings` quotes the operator's nearest rulings for a question. It takes no `--repo` and no flag but the hidden `--direct` (MCP-84), starts from any working directory, which names the session's own repository (MCP-158), and writes only through `ask`, `record_answer`, `step`, `answer_step` and `record_said_twice`: the CLI stays complete without it.
 The process the host starts holds no tool code: it hands each message to a fresh `aco mcp --direct` process of the installed package and writes that process's answer (MCP-81), so a reinstall reaches a running session at its next call.
 It speaks the protocol of the `initialize` era, revisions `2025-11-25` and `2025-06-18`. The items and lines it returns are the ones `specs/rulings.spec.md` owns (RUL-10),
 so an agent holds the line index and the `card_hash` that `aco rule` takes. Which repositories exist and how the root is found is `specs/serve.spec.md`'s (ABRD-14, ABRD-108..ABRD-111).
@@ -14,6 +14,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | stdin ends | MCP-02 | — | — |
 | the host closed the pipe | MCP-03 | — | — |
 | a message after a reinstall | — | MCP-81 | — |
+| the working directory of a fresh process | — | MCP-163 | — |
 | a fresh process that cannot start, exits non-zero, runs past its bound or answers nothing to a request | — | MCP-82 | E-MCP-21 |
 | a fresh process whose loaded code is not one complete install | — | MCP-83, MCP-88 | E-MCP-21 |
 | `aco mcp --direct` | MCP-84 | — | — |
@@ -23,7 +24,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
 | `ping` | — | MCP-07 | — |
-| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146, MCP-157 | — |
+| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146, MCP-157, MCP-165 | — |
 | `server/discover` or any other method | — | MCP-09 | — |
 | an unknown tool or arguments that are no object | — | MCP-10 | — |
 | an open option line | — | — | MCP-11 |
@@ -58,7 +59,8 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a line with its head | — | — | MCP-34 |
 | an unknown argument, or a value of the wrong type, or not exactly one of `option` and `other`, or a blank `other` | — | — | MCP-35 |
 | the forge's check of the answer's write answers `not verified` or `overwritten` | — | — | MCP-36 |
-| `read_inbox` with arguments | — | — | MCP-37 |
+| `read_inbox` with an argument it does not take, or a `repository` not found or of the wrong type | — | — | MCP-37, MCP-162 |
+| `read_inbox` from a checkout, from none, or naming a `repository` | — | — | MCP-158, MCP-159, MCP-160, MCP-161, MCP-164 |
 | `read_startable` | — | — | MCP-95, MCP-96, MCP-97, MCP-147, MCP-148 |
 | `read_startable` over a repository whose board `aco board` refuses | — | — | MCP-98 |
 | `read_startable` with arguments | — | — | MCP-99 |
@@ -136,7 +138,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 
 ## Reading the inbox
 
-- MCP-11: `read_inbox` answers `structuredContent` and the same JSON as text: `root`, per repository its `items` and `steps`, or `unavailable` and a reason, and `unreadable` (see E-MCP-02).
+- MCP-11: `read_inbox` answers `structuredContent` and the same JSON as text: `root`, per repository its `items` and `steps`, its `count` or `unavailable` and a reason, and `unreadable` (see E-MCP-02, E-MCP-32).
 - MCP-12: A line waits on the operator when it is an option line neither ruled, nor returned to its head, nor withdrawn; no other line is listed.
 - MCP-13: An item left with no waiting line is not listed; a repository left with none is listed with no `items`.
 - MCP-14: Only items a member of the repository wrote are read (ABRD-06).
@@ -145,6 +147,14 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 - MCP-17: A repository whose read fails is listed with `unavailable` and its reason; the others are still read (see E-MCP-02).
 - MCP-18: A direct child of the root that cannot be read is listed in `unreadable` by its path with its reason, never skipped.
 - MCP-19: Every call scans the root afresh and reads the repositories concurrently, in discovery's order; a refusal or unexpected failure is a tool error, the server keeps running and the next call succeeds.
+- MCP-158: `read_inbox` lists in full the repository whose checkout holds the session's working directory, and each other repository the scan found as one `count` entry (see E-MCP-32).
+- MCP-159: A `count` entry holds `repository` and `count`: `lines`, its waiting lines (MCP-12), and `steps`, its steps (MCP-39); with none both are 0, and a failed read stays `unavailable`.
+- MCP-160: A resolved working directory inside no checkout the scan listed as readable, the root itself included, lists every repository in full (MCP-11).
+- MCP-161: A `repository`, `owner/repo` as the answer names it, is listed in full and every other repository as its `count`, the session's own included (see E-MCP-32).
+- MCP-162: A `repository` the scan did not find, or found unreadable, is a tool error with the sentence of E-MCP-06; a `repository` that is no string is one naming it; no repository's items are read.
+- MCP-163: Each fresh process runs in the working directory the host started `aco mcp` in, so the session's working directory is the one its host started it in.
+- MCP-164: `read_inbox`'s description and the `instructions` say it lists the session's own repository in full and each other as a count, and that `repository` lists another one in full.
+- MCP-165: `tools/list` lists `read_inbox` with one optional string property, `repository` described as `ask` and `step` describe it, nothing required and no other key allowed.
 
 ## Asking a card
 
@@ -186,7 +196,7 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-34: A line with its head is ruled by the answer and loses `returned_on` and `returned_note`.
 - MCP-35: An unknown argument (`via` is none), a wrong type, not exactly one of `option` and `other`, or a blank `other` is a tool error naming each; nothing is read or written (see E-MCP-10).
 - MCP-36: A write whose check answers `not verified` or `overwritten` is a tool error with that sentence; the answer stands unless the sentence says it was overwritten in the meantime.
-- MCP-37: `read_inbox` called with any argument is a tool error `read_inbox takes no arguments`; without arguments it answers the inbox as before.
+- MCP-37: `read_inbox` takes one optional argument, `repository` (MCP-161); any other argument is a tool error naming it, and no repository's items are read.
 - MCP-38: No tool schema has a top-level `oneOf`, `anyOf` or `allOf`; `record_answer` takes `repository`, `item`, `line`, `card_hash`, `option` or `other`, no `via`.
 - MCP-40 (retired).
 - MCP-39: A member's open, readable item whose `wait` names `operator` is a step: `steps` lists its `number`, `title`, `step`, `since`, `url`, `form` and card (MCP-67, MCP-89, MCP-94, MCP-109, E-MCP-11).
@@ -324,6 +334,7 @@ The session's starter names the role the session asks and marks for in its envir
 - It never answers a notification (MCP-05).
 - It never refuses a delegated step's `read_inbox`: a tool call cannot tell a head from a helper, so MCP-102 is an aid for cooperative agents.
 - The process the host starts never answers a tool itself: every answer but a failure's (MCP-82) is a fresh process's (MCP-81).
+- `read_inbox` never leaves out a repository the scan found: each is listed in full, as its `count` or as `unavailable` (MCP-17, MCP-158).
 - `read_inbox` never lists a line that is with its head or already decided (MCP-12); `ask` answers a line that stands whatever its state (MCP-22).
 - `ask` never applies an earlier ruling and never fails for its search (MCP-61, MCP-62); `earlier` is no proof that no ruling exists (MCP-63, MCP-64).
 - `ask`, `step` and `record_said_twice` never take a role from an argument or a default: only `ACO_ROLE` names it (MCP-104).
@@ -333,7 +344,7 @@ The session's starter names the role the session asks and marks for in its envir
 
 ## Examples
 
-`Setup: test-forge` is a root holding the checkouts `owner/a` and `owner/b`, whose items live in a file-backed forge; each request is one line on standard input and each answer one line on standard output.
+`Setup: test-forge` is a root holding the checkouts `owner/a` and `owner/b`, whose items live in a file-backed forge; `aco mcp` runs in the root unless a setup names a checkout; each request is one line on standard input and each answer one line on standard output.
 
 ### E-MCP-01 -- the global `--repo` does not apply to `mcp`
 
@@ -673,3 +684,18 @@ Setup: `owner/a` holds an open running attempt `#12`, a closed attempt `#11` end
 ```
 
 Rows are newest first; nothing is written.
+
+### E-MCP-32 -- the session's own repository in full, the other as its count
+
+Setup: test-forge; the host started `aco mcp` in the checkout of `owner/a`; `owner/a` holds item `#7` with one open option line; `owner/b` holds item `#3` with two open option lines and item `#4` waiting on an operator step
+
+```text
+> {"jsonrpc":"2.0","id":39,"method":"tools/call","params":{"name":"read_inbox"}}
+< {"jsonrpc":"2.0","id":39,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[]},{"repository":"owner/b","count":{"lines":2,"steps":1}}],"unreadable":[]},"isError":false}}
+> {"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/b"}}}
+< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0}},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>","form":"paste"}]}],"unreadable":[]},"isError":false}}
+> {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/x"}}}
+< {"jsonrpc":"2.0","id":41,"result":{"content":[{"type":"text","text":"no repository owner/x found; read_inbox lists them"}],"isError":true}}
+```
+
+The step carries every key of E-MCP-11; only the keys shown are repeated here. Started in the root, the first call lists both repositories in full, as E-MCP-02 does. Nothing is written.

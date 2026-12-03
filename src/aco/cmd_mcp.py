@@ -4,7 +4,8 @@ startable and rulings reads and the card, answer, step and said-twice writes it 
 import argparse
 import os
 import sys
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TextIO, cast
@@ -56,9 +57,31 @@ def session_role() -> str | None:
     return role
 
 
-def read_inbox() -> dict[str, object]:
-    """The read of every repository the scan found."""
-    return inbox.inbox_json(inbox.read(inbox.discovered(), inbox.read_repository))
+def _working_directory() -> Path | None:
+    """Where the host started this session, None when it cannot be read."""
+    try:
+        return Path.cwd()
+    except OSError:
+        return None
+
+
+def _in_full(discovery: repositories.Discovery, label: str | None) -> str | None:
+    """The label of the repository to list in full: the one `label` names, else the
+    one whose checkout holds the working directory; None lists every one in full."""
+    if label is not None:
+        with _pointing_at_read_inbox():
+            return inbox.repository_labelled(discovery, label).label
+    directory = _working_directory()
+    own = None if directory is None else repositories.repository_holding(discovery, directory)
+    return None if own is None else own.label
+
+
+def read_inbox(label: str | None) -> dict[str, object]:
+    """The read of every repository the scan found, in full for the one `label`
+    names or the session's own and as a count for the others."""
+    discovery = inbox.discovered()
+    in_full = _in_full(discovery, label)
+    return inbox.inbox_json(inbox.read(discovery, inbox.read_repository), in_full)
 
 
 def _read_boards(read_board: Callable[[RunContext], Mapping[str, object]]) -> dict[str, object]:
@@ -145,13 +168,21 @@ def read_rulings(question: str) -> dict[str, object]:
     return {"rulings": read.rulings, "more": read.more, "searched": read.searched}
 
 
+@contextmanager
+def _pointing_at_read_inbox() -> Iterator[None]:
+    """Refuses a repository the scan did not find with the sentence that names
+    `read_inbox` as the list of them."""
+    try:
+        yield
+    except inbox.RepositoryNotFoundError as error:
+        raise protocol.ClaimError(f"{error}; read_inbox lists them") from error
+
+
 def _context_in(discovery: repositories.Discovery, label: str) -> RunContext:
     """The run context of the repository `label` of `discovery`; refused when
     it has none of that label, the refusal pointing at `read_inbox`."""
-    try:
+    with _pointing_at_read_inbox():
         return inbox.context_in_checkout_of(discovery, label)
-    except inbox.RepositoryNotFoundError as error:
-        raise protocol.ClaimError(f"{error}; read_inbox lists them") from error
 
 
 def _context_of(label: str) -> RunContext:

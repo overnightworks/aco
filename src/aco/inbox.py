@@ -411,18 +411,25 @@ class UnreadableRepositoryError(protocol.ClaimError):
         )
 
 
+def repository_labelled(discovery: repositories.Discovery, label: str) -> repositories.Repository:
+    """The repository `label` of `discovery`; refused when `discovery` has none of
+    that label, naming the checkout and its defect when one that could not be read
+    carries it."""
+    for repository in discovery.repositories:
+        if repository.label == label:
+            return repository
+    for unreadable in discovery.unavailable:
+        if unreadable.label == label:
+            raise UnreadableRepositoryError(label, unreadable)
+    raise RepositoryNotFoundError(label)
+
+
 def context_in_checkout_of(discovery: repositories.Discovery, label: str) -> session.RunContext:
     """The run context in the checkout of the repository `label` of `discovery`,
     with no `--repo` of its own, so the checkout's own remote is the target;
-    refused when `discovery` has no repository of that label, naming the
-    checkout and its defect when one that could not be read carries it."""
-    found = {repository.label: repository for repository in discovery.repositories}
-    if label not in found:
-        for unreadable in discovery.unavailable:
-            if unreadable.label == label:
-                raise UnreadableRepositoryError(label, unreadable)
-        raise RepositoryNotFoundError(label)
-    return session.run_context(None).for_directory(found[label].directory)
+    refused as `repository_labelled` refuses."""
+    directory = repository_labelled(discovery, label).directory
+    return session.run_context(None).for_directory(directory)
 
 
 @dataclass(frozen=True)
@@ -490,19 +497,32 @@ def step_json(step: Step) -> dict[str, object]:
     }
 
 
-def inbox_json(inbox: Inbox) -> dict[str, object]:
+def _entry_json(entry: Waiting | Unavailable, *, in_full: bool) -> dict[str, object]:
+    """One repository of the inbox: its items and steps when `in_full`, else only
+    the count of its waiting lines and steps; an unavailable one is its reason."""
+    if isinstance(entry, Unavailable):
+        return {"repository": entry.repository, "unavailable": entry.reason}
+    if not in_full:
+        lines = sum(len(row.lines) for row in entry.rows)
+        return {
+            "repository": entry.repository,
+            "count": {"lines": lines, "steps": len(entry.steps)},
+        }
+    return {
+        "repository": entry.repository,
+        "items": [rulings.row_json(row) for row in entry.rows],
+        "steps": [step_json(step) for step in entry.steps],
+    }
+
+
+def inbox_json(inbox: Inbox, in_full: str | None = None) -> dict[str, object]:
     """The inbox as JSON: items and lines in the shapes `aco rulings --json`
-    prints, and the steps."""
+    prints, and the steps, of the repository `in_full` names and as a count for
+    every other; given None, every repository is in full."""
     return {
         "root": str(inbox.root),
         "repositories": [
-            {"repository": entry.repository, "unavailable": entry.reason}
-            if isinstance(entry, Unavailable)
-            else {
-                "repository": entry.repository,
-                "items": [rulings.row_json(row) for row in entry.rows],
-                "steps": [step_json(step) for step in entry.steps],
-            }
+            _entry_json(entry, in_full=in_full is None or entry.repository == in_full)
             for entry in inbox.entries
         ],
         "unreadable": unreadable_json(inbox.unreadable),
