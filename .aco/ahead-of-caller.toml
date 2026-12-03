@@ -2,3 +2,8 @@
 path = "src/aco/card_contract.py"
 item = "overnightworks/board#17"
 reason = "card_defects, card_hash, CardContractError, AskArguments and AskAnswer are called only by Board's member front; card_schema is stdio ask's"
+
+[[code]]
+path = "src/aco/attempts.py"
+item = "overnightworks/board#27"
+reason = "attempts_reading is reached only through the read_attempts MCP tool, has no caller outside aco, and moves with Board's answers or goes"
