@@ -125,6 +125,21 @@ def test_a_session_in_a_checkout_the_scan_could_not_read_lists_every_repository_
     assert _summary(result) == [("board-forge/a", [7]), ("board-forge/b", [3, 5])]
 
 
+def test_a_session_whose_working_directory_cannot_be_read_lists_every_repository_in_full(
+    two_repositories: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-160"""
+
+    def vanished() -> Path:
+        raise FileNotFoundError
+
+    monkeypatch.setattr(Path, "cwd", vanished)
+
+    result = _read(monkeypatch)
+
+    assert _summary(result) == [("board-forge/a", [7]), ("board-forge/b", [3, 5])]
+
+
 def test_a_named_repository_is_listed_in_full_and_the_sessions_own_is_counted(
     two_repositories: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
