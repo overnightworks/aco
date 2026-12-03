@@ -3,6 +3,6 @@ agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
 role = "builder"
 base = "973ec881ceae27563bf0bfef648256dd0f650fa0"
 branch = "claude/issue-1215-next-digest"
-scope = ["pyproject.toml", "quality/baseline.toml", "specs/landing-grammar.spec.md", "specs/next.spec.md", "src/aco/claim_json.py", "src/aco/cli.py", "src/aco/cmd_brief.py", "src/aco/cmd_land.py", "src/aco/cmd_land_checks.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_next.py", "src/aco/cmd_status.py", "src/aco/lane_runs.py", "src/aco/next_digest.py", "src/aco/store.py", "src/aco/worktree_list.py", "tests/test_cmd_next_digest.py", "tests/test_cmd_next_digest_state_ref.py"]
+scope = ["pyproject.toml", "quality/baseline.toml", "specs/landing-grammar.spec.md", "specs/next.spec.md", "src/aco/claim_json.py", "src/aco/cli.py", "src/aco/cmd_brief.py", "src/aco/cmd_land.py", "src/aco/cmd_land_checks.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_next.py", "src/aco/cmd_status.py", "src/aco/lane_runs.py", "src/aco/next_digest.py", "src/aco/store.py", "src/aco/worktree_list.py", "tests/support/lane_record_runs_world.py", "tests/test_cmd_next_digest.py", "tests/test_cmd_next_digest_state_ref.py"]
 opened_commit = "5783a5996b39f04e2c3cbe798949023f338e8d50"
 whole_reason = "One digest flag whose four moves each exist only to give it a shared owner; split, a move would leave a helper with one caller."
