@@ -107,10 +107,9 @@ def form(parsed: argparse.Namespace) -> Form:
 def refused_combination(parsed: argparse.Namespace) -> str | None:
     """The parser's refusal of arguments that name no single lane or carry an option the
     lane's form does not take (START-32)."""
-    given = _given_forms(parsed)
-    if len(given) != 1:
+    if len(_given_forms(parsed)) != 1:
         return f"name exactly one of {', '.join(Form)}"
-    [named] = given
+    named = form(parsed)
     for flag, attribute, forms in _FORM_OPTIONS:
         if getattr(parsed, attribute) is not None and named not in forms:
             return f"{flag} goes only with {' or '.join(forms)}"
