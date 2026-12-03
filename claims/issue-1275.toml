@@ -1,7 +1,0 @@
-claim_id = "c2a6631a7783489398d2200642685397"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "1675bc2fa6f8cb2a259e9966461e54df68f0a8f6"
-branch = "claude/issue-1275-delete-centre-mockup"
-scope = ["docs/centre/mockup.html"]
-opened_commit = "46f33cbb6c826214f5fca697b9f0a31aea70718a"
