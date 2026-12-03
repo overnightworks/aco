@@ -1,0 +1,8 @@
+claim_id = "3f55a549b3f64562b1f9fe09a706d17c"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "35addc376f74156298372d43eae71502e819e35d"
+branch = "claude/issue-1262-private-names-command-steps"
+scope = ["quality/baseline.toml", "tests/support/board_fixtures.py", "tests/support/cli_fixtures.py", "tests/test_body_option_line_rewrites.py", "tests/test_cli.py", "tests/test_expectations_withdrawn.py", "tests/test_workboard_container_child_list.py"]
+opened_commit = "76cd6523b06640f0ed4db849e93a84b14fe075b3"
+whole_reason = "Test-only rewrites of one kind, each test driven through its command instead of its step; they share claim's git fake."
