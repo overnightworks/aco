@@ -297,7 +297,6 @@ def _git_dir(worktree: Path) -> Path:
 
 
 def stamp_directory(worktree: Path) -> Path:
-    """Where the worktree's lineage stamp lives: its own git dir, never shared."""
     return _git_dir(worktree) / _LINEAGE_STAMP_DIRECTORY
 
 

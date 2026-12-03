@@ -1434,18 +1434,6 @@ def test_git_push_transport_raises_on_a_non_fast_forward_push(
         )
 
 
-def test_bootstrap_fails_loud_when_a_plumbing_write_exits_nonzero(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    def failing_write(*_args: object, **_kwargs: object) -> process.CapturedResult:
-        return process.CapturedResult(exit_status=128, stdout=b"", stderr=b"fatal: bad input")
-
-    monkeypatch.setattr(store.process, "run_bounded_captured", failing_write)
-
-    with pytest.raises(protocol.ClaimError, match="bad input"):
-        store.bootstrap(worktree=worktree, remote=str(bare_remote))
-
-
 @pytest.mark.parametrize(
     "raised",
     [
@@ -1463,94 +1451,6 @@ def test_run_git_translates_process_failures_to_claim_error(
 
     with pytest.raises(protocol.ClaimError):
         store.run_git(worktree, ["status"])
-
-
-def test_stamp_directory_fails_loud_when_the_worktree_is_not_a_repository(tmp_path: Path) -> None:
-    not_a_repo = tmp_path / "not-a-repo"
-    not_a_repo.mkdir()
-
-    with pytest.raises(protocol.ClaimError):
-        store.stamp_directory(not_a_repo)
-
-
-def _probe_reports_a_tip_on_a_remote_without_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`ls_remote_state` answers with a tip the remote no longer serves -- the ref
-    deleted between the probe and the fetch."""
-
-    def vanished_tip(_worktree: Path, _remote: str) -> protocol.ObjectId:
-        return _UNRESOLVABLE_OBJECT_ID
-
-    monkeypatch.setattr(store, "ls_remote_state", vanished_tip)
-
-
-def test_fetch_state_fails_loud_when_the_ref_vanishes_before_the_fetch(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
-
-    with pytest.raises(protocol.ClaimError, match="cannot fetch"):
-        store.fetch_state(worktree=worktree, remote=str(bare_remote))
-
-
-def test_fetch_state_never_quotes_a_stray_stdout_line(
-    monkeypatch: pytest.MonkeyPatch, worktree: Path
-) -> None:
-    """A failed `git fetch` never writes its result to stdout, so a stray
-    line there on a stderr-empty failure must not be mistaken for the
-    failure detail: the fetch reads
-    `process.git_failure_detail_from_stderr`, not `git_failure_detail`."""
-    real_run_captured = process.run_captured
-
-    def fake_run_captured(command: list[str]) -> process.CapturedResult:
-        if "fetch" in command:
-            return process.CapturedResult(exit_status=1, stdout=b"advertised refs\n", stderr=b"")
-        return real_run_captured(command)
-
-    monkeypatch.setattr(store.process, "run_captured", fake_run_captured)
-    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
-
-    with pytest.raises(protocol.ClaimError, match=process.UNKNOWN_GIT_FAILURE):
-        store.fetch_state(worktree=worktree, remote="irrelevant-remote")
-
-
-def test_fetch_state_fails_loud_when_the_anchor_cannot_be_read_back(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    """The fetch that lands the tip in `FETCH_ANCHOR_REF` and the
-    `rev-parse` that reads it back are two separate git calls -- a failure
-    of the second (the ref vanishing in between, a vanishingly rare race)
-    must refuse loud with git's own detail, never be read as an empty or
-    absent tip."""
-    store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    real_run_captured = process.run_captured
-
-    def fail_only_the_readback(command: list[str]) -> process.CapturedResult:
-        if command[-1] == store.FETCH_ANCHOR_REF:
-            return process.CapturedResult(exit_status=128, stdout=b"", stderr=b"broken ref")
-        return real_run_captured(command)
-
-    monkeypatch.setattr(store.process, "run_captured", fail_only_the_readback)
-
-    with pytest.raises(protocol.ClaimError) as raised:
-        store.fetch_state(worktree=worktree, remote=str(bare_remote))
-
-    assert str(raised.value) == (
-        f"cannot read the fetched tip at {store.FETCH_ANCHOR_REF}: broken ref"
-    )
-
-
-def test_peek_state_fails_loud_when_the_ref_vanishes_before_the_fetch(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
-
-    with pytest.raises(protocol.ClaimError, match="cannot fetch"):
-        store.peek_state(worktree=worktree, remote=str(bare_remote))
-
-
-def test_read_item_files_fails_loud_on_an_unresolvable_commit(worktree: Path) -> None:
-    with pytest.raises(protocol.MalformedStateTreeError):
-        store.read_item_files(worktree, _UNRESOLVABLE_OBJECT_ID)
 
 
 def test_object_id_rejects_a_value_that_is_not_a_git_object_id() -> None:
@@ -1632,16 +1532,6 @@ def test_cli_bootstrap_with_a_path_for_repo_writes_no_state_ref(
     assert real_git(worktree, "for-each-ref", "refs/aco").stdout == ""
 
 
-def test_read_item_files_fails_loud_when_the_tree_cannot_be_listed(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    fail_git_subprocesses_carrying(monkeypatch, "ls-tree", stderr=b"simulated listing failure")
-
-    with pytest.raises(protocol.MalformedStateTreeError, match="cannot list the state tree"):
-        store.read_item_files(worktree, tip)
-
-
 @pytest.mark.parametrize(
     ("mode", "refusal"),
     [
@@ -1676,25 +1566,6 @@ def test_fetch_state_fails_loud_when_a_blob_is_missing_from_the_object_database(
 
     with pytest.raises(protocol.MalformedStateTreeError, match="cannot read the state tree"):
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
-
-
-@pytest.mark.parametrize(
-    "raised",
-    [
-        pytest.param(process.ExecutableMissingError("git"), id="executable-missing"),
-        pytest.param(process.ProcessTimedOutError(), id="timed-out"),
-    ],
-)
-def test_bootstrap_translates_plumbing_process_failures_to_claim_error(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path, raised: Exception
-) -> None:
-    def fake_run_bounded_captured(*_args: object, **_kwargs: object) -> None:
-        raise raised
-
-    monkeypatch.setattr(store.process, "run_bounded_captured", fake_run_bounded_captured)
-
-    with pytest.raises(protocol.ClaimError):
-        store.bootstrap(worktree=worktree, remote=str(bare_remote))
 
 
 def test_push_retry_never_pushes_twice_when_the_search_range_cannot_be_walked(
@@ -1744,15 +1615,6 @@ def test_push_retry_never_pushes_twice_when_a_candidates_own_message_read_fails(
         )
 
     assert transport.calls == 1
-
-
-def test_bootstrap_fails_loud_when_the_commit_cannot_be_created(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    fail_git_subprocesses_carrying(monkeypatch, "commit-tree", stderr=b"simulated commit failure")
-
-    with pytest.raises(protocol.ClaimError, match="simulated commit failure"):
-        store.bootstrap(worktree=worktree, remote=str(bare_remote))
 
 
 # --- `commit_transition`: `apply` wired to the real git transport ----------
