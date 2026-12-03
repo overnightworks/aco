@@ -1904,12 +1904,13 @@ def _childless_container(slice_titles: tuple[str, ...] = ()) -> dict[str, bytes]
 
 
 class TestCliStateRefForge:
-    """`session._state_ref_forge` driven
+    """The state-ref forge driven
     through the real CLI entry point against a real bare `file://` remote
     and a real checkout -- never through a fake or a monkeypatch of the
     function itself, unlike every other CLI test, which stands in a stub for
     it (`test_lazy_forge_builds_a_state_ref_board_under_the_state_ref_pin`
-    in `test_cli.py`)."""
+    in `test_cli.py` builds the real empty board and only forbids a
+    `github.GitHubForge`)."""
 
     def _enter_pinned_checkout(
         self, monkeypatch: pytest.MonkeyPatch, worktree: Path, *, canonical_remote: str = "origin"
