@@ -17,7 +17,7 @@ from cli_fixtures import (
     worktrees_and_branches,
 )
 from github_fixtures import FakeForge, serve_forge
-from store_fixtures import claim_intent
+from store_fixtures import claim_intent, refuse_every_state_write
 
 from aco import checkout, protocol, store
 
@@ -296,10 +296,7 @@ def test_start_branch_removes_the_lane_it_built_when_the_claim_is_refused(
     """Spec: START-36 (START-18)."""
     before = lane_world.effects(capsys)
 
-    def refuse_the_write(**_arguments: object) -> protocol.ClaimState:
-        raise protocol.ClaimUnavailableError("the store refuses")
-
-    monkeypatch.setattr(store, "commit_transition", refuse_the_write)
+    refuse_every_state_write(monkeypatch)
 
     result = start_lane(capsys)
 

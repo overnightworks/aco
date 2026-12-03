@@ -241,6 +241,15 @@ def fail_every_state_ref_push(
     monkeypatch.setattr(store.GitPushTransport, "push", push_then_fail)
 
 
+def refuse_every_state_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every transition the store would commit is refused before anything is written."""
+
+    def refuse_the_write(**_arguments: object) -> protocol.ClaimState:
+        raise protocol.ClaimUnavailableError("the store refuses")
+
+    monkeypatch.setattr(store, "commit_transition", refuse_the_write)
+
+
 def fail_git_subprocesses_carrying(
     monkeypatch: pytest.MonkeyPatch, *required_arguments: str, stderr: bytes
 ) -> None:

@@ -657,9 +657,9 @@ def test_adopt_builds_the_lane_claims_the_branch_and_appends_the_line(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Spec: ADOPT-20, ADOPT-12, ADOPT-14 (cell 20) -- a pull request that passes every check
-    is adopted: the worktree on the head branch, the exclusive claim at the head with the
-    overlap noted, one body write, the branch untouched."""
+    """Spec: START-38, ADOPT-20, ADOPT-12, ADOPT-14 (cell 20) -- a pull request that passes
+    every check is adopted by `start --pr`: the worktree on the head branch, the exclusive
+    claim at the head with the overlap noted, one body write, the branch untouched."""
     _claim_the_branch_as(
         "Bob",
         protocol.IssueIdentity(9),

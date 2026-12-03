@@ -8,7 +8,6 @@ from . import (
     body,
     checkout,
     claim_overlap,
-    cmd_adopt,
     cmd_claim,
     forge,
     protocol,
@@ -251,13 +250,6 @@ def _branch_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
     return _Lane(protocol.LaneIdentity(), cmd_claim.LaneWorktree(path, branch))
 
 
-def _adopt_pull_request(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`--pr`: the adoption `docs/specs/adopt.spec.md` specifies, for this session's own
-    identity."""
-    parsed.agent = checkout.required_session_agent()
-    return cmd_adopt.run(parsed, context)
-
-
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """Checks, then builds: a worktree already standing -- the
     caller's own lane, or a prior `start`'s at the computed path -- is
@@ -266,9 +258,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     nothing behind. The item, the store, and every check the claim makes
     read the main checkout's own board configuration, never a lane
     worktree's the caller stands in or claims in: a lane may be changing
-    its `board.toml`. A pull request is adopted instead (START-38)."""
-    if parsed.pull_request is not None:
-        return _adopt_pull_request(parsed, context)
+    its `board.toml`."""
     caller = context
     main_context = caller.for_directory(
         checkout.main_checkout_root(toplevel=caller.toplevel, command=_START_COMMAND),

@@ -555,6 +555,15 @@ class RepositoryCommand:
     resolves_agent: bool = False
 
 
+def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
+    """`start --pr` runs the adoption `adopt` runs, for this session's own identity; `cli`
+    chooses because a command never imports another (START-38)."""
+    if parsed.pull_request is None:
+        return cmd_start.run(parsed, context)
+    parsed.agent = checkout.required_session_agent()
+    return cmd_adopt.run(parsed, context)
+
+
 COMMANDS: dict[str, RepositoryCommand] = {
     "bootstrap": RepositoryCommand(
         _add_bootstrap_parser, lambda _parsed, context: cmd_bootstrap.run(context)
@@ -568,7 +577,7 @@ COMMANDS: dict[str, RepositoryCommand] = {
     "fleet-plans": RepositoryCommand(cmd_fleet_plans.add_parser, cmd_fleet_plans.run),
     "stats": RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
     "next": RepositoryCommand(_add_next_parser, cmd_next.run),
-    "start": RepositoryCommand(cmd_start.add_parser, cmd_start.run),
+    "start": RepositoryCommand(cmd_start.add_parser, _run_start),
     "claim": RepositoryCommand(_add_claim_parser, cmd_claim.run, resolves_agent=True),
     "release": RepositoryCommand(_add_release_parser, cmd_release.run, resolves_agent=True),
     "land": RepositoryCommand(_add_land_parser, cmd_land.run, resolves_agent=True),
