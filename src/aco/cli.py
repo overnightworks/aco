@@ -563,12 +563,12 @@ def _add_subcommands(parser: usage.UsageErrorParser, dest: str) -> usage.Subcomm
     return parser.subcommands
 
 
-def _parser() -> usage.UsageErrorParser:
+def parser() -> usage.UsageErrorParser:
     parser = usage.UsageErrorParser(prog="aco", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("--repo", help="GitHub repository as OWNER/REPO")
     commands = _add_subcommands(parser, "command")
-    for name, command in _COMMANDS.items():
+    for name, command in COMMANDS.items():
         command.add_parser(commands, name)
     return parser
 
@@ -599,7 +599,7 @@ def _refuse_usage(error: usage.UsageError, *, as_json: bool) -> int:
 
 
 @dataclass(frozen=True)
-class _RepositoryCommand:
+class RepositoryCommand:
     """One subcommand: how it adds its parser and how it runs against the repository context."""
 
     add_parser: Callable[[usage.Subcommands, str], None]
@@ -607,36 +607,36 @@ class _RepositoryCommand:
     resolves_agent: bool = False
 
 
-_COMMANDS: dict[str, _RepositoryCommand] = {
-    "bootstrap": _RepositoryCommand(
+COMMANDS: dict[str, RepositoryCommand] = {
+    "bootstrap": RepositoryCommand(
         _add_bootstrap_parser, lambda _parsed, context: cmd_bootstrap.run(context)
     ),
-    "reset": _RepositoryCommand(_add_reset_parser, cmd_reset.run),
-    "status": _RepositoryCommand(_add_status_parser, cmd_status.run),
-    "board": _RepositoryCommand(_add_board_parser, cmd_board.run),
-    "serve": _RepositoryCommand(cmd_serve.add_parser, cmd_serve.run),
-    "mcp": _RepositoryCommand(cmd_mcp.add_parser, cmd_mcp.run),
-    "rulings": _RepositoryCommand(cmd_rulings.add_parser, cmd_rulings.run),
-    "fleet-plans": _RepositoryCommand(cmd_fleet_plans.add_parser, cmd_fleet_plans.run),
-    "stats": _RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
-    "next": _RepositoryCommand(_add_next_parser, cmd_next.run),
-    "start": _RepositoryCommand(_add_start_parser, cmd_start.run),
-    "claim": _RepositoryCommand(_add_claim_parser, cmd_claim.run, resolves_agent=True),
-    "release": _RepositoryCommand(_add_release_parser, cmd_release.run, resolves_agent=True),
-    "land": _RepositoryCommand(_add_land_parser, cmd_land.run, resolves_agent=True),
-    "lane-record": _RepositoryCommand(cmd_lane_record.add_parser, cmd_lane_record.run),
-    "adopt": _RepositoryCommand(_add_adopt_parser, cmd_adopt.run, resolves_agent=True),
-    "rescope": _RepositoryCommand(_add_rescope_parser, cmd_rescope.run, resolves_agent=True),
-    "handover": _RepositoryCommand(cmd_handover.add_parser, cmd_handover.run, resolves_agent=True),
-    "cut": _RepositoryCommand(_add_cut_parser, cmd_cut.run),
-    "rule": _RepositoryCommand(cmd_rule.add_parser, cmd_rule.run),
-    "outcome": _RepositoryCommand(cmd_outcome.add_parser, cmd_outcome.run),
-    "withdraw": _RepositoryCommand(cmd_withdraw.add_parser, cmd_withdraw.run),
-    "wait": _RepositoryCommand(cmd_wait.add_parser, cmd_wait.run),
-    "check": _RepositoryCommand(_add_check_parser, cmd_check.run),
-    "brief": _RepositoryCommand(_add_brief_parser, cmd_brief.run),
-    "item": _RepositoryCommand(_add_item_parser, cmd_item.run),
-    "recording": _RepositoryCommand(cmd_recording.add_parser, cmd_recording.run),
+    "reset": RepositoryCommand(_add_reset_parser, cmd_reset.run),
+    "status": RepositoryCommand(_add_status_parser, cmd_status.run),
+    "board": RepositoryCommand(_add_board_parser, cmd_board.run),
+    "serve": RepositoryCommand(cmd_serve.add_parser, cmd_serve.run),
+    "mcp": RepositoryCommand(cmd_mcp.add_parser, cmd_mcp.run),
+    "rulings": RepositoryCommand(cmd_rulings.add_parser, cmd_rulings.run),
+    "fleet-plans": RepositoryCommand(cmd_fleet_plans.add_parser, cmd_fleet_plans.run),
+    "stats": RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
+    "next": RepositoryCommand(_add_next_parser, cmd_next.run),
+    "start": RepositoryCommand(_add_start_parser, cmd_start.run),
+    "claim": RepositoryCommand(_add_claim_parser, cmd_claim.run, resolves_agent=True),
+    "release": RepositoryCommand(_add_release_parser, cmd_release.run, resolves_agent=True),
+    "land": RepositoryCommand(_add_land_parser, cmd_land.run, resolves_agent=True),
+    "lane-record": RepositoryCommand(cmd_lane_record.add_parser, cmd_lane_record.run),
+    "adopt": RepositoryCommand(_add_adopt_parser, cmd_adopt.run, resolves_agent=True),
+    "rescope": RepositoryCommand(_add_rescope_parser, cmd_rescope.run, resolves_agent=True),
+    "handover": RepositoryCommand(cmd_handover.add_parser, cmd_handover.run, resolves_agent=True),
+    "cut": RepositoryCommand(_add_cut_parser, cmd_cut.run),
+    "rule": RepositoryCommand(cmd_rule.add_parser, cmd_rule.run),
+    "outcome": RepositoryCommand(cmd_outcome.add_parser, cmd_outcome.run),
+    "withdraw": RepositoryCommand(cmd_withdraw.add_parser, cmd_withdraw.run),
+    "wait": RepositoryCommand(cmd_wait.add_parser, cmd_wait.run),
+    "check": RepositoryCommand(_add_check_parser, cmd_check.run),
+    "brief": RepositoryCommand(_add_brief_parser, cmd_brief.run),
+    "item": RepositoryCommand(_add_item_parser, cmd_item.run),
+    "recording": RepositoryCommand(cmd_recording.add_parser, cmd_recording.run),
 }
 
 
@@ -700,18 +700,18 @@ def _reached_levels(
 
 # Every argparse `type=` that reads an item reference. `check`'s subject also
 # reads a trunk commit id, which parses to a string and so names no item.
-_ITEM_ARGUMENT_TYPES = frozenset({workboard.parse_item_reference, _parse_check_subject})
+ITEM_ARGUMENT_TYPES = frozenset({workboard.parse_item_reference, _parse_check_subject})
 
 
 def _item_arguments(
     root: usage.UsageErrorParser, given: list[str], parsed: argparse.Namespace
 ) -> Iterator[int]:
     """Every item number this invocation named: the parsed integer of each argument an
-    `_ITEM_ARGUMENT_TYPES` parser types or stored as `item`, on every parser the parse reached."""
+    `ITEM_ARGUMENT_TYPES` parser types or stored as `item`, on every parser the parse reached."""
     for parser, _tokens in _reached_levels(root, given):
         for action in parser.declared_actions:
             value = getattr(parsed, action.dest, None)
-            names_item = action.type in _ITEM_ARGUMENT_TYPES or action.dest == "item"
+            names_item = action.type in ITEM_ARGUMENT_TYPES or action.dest == "item"
             if names_item and isinstance(value, int):
                 yield value
 
@@ -755,7 +755,7 @@ def _pins_state_ref(context: RunContext) -> bool:
 
 
 def _run_repository_command(
-    command: _RepositoryCommand,
+    command: RepositoryCommand,
     parser: usage.UsageErrorParser,
     given: list[str],
     parsed: argparse.Namespace,
@@ -772,21 +772,21 @@ def main(arguments: list[str] | None = None) -> int:
     # before any namespace carries `--json`, so the mode is read off the parsers reached and
     # reported as `invalid_usage`; past the parse the plain sentence stands, undressed.
     given = sys.argv[1:] if arguments is None else arguments
-    parser = _parser()
+    root = parser()
     try:
-        parsed = parser.parse_args(given)
+        parsed = root.parse_args(given)
         # After the parse: `--repo` precedes the subcommand, so a `type=` refuses unaware of --json.
         parsed.repo = None if parsed.repo is None else github.repository_id(parsed.repo)
     except usage.UsageError as error:
-        return _refuse_usage(error, as_json=_asked_for_json(parser, given))
+        return _refuse_usage(error, as_json=_asked_for_json(root, given))
     except protocol.ClaimError as error:
         return report.refuse(
-            PreDispatchReason.INVALID_USAGE, error, as_json=_asked_for_json(parser, given)
+            PreDispatchReason.INVALID_USAGE, error, as_json=_asked_for_json(root, given)
         )
     calls, answers = repositories.run_directories(os.environ, Path.home())
     try:
         with github_calls.recording(calls, parsed.command), github_responses.keeping(answers):
-            return _run_repository_command(_COMMANDS[parsed.command], parser, given, parsed)
+            return _run_repository_command(COMMANDS[parsed.command], root, given, parsed)
     except protocol.ClaimError as error:
         return report.render_error(error)
 
