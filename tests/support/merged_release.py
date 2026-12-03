@@ -92,7 +92,7 @@ def arrange_merged_pull_request(
     return MergedPullRequest(forge, merge_commit, claim_base)
 
 
-def adopt_state_ref_storage(clone: Path, *, lane_branch: str | None = LANDING_BRANCH) -> None:
+def adopt_state_ref_storage(clone: Path, *, lane_branch: str | None) -> None:
     """`clone` on the trunk the merge made, configured for state-ref storage and, with
     `lane_branch`, checked out on the lane's branch, as a lane's own session runs `release`."""
     real_git(clone, "pull", "-q", "--ff-only", "origin", "main")
