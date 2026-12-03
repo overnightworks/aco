@@ -25,6 +25,8 @@ from check_pull_request_fixtures import (
     PullRequestWorld,
     accepted_with_parent,
     declares,
+    item_world,
+    listing_of,
     outside,
     refused,
     refused_with_parent,
@@ -60,12 +62,6 @@ UNLISTED_CHANGE = "changed while aco listed its files; run the command again"
 OTHER_HEAD = "b" * 40
 DEPS_WORLD = replace(LANE_WORLD, dependency_paths=DEPENDENCY_PATHS)
 UNCLAIMED_DEPS_WORLD = replace(DEPS_WORLD, claims=())
-
-
-def listing_of(*paths: str) -> forge.PullRequestChanges:
-    return pull_request_listing(
-        MERGE_COMMIT_SHA, *(forge.ChangedFile(path, None) for path in paths)
-    )
 
 
 def deps_world(listing: forge.PullRequestChanges | forge.ForgeError) -> PullRequestWorld:
@@ -374,15 +370,6 @@ def test_a_deps_pull_request_is_judged_only_on_a_complete_unchanged_listing(
 ) -> None:
     """Spec: LAND-73, LAND-75, LAND-76, CHECK-10, CHECK-01"""
     check_pull_request(case, flags)
-
-
-def item_world(
-    listing: forge.PullRequestChanges, *, scope: tuple[str, ...] = ("README.md",), shared: str = ""
-) -> PullRequestWorld:
-    claim = claim_intent(identity=protocol.IssueIdentity(72), branch=LANDING_BRANCH, scope=scope)
-    return PullRequestWorld(
-        claims=(claim,), listing=listing, lane_shared=(shared,) if shared else ()
-    )
 
 
 def item_noted(named: str, world: PullRequestWorld) -> PullRequestCase:

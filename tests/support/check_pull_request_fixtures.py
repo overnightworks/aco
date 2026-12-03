@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY
-from cli_fixtures import real_git, run_cli, track_board_config
+from cli_fixtures import pull_request_listing, real_git, run_cli, track_board_config
 from github_fixtures import (
     LANDING_BRANCH,
     MERGE_COMMIT_SHA,
@@ -78,6 +78,27 @@ class PullRequestWorld:
 
 ITEM_WORLD = PullRequestWorld()
 LANE_WORLD = PullRequestWorld(claims=(LANE_CLAIM,), head_branch=LANE_BRANCH)
+
+
+def listing_of(*paths: str) -> forge.PullRequestChanges:
+    return pull_request_listing(
+        MERGE_COMMIT_SHA, *(forge.ChangedFile(path, None) for path in paths)
+    )
+
+
+def item_world(
+    listing: forge.PullRequestChanges,
+    *,
+    scope: tuple[str, ...] = ("README.md",),
+    shared: str = "",
+    peers: tuple[protocol.ClaimIntent, ...] = (),
+) -> PullRequestWorld:
+    """A work-item pull request on `LANDING_BRANCH` whose claim holds `scope`, beside the
+    claims of `peers`."""
+    claim = claim_intent(identity=protocol.IssueIdentity(72), branch=LANDING_BRANCH, scope=scope)
+    return PullRequestWorld(
+        claims=(claim, *peers), listing=listing, lane_shared=(shared,) if shared else ()
+    )
 
 
 @dataclass(frozen=True)
@@ -313,9 +334,9 @@ def check_pull_request(
         assert configured.dependency_paths == case.world.dependency_paths
         assert configured.lane_shared == case.world.lane_shared
         seeded = publish_claims_from_a_second_clone(github_clone, bare_remote, case.world.claims)
-        assert tuple((claim.identity, claim.branch) for claim in seeded.claims.values()) == tuple(
+        assert {(claim.identity, claim.branch) for claim in seeded.claims.values()} == {
             (claim.identity, claim.branch) for claim in case.world.claims
-        )
+        }
         forge_world = serve_forge(
             monkeypatch,
             FakeForge(

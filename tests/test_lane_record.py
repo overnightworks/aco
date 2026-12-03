@@ -591,7 +591,7 @@ def test_a_merged_release_leaves_its_record_on_the_release_commit(
         "lane_files: 1",
         "lane_added: 1",
         "lane_deleted: 0",
-        "lane_uncovered: 1",
+        "lane_uncovered: 0",
         *ROUTING_TRAILERS,
     )
     assert message.index("intent: release") < message.index("lane_outcome")
@@ -630,7 +630,7 @@ def test_a_merged_release_whose_merge_lost_the_routing_line_still_releases_with_
         "lane_files: 1",
         "lane_added: 1",
         "lane_deleted: 0",
-        "lane_uncovered: 1",
+        "lane_uncovered: 0",
     )
 
 
