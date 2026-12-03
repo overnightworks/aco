@@ -1,8 +1,15 @@
 # `aco start`
 
-`aco start <item> [--scope PATH]... [--slug SLUG] [--whole REASON] [--out-of-order REASON]`
-fetches, adds the worktree `../<repo>-worktrees/issue-<n>-<slug>` on branch
-`<prefix>/issue-<n>-<slug>` and runs `aco claim <n>` inside it, in one command; the caller's own
+```
+aco start <item> [--scope PATH]... [--slug SLUG] [--whole REASON] [--out-of-order REASON]
+aco start --branch fix/<slug>|docs/<slug> --scope PATH... [--whole REASON]
+aco start --pr <n> --no-item deps|fix|docs [--whole REASON]
+```
+
+opens a lane in one command, each form fetching first. The item form adds the worktree
+`../<repo>-worktrees/issue-<n>-<slug>` on branch `<prefix>/issue-<n>-<slug>` and runs `aco claim <n>`
+inside it. The `--branch` form opens an issue-less lane on the branch it names (START-33). The `--pr`
+form adopts an open pull request (START-38). The caller's own
 directory stays where it was (START-05). This file owns the worktree/branch it builds or resumes, the slug and prefix
 it derives, its own refusals, and how it mints or reuses the claim id underneath. It never
 restates `aco claim`'s own preconditions, checks, or `CLAIMED ...`/cost-line grammar
@@ -15,6 +22,13 @@ branch prefix, `<claim-id>` the acquired claim's own id.
 
 | state \ trigger | `aco start <n>` |
 |---|---|
+| none or several of `<item>`, `--branch`, `--pr`, or an option the form does not take | START-32 |
+| `--branch`, no worktree yet at the lane's path | START-33 |
+| `--branch` that is no `fix/<slug>` or `docs/<slug>` | START-34 |
+| `--branch` without `--scope` | START-35 |
+| `--branch`, any state START-36 names | START-36 |
+| `--branch`, a width or ledger check the claim makes | START-37 |
+| `--pr <n> --no-item <kind>` | START-38 |
 | target closed or missing | START-07 |
 | no worktree yet at the computed path | START-01, START-03 |
 | `--slug` given, matching the derived shape | START-01 |
@@ -86,6 +100,16 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 - START-24: Run in a linked worktree whose git directory names no checkout refuses `main checkout unknown: git directory <dir> names no checkout; run start from the main checkout`, exit 2.
 - START-31: Once the claim holds, a fresh or rebuilt lane branch tracks its own branch on the canonical remote (`refs/heads/<branch>`), never the trunk: a bare `git push` publishes it.
 - START-20: Run inside a linked worktree on the live claim's branch, `start` reprints that claim as START-06 does, clean or dirty, whatever slug the path carries; exit 0 (see E-START-13).
+
+## Opening a lane on a branch or a pull request
+
+- START-32: One of `<item>`, `--branch`, `--pr`; `--slug`, `--out-of-order` only with `<item>`; `--no-item` only, always, with `--pr`; `--scope` only with `<item>` or `--branch`; else a parser refusal, exit `2`.
+- START-33: `--branch <b>`, no worktree at `../<repo>-worktrees/<b>` (`/` as `-`): fetch, check the claim on the fetched trunk (CLM-38, CLM-18, CLAIM-12), build `<b>` from it, claim, print E-START-20; exit `0`.
+- START-34: A `--branch` outside `fix/<slug>`, `docs/<slug>` refuses `--branch must be fix/<slug> or docs/<slug>`; a `<slug>` off START-12's shape, START-12's sentence naming `--branch slug`; exit `2`, no write
+- START-35: `--branch` without `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (E-START-22).
+- START-36: For `--branch`, START-06, 08..11, 13..15, 17, 18, 20..23 and 25..31 hold with the lane's path and branch in place of the item's.
+- START-37: `--branch` runs no slice-rule check (CLM-08..14 never fire); `--whole` keeps CLM-18's wording, never CLM-21's or CLM-22's.
+- START-38: `--pr <n> --no-item <kind>` adopts pull request `<n>` as `docs/specs/adopt.spec.md` says, its lines and refusals that file's with the command named `start`; START-03 and START-24 hold.
 
 ## Refusing a target, a collision, or a dirty resume
 
@@ -371,3 +395,67 @@ exit 2
 
 `git worktree list`, `git branch --list` and `git for-each-ref refs/aco` on `origin` read
 afterwards exactly as before the call.
+
+### E-START-20 -- a fix lane gets a worktree, a branch and a claim from one branch name
+
+Setup: bare-remote, bootstrapped, fake `gh`, `ACO_AGENT` set to `Ada`
+
+```console
+$ aco start --branch fix/tidy-readme --scope README.md
+worktree: /work/agent-coordination-worktrees/fix-tidy-readme
+branch: fix/tidy-readme
+CLAIMED lane fix/tidy-readme: <claim-id>
+1 of 6 versioned files (17%); overlaps no other open claims
+exit 0
+```
+
+`git worktree list` names the new worktree on `fix/tidy-readme`, `git branch --list` the branch, and
+`aco status` the lane claim, `aco release --branch fix/tidy-readme --abandoned <reason>` frees it.
+
+### E-START-21 -- a branch outside `fix/` and `docs/` refuses before any git write
+
+Setup: bare-remote, bootstrapped, fake `gh`
+
+```console
+$ aco start --branch feature/tidy --scope README.md
+2> ERROR: --branch must be fix/<slug> or docs/<slug>
+exit 2
+```
+
+```console
+$ aco start --branch fix/Bad_Slug --scope README.md
+2> ERROR: --branch slug must be lowercase letters, digits, and single '-' separators only, at most 40 characters, never leading or trailing '-'
+exit 2
+```
+
+`git worktree list`, `git branch --list` and `aco status` read afterwards exactly as before the call.
+
+### E-START-22 -- a lane without a scope refuses
+
+Setup: bare-remote, bootstrapped, fake `gh`
+
+```console
+$ aco start --branch docs/notes
+2> ERROR: lane claim requires --scope; a lane names no item to derive it from
+exit 2
+```
+
+`git worktree list`, `git branch --list` and `aco status` read afterwards exactly as before the call.
+
+### E-START-23 -- two lanes named at once is a parser refusal
+
+Setup: bare-remote, bootstrapped
+
+```console
+$ aco start 314 --branch fix/tidy-readme --scope README.md
+2> usage: aco start [-h] [--branch BRANCH] [--pr N] ...
+2> aco start: error: name exactly one of <item>, --branch, --pr
+exit 2
+```
+
+```console
+$ aco start --pr 45
+2> usage: aco start [-h] [--branch BRANCH] [--pr N] ...
+2> aco start: error: --pr requires --no-item
+exit 2
+```

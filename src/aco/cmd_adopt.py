@@ -1,6 +1,6 @@
-"""The `adopt` command (`docs/specs/adopt.spec.md`): checks a pull request, builds
-its lane, claims it exclusively and writes its `No-Item:` line."""
-# ruff: noqa: T201 - the adopt command writes its result lines to stdout
+"""Adopting a pull request (`docs/specs/adopt.spec.md`), run by `aco start --pr`: checks
+the pull request, builds its lane, claims it exclusively and writes its `No-Item:` line."""
+# ruff: noqa: T201 - adopting writes its result lines to stdout
 
 import argparse
 import os
@@ -20,34 +20,32 @@ from . import (
 )
 from .session import RunContext
 
-_ADOPT_COMMAND = "adopt"
+# Adopting runs as `aco start --pr`: the command a refusal tells the caller to run again.
+_COMMAND = "start"
 _GITHUB_ONLY_REFUSAL = (
-    "aco adopt is a github command; storage = state-ref has no pull requests to adopt"
+    "aco start --pr is a github command; storage = state-ref has no pull requests to adopt"
 )
+_CLAIM_STANDS = f"the claim stands; run {_COMMAND} again"
 _RE_READ_FAILED = (
-    "pull request #{number} body could not be read before writing ({foreign}); "
-    "the claim stands; run adopt again"
+    "pull request #{number} body could not be read before writing ({foreign}); " + _CLAIM_STANDS
 )
 _BODY_OVERWRITTEN = (
     "pull request #{number} body written, but overwritten in the meantime by {foreign} at {time}; "
-    "the claim stands; run adopt again"
+    + _CLAIM_STANDS
 )
 _BODY_WRITTEN_OVER_CHANGE = (
     "pull request #{number} body written over a change by {foreign} at {time} adopt had not read; "
     "the claim stands; that change is only in the edit history"
 )
 _BODY_NOT_VERIFIED = (
-    "pull request #{number} body written, not verified ({foreign}); "
-    "the claim stands; run adopt again"
+    "pull request #{number} body written, not verified ({foreign}); " + _CLAIM_STANDS
 )
 _BODY_WRITE_FAILED = {
     github_body_write.BodyWriteOutcome.REFUSED: (
-        "pull request #{number} body not written ({foreign}); "
-        "the claim stands; run adopt again, or release it"
+        "pull request #{number} body not written ({foreign}); " + _CLAIM_STANDS + ", or release it"
     ),
     github_body_write.BodyWriteOutcome.UNKNOWN: (
-        "pull request #{number} body write sent, outcome unknown ({foreign}); "
-        "the claim stands; run adopt again"
+        "pull request #{number} body write sent, outcome unknown ({foreign}); " + _CLAIM_STANDS
     ),
 }
 
@@ -69,14 +67,12 @@ class _Adoption:
         return self.detail.number
 
 
-def _collision_refusal(standing: str, number: int) -> protocol.ClaimUnavailableError:
-    return protocol.ClaimUnavailableError(
-        f"{standing}; remove it, then adopt pull request #{number} again"
-    )
+def _collision_refusal(standing: str) -> protocol.ClaimUnavailableError:
+    return protocol.ClaimUnavailableError(f"{standing}; remove it, then run {_COMMAND} again")
 
 
 def _moved_refusal(number: int) -> str:
-    return f"pull request #{number} moved while adopt read it; run adopt again"
+    return f"pull request #{number} moved while adopt read it; run {_COMMAND} again"
 
 
 def _pull_request_worktree(context: RunContext, number: int) -> Path:
@@ -94,9 +90,9 @@ def _refuse_head_branch_collisions(adoption: _Adoption) -> None:
         raise protocol.ClaimUnavailableError(f"pull request #{number} {unsafe_head.message}")
     worktree = _pull_request_worktree(context, number)
     if os.path.lexists(worktree):
-        raise _collision_refusal(f"{worktree} already exists", number)
+        raise _collision_refusal(f"{worktree} already exists")
     if checkout.branch_exists(branch):
-        raise _collision_refusal(f"branch {branch!r} already exists here", number)
+        raise _collision_refusal(f"branch {branch!r} already exists here")
     remote = context.configured_canonical_remote
     moved = protocol.ClaimUnavailableError(_moved_refusal(number))
     head_sha = adoption.detail.head_sha
@@ -198,7 +194,7 @@ def _adopt_afresh(
     build = cmd_claim.LaneBuild(
         worktree=worktree,
         start_point=checkout.remote_tracking_ref(context.configured_canonical_remote, branch),
-        command=_ADOPT_COMMAND,
+        command=_COMMAND,
         moved_refusal=_moved_refusal(adoption.number),
     )
     built = cmd_claim.claim_in_new_worktree(claim_plan, requested, context, build)
@@ -233,7 +229,7 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     `start` does -- a linked worktree's own copy of the board configuration is
     never read -- refuses with the first failing step, and adopts it."""
     main = context.for_directory(
-        checkout.main_checkout_root(toplevel=context.toplevel, command=_ADOPT_COMMAND),
+        checkout.main_checkout_root(toplevel=context.toplevel, command=_COMMAND),
         is_toplevel=True,
     )
     storage = main.config.storage

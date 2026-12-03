@@ -1,18 +1,121 @@
 """The `start` command (`docs/specs/start.spec.md`)."""
 
 import argparse
-from dataclasses import asdict
-from pathlib import Path
+from dataclasses import asdict, dataclass
+from enum import StrEnum
 
-from . import body, checkout, claim_overlap, cmd_claim, forge, protocol, workboard
+from . import (
+    body,
+    checkout,
+    claim_overlap,
+    cmd_adopt,
+    cmd_claim,
+    forge,
+    protocol,
+    usage,
+    workboard,
+)
 from .session import RunContext
 
 _MOVED_REFUSAL = "the trunk moved after start checked it; run start again"
 _START_COMMAND = "start"
+_LANE_BRANCH_REFUSAL = "--branch must be fix/<slug> or docs/<slug>"
+_START_DESCRIPTION = (
+    "Opens a lane in one command: an item's, an issue-less fix or docs branch's, or an open "
+    "pull request's. Creates the linked worktree and branch from the canonical remote's own "
+    "trunk when neither exists yet, then claims it; a second call against the same worktree "
+    "only claims, or reports the live claim."
+)
 
 
-def _start_worktree_path(main_checkout: Path, *, number: int, slug: str) -> Path:
-    return checkout.sibling_worktree_path(main_checkout, f"issue-{number}-{slug}")
+class _Form(StrEnum):
+    """The three lanes `start` opens, each named by the argument that selects it."""
+
+    ITEM = "<item>"
+    BRANCH = "--branch"
+    PULL_REQUEST = "--pr"
+
+
+# Each option that only some forms take: its flag, its parsed attribute, and the forms it goes with.
+_FORM_OPTIONS = (
+    ("--slug", "slug", (_Form.ITEM,)),
+    ("--out-of-order", "out_of_order", (_Form.ITEM,)),
+    ("--scope", "scope", (_Form.ITEM, _Form.BRANCH)),
+    ("--no-item", "no_item", (_Form.PULL_REQUEST,)),
+)
+
+
+def add_parser(commands: usage.Subcommands, name: str) -> None:
+    start = commands.add_parser(
+        name,
+        help="open a lane: create its linked worktree and branch, then claim it",
+        description=_START_DESCRIPTION,
+    )
+    start.add_argument(
+        "item", type=workboard.parse_item_reference, nargs="?", help=usage.ITEM_REF_HELP
+    )
+    start.add_argument(
+        "--branch",
+        help="open an issue-less lane on this fix/<slug> or docs/<slug> branch; needs --scope",
+    )
+    start.add_argument(
+        "--pr",
+        dest="pull_request",
+        type=usage.positive_int,
+        metavar="N",
+        help="open a lane on this open pull request's head branch; needs --no-item",
+    )
+    start.add_argument(
+        "--no-item",
+        choices=[kind.value for kind in workboard.NoItemKind],
+        help="with --pr: the issue-less classification the pull request would declare",
+    )
+    start.add_argument(
+        "--scope",
+        action="append",
+        help=(
+            "a repository-relative path; repeat --scope for more than one path; an item's "
+            "own body scope when omitted, always required with --branch"
+        ),
+    )
+    start.add_argument(
+        "--slug",
+        help=(
+            "an item's worktree/branch slug; derived from its title (lowercase, at most "
+            "40 characters) when omitted"
+        ),
+    )
+    start.add_argument("--whole", metavar="REASON", help=usage.WHOLE_HELP)
+    start.add_argument("--out-of-order", metavar="REASON", help=usage.OUT_OF_ORDER_HELP)
+    start.refused_combination = refused_combination
+
+
+def refused_combination(parsed: argparse.Namespace) -> str | None:
+    """The parser's refusal of arguments that name no single lane or carry an option the
+    lane's form does not take (START-32)."""
+    selected = {
+        _Form.ITEM: parsed.item,
+        _Form.BRANCH: parsed.branch,
+        _Form.PULL_REQUEST: parsed.pull_request,
+    }
+    given = [form for form, value in selected.items() if value is not None]
+    if len(given) != 1:
+        return f"name exactly one of {', '.join(_Form)}"
+    [form] = given
+    for flag, attribute, forms in _FORM_OPTIONS:
+        if getattr(parsed, attribute) is not None and form not in forms:
+            return f"{flag} goes only with {' or '.join(forms)}"
+    if form is _Form.PULL_REQUEST and parsed.no_item is None:
+        return f"{_Form.PULL_REQUEST} requires --no-item"
+    return None
+
+
+@dataclass(frozen=True)
+class _Lane:
+    """What `start` opens: the identity its claim carries and the worktree and branch it builds."""
+
+    identity: protocol.ClaimIdentity
+    target: cmd_claim.LaneWorktree
 
 
 def _runs_in_lane_worktree(context: RunContext, lane_branch: str) -> bool:
@@ -124,6 +227,37 @@ def _start_branch_and_slug(parsed: argparse.Namespace, context: RunContext) -> t
     return branch, slug
 
 
+def _item_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
+    branch, slug = _start_branch_and_slug(parsed, context)
+    path = checkout.sibling_worktree_path(context.toplevel, f"issue-{parsed.item}-{slug}")
+    return _Lane(
+        protocol.resolved_identity(parsed.item, branch), cmd_claim.LaneWorktree(path, branch)
+    )
+
+
+def _branch_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
+    """The issue-less lane `--branch` names, refusing a branch that is no `fix/<slug>` or
+    `docs/<slug>` (START-34), a missing `--scope` (START-35) and a missing identity
+    (START-03) before any git write."""
+    branch = parsed.branch
+    if not protocol.is_issueless_lane_branch(branch):
+        raise protocol.ClaimUnavailableError(_LANE_BRANCH_REFUSAL)
+    prefix, _separator, slug = branch.partition("/")
+    checkout.validate_slug(slug, subject="--branch slug")
+    if parsed.scope is None:
+        raise protocol.ClaimUnavailableError(cmd_claim.LANE_CLAIM_SCOPE_REQUIRED)
+    checkout.required_session_agent()
+    path = checkout.sibling_worktree_path(context.toplevel, f"{prefix}-{slug}")
+    return _Lane(protocol.LaneIdentity(), cmd_claim.LaneWorktree(path, branch))
+
+
+def _adopt_pull_request(parsed: argparse.Namespace, context: RunContext) -> int:
+    """`--pr`: the adoption `docs/specs/adopt.spec.md` specifies, for this session's own
+    identity."""
+    parsed.agent = checkout.required_session_agent()
+    return cmd_adopt.run(parsed, context)
+
+
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """Checks, then builds: a worktree already standing -- the
     caller's own lane, or a prior `start`'s at the computed path -- is
@@ -132,24 +266,26 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     nothing behind. The item, the store, and every check the claim makes
     read the main checkout's own board configuration, never a lane
     worktree's the caller stands in or claims in: a lane may be changing
-    its `board.toml`."""
+    its `board.toml`. A pull request is adopted instead (START-38)."""
+    if parsed.pull_request is not None:
+        return _adopt_pull_request(parsed, context)
     caller = context
     main_context = caller.for_directory(
         checkout.main_checkout_root(toplevel=caller.toplevel, command=_START_COMMAND),
         is_toplevel=True,
     )
-    branch, slug = _start_branch_and_slug(parsed, main_context)
+    lane = (
+        _item_lane(parsed, main_context)
+        if parsed.branch is None
+        else _branch_lane(parsed, main_context)
+    )
+    target, branch = lane.target, lane.target.branch
     observed = main_context.observation
     protocol.require_state_ref(observed)
-    live = observed.claims.get(
-        protocol.claim_key(protocol.resolved_identity(parsed.item, branch), branch)
-    )
+    live = observed.claims.get(protocol.claim_key(lane.identity, branch))
     if live is not None and _runs_in_lane_worktree(caller, live.branch):
         own_lane = cmd_claim.LaneWorktree(caller.toplevel, live.branch)
         return _claim_in_start_worktree(parsed, main_context, own_lane, observed, live)
-    target = cmd_claim.LaneWorktree(
-        _start_worktree_path(main_context.toplevel, number=parsed.item, slug=slug), branch
-    )
     if checkout.existing_start_worktree(target.path, branch):
         return _claim_in_start_worktree(parsed, main_context, target, observed, live)
     resumed = _resumable_start_claim(live, branch)

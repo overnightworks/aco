@@ -1320,10 +1320,8 @@ def session_agent() -> str | None:
     return None
 
 
-# One owner for `start`'s own path/branch naming scheme: the
-# same `<repo>-worktrees/issue-<n>-<slug>` / `<prefix>/issue-<n>-<slug>`
-# shape `ISOLATED_WORKTREE_RECIPE` already spells out by hand, so a lane
-# directory `start` creates looks exactly like one a person typed.
+# One owner for `start`'s own path/branch naming scheme: the same shape
+# `ISOLATED_WORKTREE_RECIPE` spells out by hand.
 _SLUG_MAX_LENGTH = 40
 _SLUG_COLLAPSE_PATTERN = re.compile(r"[^a-z0-9]+")
 
@@ -1352,28 +1350,30 @@ SLUG_SHAPE_RULE = (
 _SLUG_SHAPE_PATTERN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
-def validate_slug(slug: str) -> str:
+def validate_slug(slug: str, *, subject: str = "--slug") -> str:
     """`slug`, refused by name when it does not match the shape
-    `slug_from_title` itself always produces:
-    `--slug` is never sanitized the way a derived slug is, so a value with
-    uppercase letters, punctuation, or a leading/trailing/doubled `-` is
-    refused outright rather than silently accepted into a worktree path and
-    branch name a derived slug could never produce."""
+    `slug_from_title` always produces: a given slug is never sanitized the
+    way a derived one is, so uppercase letters, punctuation, or a
+    leading/trailing/doubled `-` never reach a worktree path or branch name.
+    `subject` names where the slug came from."""
     if len(slug) > _SLUG_MAX_LENGTH or _SLUG_SHAPE_PATTERN.fullmatch(slug) is None:
-        raise ClaimError(f"--slug must be {SLUG_SHAPE_RULE}")
+        raise ClaimError(f"{subject} must be {SLUG_SHAPE_RULE}")
     return slug
 
 
-def branch_prefix_for_identity() -> str:
-    """`start`'s own branch prefix: `session_agent`'s own
-    identity rendered as a short git-branch-safe token -- its first word,
-    lowercased (`"Claude head (coordinator)"` -> `"claude"`, `"Grok <id>"`
-    -> `"grok"`); refused when none resolves, since a worktree/branch
-    scheme needs a real name, never a guess."""
+def required_session_agent() -> str:
+    """This session's own identity, refused when none resolves: a worktree,
+    branch or claim needs a real name, never a guess (START-03)."""
     agent = session_agent()
     if agent is None:
         raise ClaimError(f"branch prefix is required: set {IDENTITY_ENVIRONMENT_ORDER}")
-    return agent.split()[0].lower()
+    return agent
+
+
+def branch_prefix_for_identity() -> str:
+    """`start`'s own branch prefix: the identity's first word, lowercased
+    (`"Claude head (coordinator)"` -> `"claude"`, `"Grok <id>"` -> `"grok"`)."""
+    return required_session_agent().split()[0].lower()
 
 
 def refuse_unsafe_start_branch(branch: str, *, prefix: str) -> None:

@@ -89,7 +89,7 @@ def test_next_names_an_old_ruling_in_text_and_json_when_the_item_is_pulled(
 
     assert (text.status, text.stdout) == (
         0,
-        "#10 score -10: Work\nNext: Claim #10.\nRun: aco claim 10 --scope <paths>\n"
+        "#10 score -10: Work\nNext: Claim #10.\nRun: aco start 10 --slug=work --scope <paths>\n"
         f"scope unknown\n{hint}\nparallel: unknown (first action names no scope)\nclose: none\n",
     )
     assert as_json.status == 0

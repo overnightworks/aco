@@ -888,7 +888,9 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
             ("next",),
             0,
             "#11 score 10: Top work\nNext: Claim #11.\n"
-            "Run: aco claim 11 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL + "\nSKIPPED\n"
+            "Run: aco start 11 --slug=top-work --scope <paths>\n"
+            + _UNKNOWN_SCOPE_NEXT_TAIL
+            + "\nSKIPPED\n"
             "#12: blocked by #11\n",
             id="names_the_highest_scored_actionable_item",
         ),
@@ -904,7 +906,7 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
                 "score": 10,
                 "title": "Top work",
                 "next": "Claim #11.",
-                "command": "aco claim 11 --scope <paths>",
+                "command": "aco start 11 --slug=top-work --scope <paths>",
                 "recovery": [],
                 "skipped": [{"number": 12, "reason": "blocked by #11"}],
                 "ruling_landings": None,
@@ -941,7 +943,9 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
             ("next",),
             0,
             "#9 score 10: Open blocker\nNext: Claim #9.\n"
-            "Run: aco claim 9 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL + "\nSKIPPED\n"
+            "Run: aco start 9 --slug=open-blocker --scope <paths>\n"
+            + _UNKNOWN_SCOPE_NEXT_TAIL
+            + "\nSKIPPED\n"
             "#10: blocked by #9\n",
             id="excludes_items_with_open_blockers",
         ),
@@ -974,7 +978,7 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
             ("next",),
             0,
             "#11 score -10: Top work\nNext: Claim #11.\n"
-            "Run: aco claim 11 --scope <paths>\n"
+            "Run: aco start 11 --slug=top-work --scope <paths>\n"
             + _UNKNOWN_SCOPE_NEXT_TAIL
             + "waiting on operator: #230\n",
             id="names_the_pullable_item_and_the_one_waiting_on_the_operator_apart",
@@ -991,7 +995,7 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
                 "score": -10,
                 "title": "Top work",
                 "next": "Claim #11.",
-                "command": "aco claim 11 --scope <paths>",
+                "command": "aco start 11 --slug=top-work --scope <paths>",
                 "recovery": [],
                 "skipped": [],
                 "ruling_landings": None,
@@ -1007,7 +1011,7 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
             ("next",),
             0,
             "#11 score -10: Top work\nNext: Claim #11.\n"
-            "Run: aco claim 11 --scope <paths>\n"
+            "Run: aco start 11 --slug=top-work --scope <paths>\n"
             + _SCOPE_UNKNOWN_NOTE_LINE
             + "parallel: unknown (first action names no scope)\nclose: #445\n"
             + f"waiting on operator: #441, #442, #443\n\nSKIPPED\n#444: waiting: {WAIT_TRIGGER}\n",
@@ -1025,7 +1029,7 @@ _NOTHING_NAMED_JSON: dict[str, object] = {
                 "score": -10,
                 "title": "Top work",
                 "next": "Claim #11.",
-                "command": "aco claim 11 --scope <paths>",
+                "command": "aco start 11 --slug=top-work --scope <paths>",
                 "recovery": [],
                 "skipped": [{"number": 444, "reason": f"waiting: {WAIT_TRIGGER}"}],
                 "ruling_landings": None,
@@ -1078,14 +1082,14 @@ def test_next_json_pins_the_raw_envelope_text_for_a_work_item_success(
         '"ahead_of_caller": [], "ahead_of_caller_unavailable": null, "audits": [], '
         '"number": 11, "score": 10, '
         '"title": "Top work", "next": "Claim #11.", '
-        '"command": "aco claim 11 --scope <paths>", "ruling_landings": null, '
+        '"command": "aco start 11 --slug=top-work --scope <paths>", "ruling_landings": null, '
         '"ruling_old": null}\n'
     )
 
 
 PULLED_WITH_REFINING_FIRST = (
     "#10 score -10: Work\nNext: Claim #10.\n"
-    "Run: aco claim 10 --scope <paths>\n"
+    "Run: aco start 10 --slug=work --scope <paths>\n"
     + _SCOPE_UNKNOWN_NOTE_LINE
     + "expectations unruled: refine before the pull\n"
     + _PARALLEL_UNKNOWN_TAIL.replace("close: none\n", "close: none\nwith head: #10 line 1\n")
@@ -1099,7 +1103,7 @@ PULLED_WITH_REFINING_FIRST = (
             (),
             body.ExpectationState.NONE,
             "#10 score -10: Work\nNext: Claim #10.\n"
-            "Run: aco claim 10 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL,
+            "Run: aco start 10 --slug=work --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL,
             id="no_expectation_entry_remains_actionable",
         ),
         pytest.param(
@@ -1112,7 +1116,7 @@ PULLED_WITH_REFINING_FIRST = (
             (ruled_expectation("Name it."), ruled_expectation("Remove it.", ruling="no")),
             body.ExpectationState.RULED,
             "#10 score -10: Work\nNext: Claim #10.\n"
-            "Run: aco claim 10 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL,
+            "Run: aco start 10 --slug=work --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL,
             id="fully_ruled_expectations_remain_actionable",
         ),
         pytest.param(
@@ -1177,7 +1181,7 @@ def test_next_pulls_an_unruled_item_and_names_only_unworkable_ones_as_skipped(
     assert capsys.readouterr().out == (
         "#11 score 10: Needs rulings\n"
         "Next: Claim #11.\n"
-        "Run: aco claim 11 --scope <paths>\n"
+        "Run: aco start 11 --slug=needs-rulings --scope <paths>\n"
         + _SCOPE_UNKNOWN_NOTE_LINE
         + "expectations unruled: refine before the pull\n"
         + _PARALLEL_UNKNOWN_TAIL
@@ -1195,7 +1199,7 @@ def test_next_pulls_an_unruled_item_and_names_only_unworkable_ones_as_skipped(
         "score": 10,
         "title": "Needs rulings",
         "next": "Claim #11.",
-        "command": "aco claim 11 --scope <paths>",
+        "command": "aco start 11 --slug=needs-rulings --scope <paths>",
         "ruling_landings": None,
         "ruling_old": None,
         "ruling_hint": "expectations unruled: refine before the pull",
@@ -2464,8 +2468,8 @@ def _seed_state_ref_item(repo: Path, remote: Path, number: int, content: str) ->
 
 
 @pytest.mark.parametrize(
-    ("command", "checkouts_agree"),
-    [(["status"], True), (["board", "--json"], True), (["next", "--json"], False)],
+    "command",
+    [["status"], ["board", "--json"], ["next", "--json"]],
     ids=["status", "board", "next"],
 )
 def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
@@ -2473,14 +2477,12 @@ def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     command: list[str],
-    checkouts_agree: bool,
 ) -> None:
     """A read run from `src/` of a checkout, or of a linked
     worktree, answers exactly as from that checkout's root -- git lists and
     archives a tree object relative to its own working directory, so the
     state tree must be read from the checkout root, never the process cwd.
-    The main checkout and a linked worktree answer alike, except `next`,
-    which advises `start` from the one and `claim` from the other."""
+    The main checkout and a linked worktree answer alike."""
     repo, _remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     linked = tmp_path / "linked"
     real_git(repo, "worktree", "add", "-q", "-b", "lane", str(linked))
@@ -2496,7 +2498,7 @@ def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
     main_root, main_subdirectory, linked_root, linked_subdirectory = answers
     assert (main_root[0], linked_root[0]) == (0, 0)
     assert (main_subdirectory, linked_subdirectory) == (main_root, linked_root)
-    assert (main_root == linked_root) is checkouts_agree
+    assert main_root == linked_root
 
 
 _UNREADABLE_NUMBERS = (
@@ -4226,7 +4228,7 @@ def test_next_skips_a_frozen_item_and_names_it_as_such(
     assert capsys.readouterr().out == (
         "#10 score -10: Lower work\n"
         "Next: Claim #10.\n"
-        "Run: aco claim 10 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL + "\n"
+        "Run: aco start 10 --slug=lower-work --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL + "\n"
         "SKIPPED\n"
         f"#301: waiting: {WAIT_TRIGGER}\n"
     )
@@ -4575,9 +4577,9 @@ _WIDE_SCOPE = ("src/a.py", "src/b.py", "src/c.py", "src/d.py", "src/e.py")
             _state_ref_item_body("Fresh Slug Title", scope=["src/x.py"]),
             ("src/x.py",),
             True,
-            "aco claim aco-00013a",
+            "aco start aco-00013a --slug=fresh-slug-title",
             _START_BRANCH,
-            id="linked_worktree_claims",
+            id="linked_worktree_starts_beside_the_main_checkout",
         ),
         pytest.param(
             _state_ref_item_body("!!! ???", scope=["src/x.py"]),
@@ -4596,22 +4598,14 @@ _WIDE_SCOPE = ("src/a.py", "src/b.py", "src/c.py", "src/d.py", "src/e.py")
             id="wide_scope_without_whole_starts_with_a_reason",
         ),
         pytest.param(
-            _state_ref_item_body("Fresh Slug Title", scope=list(_WIDE_SCOPE)),
-            _WIDE_SCOPE,
-            True,
-            "aco claim aco-00013a --whole <reason>",
-            _START_BRANCH,
-            id="wide_scope_without_whole_claims_with_a_reason",
-        ),
-        pytest.param(
             _state_ref_item_body(
                 "Fresh Slug Title", scope=list(_WIDE_SCOPE), whole="One sweep over five files."
             ),
             _WIDE_SCOPE,
-            True,
-            "aco claim aco-00013a",
+            False,
+            "aco start aco-00013a --slug=fresh-slug-title",
             _START_BRANCH,
-            id="wide_scope_with_whole_claims_as_is",
+            id="wide_scope_with_whole_starts_as_is",
         ),
         pytest.param(
             _state_ref_item_body("Fresh Slug Title", scope=["src"]),
@@ -4620,14 +4614,6 @@ _WIDE_SCOPE = ("src/a.py", "src/b.py", "src/c.py", "src/d.py", "src/e.py")
             "aco start aco-00013a --slug=fresh-slug-title --whole <reason>",
             _START_BRANCH,
             id="directory_scope_without_whole_starts_with_a_reason",
-        ),
-        pytest.param(
-            _state_ref_item_body("Fresh Slug Title", scope=["src"]),
-            ("src",),
-            True,
-            "aco claim aco-00013a --whole <reason>",
-            _START_BRANCH,
-            id="directory_scope_without_whole_claims_with_a_reason",
         ),
     ],
 )
@@ -4641,13 +4627,12 @@ def test_next_advises_a_pull_that_runs_as_printed_where_it_stands(
     expected_run: str,
     expected_branch: str,
 ) -> None:
-    """From the default branch's
-    checkout, where `claim` refuses, `next` advises `start` with the slug
-    `start` derives from the title, else the item id's own; from a linked
-    lane worktree it advises `claim`. A scope the width gate calls wide --
-    past three paths, or naming the trunk's `src` directory -- without a
-    body `whole` adds `--whole <reason>`. With the reason filled in, the
-    line runs in bash and claims the item on the lane branch."""
+    """From the default branch's checkout or a linked worktree, `next` advises
+    `start` with the slug `start` derives from the title, else the item id's
+    own. A scope the width gate calls wide -- past three paths, or naming the
+    trunk's `src` directory -- without a body `whole` adds `--whole <reason>`.
+    With the reason filled in, the line runs in bash and claims the item on
+    the lane branch."""
     repo, _remote, _seeded = _real_state_ref_repository(monkeypatch, tmp_path, {314: item_body})
     (repo / "src").mkdir()
     (repo / "src" / "x.py").write_text("x = 1\n")
@@ -4656,7 +4641,7 @@ def test_next_advises_a_pull_that_runs_as_printed_where_it_stands(
     push_repository_trunk(repo, "origin")
     if stands_in_lane:
         lane = tmp_path / "lane"
-        real_git(repo, "worktree", "add", "-q", "-b", _START_BRANCH, str(lane))
+        real_git(repo, "worktree", "add", "-q", "-b", "scratch-lane", str(lane))
         _stand_in_with_the_live_trunk(monkeypatch, lane)
 
     next_exit_code = issue_claim.main(["next"])
@@ -5474,7 +5459,7 @@ def test_next_caps_the_parallel_text_list_at_three_and_counts_the_rest(
 
     assert exit_code == 0
     assert capsys.readouterr().out == (
-        "#60 score -10: Alpha\nNext: Ship Alpha.\nRun: aco claim 60\n"
+        "#60 score -10: Alpha\nNext: Ship Alpha.\nRun: aco start 60 --slug=alpha\n"
         "parallel: #61 (1 path), #62 (1 path), #63 (1 path), and 2 more\n"
         "scope unknown: none\nclose: none\n"
     )
@@ -5958,7 +5943,9 @@ def test_next_names_other_work_and_lists_a_labelled_idea_apart(
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out == (
         "#11 score -10: Plain work\nNext: Claim #11.\n"
-        "Run: aco claim 11 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL + "ideas: #10\n"
+        "Run: aco start 11 --slug=plain-work --scope <paths>\n"
+        + _UNKNOWN_SCOPE_NEXT_TAIL
+        + "ideas: #10\n"
     )
 
     assert issue_claim.main(["--repo", REPOSITORY, "next", "--json"]) == 0
@@ -6074,7 +6061,9 @@ def test_next_takes_the_configured_idea_label_instead_of_the_default(
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out == (
         "#10 score -10: Plain work\nNext: Claim #10.\n"
-        "Run: aco claim 10 --scope <paths>\n" + _UNKNOWN_SCOPE_NEXT_TAIL + "ideas: #11\n"
+        "Run: aco start 10 --slug=plain-work --scope <paths>\n"
+        + _UNKNOWN_SCOPE_NEXT_TAIL
+        + "ideas: #11\n"
     )
 
 
@@ -6689,10 +6678,6 @@ def _state_ref_item_state(repo: Path, tip: str, number: int) -> body.RecordState
         ),
         pytest.param(["board", "--json"], list(RECORDED_ORIGIN_HEAD_READ), id="board-head"),
         pytest.param(["next"], list(RECORDED_ORIGIN_HEAD_READ), id="next-head"),
-        # Only `next`, `start` and `rescope` call
-        # `checkout.resolve_path_checkout`; `check`, `status`, `board` and
-        # `brief` never reach the commit read.
-        pytest.param(["next"], _COMMIT_READ, id="next-commit"),
     ],
 )
 def test_a_failed_trunk_read_refuses_with_gits_text_instead_of_guessing(
@@ -7950,7 +7935,7 @@ def _patch_status_store(
         ),
         pytest.param(["check", "10"], "ISSUE #10 body incomplete: ", id="check"),
         pytest.param(["next"], "#10: body incomplete: ", id="next"),
-        pytest.param(["next", "--json"], '"command": "aco claim 11 ', id="next-json"),
+        pytest.param(["next", "--json"], '"command": "aco start 11 ', id="next-json"),
         pytest.param(["status", "10"], "UNCLAIMED issue #10", id="status"),
         pytest.param(["board", "--json"], '"actionable_reason": "blocked by #11"', id="board-json"),
     ],
@@ -11567,12 +11552,11 @@ def _state_ref_command(
 
 
 def _state_ref_next_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> _CountedRun:
-    """`next` reads its checkout once more, resolved from the held toplevel
-    as `start` resolves it, to tell whether `claim` runs there."""
+    """`next` reads the checkout it runs in once."""
     repo, _remote, _oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     return _CountedRun(
         ["next", "--json"],
-        toplevel_reads={None: 1, repo: 1},
+        toplevel_reads={None: 1},
         config_reads={repo: 1},
         observations={repo: 1},
     )

@@ -39,7 +39,6 @@ other printable space are text.
 | a work item is the top action | NEXT-02, NEXT-03 | NEXT-11 |
 | an item has an open dependent in any repository | NEXT-72 | NEXT-11 |
 | an item's level is `first` | NEXT-02, NEXT-78..88 | NEXT-11 |
-| that action, run outside a linked non-default worktree | NEXT-41 | NEXT-11 |
 | that action's scope is wide and the body names no `whole` | NEXT-42 | NEXT-11 |
 | that item's expectations are proposed or old-ruled | NEXT-04 | NEXT-11 |
 | that item carries a withdrawn expectation line | NEXT-48 | NEXT-11 |
@@ -105,9 +104,9 @@ other printable space are text.
 
 ## A work item action
 
-- NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (NEXT-88), `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch; exit `0` (E-NEXT-01).
+- NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (NEXT-88), `Next: <item's own Next>`, `Run: aco start <n> --slug=<slug>` (title's slug, else id) from any checkout; exit `0` (E-NEXT-14).
 - NEXT-72: An item's score adds 20 per open dependent in any repository, counted as `unblocks_count` (`github`: the listing's count; `state-ref`: open `blocked_by` items); it ranks as `blocker`.
-- NEXT-41: From any other checkout, where `claim` refuses, `Run:` is `aco start <n> --slug=<slug>`, the title's slug, else the id: `!!! ???` gives the number under `github`, the id under `state-ref` (E-NEXT-14).
+- NEXT-41 (retired).
 - NEXT-42: A scope `claim` calls wide here (four paths, or a directory such as `src`) and no body `whole` ends `Run:` with `--whole <reason>`; with `whole` set, it is left out (E-NEXT-14).
 - NEXT-37: Text shows each display control in a title, `Next`, slice title or `SKIPPED` reason as its escape: `a\x1b[2J` prints as typed; TAB, NBSP and `Größe` as is; `--json` unchanged but BODY-68.
 - NEXT-03: An item naming its own top-level `scope` drops `--scope` from `Run:`; a scopeless item's `Run:` ends `--scope <paths>` and gains a further `scope unknown` line (see E-NEXT-02).
@@ -292,7 +291,7 @@ Setup: bare-remote, fake `gh`, issue `#10` open, complete, `scope = ["README.md"
 $ aco next
 #10 score -10: Work
 Next: Claim #10.
-Run: aco claim 10
+Run: aco start 10 --slug=work
 parallel: none
 scope unknown: none
 close: none
@@ -307,7 +306,7 @@ Setup: bare-remote, fake `gh`, issue `#10` open, no `scope`, one proposed `[[exp
 $ aco next
 #10 score -10: Work
 Next: Claim #10.
-Run: aco claim 10 --scope <paths>
+Run: aco start 10 --slug=work --scope <paths>
 scope unknown
 expectations unruled: refine before the pull
 parallel: unknown (first action names no scope)
@@ -352,7 +351,7 @@ Setup: bare-remote, fake `gh`, six open items each naming its own disjoint scope
 $ aco next
 #60 score -10: Alpha
 Next: Ship Alpha.
-Run: aco claim 60
+Run: aco start 60 --slug=alpha
 parallel: #61 (1 path), #62 (1 path), #63 (1 path), and 2 more
 scope unknown: none
 close: none
@@ -371,7 +370,7 @@ RECOVERY
 
 #70 score 40: Top ranked work
 Next: Ship it.
-Run: aco claim 70
+Run: aco start 70 --slug=top-ranked-work
 parallel: none
 scope unknown: none
 close: #71, #72
@@ -466,14 +465,14 @@ Setup: bare-remote, fake `gh`; `#230` is labelled `security` and carries a `wait
 $ aco next
 #11 score -10: Top work
 Next: Claim #11.
-Run: aco claim 11 --scope <paths>
+Run: aco start 11 --slug=top-work --scope <paths>
 scope unknown
 parallel: unknown (first action names no scope)
 close: none
 waiting on operator: #230
 exit 0
 $ aco next --json
-{"ok": true, "reason": "work_item", "recovery": [], "skipped": [], "parallel": {"first_scope_unknown": true, "candidates": [], "scope_unknown": []}, "close": [], "waiting_on_operator": [230], "ideas": [], "number": 11, "score": -10, "title": "Top work", "next": "Claim #11.", "command": "aco claim 11 --scope <paths>", "ruling_landings": null, "ruling_old": null}
+{"ok": true, "reason": "work_item", "recovery": [], "skipped": [], "parallel": {"first_scope_unknown": true, "candidates": [], "scope_unknown": []}, "close": [], "waiting_on_operator": [230], "ideas": [], "number": 11, "score": -10, "title": "Top work", "next": "Claim #11.", "command": "aco start 11 --slug=top-work --scope <paths>", "ruling_landings": null, "ruling_old": null}
 exit 0
 ```
 
@@ -492,7 +491,7 @@ close: none
 exit 0
 ```
 
-`aco start 10 --slug=work` then builds `issue-10-work` beside the checkout and claims `#10` there, as E-NEXT-01's `claim` would from that worktree. A title yielding no slug, such as `!!! ???`, prints `Run: aco start 10 --slug=10`; under `storage = "state-ref"` the id's own, `Run: aco start aco-1234ab --slug=aco-1234ab`.
+`aco start 10 --slug=work` then builds `issue-10-work` beside the checkout and claims `#10` there; E-NEXT-01 prints the same line from a linked worktree. A title yielding no slug, such as `!!! ???`, prints `Run: aco start 10 --slug=10`; under `storage = "state-ref"` the id's own, `Run: aco start aco-1234ab --slug=aco-1234ab`.
 
 The same item with `scope` naming five paths and no `whole` prints `Run: aco start 10 --slug=work --whole <reason>`; with the reason filled in, `aco start 10 --slug=work --whole 'One sweep over five files.'` claims it.
 
@@ -504,7 +503,7 @@ Setup: bare-remote, fake `gh`, each container with no open child; `#441` carryin
 $ aco next
 #11 score -10: Top work
 Next: Claim #11.
-Run: aco claim 11 --scope <paths>
+Run: aco start 11 --slug=top-work --scope <paths>
 scope unknown
 parallel: unknown (first action names no scope)
 close: none
@@ -525,7 +524,7 @@ Setup: bare-remote, fake `gh`, `#7` with a ruled yes/no line 1 and an option lin
 $ aco next
 #11 score -10: Top work
 Next: Claim #11.
-Run: aco claim 11 --scope <paths>
+Run: aco start 11 --slug=top-work --scope <paths>
 scope unknown
 parallel: unknown (first action names no scope)
 close: none
@@ -620,7 +619,7 @@ Setup: bare-remote, fake `gh`, `#7` has one open option line and no `wait`, `#8`
 $ aco next
 #8 score -10: Frei
 Next: Claim #8.
-Run: aco claim 8 --scope <paths>
+Run: aco start 8 --slug=frei --scope <paths>
 scope unknown
 parallel: unknown (first action names no scope)
 close: none
@@ -653,7 +652,7 @@ Setup: bare-remote, fake `gh`, issue `#10` open, complete, `scope = ["README.md"
 $ aco next
 #10 score 10: Work
 Next: Claim #10.
-Run: aco claim 10
+Run: aco start 10 --slug=work
 parallel: none
 scope unknown: none
 close: none
@@ -668,7 +667,7 @@ Setup: bare-remote, fake `gh`, container `#7` with no open child, one `[[slice]]
 $ aco next
 #8 score -10: Frei
 Next: Claim #8.
-Run: aco claim 8 --scope <paths>
+Run: aco start 8 --slug=frei --scope <paths>
 scope unknown
 parallel: unknown (first action names no scope)
 close: none
@@ -703,7 +702,7 @@ Setup: bare-remote, fake `gh`, a free Task `#70` with `Next` line `Ship it.`, a 
 $ aco next
 #70 score -10: Top ranked work
 Next: Ship it.
-Run: aco claim 70
+Run: aco start 70 --slug=top-ranked-work
 parallel: none
 scope unknown: none
 close: #73
@@ -721,7 +720,7 @@ Setup: bare-remote, fake `gh`, three free Tasks at score -10, each naming its ow
 $ aco next
 #43 first score -10: Task 43
 Next: Ship 43.
-Run: aco claim 43
+Run: aco start 43 --slug=task-43
 parallel: #42 (1 path), #41 (1 path)
 scope unknown: none
 close: none

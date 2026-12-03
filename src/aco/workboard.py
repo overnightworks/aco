@@ -1869,18 +1869,10 @@ class PullScope:
         return (WHOLE_PLACEHOLDER,) if self.wide and self.whole is None else ()
 
 
-def work_item_claim_command(number: int, storage: Storage, pull: PullScope) -> str:
-    """The one `claim` advice for work item `number` (NEXT-03),
-    scoped by `pull`."""
-    arguments = ("claim", item_argument(number, storage))
-    return _pull_command(arguments, pull.advised_paths(), pull.placeholders())
-
-
 def work_item_start_command(number: int, storage: Storage, slug: str, pull: PullScope) -> str:
-    """The `start` advice for work item `number`, scoped as its
-    `work_item_claim_command` is, for a caller standing where `claim`
-    refuses, naming `slug` so the worktree and branch it builds are the
-    ones the advice shows."""
+    """The `start` advice for work item `number` (NEXT-03), scoped by `pull`,
+    naming `slug` so the worktree and branch it builds are the ones the
+    advice shows."""
     arguments = ("start", item_argument(number, storage), AdviceOption("--slug", slug))
     return _pull_command(arguments, pull.advised_paths(), pull.placeholders())
 

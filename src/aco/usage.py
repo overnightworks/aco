@@ -9,6 +9,28 @@ from typing import NoReturn, TypedDict, Unpack, cast, overload
 from . import protocol
 
 ITEM_OR_BRANCH_SENTENCE = "name either an item or --branch, not both and not neither"
+ITEM_REF_HELP = "an item, as aco-xxxxxx, #n, or the bare number n"
+WHOLE_HELP = (
+    "one sentence why this wide scope does not split; required for more than "
+    "three paths, any directory, or, once the repository has at least twelve "
+    "versioned files, more than a quarter of them"
+)
+# Shared by `claim` and `start`: CLM-09's own contract, spelled once so `start`'s pass-through
+# help text can never drift from what `claim` does with the flag (the reason is never stored).
+OUT_OF_ORDER_HELP = (
+    "refuses a claim without a reason when a higher-priority actionable item is free or "
+    "an open blocker remains; the reason is never stored, only downgrading the check"
+)
+
+
+def positive_int(text: str) -> int:
+    try:
+        number = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {text!r}") from None
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"{text} is not a positive number")
+    return number
 
 
 class UsageError(protocol.ClaimError):
@@ -63,6 +85,8 @@ class UsageErrorParser(argparse.ArgumentParser):
         self.declared_actions: list[argparse.Action] = []
         self.received_tokens: tuple[str, ...] | None = None
         self.subcommands: Subcommands | None = None
+        # The sentence refusing a parsed combination of options that no group can express.
+        self.refused_combination: Callable[[argparse.Namespace], str | None] | None = None
         super().__init__(prog=prog, description=description, allow_abbrev=False)
         # Python 3.14 hands every subparser `color=` and its formatter reads
         # this attribute; earlier versions never read it.
@@ -97,6 +121,13 @@ class UsageErrorParser(argparse.ArgumentParser):
             self.subcommands.forget_received_tokens()
         self.received_tokens = tuple(sys.argv[1:] if args is None else args)
         parsed = super().parse_known_args(self.received_tokens, namespace)
+        sentence = (
+            None
+            if self.refused_combination is None
+            else self.refused_combination(cast("argparse.Namespace", parsed[0]))
+        )
+        if sentence is not None:
+            self.error(sentence)
         return cast("tuple[NamespaceT | argparse.Namespace, list[str]]", parsed)
 
     def error(self, message: str) -> NoReturn:

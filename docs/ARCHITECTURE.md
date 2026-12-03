@@ -237,7 +237,7 @@ under aco's state directory, named by a digest of the forge repository id and
 the item number. `decide.turn` is that lock plus the fresh read, then one write;
 the item and claim commands, `aco mcp` tools and the board write under the lock
 through `decide.write_item_body`, the one writer, except a whole-body `aco item edit`
-under `state-ref`, which calls the board directly. `aco adopt` and the land
+under `state-ref`, which calls the board directly. `aco start --pr` and the land
 queue write through the forge writer, unlocked. A writer that finds
 the lock held prints one line to stderr and waits, so writers here never
 overwrite each other's bodies. A whole-body `aco item edit` also compares

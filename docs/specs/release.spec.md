@@ -76,7 +76,7 @@ Omitting the positional issue number selects lane mode; REL-03, REL-57 and
 REL-58 resolve it from the explicit `--branch` or the checkout branch.
 
 - REL-03: A lane branch outside `docs/`/`fix/` refuses `branch '<branch>' is not an issueless lane; pass an issue number, or check out a branch prefixed 'docs/' or 'fix/'`, exit `2`, except as REL-57/58 say.
-- REL-57: A lane-mode release on a branch holding a live lane claim selects that claim whatever the branch's prefix; `aco claim` still refuses that branch (CLM-07).
+- REL-57: A lane-mode release on a branch holding a live lane claim selects that claim whatever the branch's prefix; `aco start --branch` still refuses that branch (START-34).
 - REL-58: A github `--merged <pr>` lane release without `--claim-id`, on such a branch that no live claim holds, issue or lane, is REL-47's rerun once its merge verifies (REL-16, REL-17, REL-54).
 - REL-04: An explicit `--branch <branch>` selects that claim by name and never reads the checkout's current branch at all (see E-REL-01).
 - REL-05: `--branch` omitted together with an issue number and `--claim-id` skips reading the checkout branch entirely, the same as an explicit `--branch` would.

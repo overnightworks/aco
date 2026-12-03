@@ -120,7 +120,9 @@ def world(
 
 
 def adopt(capsys: pytest.CaptureFixture[str], *arguments: str, kind: str = "deps") -> CliRun:
-    return run_cli(["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", kind, *arguments], capsys)
+    return run_cli(
+        ["start", "--pr", str(ADOPTED_PULL_REQUEST), "--no-item", kind, *arguments], capsys
+    )
 
 
 def adopted_claim(world: AdoptionWorld) -> protocol.ActiveClaim:

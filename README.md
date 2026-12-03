@@ -53,13 +53,14 @@ names something to do, a recurring audit is due or a card is ruled (`docs/specs/
 
 ## Other modes
 
-- **Issueless lanes.** On a `docs/` or `fix/` branch, `aco claim --scope PATH`
-  claims without an issue; the pull request carries `No-Item: docs|fix|deps`
-  (a dependabot pull request without the line counts as `deps`) and
-  `aco release --merged <pull request>` ends the claim once the forge shows the
-  merge (`docs/specs/claim.spec.md`, `docs/specs/landing-grammar.spec.md`).
-- **Foreign pull requests.** `aco adopt <pull request> --no-item <kind>` turns
-  a bot's pull request into such a lane (`docs/specs/adopt.spec.md`).
+- **Issueless lanes.** `aco start --branch fix/<slug> --scope PATH` (or
+  `docs/<slug>`) builds the worktree and branch and claims without an issue; the
+  pull request carries `No-Item: docs|fix|deps` (a dependabot pull request
+  without the line counts as `deps`) and `aco release --merged <pull request>`
+  ends the claim once the forge shows the merge (`docs/specs/start.spec.md`,
+  `docs/specs/landing-grammar.spec.md`).
+- **Foreign pull requests.** `aco start --pr <pull request> --no-item <kind>`
+  turns a bot's pull request into such a lane (`docs/specs/adopt.spec.md`).
 - **No forge.** Pinning `storage = "state-ref"` keeps items as files; use
   `aco item new/show/edit/close` and land with a `Work-Item:` trailer on the
   trunk commit; `aco release --merged <sha>` checks the local trunk, not a forge
