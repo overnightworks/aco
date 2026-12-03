@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 import tomllib
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -250,7 +251,7 @@ def publish_claims_from_a_second_clone(
     """Publish fixture claims without stamping or anchoring the landing clone.
 
     `claimed_at` dates the claim commits, which `aco status` reads each claim's age from."""
-    seed = landing_clone.parent / "seed"
+    seed = Path(tempfile.mkdtemp(prefix="seed-", dir=landing_clone.parent))
     real_git(landing_clone.parent, "clone", "-q", str(remote), str(seed))
     observed = seed.resolve() != landing_clone.resolve()
     expected = True

@@ -2,11 +2,21 @@
 and parent requirements, `aco adopt`'s preflight, plus the claim width gate."""
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from functools import cache
+from dataclasses import dataclass, replace
+from functools import cache, cached_property
 from pathlib import Path
 
-from . import ahead_of_caller, body, checkout, forge, protocol, refusal_text, wide_scope, workboard
+from . import (
+    ahead_of_caller,
+    body,
+    checkout,
+    claim_overlap,
+    forge,
+    protocol,
+    refusal_text,
+    wide_scope,
+    workboard,
+)
 from .container_verdict import (
     ChildlessContainerVerdict,
     CloseVerdict,
@@ -15,7 +25,13 @@ from .container_verdict import (
     UnprintableRowVerdict,
     childless_container_verdict,
 )
-from .session import RunContext, trunk_lane_shared_reading, uncovered_paths
+from .session import (
+    LaneSharedReading,
+    RunContext,
+    paths_outside_claim,
+    trunk_lane_shared_reading,
+    uncovered_paths,
+)
 
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
@@ -190,11 +206,7 @@ def dependency_rule_defect(
         return paths
     outside = sorted(path for path in paths if not config.covers_dependency_path(path))
     if outside:
-        named = protocol.named_with_overflow_count(
-            tuple(
-                workboard.truncated_display_name(protocol.terminal_text(path)) for path in outside
-            )
-        )
+        named = claim_overlap.named_paths(outside)
         before = "changes "
         after = (
             f", which dependency_paths in {workboard.CONFIG_PATH.as_posix()} does not name; "
@@ -221,33 +233,48 @@ def _landing_listing(
     return listing
 
 
-def claim_scope_defect(
+@dataclass(frozen=True)
+class LandingScope:
+    """What a landing's listing makes of its live `claim`: the paths other claims are
+    judged against (`counted`, every listed path but those only a lane-shared entry
+    covers, LAND-99) and the ones the claim and the trunk's lane-shared entries leave
+    `uncovered` (LAND-87, LAND-88)."""
+
+    claim: protocol.ActiveClaim
+    counted: tuple[str, ...]
+    uncovered: tuple[str, ...]
+
+
+def landing_scope(
     context: LandingCheckContext,
     claim: protocol.ActiveClaim,
     listed: Callable[[], workboard.ClassificationDefect | frozenset[str]],
-) -> workboard.ClassificationDefect | None:
-    """Why the pull request changes paths its live `claim` and the trunk's
-    lane-shared entries do not cover (LAND-87, LAND-88)."""
-    paths = listed()
-    if isinstance(paths, workboard.ClassificationDefect):
-        return paths
-    outside = uncovered_paths(
-        claim.scope,
-        sorted(paths),
-        lambda: trunk_lane_shared_reading(
-            context.run.configured_canonical_remote, context.run.toplevel
-        ),
+) -> workboard.ClassificationDefect | LandingScope:
+    """The scope of the pull request's listing, or why that listing is no
+    complete one (LAND-73..76). The trunk's lane-shared entries are read only when
+    the claim's scope leaves a path."""
+    listing = listed()
+    if isinstance(listing, workboard.ClassificationDefect):
+        return listing
+    paths = tuple(sorted(listing))
+    uncovered = uncovered_paths(claim.scope, paths, lambda: context.lane_shared)
+    only_lane_shared = set(paths_outside_claim(claim.scope, (), paths)) - set(uncovered)
+    return LandingScope(
+        claim, tuple(path for path in paths if path not in only_lane_shared), uncovered
     )
-    if outside:
-        named = protocol.named_with_overflow_count(
-            tuple(
-                workboard.truncated_display_name(protocol.terminal_text(path)) for path in outside
-            )
-        )
-        return workboard.ClassificationDefect(
-            f"changes {named}, which its claim does not cover; rescope the claim or revert them"
-        )
-    return None
+
+
+def landing_notes(
+    context: LandingCheckContext, claims: tuple[protocol.ActiveClaim, ...], scope: LandingScope
+) -> tuple[str, ...]:
+    """The lines an accepted pull request prints beside its acceptance (CHECK-26)."""
+    return claim_overlap.landing_notes(
+        replace(scope.claim, scope=scope.counted),
+        scope.uncovered,
+        tuple(claim for claim in claims if claim.claim_id != scope.claim.claim_id),
+        context.run,
+        lambda: context.lane_shared,
+    )
 
 
 def _ahead_of_caller_defect(
@@ -259,7 +286,7 @@ def _ahead_of_caller_defect(
     malformed at its head (LAND-94); a pull request that does not change the list is not
     judged by it."""
     paths = listing()
-    # A listing defect was refused by the claim-scope check before this rule runs.
+    # A listing defect was refused by the landing-scope decision before this rule runs.
     if isinstance(paths, workboard.ClassificationDefect) or ahead_of_caller.LIST_PATH not in paths:
         return None
     text = context.client.file_at_commit(Path(ahead_of_caller.LIST_PATH), expected_head)
@@ -278,8 +305,9 @@ def _no_item_defect(
     detail: forge.Landing,
     kind: workboard.NoItemKind,
     listing: Callable[[], workboard.ClassificationDefect | frozenset[str]],
-) -> workboard.ClassificationDefect | None:
-    """Why this repository does not accept an issue-less landing as declared.
+) -> workboard.ClassificationDefect | LandingScope:
+    """Why this repository does not accept an issue-less landing as declared, or its
+    claim's scope of the listing.
 
     A `No-Item` lane owns no issue, so it needs its own lane claim and may
     retire nothing: a closing reference here would close an item no claim and
@@ -296,7 +324,7 @@ def _no_item_defect(
         dependency_defect = dependency_rule_defect(context.run.config, listing)
         if dependency_defect is not None:
             return dependency_defect
-    return claim_scope_defect(context, claim, listing)
+    return landing_scope(context, claim, listing)
 
 
 def closing_reference_defect(body: str, repository: str) -> workboard.ClassificationDefect | None:
@@ -325,6 +353,12 @@ class LandingCheckContext:
     @property
     def client(self) -> forge.ForgeReader:
         return self.run.forge
+
+    @cached_property
+    def lane_shared(self) -> LaneSharedReading:
+        """The trunk's lane-shared entries, read at most once per check and
+        shared by the landing-scope decision and the peers' held paths (LAND-90)."""
+        return trunk_lane_shared_reading(self.run.configured_canonical_remote, self.run.toplevel)
 
 
 @dataclass(frozen=True)
@@ -462,8 +496,9 @@ def _work_item_defect(
     detail: forge.Landing,
     item: workboard.IssueReference,
     listing: Callable[[], workboard.ClassificationDefect | frozenset[str]],
-) -> workboard.ClassificationDefect | None:
-    """Why this repository does not accept `item` as the landing pull request's work item."""
+) -> workboard.ClassificationDefect | LandingScope:
+    """Why this repository does not accept `item` as the landing pull request's work item,
+    or its claim's scope of the listing."""
     if item.repository != context.repository:
         return workboard.ClassificationDefect(
             f"names work item {item} of another repository, which holds no claim here"
@@ -477,7 +512,7 @@ def _work_item_defect(
     closing_defect = _closing_defect(detail, context.repository, item, requirement)
     if closing_defect is not None:
         return closing_defect
-    return claim_scope_defect(context, claim, listing)
+    return landing_scope(context, claim, listing)
 
 
 def cross_repository_defect(
@@ -545,21 +580,22 @@ def classification_defect(
     classification: workboard.Classification,
     *,
     expected_head: str,
-) -> workboard.ClassificationDefect | None:
-    """Whether `classification`'s own claim, parent, and closing rules hold: the second half of
+) -> workboard.ClassificationDefect | LandingScope:
+    """Why `classification`'s own claim, parent, and closing rules do not hold, or the claim's
+    scope of the listing: the second half of
     `cmd_check._checked_classification`, split out so
     a caller needing a live-store read only for this half (`land`'s own
     preflight, which fetches store state no earlier than this) never pays
     for one just to read the pull request's own shape."""
     listing = _landing_listing(context, detail, expected_head)
-    defect = (
+    decided = (
         _no_item_defect(context, claims, detail, classification.kind, listing)
         if isinstance(classification, workboard.NoItemClassification)
         else _work_item_defect(context, claims, detail, classification.item, listing)
     )
-    if defect is not None:
-        return defect
-    return _ahead_of_caller_defect(context, listing, expected_head)
+    if isinstance(decided, workboard.ClassificationDefect):
+        return decided
+    return _ahead_of_caller_defect(context, listing, expected_head) or decided
 
 
 @dataclass(frozen=True)

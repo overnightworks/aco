@@ -47,6 +47,7 @@ def arrange_merged_pull_request(
     forge_reports_merged: bool = True,
     forge_merge_commit: str | None = None,
     claim_after_the_merge: tuple[str, ...] | None = None,
+    scope: tuple[str, ...] = ("feature.txt",),
 ) -> MergedPullRequest:
     """`trailers` end the merge commit's message, the authority a release reads;
     `pull_request_body` is the forge's mutable text. The claim is published last on the
@@ -82,6 +83,7 @@ def arrange_merged_pull_request(
                 identity=identity,
                 branch=claim_branch or branch,
                 claim_id="landing",
+                scope=scope,
                 base=protocol.ObjectId(claim_base),
             ),
         )

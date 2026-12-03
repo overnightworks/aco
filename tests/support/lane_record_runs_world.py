@@ -37,6 +37,7 @@ MEASURED = (
     "lane_files:",
     "lane_added:",
     "lane_deleted:",
+    "lane_uncovered:",
     "lane_size:",
 )
 SUMMED_TRAILERS = (

@@ -28,7 +28,7 @@
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
-"tests/test_cmd_land_preflight_claim.py" = 850
+"tests/test_cmd_land_preflight_claim.py" = 837
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2462
@@ -273,9 +273,6 @@ uncited = [
     "CLAIM-23",
     "CLAIM-28",
     "CLAIM-30",
-    "CLAIM-31",
-    "CLAIM-33",
-    "CLAIM-34",
     "CLAIM-39",
     "CLAIM-40",
     "CLAIM-42",

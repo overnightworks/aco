@@ -25,6 +25,8 @@ from check_pull_request_fixtures import (
     PullRequestWorld,
     accepted_with_parent,
     declares,
+    item_world,
+    listing_of,
     outside,
     refused,
     refused_with_parent,
@@ -60,12 +62,6 @@ UNLISTED_CHANGE = "changed while aco listed its files; run the command again"
 OTHER_HEAD = "b" * 40
 DEPS_WORLD = replace(LANE_WORLD, dependency_paths=DEPENDENCY_PATHS)
 UNCLAIMED_DEPS_WORLD = replace(DEPS_WORLD, claims=())
-
-
-def listing_of(*paths: str) -> forge.PullRequestChanges:
-    return pull_request_listing(
-        MERGE_COMMIT_SHA, *(forge.ChangedFile(path, None) for path in paths)
-    )
 
 
 def deps_world(listing: forge.PullRequestChanges | forge.ForgeError) -> PullRequestWorld:
@@ -329,6 +325,13 @@ LISTING_REFUSALS = {
         "lists 2 of its 1 changed files; aco judges only a complete listing",
         listing_of_files(2, reported=1),
     ),
+    "incomplete-listing-of-a-work-item-pull-request": refused(
+        WORK_ITEM_BODY,
+        "lists 2 of its 1 changed files; aco judges only a complete listing",
+        5,
+        item_world(listing_of_files(2, reported=1)),
+        (12,),
+    ),
     "head-moves-while-listing": listed_and_refused(
         UNLISTED_CHANGE,
         replace(listing_of("uv.lock"), after=forge.ListingReading(OTHER_HEAD, 1)),
@@ -369,28 +372,22 @@ def test_a_deps_pull_request_changing_a_path_no_dependency_path_names_is_refused
 
 
 @pytest.mark.parametrize(("case", "flags"), rendered(LISTING_REFUSALS))
-def test_a_deps_pull_request_is_judged_only_on_a_complete_unchanged_listing(
+def test_a_pull_request_is_judged_only_on_a_complete_unchanged_listing(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-73, LAND-75, LAND-76, CHECK-10, CHECK-01"""
+    """Spec: LAND-73, LAND-75, LAND-76, LAND-90, CHECK-10, CHECK-01"""
     check_pull_request(case, flags)
 
 
-def item_world(
-    listing: forge.PullRequestChanges, *, scope: tuple[str, ...] = ("README.md",), shared: str = ""
-) -> PullRequestWorld:
-    claim = claim_intent(identity=protocol.IssueIdentity(72), branch=LANDING_BRANCH, scope=scope)
-    return PullRequestWorld(
-        claims=(claim,), listing=listing, lane_shared=(shared,) if shared else ()
+def item_noted(named: str, world: PullRequestWorld) -> PullRequestCase:
+    return declares(
+        WORK_ITEM_BODY,
+        f"Work-Item: {WORK_ITEM}",
+        5,
+        world,
+        (12,),
+        notes=(f"uncovered: {named}",),
     )
-
-
-def uncovered(named: str) -> str:
-    return f"changes {named}, which its claim does not cover; rescope the claim or revert them"
-
-
-def item_refused(named: str, world: PullRequestWorld) -> PullRequestCase:
-    return refused(WORK_ITEM_BODY, uncovered(named), 5, world, (12,))
 
 
 NARROW_DEPS_WORLD = replace(
@@ -416,28 +413,21 @@ COVERED_PATHS = {
 }
 
 UNCOVERED_PATHS = {
-    "incomplete-listing": refused(
-        WORK_ITEM_BODY,
-        "lists 2 of its 1 changed files; aco judges only a complete listing",
-        5,
-        item_world(listing_of_files(2, reported=1)),
-        (12,),
-    ),
-    "work-item-path-outside": item_refused(
+    "work-item-path-outside": item_noted(
         "docs/x.md", item_world(listing_of("README.md", "docs/x.md"))
     ),
-    "four-paths-outside": item_refused("a, b, c, and 1 more", item_world(listing_of(*"dcba"))),
-    "untracked-lane-shared-covers-nothing": item_refused(
+    "four-paths-outside": item_noted("a, b, c, and 1 more", item_world(listing_of(*"dcba"))),
+    "untracked-lane-shared-covers-nothing": item_noted(
         "scripts/registry.txt",
         item_world(listing_of("scripts/registry.txt"), shared="scripts/registry.txt"),
     ),
-    "rename-from-outside-into-scope": item_refused(
+    "rename-from-outside-into-scope": item_noted(
         "docs/old.md",
         item_world(
             pull_request_listing(MERGE_COMMIT_SHA, forge.ChangedFile("README.md", "docs/old.md"))
         ),
     ),
-    "scope-below-a-changed-path-covers-no-ancestor": item_refused(
+    "scope-below-a-changed-path-covers-no-ancestor": item_noted(
         "a",
         item_world(
             pull_request_listing(
@@ -446,18 +436,27 @@ UNCOVERED_PATHS = {
             scope=("a/b",),
         ),
     ),
-    "directory-prefix-is-no-directory": item_refused(
+    "directory-prefix-is-no-directory": item_noted(
         "docsX/a.md", item_world(listing_of("docsX/a.md"), scope=("docs",))
     ),
-    "docs-lane-outside-its-scope": refused(
+    "path-with-escape": item_noted(
+        r"src/\x1b]0;pwned\x07x.py", item_world(listing_of("src/\x1b]0;pwned\x07x.py"))
+    ),
+    "docs-lane-outside-its-scope": declares(
         NO_ITEM_BODY,
-        uncovered("other/x.py"),
+        "No-Item: docs",
         4,
         replace(LANE_WORLD, listing=listing_of("other/x.py")),
         (12,),
+        notes=("uncovered: other/x.py",),
     ),
-    "deps-lane-inside-dependency-paths-outside-its-claim": refused(
-        DEPS_BODY, uncovered("uv.lock"), 4, NARROW_DEPS_WORLD, (12,)
+    "deps-lane-inside-dependency-paths-outside-its-claim": declares(
+        DEPS_BODY,
+        "No-Item: deps",
+        4,
+        NARROW_DEPS_WORLD,
+        (12,),
+        notes=("uncovered: uv.lock",),
     ),
 }
 
@@ -486,10 +485,10 @@ def test_a_listing_the_claim_scope_covers_never_reads_the_trunk_configuration(
 
 
 @pytest.mark.parametrize(("case", "flags"), rendered(UNCOVERED_PATHS))
-def test_a_pull_request_changing_a_path_its_claim_does_not_cover_is_refused(
+def test_a_pull_request_changing_a_path_its_claim_does_not_cover_is_accepted_and_noted(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-87, LAND-88, LAND-74, LAND-77, LAND-90, CHECK-01"""
+    """Spec: LAND-87, LAND-88, LAND-74, LAND-77, LAND-90, CHECK-26, CHECK-01"""
     check_pull_request(case, flags)
 
 

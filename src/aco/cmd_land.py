@@ -76,12 +76,13 @@ class MergePath(StrEnum):
 
 class _Preflighted(NamedTuple):
     """What a passed preflight leaves the merge: the pull request, its classification, its
-    readiness and the way it merges."""
+    readiness, the way it merges and the notes printed before it (LANDCMD-102)."""
 
     detail: forge.Landing
     classification: workboard.Classification
     readiness: forge.LandingReadiness
     path: MergePath
+    notes: tuple[str, ...]
 
 
 def _land_not_open_refusal(number: int) -> str:
@@ -266,19 +267,17 @@ def _land_preflight(
     _refuse_land_head_config(client, readiness, context.run.config)
     _refuse_unlandable_item(client, structural)
     observed = claims_provider()
-    defect = policy.classification_defect(
-        context,
-        tuple(observed.claims.values()),
-        detail,
-        structural,
-        expected_head=readiness.head_sha,
+    claims = tuple(observed.claims.values())
+    decided = policy.classification_defect(
+        context, claims, detail, structural, expected_head=readiness.head_sha
     )
-    if defect is not None:
+    if isinstance(decided, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(
-            report.bounded_refusal(f"pull request #{number} {defect.message}")
+            report.bounded_refusal(f"pull request #{number} {decided.message}")
         )
     _land_authorized_claim(context, parsed, observed, detail, structural)
-    return _Preflighted(detail, structural, readiness, path)
+    notes = policy.landing_notes(context, claims, decided)
+    return _Preflighted(detail, structural, readiness, path, notes)
 
 
 def _land_authorized_claim(
@@ -701,6 +700,8 @@ def _land_merge_unmerged(
         ),
     )
     checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
+    for note in preflighted.notes:
+        print(note)
     if preflighted.path is MergePath.DOOR:
         door = cmd_land_door.merge(client, preflighted.detail, preflighted.readiness.head_sha)
         return _Merged(preflighted.detail, preflighted.classification, door.merge_commit, door)
@@ -715,7 +716,7 @@ def _land_merge_directly(
     rules: forge.BranchMergeRules,
     preflighted: _Preflighted,
 ) -> _Merged:
-    detail, classification, readiness, _ = preflighted
+    detail, classification, readiness, _, _ = preflighted
     allowed = _land_read(
         detail.number,
         "its merge rules",
@@ -733,7 +734,7 @@ def _land_merge_directly(
 def _land_merge_queued(
     context: RunContext, client: github.GitHubForge, preflighted: _Preflighted
 ) -> _Merged:
-    detail, classification, readiness, _ = preflighted
+    detail, classification, readiness, _, _ = preflighted
     message = _land_merge_body(
         _land_merge_title(workboard.MergeMethod.SQUASH, detail),
         detail.body,

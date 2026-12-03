@@ -67,7 +67,8 @@ order `merge`, `squash`, `rebase`.
 | the head removes `<path>`, changes `storage` or `canonical_remote` in it, or carries an invalid one | LANDCMD-22, LANDCMD-23, LANDCMD-24 |
 | named work item not open | LANDCMD-08 |
 | named work item open, its attempt running | LANDCMD-101 |
-| classification's own claim/parent/closing defect | LANDCMD-09 (LAND-14..28, LAND-70..77, LAND-79, LAND-87..90, LAND-92..97, cited) |
+| classification's own claim/parent/closing defect | LANDCMD-09 (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97, cited) |
+| a pull request changing paths outside its claim or meeting another live claim | LANDCMD-102 (LAND-87, LAND-98..100, cited) |
 | claim held by another agent or role | LANDCMD-10 |
 | the authorized claim stores no run and no `--record` is given | LANDCMD-78 (LANREC-100, LANREC-101, cited) |
 | checkout unclean or off the default branch | LANDCMD-11 |
@@ -141,9 +142,10 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-24: A head `<path>` the pin's own validator refuses prints `pull request #<n> carries an invalid <path>: <detail>`, exit `2`.
 - LANDCMD-08: A classified work item that is not open refuses `work item #<n> is not open; it cannot be landed`, exit `2`; an issue-less pull request skips this check.
 - LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
-- LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-87..90, LAND-92..97): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
+- LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent or role, no coordinator override, refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.
 - LANDCMD-78: After LANDCMD-10 and before LANDCMD-11, a claim storing no run, without `--record`, refuses as LANREC-100, exit `2`; a rerun finding the pull request merged or queued skips it (LANDCMD-18, 69).
+- LANDCMD-102: Once preflight passes, before the merge, `aco land` prints CHECK-26's lines on stdout; a run that skips preflight (LANDCMD-18, LANDCMD-69) prints none, and its trailer still counts.
 - LANDCMD-11: This checkout must sit on the forge's default branch with nothing uncommitted, or `aco land` refuses `land must run from a clean checkout of the default branch '<branch>'`, exit `2`.
 - LANDCMD-25: A checkout without a git identity refuses `land must run from a checkout with a git identity; set user.name and user.email there so its release can commit to the claim state`, exit `2`.
 - LANDCMD-20: The forge names `<branch>` even where the canonical remote records no `HEAD`; LANDCMD-11 never reads one.
@@ -311,6 +313,25 @@ exit 2
 ```
 
 Nothing is merged, closed or released and the claim stands. After `aco outcome 12 <outcome> ...` the same command lands the pull request.
+
+### E-LANDCMD-102 — a landing notes its uncovered paths and counts them
+
+Setup: bare-remote, fake `gh`, an active claim on `#72` with scope `README.md`, pull request `#12` on its branch, body `Work-Item: #72\n\nCloses #72`, the branch committing `README.md` and `docs/x.md`, every check green, the lane's runs stored, and issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `docs/x.md`
+
+```console
+$ aco land 12 --head <sha>
+uncovered: docs/x.md
+overlaps issue #55 on docs/x.md
+RELEASED issue #72: <claim-id>
+freed: none
+next: none
+worktree: removed
+merged: <sha>
+exit 0
+$ git log -1 --format=%B refs/aco/state | grep '^lane_uncovered'
+lane_uncovered: 1
+exit 0
+```
 
 ### E-LANDCMD-74 — a draft pull request refuses and names the step that readies it
 
