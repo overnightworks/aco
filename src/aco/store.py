@@ -1112,10 +1112,8 @@ def _patch_keyed_subtree(
 def _keyed_subtrees(
     worktree: Path, existing: dict[str, _ListedEntry], observed: ClaimState, new_state: ClaimState
 ) -> dict[str, ObjectId | None]:
-    """The new `items/` and `runs/` subtree oids: a write never drops an item, and only a release
-    or a landing drops a claim's runs file."""
-    if dropped_items := observed.items.keys() - new_state.items.keys():
-        raise ClaimError(f"a write never removes an item, yet it drops {sorted(dropped_items)}")
+    """The new `items/` and `runs/` subtree oids: only a release or a landing drops a claim's runs
+    file."""
     return {
         ITEMS_DIRECTORY: _patch_keyed_subtree(
             worktree,
