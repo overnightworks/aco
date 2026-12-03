@@ -6,7 +6,7 @@ this adapter performs no IO of its own -- the Layers contract puts `store` above
 `session._state_ref_forge` reads `items/`'s raw bytes and blob oids and hands them to the
 constructor; every read method below is a pure projection over that already-fetched data. Every
 write instead calls the injected `ItemWriter` port: one compare-and-swap write to
-`items/<id>.md`, implemented in `session._StoreItemWriter` over `store`.
+`items/<id>.md`, implemented in `session.StoreItemWriter` over `store`.
 
 `landing`, `pull_request_changes` and `file_at_commit` raise `ForgeUnsupportedError`: this adapter
 has no data for them. The two pull-request listings still return an empty tuple rather than raising:
@@ -56,7 +56,7 @@ class ItemWriter(Protocol):
     oid the caller's own already-read snapshot carries (`None` for "must not
     exist yet"), `content` the item's finished new bytes -- returning the
     freshly written blob's oid, so the caller can update its own in-memory
-    state without a re-fetch. Implemented in `session._StoreItemWriter`, over `store`
+    state without a re-fetch. Implemented in `session.StoreItemWriter`, over `store`
     (hash-object once, then one `commit_transition` with an
     `ItemWriteIntent`, or for a close an `ItemCloseIntent`):
     this module may not import `store` itself (Layers

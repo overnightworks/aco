@@ -72,7 +72,7 @@ def stub_one_git_call(
     stderr: str,
     directory: Path | None = None,
 ) -> list[list[str]]:
-    """Force exactly one `checkout._git_run` argv -- in `directory` only,
+    """Force exactly one `process.run_git` argv -- in `directory` only,
     when given -- to a chosen failure exit,
     every other call reaching the real launcher -- shared by
     checkout and CLI test families: a git-level failure
@@ -81,9 +81,9 @@ def stub_one_git_call(
     to reproduce with real git state.
 
     Returns the calls it answered: a test asserts it is non-empty, because
-    a read that never reaches `_git_run` would otherwise pass without the
+    a read that never reaches `run_git` would otherwise pass without the
     injection ever firing."""
-    real_git_run = checkout._git_run
+    real_git_run = process.run_git
     stubbed_directory = directory
     answered: list[list[str]] = []
 
@@ -95,7 +95,7 @@ def stub_one_git_call(
             return process.CapturedResult(exit_status, b"", stderr.encode())
         return real_git_run(call_arguments, directory=directory, **options)
 
-    monkeypatch.setattr(checkout, "_git_run", fake)
+    monkeypatch.setattr(process, "run_git", fake)
     return answered
 
 
@@ -163,7 +163,7 @@ def trunk_git_calls(monkeypatch: pytest.MonkeyPatch, remote: str) -> list[tuple[
     trunk reader, whichever function asked."""
     watched = {("fetch", remote): "fetch", recorded_head_read(remote): "recorded head"}
     calls: list[tuple[str, Path]] = []
-    launch = checkout._git_run
+    launch = process.run_git
 
     def counting(
         arguments: list[str], *, directory: Path | None = None, **options: bool
@@ -173,7 +173,7 @@ def trunk_git_calls(monkeypatch: pytest.MonkeyPatch, remote: str) -> list[tuple[
             calls.append((kind, (directory or Path.cwd()).resolve()))
         return launch(arguments, directory=directory, **options)
 
-    monkeypatch.setattr(checkout, "_git_run", counting)
+    monkeypatch.setattr(process, "run_git", counting)
     return calls
 
 
