@@ -1,8 +1,0 @@
-claim_id = "ff617dbd59884c88851e88b5e9a49fc9"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "799e01578d4940bbc0c5391c3a25c87c38cc38d3"
-branch = "claude/issue-1214-read-inbox-prints-the-caller-s-repositor"
-scope = ["README.md", "quality/baseline.toml", "specs/mcp.spec.md", "src/aco/cmd_mcp.py", "src/aco/inbox.py", "src/aco/mcp_server.py", "src/aco/mcp_tools.py", "src/aco/repositories.py", "tests/support/discovery_fixtures.py", "tests/support/mcp_echoes.py", "tests/support/mcp_lines.py", "tests/test_cmd_mcp_inbox.py", "tests/test_inbox.py", "tests/test_mcp_relay.py", "tests/test_mcp_server.py", "tests/test_mcp_server_inbox.py"]
-opened_commit = "2e356287ff5d4b3e287f29c5ecbb3c36b79df01c"
-whole_reason = "The tool's argument, its answer, its description and its spec sentences change one public answer together and roll back as one."
