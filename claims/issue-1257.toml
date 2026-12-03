@@ -1,0 +1,7 @@
+claim_id = "bad0d9a914aa4e659c47cbe25fea1a5f"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "915a0d3372366109d673b90132fd569b0991542f"
+branch = "claude/issue-1257-private-names-production"
+scope = ["scripts/vulture_whitelist.py", "src/aco/board/server.py"]
+opened_commit = "2c93b3d589eca643c9bb8938d51f9f047d270fbc"
