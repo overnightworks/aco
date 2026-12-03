@@ -162,7 +162,7 @@ def unreadable_branch(
     tip = real_git(standpoint.directory, "rev-parse", PEER_BRANCH).stdout.strip()
     calls = stub_one_git_call(
         monkeypatch,
-        ["diff", "--name-only", f"{TRUNK}...{tip}"],
+        ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"],
         exit_status=128,
         stderr="fatal: broken \x1b[31m",
     )
@@ -293,3 +293,20 @@ def test_a_touched_path_longer_than_forty_characters_prints_in_full_in_the_overl
 
     assert status == 0
     assert cost_line(capsys).endswith(f"; overlaps issue #55 on {long_path}, src/widget.py")
+
+
+def test_a_touched_path_with_an_ascii_control_meets_a_claim_scope(
+    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: CLAIM-78"""
+    controlled_path = "src/a\x1bb.py"
+    peer = Standing(
+        ("docs/b.md",), issue=55, branch=PEER_BRANCH, agent="Bob", commits=(controlled_path,)
+    )
+    stand_in(standing=(peer,))
+    serve_item(monkeypatch, ("src",))
+
+    status = claim(scope=("src",))
+
+    assert status == 0
+    assert "; overlaps issue #55 on src/a" in cost_line(capsys)

@@ -77,7 +77,7 @@ def test_start_warns_before_claimed_for_an_unread_branch_and_goes_on(
     tip = real_git(standpoint.directory, "rev-parse", PEER_BRANCH).stdout.strip()
     answered = stub_one_git_call(
         monkeypatch,
-        ["diff", "--name-only", f"{TRUNK}...{tip}"],
+        ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"],
         exit_status=128,
         stderr="fatal: broken",
     )

@@ -174,8 +174,8 @@ def lane_changed_paths(tip: str, *, trunk: str, directory: Path) -> tuple[str, .
     own change only. A diff from the
     claim's base would also list every path a trunk pull brought in from
     other lanes."""
-    diff = git_output(["diff", "--name-only", f"{trunk}...{tip}"], directory=directory)
-    return tuple(diff.splitlines())
+    diff = git_output(["diff", "--name-only", "-z", f"{trunk}...{tip}"], directory=directory)
+    return tuple(path for path in diff.split("\0") if path)
 
 
 def remote_url(remote: str, *, directory: Path | None = None) -> str:
