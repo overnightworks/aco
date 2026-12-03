@@ -1578,11 +1578,14 @@ def test_push_retry_never_pushes_twice_when_the_retry_search_cannot_read_history
     transport = _AcceptThenRaiseTransport()
     fail_git_subprocesses_carrying(monkeypatch, *git_arguments, stderr=stderr)
 
+    subject = store.TransitionSubject("claim issue 42")
+    intent = _issue_claim_intent(42)
+
     with pytest.raises(protocol.ClaimError, match=refusal):
         store.commit_transition(
             observed=observed,
-            subject=store.TransitionSubject("claim issue 42"),
-            intent=_issue_claim_intent(42),
+            subject=subject,
+            intent=intent,
             transport=transport,
         )
 
