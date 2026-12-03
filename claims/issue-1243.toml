@@ -1,8 +1,0 @@
-claim_id = "d10ac28475204f8e86d6a7a277618797"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "d2a39f676226a8acf1c7e05e3e8c75ebceb5649e"
-branch = "claude/issue-1243-a-start-is-refused-only-on-a-real-rank-d"
-scope = ["quality/baseline.toml", "specs/claim.spec.md", "src/aco/cmd_claim.py", "src/aco/workboard.py", "tests/support/store_fixtures.py", "tests/test_cmd_claim_out_of_order.py", "tests/test_cmd_claim_out_of_order_state_ref.py", "tests/test_state_board.py"]
-opened_commit = "2b31631a3bebf602fd5f2dd65416e2726f08a30f"
-whole_reason = "One comparison, its two spec sentences and their proof under both storages; the state-ref proof may share one lane helper moved out of test_state_board.py."
