@@ -1,6 +1,6 @@
-"""`aco wait` without an item (`docs/specs/wait.spec.md`, WAIT-14 to WAIT-21): an idle head's wait on its
-board, through the real entry over a real bare remote, injecting only the forge, its probe and
-the pause and clock the command takes."""
+"""`aco wait` without an item (`docs/specs/wait.spec.md`, WAIT-14 to WAIT-21): an idle head's wait
+on its board, through the real entry over a real bare remote, injecting only the forge, its probe
+and the pause and clock the command takes."""
 
 import json
 import re

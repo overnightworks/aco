@@ -1,5 +1,5 @@
-"""`aco mcp`'s answer_step tool (`docs/specs/mcp.spec.md`) through `cli.main(["mcp", "--direct"])` over
-the board's test forge: an answer given in chat takes the writer of the board's
+"""`aco mcp`'s answer_step tool (`docs/specs/mcp.spec.md`) through `cli.main(["mcp", "--direct"])`
+over the board's test forge: an answer given in chat takes the writer of the board's
 `POST /api/step`, and a step that changed or an item without one is refused with nothing
 written."""
 

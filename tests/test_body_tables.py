@@ -1,5 +1,6 @@
 """A rewrite of a block keeps its `caller`, `attempt` and `said_twice` tables value for value,
-a quote's words unstripped, at their place, under both storages (`docs/specs/body-block.spec.md`)."""
+a quote's words unstripped, at their place, under both storages
+(`docs/specs/body-block.spec.md`)."""
 
 import json
 

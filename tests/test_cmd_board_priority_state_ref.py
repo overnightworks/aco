@@ -1,7 +1,7 @@
 """`aco board --json` under `storage = "state-ref"`: each item's level, its source and the lift,
 read from the records' `labels`, `parent` and `blocked_by` and the block's `caller` table
-(`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-74, BOARD-75), against a real
-bare remote."""
+(`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-74, BOARD-75), against a
+real bare remote."""
 
 from pathlib import Path
 

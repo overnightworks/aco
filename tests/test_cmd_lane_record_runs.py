@@ -1,6 +1,7 @@
 """`aco lane-record begin` and `aco lane-record add` through the CLI on real git, under both
 storages: a begin marks a run under the claim and an add stores its record, both as the claim's
-holder, in the state ref's `runs/<claim-id>.json` (`docs/specs/lane-record.spec.md`, "Stored runs")."""
+holder, in the state ref's `runs/<claim-id>.json` (`docs/specs/lane-record.spec.md`, "Stored
+runs")."""
 
 import json
 from pathlib import Path
