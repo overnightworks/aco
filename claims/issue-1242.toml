@@ -1,0 +1,8 @@
+claim_id = "55d3d971b07a433db1a28cda94467380"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "d2a39f676226a8acf1c7e05e3e8c75ebceb5649e"
+branch = "claude/issue-1242-aco-land-notes-a-pull-request-s-uncovere"
+scope = ["README.md", "docs/ARCHITECTURE.md", "quality/baseline.toml", "specs/check.spec.md", "specs/claim-record.spec.md", "specs/land.spec.md", "specs/landing-grammar.spec.md", "specs/lane-record.spec.md", "specs/storage-pin.spec.md", "src/aco/claim_overlap.py", "src/aco/cmd_check.py", "src/aco/cmd_land.py", "src/aco/lane_record.py", "src/aco/policy.py", "src/aco/release_record.py", "src/aco/session.py", "tests/support/check_pull_request_fixtures.py", "tests/support/claim_worktrees.py", "tests/support/github_fixtures.py", "tests/support/lane_record_runs_world.py", "tests/support/merged_release.py", "tests/test_cmd_check_ahead_of_caller.py", "tests/test_cmd_check_overlap.py", "tests/test_cmd_check_pull_request.py", "tests/test_cmd_claim_touched.py", "tests/test_cmd_land_preflight_claim.py", "tests/test_cmd_land_uncovered.py", "tests/test_lane_record.py", "tests/test_lane_record_uncovered.py"]
+opened_commit = "8525389fff0557d5b6f4527e0efbb694118fd7ae"
+whole_reason = "The landing note, its two printers, the trailer the release computes, four spec files and their tests replace one refusal and must land and roll back as one change."
