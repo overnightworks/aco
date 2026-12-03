@@ -1,0 +1,8 @@
+claim_id = "73e831a345134052a24b9f0202ca6cd2"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "35addc376f74156298372d43eae71502e819e35d"
+branch = "claude/issue-1263-private-names-checkout-session"
+scope = ["quality/baseline.toml", "src/aco/checkout.py", "src/aco/session.py", "src/aco/state_board.py", "src/aco/store.py", "tests/support/cli_fixtures.py", "tests/test_checkout.py", "tests/test_cli.py", "tests/test_cmd_land_after_merge.py", "tests/test_session.py", "tests/test_state_board.py"]
+opened_commit = "077cf0745c91024c4463edb45bc5fad8857dfeec"
+whole_reason = "Two seams, the git launcher and the session forge, made public or patched at their public owner, with the tests that reach them."
