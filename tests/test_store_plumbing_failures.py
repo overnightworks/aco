@@ -1,14 +1,12 @@
 """`aco.store` fails loud when a git plumbing call fails, through its public entry points."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from store_fixtures import fail_git_subprocesses_carrying
+from store_fixtures import UNRESOLVABLE_OBJECT_ID, fail_git_subprocesses_carrying
 
 from aco import process, protocol, store
-
-# A syntactically valid but locally unresolvable object id.
-_UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
 
 
 def test_bootstrap_fails_loud_when_a_plumbing_write_exits_nonzero(
@@ -36,18 +34,24 @@ def _probe_reports_a_tip_on_a_remote_without_one(monkeypatch: pytest.MonkeyPatch
     deleted between the probe and the fetch."""
 
     def vanished_tip(_worktree: Path, _remote: str) -> protocol.ObjectId:
-        return _UNRESOLVABLE_OBJECT_ID
+        return UNRESOLVABLE_OBJECT_ID
 
     monkeypatch.setattr(store, "ls_remote_state", vanished_tip)
 
 
-def test_fetch_state_fails_loud_when_the_ref_vanishes_before_the_fetch(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
+@pytest.mark.parametrize(
+    "read_state", [store.fetch_state, store.peek_state], ids=["fetch_state", "peek_state"]
+)
+def test_state_read_fails_loud_when_the_ref_vanishes_before_the_fetch(
+    monkeypatch: pytest.MonkeyPatch,
+    bare_remote: Path,
+    worktree: Path,
+    read_state: Callable[..., object],
 ) -> None:
     _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
 
     with pytest.raises(protocol.ClaimError, match="cannot fetch"):
-        store.fetch_state(worktree=worktree, remote=str(bare_remote))
+        read_state(worktree=worktree, remote=str(bare_remote))
 
 
 def test_fetch_state_never_quotes_a_stray_stdout_line(
@@ -97,18 +101,9 @@ def test_fetch_state_fails_loud_when_the_anchor_cannot_be_read_back(
     )
 
 
-def test_peek_state_fails_loud_when_the_ref_vanishes_before_the_fetch(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
-
-    with pytest.raises(protocol.ClaimError, match="cannot fetch"):
-        store.peek_state(worktree=worktree, remote=str(bare_remote))
-
-
 def test_read_item_files_fails_loud_on_an_unresolvable_commit(worktree: Path) -> None:
     with pytest.raises(protocol.MalformedStateTreeError):
-        store.read_item_files(worktree, _UNRESOLVABLE_OBJECT_ID)
+        store.read_item_files(worktree, UNRESOLVABLE_OBJECT_ID)
 
 
 def test_read_item_files_fails_loud_when_the_tree_cannot_be_listed(

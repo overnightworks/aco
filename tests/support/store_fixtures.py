@@ -20,6 +20,9 @@ TIP = protocol.ObjectId("a" * 40)
 CLAIM_BASE = protocol.ObjectId("c" * 40)
 STATE_WITH_TIP = protocol.ClaimState(tip=TIP)
 DEFAULT_IDENTITY = protocol.IssueIdentity(42)
+# Syntactically valid but locally unresolvable object id, for failure paths where the
+# actual value never reaches an assertion.
+UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
 
 
 def raw_tree(worktree: Path, entries: list[tuple[str, str, str, str]]) -> str:
@@ -95,15 +98,11 @@ def push_raw_state_tree(
     `successor_of` commit keeps the history a reader has already fetched
     intact; without it the history is replaced by a parentless commit."""
     tree = raw_tree(worktree, entries)
-    parent = [] if successor_of is None else ["-p", successor_of]
-    commit = (
-        subprocess.run(
-            ["git", "-C", str(worktree), "commit-tree", tree, *parent, "-m", "test fixture"],
-            check=True,
-            capture_output=True,
-        )
-        .stdout.decode()
-        .strip()
+    commit = commit_tree(
+        worktree,
+        tree=tree,
+        parent=None if successor_of is None else protocol.ObjectId(successor_of),
+        message="test fixture",
     )
     subprocess.run(
         ["git", "-C", str(worktree), "push", "--force", str(remote), f"{commit}:{store.STATE_REF}"],
@@ -264,9 +263,9 @@ def unrelated_racer_commit(worktree: Path, remote: Path) -> str:
     if current is None:
         raise AssertionError(f"no state ref to race in {remote}")
     tree = real_git(worktree, "rev-parse", f"{current}^{{tree}}").stdout.strip()
-    racer = real_git(
-        worktree, "commit-tree", tree, "-p", str(current), "-m", "unrelated racer"
-    ).stdout.strip()
+    racer = commit_tree(
+        worktree, tree=tree, parent=protocol.ObjectId(current), message="unrelated racer"
+    )
     real_git(worktree, "push", str(remote), f"{racer}:{store.STATE_REF}")
     return racer
 

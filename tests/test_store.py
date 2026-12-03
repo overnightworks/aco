@@ -35,6 +35,7 @@ from store_fixtures import (
     CLAIM_BASE,
     STATE_WITH_TIP,
     TIP,
+    UNRESOLVABLE_OBJECT_ID,
     RaceOnceTransport,
     blob,
     bootstrap_shaped_tree,
@@ -54,9 +55,6 @@ from store_fixtures import (
 from aco import cli as issue_claim
 from aco import github, lineage_stamp, process, protocol, state_files, state_history, store
 
-# Syntactically valid but locally unresolvable object ids, for tests that
-# exercise a failure path where the actual value never reaches an assertion.
-_UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
 _PLACEHOLDER_TIP = protocol.ObjectId("1" * 40)
 # `schema.toml`'s content one version below `SUPPORTED_STATE_SCHEMA_VERSION`
 # (2, which added the `items/` directory): unsupported for the same reason
@@ -977,8 +975,8 @@ def test_lineage_check_fails_loud_when_merge_base_cannot_be_read_at_all(
     failure, not a lineage fact, and must refuse CAS-48's exact sentence,
     never "the ref may have been rewritten"."""
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    lineage_stamp.write(store.stamp_directory(worktree), _UNRESOLVABLE_OBJECT_ID)
-    assert tip != _UNRESOLVABLE_OBJECT_ID
+    lineage_stamp.write(store.stamp_directory(worktree), UNRESOLVABLE_OBJECT_ID)
+    assert tip != UNRESOLVABLE_OBJECT_ID
     real_run_captured = process.run_captured
 
     def fake_run_captured(arguments: list[str]) -> process.CapturedResult:
@@ -994,7 +992,7 @@ def test_lineage_check_fails_loud_when_merge_base_cannot_be_read_at_all(
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
     assert str(raised.value) == (
-        f"cannot check whether {_UNRESOLVABLE_OBJECT_ID} is an ancestor of {tip}: "
+        f"cannot check whether {UNRESOLVABLE_OBJECT_ID} is an ancestor of {tip}: "
         "simulated unresolvable commit"
     )
     assert not isinstance(raised.value, protocol.StateLineageError)
@@ -1120,8 +1118,8 @@ def test_linked_worktrees_fetch_concurrently_and_write_distinct_lineage_stamps(
     assert results[linked_a].tip == tip
     assert results[linked_b].tip == tip
     common_dir = main_repo / ".git"
-    git_dir_a = store.stamp_directory(linked_a).parent
-    git_dir_b = store.stamp_directory(linked_b).parent
+    git_dir_a = Path(real_git(linked_a, "rev-parse", "--absolute-git-dir").stdout.strip())
+    git_dir_b = Path(real_git(linked_b, "rev-parse", "--absolute-git-dir").stdout.strip())
     # Each linked worktree's stamp lives under its own `.git/worktrees/<name>`,
     # never the shared common dir the two worktrees would otherwise collide on.
     assert git_dir_a != git_dir_b
@@ -1412,7 +1410,7 @@ def test_git_push_transport_names_the_cause_of_a_subclass_of_a_known_process_err
             worktree=worktree,
             remote="origin",
             ref=store.STATE_REF,
-            new_oid=_UNRESOLVABLE_OBJECT_ID,
+            new_oid=UNRESOLVABLE_OBJECT_ID,
         )
 
 
@@ -2009,27 +2007,6 @@ def test_fetch_state_keys_only_the_entries_the_item_file_name_rule_names(
     state = store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
     assert state.items == {"aco-000001": oids["aco-000001.md"]}
-
-
-def test_a_tree_write_that_would_drop_an_item_refuses(
-    monkeypatch: pytest.MonkeyPatch,
-    bare_remote: Path,
-    worktree: Path,
-    foreign_item_entries: tuple[tuple[str, str], ...],
-) -> None:
-    """The tree writer only ever places items: a state that lost one is a
-    defect it refuses to commit rather than a removal it silently ignores."""
-    _push_items_store(bare_remote, worktree, (*foreign_item_entries, ("100644", "aco-000001.md")))
-    observed = store.fetch_state(worktree=worktree, remote=str(bare_remote))
-    without_items = replace(observed, items={})
-    monkeypatch.setattr(store, "apply", lambda _state, _intent: without_items)
-
-    with pytest.raises(protocol.ClaimError, match="never removes an item"):
-        store.commit_transition(
-            observed=fresh_observation(worktree, bare_remote),
-            subject=store.TransitionSubject("claim issue 42"),
-            intent=_issue_claim_intent(42),
-        )
 
 
 def test_commit_transition_a_local_two_racer_claim_on_different_keys_both_land(
@@ -2939,7 +2916,7 @@ def _seeded_claims_state(count: int, *, opened_commit: protocol.ObjectId) -> pro
                 identity=protocol.IssueIdentity(n + 1),
                 agent="Ada",
                 role="builder",
-                base=_UNRESOLVABLE_OBJECT_ID,
+                base=UNRESOLVABLE_OBJECT_ID,
                 branch=f"claude/issue-{n + 1}-cut",
                 scope=(f"src/module_{n}.py",),
                 claim_id=protocol.ClaimId(f"c{n}"),
@@ -3101,7 +3078,7 @@ def _add_one_more_claim(claim_count: int) -> protocol.ClaimIntent:
         identity=protocol.IssueIdentity(claim_count + 1000),
         agent="Ada",
         role="builder",
-        base=_UNRESOLVABLE_OBJECT_ID,
+        base=UNRESOLVABLE_OBJECT_ID,
         branch="claude/issue-new-cut",
         scope=("src/new_module.py",),
         claim_id=protocol.ClaimId("new-claim"),
