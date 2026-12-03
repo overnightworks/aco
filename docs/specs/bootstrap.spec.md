@@ -50,7 +50,7 @@ This command defines no `--json`, so its own sink never invents an error object 
 - `aco bootstrap` never writes a second commit once `refs/aco/state` exists: a present ref is a pure read (CAS-01).
 - `aco bootstrap` never resolves an item forge from `--repo` or calls out to the forge: an OWNER/REPO `--repo` and a non-GitHub canonical remote are no error (BOOT-03); any other `--repo` refuses (OUT-08).
 - `aco bootstrap` never accepts `--json`, a `--ledger` value, or any other flag: its own parser defines the bare subcommand alone (BOOT-02).
-- `aco bootstrap`'s own commit never carries a `claims/`, `ids/`, `resources/`, or `items/` entry: only `schema.toml` (CAS-02's own fact).
+- `aco bootstrap`'s own commit never carries a `claims/`, `ids/`, or `items/` entry: only `schema.toml` (CAS-02's own fact).
 
 ## Examples
 

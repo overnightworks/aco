@@ -28,12 +28,10 @@ CLAIM_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 # rename of the file is the only way its id ever changes.
 ITEM_ID_PATTERN = re.compile(r"aco-[0-9a-f]{6}")
 ITEM_FILENAME_SUFFIX = ".md"
-RESOURCE_NAME_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9._-]{0,63}")
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}")
 BRANCH_NAME_MAX_LENGTH = 255
 AGENT_MAX_LENGTH = 128
 ROLE_MAX_LENGTH = 64
-RESOURCE_NAME_MAX_LENGTH = 64
 REASON_MAX_LENGTH = 512
 BRANCH_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}")
@@ -86,7 +84,7 @@ class ItemWrittenSinceReadError(ClaimUnavailableError):
 
 class ClaimConflictError(ClaimUnavailableError):
     """`apply()`'s own refusal to write a claim intent because another live
-    claim, a consumed claim id, or a resource hold already occupies the
+    claim or a consumed claim id already occupies the
     value (CLM-25) -- distinct from every other
     `ClaimUnavailableError` (a transport, git, lineage, or
     retry-exhaustion failure surfacing through `store.commit_transition`)
@@ -134,14 +132,6 @@ def transition_item_identifier(identity: ClaimIdentity, branch: str) -> str:
     if isinstance(identity, LaneIdentity):
         return branch
     return str(identity.issue)
-
-
-@dataclass(frozen=True)
-class ResourceHold:
-    """One named scarce value held by a live claim until land or release."""
-
-    name: str
-    value: int
 
 
 @dataclass(frozen=True)
@@ -195,8 +185,6 @@ class ClaimRequest:
     claim_id: str
     out_of_order_reason: str | None = None
     whole_reason: str | None = None
-    resource: str | None = None
-    resource_value: int | None = None
     exclusive_branch: bool = False
 
 
@@ -300,13 +288,6 @@ def outbound_text(value: object, field: str, *, maximum: int) -> str:
     if not _is_bounded_line(value, maximum):
         raise ClaimError(f"{field} must be one bounded non-empty line")
     return value
-
-
-def outbound_resource_name(value: object) -> str:
-    name = outbound_text(value, "resource", maximum=RESOURCE_NAME_MAX_LENGTH)
-    if RESOURCE_NAME_PATTERN.fullmatch(name) is None:
-        raise ClaimError("resource is not a resource name")
-    return name
 
 
 LANE_MARKER_KEY = "lane"
@@ -508,13 +489,6 @@ def claims_overlap(left: ScopedClaim, right: ScopedClaim) -> bool:
     return scopes_overlap(left.scope, right.scope)
 
 
-def claims_holding_path[ScopedClaimT: ScopedClaim](
-    claims: tuple[ScopedClaimT, ...], path: str
-) -> tuple[ScopedClaimT, ...]:
-    target = valid_scope([path])
-    return tuple(claim for claim in claims if scopes_overlap(claim.scope, target))
-
-
 def blocking_claims[ScopedClaimT: ScopedClaim](
     claims: tuple[ScopedClaimT, ...], candidate: ScopedClaim
 ) -> tuple[ScopedClaimT, ...]:
@@ -573,7 +547,7 @@ def require_coordinator_override(role: str | None) -> None:
 # `store.py` owns the git transport (ls-remote, fetch, plumbing, push,
 # retry); this module stays pure and owns only the tree's types and its
 # `schema.toml` codec. C1 writes and reads exactly one file, `schema.toml`;
-# `claims/`, `ids/`, and `resources/` are C2's `apply`.
+# `claims/` and `ids/` are C2's `apply`.
 
 SUPPORTED_STATE_SCHEMA_VERSION = 2
 
@@ -683,7 +657,7 @@ def decimal_number_or_none(text: str) -> int | None:
 # --- Claim key codec -------------------
 #
 # One path segment, no `/`, collision-free and reversible -- the only owner
-# of a claims/resources/ids tree entry's file name. `apply` is the codec's
+# of a claims/ids tree entry's file name. `apply` is the codec's
 # first production caller; `store.py` calls `claim_key`/`parse_claim_key`
 # when it writes or reads a `claims/<key>.toml` tree entry.
 
@@ -786,19 +760,6 @@ def item_id_of_filename(filename: str) -> str | None:
 
 
 @dataclass(frozen=True)
-class ResourceRecord:
-    """`resources/<name>.toml`: the never-reuse set for one resource name.
-
-    `occupied` never shrinks: a released value stays in it forever, so neither
-    an auto nor an explicit intent can ever reassign a value this resource
-    has already given out.
-    """
-
-    name: str
-    occupied: tuple[int, ...]
-
-
-@dataclass(frozen=True)
 class ActiveClaim:
     """One live claim as the store's `apply` maintains it.
 
@@ -814,7 +775,6 @@ class ActiveClaim:
     branch: str
     scope: tuple[str, ...]
     opened_commit: ObjectId
-    resource: ResourceHold | None = None
     whole_reason: str | None = None
 
 
@@ -823,7 +783,7 @@ class ClaimState:
     """The claim-state tree as observed at one `refs/aco/state` commit.
 
     `tip` is `None` only for `EMPTY_STATE`, standing in for a ref that does
-    not exist yet. `claims`, `consumed_ids`, and `resources` are C2's
+    not exist yet. `claims` and `consumed_ids` are C2's
     addition alongside `apply`: immutable collections (`MappingProxyType`,
     `frozenset`) inside this frozen state, never mutated in place -- every
     transition builds and returns a whole new `ClaimState`. `items`
@@ -836,7 +796,6 @@ class ClaimState:
     tip: ObjectId | None
     claims: Mapping[str, ActiveClaim] = field(default_factory=lambda: MappingProxyType({}))
     consumed_ids: frozenset[ClaimId] = field(default_factory=frozenset)
-    resources: Mapping[str, ResourceRecord] = field(default_factory=lambda: MappingProxyType({}))
     items: Mapping[str, ObjectId] = field(default_factory=lambda: MappingProxyType({}))
     runs: Mapping[str, ObjectId] = field(default_factory=lambda: MappingProxyType({}))
 
@@ -874,12 +833,12 @@ def parse_schema_toml(content: str, *, tip: ObjectId) -> ClaimState:
 # --- Claim transitions: intents and `apply` ---------------------------------------------------
 #
 # `apply` is the sole writer of `ClaimState.claims`/`consumed_ids`/
-# `resources`/`items`. It is pure: no git, no clock, no randomness.
+# `items`. It is pure: no git, no clock, no randomness.
 # `store.py`'s commit loop is its one production caller, and refuses every
 # write-path command before this ever runs against `EMPTY_STATE` -- only
 # `bootstrap` may create the ref itself (done-when: a missing ref is never
 # created as a side effect of a claim/rescope/release/override/takeover/
-# resource/item-write call).
+# item-write call).
 
 
 @dataclass(frozen=True)
@@ -894,9 +853,8 @@ class ItemPin:
 
 @dataclass(frozen=True)
 class ClaimIntent:
-    """A `claim` transition: adds `claims/<key>.toml`, `ids/<claim_id>`, and
-    maybe creates or updates `resources/<name>.toml`. Any role may claim;
-    identity and resource uniqueness are enforced by `apply` itself.
+    """A `claim` transition: adds `claims/<key>.toml` and `ids/<claim_id>`. Any role may claim;
+    identity uniqueness is enforced by `apply` itself.
 
     `item_pin`, when set, must still name the item's current blob, checked
     by `apply` on every attempt: a close -- or any other write -- that lands
@@ -919,8 +877,6 @@ class ClaimIntent:
     claim_id: ClaimId
     operation_id: str
     whole_reason: str | None = None
-    resource_name: str | None = None
-    resource_value: int | None = None
     item_pin: ItemPin | None = None
     exclusive_branch: bool = False
 
@@ -951,9 +907,8 @@ class HandoverIntent:
 
 @dataclass(frozen=True)
 class ReleaseIntent:
-    """Deletes `claims/<key>.toml`; `ids/` and `resources/` are unchanged (a
-    released claim id and a released resource value are both terminal:
-    never reused). The claimant may release its own claim; a coordinator may
+    """Deletes `claims/<key>.toml`; `ids/` is unchanged (a released claim id is
+    terminal: never reused). The claimant may release its own claim; a coordinator may
     release any claim with `coordinator_override=True`.
 
     `outcome` (`MergedRelease` | `AbandonedRelease`) carries no tree effect
@@ -1120,62 +1075,6 @@ def _claim_matches_intent(claim: ActiveClaim, intent: ClaimIntent) -> bool:
     )
 
 
-def _auto_resource_value(occupied: set[int]) -> int:
-    value = 1
-    while value in occupied:
-        value += 1
-    return value
-
-
-def _resource_held_sentence(
-    name: str, value: int, holder: ActiveClaim, item_label: ItemLabel
-) -> str:
-    return (
-        f"{name} {value} is held by {holder.agent} ({holder.role}) on "
-        f"{identity_summary(holder.identity, holder.branch, item_label)}"
-    )
-
-
-def _explicit_resource_conflict(state: ClaimState, name: str, value: int) -> ClaimConflictError:
-    holder = next(
-        (claim for claim in state.claims.values() if claim.resource == ResourceHold(name, value)),
-        None,
-    )
-    if holder is not None:
-        return ClaimConflictError(naming=partial(_resource_held_sentence, name, value, holder))
-    return ClaimConflictError(f"{name} {value} was already consumed and cannot be reused")
-
-
-def _resolved_resource(
-    state: ClaimState, intent: ClaimIntent
-) -> tuple[ResourceHold | None, ResourceRecord | None]:
-    """The hold `intent` acquires and the updated record for its resource, or
-    `(None, None)` when it names no resource.
-
-    Auto intent (`resource_value` omitted): the least positive integer not
-    yet in `occupied`. Explicit intent: refuse when the value is already in
-    `occupied` -- live or released, since a released value is never reused
-    (claim-record.spec.md, CLAIM-43) -- naming
-    the current holder when there is one.
-    """
-    if intent.resource_name is None:
-        if intent.resource_value is not None:
-            raise ClaimError("resource value requires a resource name")
-        return None, None
-    name = intent.resource_name
-    record = state.resources.get(name, ResourceRecord(name=name, occupied=()))
-    occupied = set(record.occupied)
-    if intent.resource_value is None:
-        value = _auto_resource_value(occupied)
-    else:
-        value = intent.resource_value
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ClaimError("resource value must be a positive integer")
-        if value in occupied:
-            raise _explicit_resource_conflict(state, name, value)
-    return ResourceHold(name, value), ResourceRecord(name, tuple(sorted(occupied | {value})))
-
-
 def _live_claim_by_id(state: ClaimState, claim_id: ClaimId) -> tuple[str, ActiveClaim] | None:
     """The `(tree key, claim)` pair for `claim_id`, or `None`.
 
@@ -1226,7 +1125,6 @@ def _apply_claim_intent(state: ClaimState, intent: ClaimIntent) -> ClaimState:
         raise ClaimConflictError(
             naming=partial(claimed_by_sentence, intent.identity, intent.branch, blocked_by[0])
         )
-    resource, resource_record = _resolved_resource(state, intent)
     new_claim = ActiveClaim(
         identity=intent.identity,
         claim_id=intent.claim_id,
@@ -1236,18 +1134,13 @@ def _apply_claim_intent(state: ClaimState, intent: ClaimIntent) -> ClaimState:
         branch=intent.branch,
         scope=intent.scope,
         opened_commit=state.tip,
-        resource=resource,
         whole_reason=intent.whole_reason,
     )
     new_claims = {**state.claims, claim_key(intent.identity, intent.branch): new_claim}
-    new_resources = dict(state.resources)
-    if resource_record is not None:
-        new_resources[resource_record.name] = resource_record
     return replace(  # NOSONAR(S5886) pyright types replace()
         state,
         claims=MappingProxyType(new_claims),
         consumed_ids=state.consumed_ids | {intent.claim_id},
-        resources=MappingProxyType(new_resources),
     )
 
 
@@ -1425,7 +1318,7 @@ def _apply_runs_write_intent(state: ClaimState, intent: RunsWriteIntent) -> Clai
 
 def apply(state: ClaimState, intent: ClaimTransitionIntent) -> ClaimState:
     """The pure claim-state transition: the sole writer of
-    `ClaimState.claims`/`consumed_ids`/`resources`/`items`/`runs`. Assumes
+    `ClaimState.claims`/`consumed_ids`/`items`/`runs`. Assumes
     `state.tip` is already real -- `store.py` never calls this against
     `EMPTY_STATE`."""
     if isinstance(intent, ClaimIntent):

@@ -22,7 +22,6 @@ from .session import (
     LaneSharedReading,
     LaneSharedUnavailable,
     RunContext,
-    lane_shared_covers,
     trunk_lane_shared_reading,
 )
 
@@ -102,8 +101,6 @@ def _print_claim_status_lines(
     )
     for path in claim.scope:
         print(f"  {path}")
-    if claim.resource is not None:
-        print(f"  resource {claim.resource.name}={claim.resource.value}")
     if claim.whole_reason is not None:
         print(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
     if (detail := context.held.unread.get(claim.claim_id)) is not None:
@@ -183,7 +180,6 @@ def _status_claim_json(
     age, old = workboard.claim_age_fields(ages[claim.claim_id], observed_at)
     return {
         **claim_json.claim_identity_fields(claim),
-        **claim_json.resource_fields(claim.resource),
         **({"whole": claim.whole_reason} if claim.whole_reason is not None else {}),
         "overlaps": _overlap_subjects(
             claims_by_id, claim_conflicts.overlap_peer_ids(context.index, context.held.widen(claim))
@@ -225,46 +221,6 @@ def _status_json(
     return 2 if reason is _StatusReason.CONFLICT else 0
 
 
-def _status_path(
-    claims: tuple[protocol.ActiveClaim, ...],
-    path: str,
-    storage: body.Storage,
-    lane_shared: LaneSharedReading,
-) -> None:
-    """`path`'s holders; with none, `LANE-SHARED` for a path the trunk's
-    `lane_shared` covers, which any claim may write, else
-    `UNCLAIMED`. A defective trunk configuration adds its own line."""
-    holders = protocol.claims_holding_path(claims, path)
-    if holders:
-        _print_path_holders(holders, path, storage)
-    elif lane_shared_covers(lane_shared, path):
-        print(f"LANE-SHARED {path}")
-    else:
-        print(f"UNCLAIMED {path}")
-    if isinstance(lane_shared, LaneSharedUnavailable):
-        print(_lane_shared_unavailable_line(lane_shared))
-
-
-def _print_path_holders(
-    holders: tuple[protocol.ActiveClaim, ...], path: str, storage: body.Storage
-) -> None:
-    for claim in holders:
-        print(
-            f"CLAIMED {path} {workboard.claim_subject(claim, storage)}: "
-            f"{claim_json.claim_holder(claim)} "
-            f"claim={claim.claim_id}"
-        )
-        if claim.whole_reason is not None:
-            print(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
-    if len(holders) > 1:
-        print(
-            "overlap: "
-            + ", ".join(
-                f"{workboard.claim_subject(claim, storage)} ({claim.claim_id})" for claim in holders
-            )
-        )
-
-
 def _lane_shared_unavailable_line(unavailable: LaneSharedUnavailable) -> str:
     return f"lane-shared: unavailable ({unavailable.defect})"
 
@@ -296,26 +252,6 @@ def lane_shared_json(lane_shared: LaneSharedReading) -> dict[str, object]:
         "lane_shared": [{"path": entry.path, "tracked": entry.tracked} for entry in lane_shared],
         "lane_shared_unavailable": None,
     }
-
-
-def _status_path_json(
-    claims: tuple[protocol.ActiveClaim, ...], path: str, lane_shared: LaneSharedReading
-) -> int:
-    holders = protocol.claims_holding_path(claims, path)
-    reason = _StatusReason.UNCLAIMED if not holders else _StatusReason.CLAIMED
-    claims_payload = [
-        {
-            **claim_json.claim_identity_fields(claim),
-            **claim_json.resource_fields(claim.resource),
-            **({"whole": claim.whole_reason} if claim.whole_reason is not None else {}),
-            "state": "CLAIMED",
-        }
-        for claim in holders
-    ]
-    report.emit_json(
-        True, reason, path=path, claims=claims_payload, **lane_shared_json(lane_shared)
-    )
-    return 0
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -353,14 +289,6 @@ def _status_read(parsed: argparse.Namespace, context: RunContext) -> int:
     state = context.observation
     claims = tuple(state.claims.values())
     lane_shared = trunk_lane_shared_reading(context.configured_canonical_remote, context.toplevel)
-    if parsed.path is not None:
-        # `--path` prints no age, so it never reads a claim's ancestry: a
-        # lineage break in one unrelated claim must not stop this answer
-        # (README "status --path").
-        if parsed.json:
-            return _status_path_json(claims, parsed.path, lane_shared)
-        _status_path(claims, parsed.path, context.config.storage, lane_shared)
-        return 0
     ages = board_read.claim_ages(worktree, state)
     issue = protocol.optional_issue_number(parsed.issue)
     read = StatusRead(claims, _held_claims(context, claims, lane_shared), lane_shared)

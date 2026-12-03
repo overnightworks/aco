@@ -33,11 +33,6 @@ def test_issue_identity_requires_a_positive_integer(bad_issue: int) -> None:
         protocol.IssueIdentity(bad_issue)
 
 
-def test_outbound_resource_name_refuses_a_value_that_is_not_a_resource_name() -> None:
-    with pytest.raises(ClaimError, match="resource is not a resource name"):
-        protocol.outbound_resource_name("not a valid name!")
-
-
 def test_merged_release_reason_names_the_pull_request() -> None:
     assert protocol.MergedRelease(12).reason == "merged #12"
 
@@ -380,22 +375,11 @@ def test_apply_claim_intent_replaying_its_own_claim_refuses_once_its_pinned_item
             id="lane",
         ),
         pytest.param(
-            claim_intent(
-                identity=protocol.IssueIdentity(42), resource_name="display", resource_value=2
-            ),
-            protocol.IssueIdentity(43),
-            "display 2 is held by Ada (builder) on issue #42",
-            "display 2 is held by Ada (builder) on issue aco-00002a",
-            id="resource",
-        ),
-        pytest.param(
-            claim_intent(
-                identity=protocol.IssueIdentity(16777216), resource_name="display", resource_value=2
-            ),
-            protocol.IssueIdentity(43),
-            "display 2 is held by Ada (builder) on issue #16777216",
-            "display 2 is held by Ada (builder) on issue #16777216",
-            id="resource-held-by-a-stored-number-past-aco-ffffff",
+            claim_intent(identity=protocol.IssueIdentity(16777216), branch="ada/issue-42"),
+            protocol.IssueIdentity(16777216),
+            "issue #16777216 is claimed by Ada (builder) on issue #16777216 branch ada/issue-42",
+            "issue #16777216 is claimed by Ada (builder) on issue #16777216 branch ada/issue-42",
+            id="holder-past-aco-ffffff",
         ),
     ],
 )
@@ -408,11 +392,8 @@ def test_a_claim_conflict_names_its_item_in_the_state_ref_form_the_cli_asks_for(
     """A claim-ledger refusal's own text names an item `#<n>`,
     and `named` with the renderer the CLI hands it under `storage =
     "state-ref"` names it `aco-xxxxxx`; a lane names no item, so both read
-    alike. A resource conflict (CLAIM-42) names its
-    holder's item the same way, and a stored holder past `aco-ffffff` keeps
-    `#<n>` (PIN-30's second exception) rather than an
-    `aco-1000000` no command takes back. The CLI offers no explicit resource
-    value, so CLAIM-42 is driven at the store's own transition."""
+    alike. A stored holder past `aco-ffffff` keeps `#<n>` (PIN-30's second exception)
+    rather than an `aco-1000000` no command takes back."""
     claimed = protocol.apply(STATE_WITH_TIP, held)
     second = replace(
         held,

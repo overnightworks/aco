@@ -69,7 +69,7 @@ flowchart LR
 - The **state ref** is one git ref on the configured canonical remote
   (`canonical_remote` in `.aco/board.toml`; `docs/specs/storage-pin.spec.md` owns
   its default). Its tree is the current state: `claims/`,
-  `resources/`, `ids/`, `schema.toml` (the format version), `runs/<claim-id>.json`
+  `ids/`, `schema.toml` (the format version), `runs/<claim-id>.json`
   (lane runs, keyed by claim id so a release removes them) and, for a
   repository without a forge, items.
 - A transition is a pure function from the observed state and a typed intent
@@ -77,8 +77,6 @@ flowchart LR
   A rejected push is not a failure by itself. The wire contract, the retry and
   failure semantics and the one forced write are in
   `docs/specs/ref-store-cas.spec.md`.
-- A resource is a number that must stay unique per resource name.
-  `docs/specs/claim-record.spec.md` owns the allocation outcomes.
 - The GitHub issue types `Container`, `Task`, `Bug` and `Feature` map to the
   four kinds; an unrecognized type maps to no kind, never guessed from a
   label. An item's contract is one fenced TOML block, specified in
@@ -290,7 +288,7 @@ but not grow.
 
 ## Constraints and reasons
 
-- Claims live in the state ref, one tree of `claims/` and `resources/`. The
+- Claims live in the state ref, one tree under `claims/`. The
   ref is the one serialization point, and a claim needs no issue, so a lane
   without one can hold it.
 - A claim's touched paths are derived from its branch at each read and never
@@ -308,9 +306,6 @@ but not grow.
 - A released claim is absent from the tree and readable at the parent commit.
   The commit message names the transition, so the parent commit is the whole
   history.
-- A resource is allocated in the same commit as the claim that requests it, so
-  two lanes racing for it serialize on the one ref. No cross-key invariant
-  rests on a server capability.
 - The storage pin is read from configuration, never from forge capabilities
   (`docs/specs/storage-pin.spec.md`).
 - Wide-scope thresholds are protocol constants, not configuration, so two
@@ -337,8 +332,6 @@ but not grow.
   the session. Reopens if a forge swap names the session atomically.
 - Projects v2 fields: no demonstrated compare-and-swap, and they tie the claim's
   git push to a forge API. Reopens on a verified forge compare-and-swap.
-- One ref per key plus a resources ref: hold and number would sit in two
-  owners. Reopens when `git push --atomic` across refs is verified.
 - `--force-with-lease` for the state ref: it opens a history-loss path. Reopens
   if a lease can reject non-fast-forward updates.
 - A second history ref: the parent commit already holds the history. Reopens if

@@ -98,8 +98,6 @@ def identity_fields(claim: protocol.ClaimIntent) -> dict[str, object]:
 def claim_object(
     claim: protocol.ClaimIntent,
     *,
-    resource: str | None = None,
-    resource_value: int | None = None,
     whole: str | None = None,
     overlaps: list[dict[str, object]] | None = None,
     state: str = "CLAIMED",
@@ -114,8 +112,6 @@ def claim_object(
         "base": "<base>",
         "branch": claim.branch,
         "scope": list(claim.scope),
-        "resource": resource,
-        "resource_value": resource_value,
         **({"whole": whole} if whole else {}),
         "overlaps": overlaps or [],
         "state": state,
@@ -126,33 +122,6 @@ def claim_object(
 
 def peer(claim: protocol.ClaimIntent) -> dict[str, object]:
     return {**identity_fields(claim), "claim_id": claim.claim_id, "agent": claim.agent}
-
-
-def holder(
-    claim: protocol.ClaimIntent,
-    *,
-    resource: str | None = None,
-    resource_value: int | None = None,
-    whole: str | None = None,
-) -> dict[str, object]:
-    full = claim_object(claim, resource=resource, resource_value=resource_value, whole=whole)
-    return {key: value for key, value in full.items() if key not in {"overlaps", "age", "old"}}
-
-
-def path_line(path: str, subject: str, claim: protocol.ClaimIntent, *lines: str) -> str:
-    head = f"CLAIMED {path} {subject}: {claim.agent} (builder) claim={claim.claim_id}"
-    return "\n".join([head, *lines]) + "\n"
-
-
-def path_listing(reason: str, path: str, *claims: dict[str, object]) -> dict[str, object]:
-    return {
-        "ok": True,
-        "reason": reason,
-        "path": path,
-        "claims": list(claims),
-        "lane_shared": [],
-        "lane_shared_unavailable": None,
-    }
 
 
 def listing(
@@ -184,13 +153,11 @@ SRC_ONLY = issue_claim(72, "Ada", "claim-a", "src")
 HELD = replace(
     SRC_ONLY,
     whole_reason="touches too much",
-    resource_name="schema-hop",
-    resource_value=1,
 )
 UNCLAIMED_REPOSITORY = "UNCLAIMED repository\n"
 PRODUCT = issue_claim(72, "Ada", "claim-a", "docs", "src/widget.py")
 DOCS = issue_claim(72, "Ada", "claim-a", "docs")
-SRC_GROK = issue_claim(73, "Grok", "claim-b", "src")
+SIBLING = issue_claim(73, "Grok", "claim-b", "docs2/guide.md")
 BROKEN_CLAIM_AGE = "<base> is not an ancestor of <tip>; the ref may have been rewritten"
 
 UNCLAIMED_ROWS = {
@@ -219,13 +186,6 @@ CLAIM_ON_SRC = StatusCase(
     block("CLAIMED issue #72", SRC_ONLY, "  src"),
     listing("claimed", None, "<tip>", claim_object(SRC_ONLY)),
 )
-HOLDER_OF_SRC = StatusCase(
-    CLAIM_ON_SRC.world,
-    ("status", "--path", "src"),
-    0,
-    path_line("src", "issue #72", SRC_ONLY),
-    path_listing("claimed", "src", holder(SRC_ONLY)),
-)
 LIVE_ROWS = {
     "claimed-issue": StatusCase(
         StatusWorld(claims=(TWO_PATHS,)),
@@ -241,23 +201,12 @@ LIVE_ROWS = {
         block("CLAIMED lane docs/tidy", TIDY, "  docs"),
         listing("claimed", None, "<tip>", claim_object(TIDY)),
     ),
-    "resource-and-whole": StatusCase(
+    "whole-reason": StatusCase(
         StatusWorld(claims=(HELD,)),
         ("status", "72"),
         0,
-        block(
-            "CLAIMED issue #72",
-            HELD,
-            "  src",
-            "  resource schema-hop=1",
-            "  whole: touches too much",
-        ),
-        listing(
-            "claimed",
-            72,
-            "<tip>",
-            claim_object(HELD, resource="schema-hop", resource_value=1, whole="touches too much"),
-        ),
+        block("CLAIMED issue #72", HELD, "  src", "  whole: touches too much"),
+        listing("claimed", 72, "<tip>", claim_object(HELD, whole="touches too much")),
     ),
     "past-the-hour": StatusCase(
         StatusWorld(claims=(SRC_ONLY,), claim_age=timedelta(minutes=61)),
@@ -328,6 +277,14 @@ OVERLAPPING_ROWS = {
             claim_object(SHARED, overlaps=[peer(SHARED_FILE)]),
             claim_object(SHARED_FILE, overlaps=[peer(SHARED)]),
         ),
+    ),
+    "sibling-prefixes": StatusCase(
+        StatusWorld(claims=(DOCS, SIBLING)),
+        ("status",),
+        0,
+        block("CLAIMED issue #72", DOCS, "  docs")
+        + block("CLAIMED issue #73", SIBLING, "  docs2/guide.md"),
+        listing("claimed", None, "<tip>", claim_object(DOCS), claim_object(SIBLING)),
     ),
     "disjoint-claims": StatusCase(
         StatusWorld(claims=(SRC_ONLY, SECOND, TIDY, OTHER_LANE)),
@@ -400,55 +357,8 @@ CONFLICT_ROWS = {
     ),
 }
 
-PATH_ROWS = {
-    "one-holder": StatusCase(
-        StatusWorld(claims=(PRODUCT,)),
-        ("status", "--path", "docs/PRODUCT.md"),
-        0,
-        path_line("docs/PRODUCT.md", "issue #72", PRODUCT),
-        path_listing("claimed", "docs/PRODUCT.md", holder(PRODUCT)),
-    ),
-    "no-holder-beside-a-claimed-directory": StatusCase(
-        StatusWorld(claims=(DOCS,)),
-        ("status", "--path", "docs2/guide.md"),
-        0,
-        "UNCLAIMED docs2/guide.md\n",
-        path_listing("unclaimed", "docs2/guide.md"),
-    ),
-    "two-holders": StatusCase(
-        StatusWorld(claims=(SRC_ONLY, SRC_GROK)),
-        ("status", "--path", "src"),
-        0,
-        path_line("src", "issue #72", SRC_ONLY)
-        + path_line("src", "issue #73", SRC_GROK)
-        + "overlap: issue #72 (claim-a), issue #73 (claim-b)\n",
-        path_listing("claimed", "src", holder(SRC_ONLY), holder(SRC_GROK)),
-    ),
-    "beside-an-issue-argument": replace(HOLDER_OF_SRC, argv=("status", "73", "--path", "src")),
-    "holders-of-one-identity": StatusCase(
-        StatusWorld(claims=(TIDY,), twin=TWIN),
-        ("status", "--path", "docs"),
-        0,
-        path_line("docs", "lane docs/tidy", TWIN)
-        + path_line("docs", "lane docs/tidy", TIDY)
-        + "overlap: lane docs/tidy (twin-claim-lane), lane docs/tidy (claim-lane)\n",
-        path_listing("claimed", "docs", holder(TWIN), holder(TIDY)),
-    ),
-    "holder-with-a-hold": StatusCase(
-        StatusWorld(claims=(HELD,)),
-        ("status", "--path", "src"),
-        0,
-        path_line("src", "issue #72", HELD, "  whole: touches too much"),
-        path_listing(
-            "claimed",
-            "src",
-            holder(HELD, resource="schema-hop", resource_value=1, whole="touches too much"),
-        ),
-    ),
-}
 SEVERED_WORLD = StatusWorld(claims=(PRODUCT,), severed=True)
 SEVERED_ROWS = {
-    "path-answers": replace(PATH_ROWS["one-holder"], world=SEVERED_WORLD),
     "status-refuses": StatusCase(
         SEVERED_WORLD,
         ("status",),
@@ -470,9 +380,6 @@ STALE_ROW = replace(
 )
 SEVERED_ROWS |= {
     "stale-observation-refuses": STALE_ROW,
-    "stale-observation-refuses-a-path": replace(
-        STALE_ROW, argv=("status", "--path", "docs/PRODUCT.md")
-    ),
 }
 STATE_REF_WORLD = replace(
     OVERLAPPING_ROWS["overlapping-claims"].world, board_configuration=STATE_REF_PIN
@@ -500,19 +407,11 @@ STATE_REF_ROWS = {
         world=replace(STATE_REF_WORLD, claims=(SECOND,)),
         text=f"UNCLAIMED issue {FIRST_ITEM}\n",
     ),
-    "path-with-two-holders": replace(
-        PATH_ROWS["two-holders"],
-        world=replace(STATE_REF_WORLD, claims=(SRC_ONLY, SRC_GROK)),
-        text=path_line("src", f"issue {FIRST_ITEM}", SRC_ONLY)
-        + path_line("src", f"issue {SECOND_ITEM}", SRC_GROK)
-        + f"overlap: issue {FIRST_ITEM} (claim-a), issue {SECOND_ITEM} (claim-b)\n",
-    ),
 }
 OUTSIDE_GITHUB = replace(CLAIM_ON_SRC.world, github=False)
 FORGE_FREE_ROWS = {
     "another-repository-flag": replace(CLAIM_ON_SRC, argv=("--repo", "other/repository", "status")),
     "non-github-remote": replace(CLAIM_ON_SRC, world=OUTSIDE_GITHUB),
-    "non-github-remote-path": replace(HOLDER_OF_SRC, world=OUTSIDE_GITHUB),
 }
 
 
@@ -536,8 +435,7 @@ def refs_of(clone: Path, remote: Path) -> tuple[str, str]:
     return clone_refs, real_git(remote, "for-each-ref").stdout
 
 
-def recorded(claim: protocol.ClaimIntent, opened_commit: str) -> Record:
-    resource = None if claim.resource_name is None else (claim.resource_name, claim.resource_value)
+def recorded(claim: protocol.ClaimIntent | protocol.ActiveClaim, opened_commit: str) -> Record:
     return (
         claim.identity,
         claim.claim_id,
@@ -546,26 +444,13 @@ def recorded(claim: protocol.ClaimIntent, opened_commit: str) -> Record:
         claim.base,
         claim.branch,
         claim.scope,
-        resource,
         claim.whole_reason,
         opened_commit,
     )
 
 
 def published(claim: protocol.ActiveClaim) -> Record:
-    resource = None if claim.resource is None else (claim.resource.name, claim.resource.value)
-    return (
-        claim.identity,
-        claim.claim_id,
-        claim.agent,
-        claim.role,
-        claim.base,
-        claim.branch,
-        claim.scope,
-        resource,
-        claim.whole_reason,
-        claim.opened_commit,
-    )
+    return recorded(claim, claim.opened_commit)
 
 
 def assert_world_arranged(
@@ -729,7 +614,7 @@ def test_an_unclaimed_repository_or_issue_is_named_in_both_forms(
 def test_a_live_claim_shows_its_hold_and_age(
     case: StatusCase, flags: Flags, check_status: StatusCheck
 ) -> None:
-    """Spec: STAT-07, STAT-09, STAT-17, STAT-19, STAT-31, CLAIM-01, CLAIM-29, CLAIM-41, CLAIM-47,
+    """Spec: STAT-07, STAT-09, STAT-17, STAT-19, STAT-31, CLAIM-01, CLAIM-29, CLAIM-47,
     CLAIM-48"""
     check_status(case, flags)
 
@@ -739,7 +624,7 @@ def test_a_live_claim_shows_its_hold_and_age(
 def test_overlapping_claims_name_each_other(
     case: StatusCase, flags: Flags, check_status: StatusCheck
 ) -> None:
-    """Spec: STAT-06, STAT-08, STAT-24"""
+    """Spec: STAT-06, STAT-08, STAT-24, CLAIM-35"""
     check_status(case, flags)
 
 
@@ -753,17 +638,8 @@ def test_two_claims_on_one_identity_are_a_conflict(
 
 
 @IN_BOTH_FORMS
-@pytest.mark.parametrize("case", PATH_ROWS.values(), ids=PATH_ROWS.keys())
-def test_a_path_names_the_claims_holding_it(
-    case: StatusCase, flags: Flags, check_status: StatusCheck
-) -> None:
-    """Spec: STAT-10, STAT-11, STAT-12, STAT-13, STAT-25, STAT-26, STAT-27, STAT-28, CLAIM-35"""
-    check_status(case, flags)
-
-
-@IN_BOTH_FORMS
 @pytest.mark.parametrize("case", SEVERED_ROWS.values(), ids=SEVERED_ROWS.keys())
-def test_a_broken_state_ref_history_stops_status_but_a_path_survives_a_claim_age_break(
+def test_a_broken_state_ref_history_stops_status(
     case: StatusCase, flags: Flags, check_status: StatusCheck
 ) -> None:
     """Spec: STAT-18, STAT-29, STAT-30, CLAIM-50, CAS-11"""

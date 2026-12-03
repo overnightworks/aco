@@ -116,7 +116,6 @@ those IDs rather than restating them. `<flag>` is `--add` or `--drop`,
 - `rescope` never runs the comma-ungrounded check over `--drop`: a value the live claim already holds is a fact about the claim, not a checkout typo, so dropping a comma-bearing scoped path always matches it as one whole path.
 - `rescope` never joins a relative `--add`/`--drop` entry to the process's own cwd: it is read against the run checkout's toplevel, the form an item body's own `scope` list prints.
 - `rescope` never leaves the item body naming the old scope once the claim moved: the body is written first, and a failed claim write names the body it left (RESC-23).
-- `rescope` has no `--resource` flag (CLAIM-37 already names its missing `--role`): any held resource carries over untouched, and `--json` never prints a `resource` key.
 - `rescope`'s checkout falls back to the process's own cwd only when neither `--add` nor `--drop` names a single path at all; a fresh scope is not otherwise inferred.
 
 ## Examples

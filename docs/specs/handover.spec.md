@@ -31,7 +31,7 @@ its storage names it: `#<n>` under `storage = "github"`, the item id under
 | `--branch`: `AGENT` is not the holder, no live lane claim, or an ITEM given with it or neither | HANDOVER-20..HANDOVER-22 | HANDOVER-13 |
 
 - HANDOVER-01: `aco handover ITEM --from AGENT --reason TEXT` makes the acting session, by CLAIM-75, the holder of the item's live claim, prints `HANDED OVER <label>: <from> -> <to>`, exit `0` (see E-HANDOVER-01).
-- HANDOVER-02: Only the holder changes: the claim's role, id, branch, scope, resource and opened commit stay, and the claim is one state-ref commit away from the one before.
+- HANDOVER-02: Only the holder changes: the claim's role, id, branch, scope and opened commit stay, and the claim is one state-ref commit away from the one before.
 - HANDOVER-03: That commit carries the trailers `intent: handover`, then `from: <agent>`, `to: <agent>` and `reason: <text>`, so the state ref's history keeps every takeover.
 - HANDOVER-04: The item's `aco` block gains `handover = { from, to, reason, on }`, `on` today's UTC date, written before the claim moves and replacing an earlier one (see E-HANDOVER-01).
 - HANDOVER-05: The new holder then lands, releases and rescopes the claim with no override and no `--agent` of the predecessor; the predecessor's next write refuses as a non-holder (see E-HANDOVER-02).

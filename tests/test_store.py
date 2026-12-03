@@ -569,6 +569,26 @@ def test_fetch_state_rejects_a_tree_missing_schema_toml(bare_remote: Path, workt
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
+def test_fetch_state_refuses_a_resources_directory_as_an_unknown_entry(
+    bare_remote: Path, worktree: Path
+) -> None:
+    """Spec: CAS-27."""
+    schema_blob = blob(worktree, b"version = 2\n")
+    resource_blob = blob(worktree, b"occupied = [1]\n")
+    resources = raw_tree(worktree, [("100644", "blob", resource_blob, "display.toml")])
+    push_raw_state_tree(
+        bare_remote,
+        worktree,
+        [
+            ("100644", "blob", schema_blob, "schema.toml"),
+            ("040000", "tree", resources, "resources"),
+        ],
+    )
+
+    with pytest.raises(protocol.MalformedStateTreeError, match=r"unknown entries: \['resources'\]"):
+        store.fetch_state(worktree=worktree, remote=str(bare_remote))
+
+
 def test_fetch_state_rejects_a_claims_entry_that_is_not_a_directory(
     bare_remote: Path, worktree: Path
 ) -> None:
@@ -612,39 +632,18 @@ def _entry_object(worktree: Path, mode: str) -> str:
             store.CLAIMS_DIRECTORY, "issue-42.txt", "is not a claim file", "100644", id="claims"
         ),
         pytest.param(store.IDS_DIRECTORY, "not valid!", "is not a claim id", "100644", id="ids"),
-        pytest.param(
-            store.RESOURCES_DIRECTORY,
-            "display.txt",
-            "is not a resource file",
-            "100644",
-            id="resources",
-        ),
         # A name git would quote (non-ASCII) must refuse, not vanish from every read.
         pytest.param(
             store.CLAIMS_DIRECTORY, "ä", "is not a claim file", "100644", id="claims-quoted"
         ),
         pytest.param(store.IDS_DIRECTORY, "ä", "is not a claim id", "100644", id="ids-quoted"),
-        pytest.param(
-            store.RESOURCES_DIRECTORY,
-            "ä",
-            "is not a resource file",
-            "100644",
-            id="resources-quoted",
-        ),
-        # A symlink is a blob to git, but the archive read leaves it out (CAS-29, CAS-31).
+        # A symlink is a blob to git, but the archive read leaves it out (CAS-29).
         pytest.param(
             store.CLAIMS_DIRECTORY,
             "issue-42.toml",
             "is not a claim file",
             "120000",
             id="claims-symlink",
-        ),
-        pytest.param(
-            store.RESOURCES_DIRECTORY,
-            "display.toml",
-            "is not a resource file",
-            "120000",
-            id="resources-symlink",
         ),
         # The mode check alone covers a tree and a submodule: no separate kind check remains.
         pytest.param(
@@ -660,20 +659,6 @@ def _entry_object(worktree: Path, mode: str) -> str:
             "is not a claim file",
             "160000",
             id="claims-submodule",
-        ),
-        pytest.param(
-            store.RESOURCES_DIRECTORY,
-            "display.toml",
-            "is not a resource file",
-            "040000",
-            id="resources-tree",
-        ),
-        pytest.param(
-            store.RESOURCES_DIRECTORY,
-            "display.toml",
-            "is not a resource file",
-            "160000",
-            id="resources-submodule",
         ),
     ],
 )
@@ -1599,8 +1584,6 @@ def _issue_claim_intent(
     operation_id: str = "op-1",
     agent: str = "Ada",
     role: str = "builder",
-    resource_name: str | None = None,
-    resource_value: int | None = None,
 ) -> protocol.ClaimIntent:
     return protocol.ClaimIntent(
         identity=protocol.IssueIdentity(issue),
@@ -1611,8 +1594,6 @@ def _issue_claim_intent(
         scope=(f"src/issue-{issue}.py",),
         claim_id=protocol.ClaimId(claim_id),
         operation_id=operation_id,
-        resource_name=resource_name,
-        resource_value=resource_value,
     )
 
 
@@ -1682,11 +1663,11 @@ def test_commit_transition_writes_the_exact_trailer_block_for_a_claim_and_a_land
     )
 
 
-def test_commit_transition_and_fetch_state_round_trip_a_claim_with_a_resource(
+def test_commit_transition_and_fetch_state_round_trip_a_claim(
     bare_remote: Path, worktree: Path
 ) -> None:
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    intent = _issue_claim_intent(42, resource_name="display")
+    intent = _issue_claim_intent(42)
 
     result = store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
@@ -1697,9 +1678,7 @@ def test_commit_transition_and_fetch_state_round_trip_a_claim_with_a_resource(
     refetched = store.fetch_state(worktree=worktree, remote=str(bare_remote))
     assert refetched == result
     assert refetched.claims["issue-42"].agent == "Ada"
-    assert refetched.claims["issue-42"].resource == protocol.ResourceHold("display", 1)
     assert refetched.consumed_ids == frozenset({protocol.ClaimId("a1")})
-    assert refetched.resources["display"].occupied == (1,)
 
 
 def test_commit_transition_rescope_and_release_round_trip(
@@ -1846,11 +1825,10 @@ def _push_items_store(
 
 
 def _listing_outside_the_claim_ledger(remote: Path) -> dict[bytes, bytes]:
-    """`state_ref_listing` without the `claims/`/`ids/`/`resources/` a
+    """`state_ref_listing` without the `claims/`/`ids/` a
     claim and its release are meant to write."""
     ledger = tuple(
-        f"{directory}/".encode()
-        for directory in (store.CLAIMS_DIRECTORY, store.IDS_DIRECTORY, store.RESOURCES_DIRECTORY)
+        f"{directory}/".encode() for directory in (store.CLAIMS_DIRECTORY, store.IDS_DIRECTORY)
     )
     return {
         path: header
@@ -1942,11 +1920,11 @@ def test_a_claim_and_its_release_keep_every_entry_they_do_not_write_by_mode(
 def test_an_item_write_keeps_the_empty_ledger_directories_it_does_not_write(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-61 across the whole tree: an empty `claims/`,
-    `ids/`, and `resources/` stay through a write to one item."""
+    """CAS-61 across the whole tree: an empty `claims/`
+    and `ids/` stay through a write to one item."""
     schema_blob = blob(worktree, protocol.serialize_empty_schema_toml().encode())
     empty_tree = raw_tree(worktree, [])
-    ledger = (store.CLAIMS_DIRECTORY, store.IDS_DIRECTORY, store.RESOURCES_DIRECTORY)
+    ledger = (store.CLAIMS_DIRECTORY, store.IDS_DIRECTORY)
     push_raw_state_tree(
         bare_remote,
         worktree,
@@ -2625,14 +2603,14 @@ def _hashed_item_intent(
 def test_commit_transition_item_create_adds_a_file_and_preserves_the_claim_ledger(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """A create lands `items/<id>.md` while `claims/`, `ids/`, and
-    `resources/` stay byte-identical -- the same subtree-reuse seam
+    """A create lands `items/<id>.md` while `claims/` and `ids/`
+    stay byte-identical -- the same subtree-reuse seam
     the incremental tree write already gives claim/rescope/release."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
         subject=store.TransitionSubject("claim issue 42"),
-        intent=_issue_claim_intent(42, resource_name="display"),
+        intent=_issue_claim_intent(42),
     )
     before_tip = store.fetch_state(worktree=worktree, remote=str(bare_remote)).tip
     assert before_tip is not None
@@ -2651,7 +2629,6 @@ def test_commit_transition_item_create_adds_a_file_and_preserves_the_claim_ledge
     after_entries = tree_listing(worktree, result.tip)
     assert after_entries[store.CLAIMS_DIRECTORY] == before_entries[store.CLAIMS_DIRECTORY]
     assert after_entries[store.IDS_DIRECTORY] == before_entries[store.IDS_DIRECTORY]
-    assert after_entries[store.RESOURCES_DIRECTORY] == before_entries[store.RESOURCES_DIRECTORY]
 
 
 def test_commit_transition_item_create_refuses_a_duplicate_id(
@@ -3061,8 +3038,8 @@ def _add_one_more_claim(claim_count: int) -> protocol.ClaimIntent:
 
 
 def _release_first_claim(_claim_count: int) -> protocol.ReleaseIntent:
-    """A `release` intent that only ever shrinks `claims/`: `ids/` and
-    `resources/` are untouched (a released id is never reused)."""
+    """A `release` intent that only ever shrinks `claims/`: `ids/`
+    is untouched (a released id is never reused)."""
     return protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("c0"),
         agent="Ada",
@@ -3148,15 +3125,14 @@ def test_commit_transition_reuses_a_whole_unchanged_subtree_by_its_own_oid(
     bare_remote: Path, worktree: Path
 ) -> None:
     """A subtree no member of which changed is reused by its own oid --
-    never rebuilt with `mktree`: claiming issue 2 without a
-    resource leaves `resources/`, populated by issue 1's claim, byte for
-    byte the same tree object.
+    never rebuilt with `mktree`: claiming issue 1 leaves `items/`,
+    populated by an item write, byte for byte the same tree object.
     """
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
-        subject=store.TransitionSubject("claim issue 1"),
-        intent=_issue_claim_intent(1, resource_name="display"),
+        subject=store.TransitionSubject("create item aco-000001"),
+        intent=_hashed_item_intent(worktree, content=b"item body\n"),
     )
     before_tip = store.fetch_state(worktree=worktree, remote=str(bare_remote)).tip
     assert before_tip is not None
@@ -3164,14 +3140,14 @@ def test_commit_transition_reuses_a_whole_unchanged_subtree_by_its_own_oid(
 
     result = store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
-        subject=store.TransitionSubject("claim issue 2"),
-        intent=_issue_claim_intent(2, claim_id="a2", operation_id="op-2"),
+        subject=store.TransitionSubject("claim issue 1"),
+        intent=_issue_claim_intent(1),
     )
 
     assert result.tip is not None
     after = tree_listing(worktree, result.tip)
-    assert after[store.RESOURCES_DIRECTORY] == before[store.RESOURCES_DIRECTORY]
-    assert after["resources/display.toml"] == before["resources/display.toml"]
+
+    assert after[store.ITEMS_DIRECTORY] == before[store.ITEMS_DIRECTORY]
 
 
 def test_fetch_state_fails_loud_on_malformed_archive_framing(
@@ -3220,7 +3196,6 @@ def test_apply_claim_intent_adds_a_live_claim_and_consumes_its_id() -> None:
     assert claim.branch == "claude/issue-42-cut"
     assert claim.scope == ("src/aco/store.py",)
     assert claim.opened_commit == TIP
-    assert claim.resource is None
     assert claim.whole_reason is None
     assert state.consumed_ids == frozenset({protocol.ClaimId("a1")})
 
@@ -3456,88 +3431,10 @@ def test_apply_release_intent_refuses_a_coordinator_override_without_coordinator
         protocol.apply(claimed, release)
 
 
-def test_apply_claim_intent_assigns_the_least_free_auto_resource_value() -> None:
-    first = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1", resource_name="display"))
-    second = protocol.apply(
-        first,
-        claim_intent(
-            identity=protocol.IssueIdentity(43),
-            claim_id="a2",
-            operation_id="op-2",
-            resource_name="display",
-        ),
-    )
-
-    assert first.claims["issue-42"].resource == protocol.ResourceHold("display", 1)
-    assert second.claims["issue-43"].resource == protocol.ResourceHold("display", 2)
-    assert second.resources["display"].occupied == (1, 2)
-
-
-def test_apply_claim_intent_refuses_an_explicit_resource_value_already_held() -> None:
-    held = protocol.apply(
-        STATE_WITH_TIP,
-        claim_intent(claim_id="a1", resource_name="display", resource_value=2),
-    )
-
-    conflicting = claim_intent(
-        identity=protocol.IssueIdentity(43),
-        claim_id="a2",
-        operation_id="op-2",
-        agent="Grace",
-        resource_name="display",
-        resource_value=2,
-    )
-    with pytest.raises(protocol.ClaimUnavailableError, match="display 2 is held by Ada"):
-        protocol.apply(held, conflicting)
-
-
-def test_apply_claim_intent_never_reuses_a_released_auto_resource_value() -> None:
-    """Done-when 2: the import (and every later reader) must be able to
-    derive `occupied` from this run's own history, not from active claims
-    alone -- a released auto value must stay occupied forever."""
-    claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1", resource_name="display"))
-    release = protocol.ReleaseIntent(
-        claim_id=protocol.ClaimId("a1"),
-        agent="Ada",
-        role="builder",
-        outcome=protocol.AbandonedRelease("done"),
-        operation_id="op-2",
-    )
-    released = protocol.apply(claimed, release)
-
-    reclaimed = protocol.apply(
-        released, claim_intent(claim_id="a2", operation_id="op-3", resource_name="display")
-    )
-
-    assert reclaimed.claims["issue-42"].resource == protocol.ResourceHold("display", 2)
-    assert reclaimed.resources["display"].occupied == (1, 2)
-
-
-def test_apply_claim_intent_never_reuses_a_released_explicit_resource_value() -> None:
-    claimed = protocol.apply(
-        STATE_WITH_TIP,
-        claim_intent(claim_id="a1", resource_name="display", resource_value=1),
-    )
-    release = protocol.ReleaseIntent(
-        claim_id=protocol.ClaimId("a1"),
-        agent="Ada",
-        role="builder",
-        outcome=protocol.AbandonedRelease("done"),
-        operation_id="op-2",
-    )
-    released = protocol.apply(claimed, release)
-
-    reclaim = claim_intent(
-        claim_id="a2", operation_id="op-3", resource_name="display", resource_value=1
-    )
-    with pytest.raises(protocol.ClaimUnavailableError, match="already consumed"):
-        protocol.apply(released, reclaim)
-
-
-def test_stale_takeover_is_release_then_claim_and_does_not_reuse_the_occupied_integer() -> None:
+def test_stale_takeover_is_release_then_claim() -> None:
     """Coordinator stale-takeover: override-release then claim, two `apply`
-    calls -- never a `TakeoverIntent`. The freed integer stays retired."""
-    claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1", resource_name="display"))
+    calls -- never a `TakeoverIntent`."""
+    claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1"))
     override_release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
         agent="Coordinator",
@@ -3550,23 +3447,10 @@ def test_stale_takeover_is_release_then_claim_and_does_not_reuse_the_occupied_in
 
     retaken = protocol.apply(
         freed,
-        claim_intent(claim_id="a3", operation_id="op-3", agent="Grace", resource_name="display"),
+        claim_intent(claim_id="a3", operation_id="op-3", agent="Grace"),
     )
 
     assert retaken.claims["issue-42"].claim_id == "a3"
-    assert retaken.claims["issue-42"].resource == protocol.ResourceHold("display", 2)
-
-
-def test_apply_resource_value_requires_a_resource_name() -> None:
-    intent = claim_intent(resource_value=3)
-    with pytest.raises(protocol.ClaimError, match="resource value requires a resource name"):
-        protocol.apply(STATE_WITH_TIP, intent)
-
-
-def test_apply_resource_value_must_be_a_positive_integer() -> None:
-    intent = claim_intent(resource_name="display", resource_value=0)
-    with pytest.raises(protocol.ClaimError, match="positive integer"):
-        protocol.apply(STATE_WITH_TIP, intent)
 
 
 # --- `ItemWriteIntent`'s oid CAS -------------------------------
@@ -3599,7 +3483,6 @@ def test_apply_item_write_intent_creates_a_file_and_leaves_the_claim_ledger_unto
     assert created.items == {"aco-000001": _ITEM_OID}
     assert created.claims == claimed.claims
     assert created.consumed_ids == claimed.consumed_ids
-    assert created.resources == claimed.resources
 
 
 def test_apply_item_write_intent_refuses_against_a_missing_state_ref() -> None:

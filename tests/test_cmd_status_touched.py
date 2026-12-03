@@ -147,22 +147,3 @@ def test_an_unread_branch_warns_in_its_block_right_after_the_scope_lines(
         assert lines[position + 1].startswith("  overlaps ")
     assert answered
     assert "WARNING" not in structured.stdout
-
-
-def test_status_path_reads_no_branch(
-    arrange: Arrange, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: STAT-34"""
-    tip = arrange("", "docs/b.md")
-    answered = stub_one_git_call(
-        monkeypatch,
-        ["diff", "--name-only", "-z", f"{TRUNK}...{tip}"],
-        exit_status=128,
-        stderr="fatal: broken",
-    )
-
-    result = run_cli(["status", "--path", "docs/b.md"], capsys)
-
-    assert result.status == 0
-    assert "WARNING" not in result.stdout
-    assert answered == []

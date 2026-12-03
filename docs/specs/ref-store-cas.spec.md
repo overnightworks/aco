@@ -40,12 +40,11 @@ exit `2`, exactly as `docs/specs/claim-record.spec.md` already documents.
 | a runs write whose push is rejected | — | CAS-83 | — |
 | a release or a landing of a claim that has runs | — | CAS-84, CAS-85 | — |
 | a runs file of a claim id with no live claim | — | CAS-80 | CAS-79 |
-| a resource file malformed | — | — | CAS-34..36 |
 | an item write's `expected` is stale or `None` | — | CAS-19, CAS-20 | — |
 | a fresh child's parent changed since the command checked it | — | CAS-70..CAS-73 | — |
 | `items/` holds an entry that is no item's file name | — | CAS-61 | — |
 | an entry a write does not change, any mode, any directory | — | CAS-61 | — |
-| a `claims/`, `resources/`, or `items/` entry that is a symlink, a directory, or a submodule | — | — | CAS-29, CAS-31, CAS-32 |
+| a `claims/` or `items/` entry that is a symlink, a directory, or a submodule | — | — | CAS-29, CAS-32 |
 | a claim lands on the item an `item close` retries | — | CAS-52 | — |
 | a close or edit lands on the item a claim retries | — | CAS-59, CAS-60 | — |
 
@@ -162,25 +161,22 @@ version field from the work-item body block's own `version = 1`
 ## The four subtrees' own shape
 
 `claims/`'s own file content is `docs/specs/claim-record.spec.md`'s territory
-(CLAIM-06..CLAIM-09, CLAIM-59..CLAIM-66); this section covers only the
+(CLAIM-06, CLAIM-07, CLAIM-09, CLAIM-59..CLAIM-66); this section covers only the
 tree's structural shape before that content is ever parsed.
 
-- CAS-27: A fetched tree carrying a top-level entry outside `schema.toml`, `claims`, `ids`, `resources`, `items`, `runs` refuses `state tree at <tip> has unknown entries: ['extra.txt']`.
-- CAS-28: A `claims`/`ids`/`resources`/`items`/`runs` top-level entry that is not a directory refuses `<name> at <tip> is not a directory`.
+- CAS-27: A fetched tree carrying a top-level entry outside `schema.toml`, `claims`, `ids`, `items`, `runs` -- `resources` included -- refuses `state tree at <tip> has unknown entries: ['resources']`.
+- CAS-28: A `claims`/`ids`/`items`/`runs` top-level entry that is not a directory refuses `<name> at <tip> is not a directory`.
 - CAS-29: A `claims/` entry that is not a `.toml` file (mode `100644` or `100755`), a symlink included, refuses `claims/<name> at <tip> is not a claim file`.
 - CAS-30: An `ids/` entry that is not a bare, claim-id-shaped blob refuses `ids/<name> at <tip> is not a claim id`.
-- CAS-31: A `resources/` entry that is not a `.toml` file (mode `100644` or `100755`), a symlink included, refuses `resources/<name> at <tip> is not a resource file`.
+- CAS-31 (retired).
 - CAS-32: An `items/` entry that is not a file (mode `100644` or `100755`), a symlink included, refuses `items/<name> at <tip> is not a file`.
 - CAS-33: A state-tree content read whose own `git archive` invocation fails refuses `cannot read the state tree at <tip>: <detail>`.
 - CAS-78: A `runs/` entry that is not a file (mode `100644` or `100755`, a symlink excluded) named `<claim-id>.json`, `<claim-id>` a claim id, refuses `runs/<name> at <tip> is not a run file`.
 - CAS-79: The state read maps each claim id to its runs file's blob and reads no runs file's content, so the status archive excludes `runs/`.
 - CAS-80: A runs file whose claim id holds no live claim is carried by every write unchanged and read by nothing.
-
-## Resource records
-
-- CAS-34: A `resources/<name>.toml` that is not valid TOML refuses `malformed resource file <name>.toml at <tip>: <reason>`.
-- CAS-35: A `resources/<name>.toml` carrying any key set but exactly `occupied` refuses `resource file <name>.toml at <tip> must contain exactly 'occupied'`.
-- CAS-36: A `resources/<name>.toml` whose `occupied` is not a list of positive integers refuses `resource file <name>.toml at <tip> field 'occupied' must be positive integers`.
+- CAS-34 (retired).
+- CAS-35 (retired).
+- CAS-36 (retired).
 
 ## Claim ages read the ref's own history
 
@@ -213,7 +209,7 @@ cannot read needs `--force-unreadable` besides (`docs/specs/reset.spec.md`).
 - A push against `refs/aco/state` is never `--force`/`--force-with-lease` outside the documented reset/recovery path (CAS-43): every ordinary transition is a plain fast-forward.
 - No refusal advises deleting or force-pushing `refs/aco/state` by hand: a stuck ref names only `aco reset`, which exports the state into a bundle by default before it deletes anything (CAS-15).
 - A worktree's own lineage stamp and fetch anchor are never shared with another linked worktree of the same checkout: each has its own git-dir.
-- A malformed fetched tree is never partially trusted: the whole read fails loud (CAS-22..38), never a single quarantined claim or resource; a malformed item file alone is refused only by its own read (`docs/specs/item.spec.md` ITEM-38) and the writes `docs/specs/storage-pin.spec.md` PIN-29 names, every board read lists it (`docs/specs/board.spec.md` BOARD-54), and ITEM-42 alone reads its still-valid `record.title`.
+- A malformed fetched tree is never partially trusted: the whole read fails loud (CAS-22..38), never a single quarantined claim; a malformed item file alone is refused only by its own read (`docs/specs/item.spec.md` ITEM-38) and the writes `docs/specs/storage-pin.spec.md` PIN-29 names, every board read lists it (`docs/specs/board.spec.md` BOARD-54), and ITEM-42 alone reads its still-valid `record.title`.
 - No state-store fetch ever lands a tag or `FETCH_HEAD` or starts git maintenance: each carries `--no-tags --no-write-fetch-head --no-auto-maintenance`, and `--refmap=` sets aside the remote's configured fetch refspecs, so it writes only objects and the ref its own refspec names, and never repacks the object store linked worktrees share under another agent's concurrent object write.
 - A read that does not advance local state (CAS-49) never writes this worktree's fetch anchor or lineage stamp; only an anchoring fetch (CAS-07) moves the anchor, and only such a fetch or this worktree's own landed write (CAS-76) moves the stamp. Writers never move the anchor.
 

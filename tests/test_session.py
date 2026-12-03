@@ -718,3 +718,22 @@ def test_the_width_gate_refuses_when_the_first_toplevel_read_never_answered(
         cmd_claim.scope_versioning(("scratch",), None, context=context)
 
     assert str(refusal.value) == width_gate_refusal
+
+
+@pytest.mark.parametrize(
+    ("lane_shared", "granted"),
+    [
+        pytest.param((session.LaneSharedEntry(".aco/", tracked=True),), True, id="tracked-entry"),
+        pytest.param(
+            (session.LaneSharedEntry(".aco/", tracked=False),), False, id="untracked-entry"
+        ),
+        pytest.param(session.LaneSharedUnavailable("an invalid value"), False, id="unavailable"),
+    ],
+)
+def test_only_a_tracked_lane_shared_entry_leaves_a_path_outside_the_scope_covered(
+    lane_shared: session.LaneSharedReading, granted: bool
+) -> None:
+    """Spec: LAND-88, PIN-41"""
+    outside = session.paths_outside_claim(("src",), lane_shared, (".aco/board.toml",))
+
+    assert (outside == ()) is granted
