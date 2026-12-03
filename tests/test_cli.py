@@ -2629,11 +2629,12 @@ def _trunk_defect(sentence: str) -> str:
     ("trunk_configuration_tail", "shown", "entries", "defect"),
     [
         pytest.param(
-            'lane_shared = ["scripts/registry.txt", "src"]\n',
-            ["lane-shared: scripts/registry.txt, src (names no tracked path)"],
+            'lane_shared = ["scripts/registry.txt", "src", "src/"]\n',
+            ["lane-shared: scripts/registry.txt, src (names no tracked path), src/"],
             [
                 {"path": "scripts/registry.txt", "tracked": True},
                 {"path": "src", "tracked": False},
+                {"path": "src/", "tracked": True},
             ],
             None,
             id="a-file-and-a-directory",
@@ -2670,12 +2671,11 @@ def test_status_and_brief_show_the_trunks_lane_shared_files_or_its_defect(
     entries: list[dict[str, object]] | None,
     defect: str | None,
 ) -> None:
-    """Spec: STAT-19, STAT-20, STAT-21, STAT-22, PIN-41. On a real
-    state-ref board: `status`, `status
-    --json`, `brief` and `brief --json` name the trunk's lane-shared entries,
-    an entry naming no tracked file marked so. A trunk configuration this aco cannot
-    read costs only that answer -- the claims still show, the defect named
-    in text and `--json` alike."""
+    """Spec: STAT-19, STAT-20, STAT-21, STAT-22, PIN-41. On a real state-ref
+    board: `status`, `status --json`, `brief` and `brief --json` name the
+    trunk's lane-shared entries, an entry naming no tracked file marked so. A
+    trunk configuration this aco cannot read costs only that answer -- the
+    claims still show, the defect named in text and `--json` alike."""
     _lane_on_a_state_ref_board_with_registries(monkeypatch, tmp_path, trunk_configuration_tail)
     item = items.format_item_id(314)
     capsys.readouterr()
