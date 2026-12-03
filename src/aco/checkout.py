@@ -1468,10 +1468,17 @@ def create_linked_worktree(
         raise ClaimError(process.git_failure_detail(result))
 
 
-# One owner for `existing_start_worktree`'s two naming-collision repair
-# clauses (Sonar S1192): a stray branch with no worktree of its own and an
-# existing worktree checked out on the wrong branch share the identical fix.
-_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR = "remove it, or pass --slug to choose a different worktree"
+@dataclass(frozen=True)
+class StartNaming:
+    """How `existing_start_worktree` words its naming collisions for one form of `start`:
+    whose worktree the branch would be, and the repair that form really accepts."""
+
+    owner: str
+    repair: str
+
+
+ITEM_NAMING = StartNaming("item's", "remove it, or pass --slug to choose a different worktree")
+BRANCH_NAMING = StartNaming("lane's", "remove it, or pass another --branch")
 
 
 def _own_common_directory() -> Path:
@@ -1525,7 +1532,7 @@ def _configured_worktree(*, directory: Path) -> str | None:
     return result.stdout.decode().strip()
 
 
-def _refuse_foreign_worktree(path: Path, existing: PathCheckout) -> None:
+def _refuse_foreign_worktree(path: Path, existing: PathCheckout, naming: StartNaming) -> None:
     """Refuse to resume `existing` -- already resolved at `path` -- unless
     it is a linked worktree of this same repository: the caller's own common git directory, read
     from its own
@@ -1537,24 +1544,21 @@ def _refuse_foreign_worktree(path: Path, existing: PathCheckout) -> None:
     if existing.toplevel != path.resolve():
         raise ClaimError(
             f"worktree {path} is not a checkout root by itself (its own toplevel is "
-            f"{existing.toplevel}); {_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+            f"{existing.toplevel}); {naming.repair}"
         )
     if existing.kind is not CheckoutKind.LINKED_WORKTREE:
         raise ClaimError(
             f"worktree {path} is a repository's own main checkout, not a linked worktree; "
-            f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+            f"{naming.repair}"
         )
     if existing.common_directory != _own_common_directory():
-        raise ClaimError(
-            f"worktree {path} belongs to a different repository; "
-            f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
-        )
+        raise ClaimError(f"worktree {path} belongs to a different repository; {naming.repair}")
 
 
 NOT_A_WORKTREE_REFUSAL = "path exists and is not a worktree of this repository"
 
 
-def existing_start_worktree(path: Path, branch: str) -> bool:
+def existing_start_worktree(path: Path, branch: str, naming: StartNaming) -> bool:
     """Whether a prior `start`'s own worktree already stands at `path`,
     validated for resume, or nothing does and `start` may
     build there (it checks its claim first, so this only
@@ -1570,22 +1574,21 @@ def existing_start_worktree(path: Path, branch: str) -> bool:
     if not path.exists():
         if branch_exists(branch):
             raise ClaimError(
-                f"branch {branch!r} already exists and is not this item's worktree; "
-                f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+                f"branch {branch!r} already exists and is not this {naming.owner} worktree; "
+                f"{naming.repair}"
             )
         return False
     existing = resolve_path_checkout(path)
     if existing is None:
         raise ClaimError(NOT_A_WORKTREE_REFUSAL)
-    _refuse_foreign_worktree(path, existing)
+    _refuse_foreign_worktree(path, existing, naming)
     if is_detached_head(existing.branch):
         raise ClaimError(
             f"worktree {path} has a detached HEAD; run {_attach_command(path, branch)} first"
         )
     if existing.branch != branch:
         raise ClaimError(
-            f"worktree {path} exists on branch {existing.branch!r}, not {branch!r}; "
-            f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+            f"worktree {path} exists on branch {existing.branch!r}, not {branch!r}; {naming.repair}"
         )
     dirty = git_output(["status", "--porcelain"], directory=path)
     if dirty:

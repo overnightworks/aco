@@ -1575,9 +1575,9 @@ def test_existing_start_worktree_is_absent_before_the_build_and_standing_after(
     branch = "codex/issue-9-widget"
     monkeypatch.chdir(repo)
 
-    before = checkout.existing_start_worktree(worktree, branch)
+    before = checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
     _build_start_worktree(worktree, branch)
-    after = checkout.existing_start_worktree(worktree, branch)
+    after = checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
 
     assert (before, after, worktree.exists()) == (False, True, True)
 
@@ -1594,7 +1594,7 @@ def test_create_linked_worktree_builds_a_repository_nested_in_an_outer_working_t
     branch = "codex/issue-9-widget"
     monkeypatch.chdir(repo)
 
-    assert checkout.existing_start_worktree(worktree, branch) is False
+    assert checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING) is False
     _build_start_worktree(worktree, branch)
 
     assert real_git(worktree, "branch", "--show-current").stdout.strip() == branch
@@ -1611,7 +1611,7 @@ def test_existing_start_worktree_refuses_a_dirty_resume(
     (worktree / "scratch.txt").write_text("uncommitted\n")
 
     with pytest.raises(ClaimError, match="is dirty"):
-        checkout.existing_start_worktree(worktree, branch)
+        checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
 
 
 def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_item(
@@ -1624,7 +1624,7 @@ def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_i
     monkeypatch.chdir(repo)
 
     with pytest.raises(ClaimError, match="already exists and is not this item's worktree"):
-        checkout.existing_start_worktree(worktree, branch)
+        checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
 
 
 def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
@@ -1640,7 +1640,7 @@ def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
     monkeypatch.chdir(repo)
 
     with pytest.raises(ClaimError, match=re.escape(checkout.NOT_A_WORKTREE_REFUSAL)):
-        checkout.existing_start_worktree(worktree, branch)
+        checkout.existing_start_worktree(worktree, branch, checkout.ITEM_NAMING)
 
 
 def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
@@ -1653,7 +1653,7 @@ def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
     monkeypatch.chdir(repo)
 
     with pytest.raises(ClaimError, match="exists on branch 'codex/issue-9-old-slug'"):
-        checkout.existing_start_worktree(worktree, "codex/issue-9-widget")
+        checkout.existing_start_worktree(worktree, "codex/issue-9-widget", checkout.ITEM_NAMING)
 
 
 def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
@@ -1670,7 +1670,9 @@ def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
     monkeypatch.chdir(caller)
 
     with pytest.raises(ClaimError, match="belongs to a different repository"):
-        checkout.existing_start_worktree(foreign_worktree, "codex/issue-1-widget")
+        checkout.existing_start_worktree(
+            foreign_worktree, "codex/issue-1-widget", checkout.ITEM_NAMING
+        )
 
 
 def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itself(
@@ -1686,7 +1688,7 @@ def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itse
     monkeypatch.chdir(caller)
 
     with pytest.raises(ClaimError, match="is not a checkout root by itself"):
-        checkout.existing_start_worktree(nested, "codex/issue-1-widget")
+        checkout.existing_start_worktree(nested, "codex/issue-1-widget", checkout.ITEM_NAMING)
 
 
 def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
@@ -1701,7 +1703,7 @@ def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
     with pytest.raises(
         ClaimError, match="is a repository's own main checkout, not a linked worktree"
     ):
-        checkout.existing_start_worktree(caller, "codex/issue-1-widget")
+        checkout.existing_start_worktree(caller, "codex/issue-1-widget", checkout.ITEM_NAMING)
 
 
 def _conventional_checkout(tmp_path: Path) -> Path:

@@ -115,6 +115,7 @@ class _Lane:
 
     identity: protocol.ClaimIdentity
     target: cmd_claim.LaneWorktree
+    naming: checkout.StartNaming
 
 
 def _runs_in_lane_worktree(context: RunContext, lane_branch: str) -> bool:
@@ -230,7 +231,9 @@ def _item_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
     branch, slug = _start_branch_and_slug(parsed, context)
     path = checkout.sibling_worktree_path(context.toplevel, f"issue-{parsed.item}-{slug}")
     return _Lane(
-        protocol.resolved_identity(parsed.item, branch), cmd_claim.LaneWorktree(path, branch)
+        protocol.resolved_identity(parsed.item, branch),
+        cmd_claim.LaneWorktree(path, branch),
+        checkout.ITEM_NAMING,
     )
 
 
@@ -247,7 +250,9 @@ def _branch_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
         raise protocol.ClaimUnavailableError(cmd_claim.LANE_CLAIM_SCOPE_REQUIRED)
     checkout.required_session_agent()
     path = checkout.sibling_worktree_path(context.toplevel, f"{prefix}-{slug}")
-    return _Lane(protocol.LaneIdentity(), cmd_claim.LaneWorktree(path, branch))
+    return _Lane(
+        protocol.LaneIdentity(), cmd_claim.LaneWorktree(path, branch), checkout.BRANCH_NAMING
+    )
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -276,7 +281,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     if live is not None and _runs_in_lane_worktree(caller, live.branch):
         own_lane = cmd_claim.LaneWorktree(caller.toplevel, live.branch)
         return _claim_in_start_worktree(parsed, main_context, own_lane, observed, live)
-    if checkout.existing_start_worktree(target.path, branch):
+    if checkout.existing_start_worktree(target.path, branch, lane.naming):
         return _claim_in_start_worktree(parsed, main_context, target, observed, live)
     resumed = _resumable_start_claim(live, branch)
     if resumed is not None:

@@ -318,7 +318,10 @@ def test_start_branch_refuses_a_branch_that_already_exists_elsewhere(
     result = start_lane(capsys)
 
     assert (result.status, result.stdout) == (2, "")
-    assert result.stderr.startswith(f"ERROR: branch '{LANE}' already exists")
+    assert result.stderr == (
+        f"ERROR: branch '{LANE}' already exists and is not this lane's worktree; "
+        "remove it, or pass another --branch\n"
+    )
     assert lane_world.effects(capsys) == before
 
 
