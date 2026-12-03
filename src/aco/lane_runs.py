@@ -14,7 +14,8 @@ from functools import partial
 from pathlib import Path
 from typing import cast
 
-from . import lane_record, lane_record_file, protocol, state_runs
+from . import lane_record, lane_record_file, protocol, state_runs, workboard
+from .body import Storage
 from .routing_line import NO_STAGE, RoutingStage, stage_choice_fits
 
 RUNS_FILE_VERSION = 1
@@ -118,6 +119,15 @@ def read_stored_runs(toplevel: Path, stored: protocol.ObjectId, label: str) -> R
         raise protocol.ClaimUnavailableError(
             f"the stored runs of {label} cannot be used: {error}"
         ) from error
+
+
+def stored_runs_label(
+    identity: protocol.ClaimIdentity, branch: str | None, storage: Storage
+) -> str:
+    """What the stored runs of a claim call it: its item label, or `lane <branch>`."""
+    if isinstance(identity, protocol.IssueIdentity):
+        return workboard.item_label(identity.issue, storage)
+    return f"lane {branch}"
 
 
 def stored_runs(toplevel: Path, stored: protocol.ObjectId | None, label: str) -> RunsFile:

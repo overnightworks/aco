@@ -2142,13 +2142,6 @@ def item_label(number: int, storage: Storage) -> str:
     return _storage_item_name(number, storage, protocol.forge_item_label(number))
 
 
-def claim_label(identity: protocol.ClaimIdentity, branch: str | None, storage: Storage) -> str:
-    """What the stored runs of a claim call it: its item label, or `lane <branch>`."""
-    if isinstance(identity, protocol.IssueIdentity):
-        return item_label(identity.issue, storage)
-    return f"lane {branch}"
-
-
 def item_labeller(storage: Storage) -> protocol.ItemLabel:
     """`item_label` under `storage` -- the form a claim-ledger refusal from
     `protocol` is named in (`protocol.ClaimError.named`)."""

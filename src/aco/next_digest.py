@@ -65,7 +65,7 @@ def _this_session_agent() -> str | None:
 def _stored_runs(
     claim: protocol.ActiveClaim, context: session.RunContext
 ) -> lane_runs.RunsFile | RunsUnavailable:
-    label = workboard.claim_label(claim.identity, claim.branch, context.config.storage)
+    label = lane_runs.stored_runs_label(claim.identity, claim.branch, context.config.storage)
     try:
         return lane_runs.stored_runs(
             context.toplevel, context.observation.runs.get(claim.claim_id), label

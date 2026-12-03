@@ -316,7 +316,7 @@ def _live_claim(parsed: argparse.Namespace, context: RunContext) -> _LiveClaim:
             identity: protocol.ClaimIdentity = protocol.IssueIdentity(parsed.item)
         else:
             identity = protocol.LaneIdentity()
-        label = workboard.claim_label(identity, parsed.branch, storage)
+        label = lane_runs.stored_runs_label(identity, parsed.branch, storage)
         claim = workboard.selected_store_claim(
             context.observation, identity, parsed.branch, None, storage
         )
