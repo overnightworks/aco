@@ -333,8 +333,10 @@ def _real_checkout(
 ) -> tuple[Path, str]:
     """A real repository with six committed files, and the checkout of it
     `validate_checkout` judges: a linked worktree on `branch`, or the primary
-    checkout switched to it. Each `dirty` path, one of the committed files, is
-    modified in that checkout. Returns the checkout and its real head."""
+    checkout switched to it. Each `dirty` path is written in that checkout: a
+    committed file is modified, any other name becomes an untracked file, and
+    `old -> new` renames the committed file `old`. Returns the checkout and its
+    real head."""
     repository = tmp_path / "repo"
     repository.mkdir()
     real_git(repository, "init", "-q", "-b", "main")
@@ -352,7 +354,11 @@ def _real_checkout(
     elif branch != "main":
         real_git(repository, "checkout", "-q", "-b", branch)
     for name in dirty:
-        (directory / name).write_text("changed\n")
+        old, arrow, new = name.partition(" -> ")
+        if arrow:
+            real_git(directory, "mv", old, new)
+        else:
+            (directory / name).write_text("changed\n")
     return directory, real_git(directory, "rev-parse", "HEAD").stdout.strip()
 
 
@@ -452,6 +458,26 @@ def test_checkout_validation_accepts_a_clean_linked_worktree_on_the_claimed_bran
             False,
             "claim must be acquired before the first worktree edit: file",
             id="one-dirty-path",
+        ),
+        # `git_output` keeps the leading space of ` M file`; the untracked and
+        # rename cases show the status prefix removed from each shape.
+        pytest.param(
+            True,
+            _LANE_BRANCH,
+            "main",
+            ("extra.txt",),
+            False,
+            "claim must be acquired before the first worktree edit: extra.txt",
+            id="untracked-path-named",
+        ),
+        pytest.param(
+            True,
+            _LANE_BRANCH,
+            "main",
+            ("file -> RENAMED",),
+            False,
+            "claim must be acquired before the first worktree edit: file -> RENAMED",
+            id="rename-named-as-old-to-new",
         ),
         pytest.param(
             True,
@@ -585,44 +611,6 @@ def _scratch_git_repository(tmp_path: Path, *init_options: str) -> Path:
     real_git(repository, "add", "README.md")
     real_git(repository, "commit", "-q", "-m", "initial")
     return repository
-
-
-def _modify_a_tracked_file(directory: Path) -> None:
-    (directory / "file").write_text("changed\n")
-
-
-def _add_an_untracked_file(directory: Path) -> None:
-    (directory / "extra.txt").write_text("new\n")
-
-
-def _rename_a_tracked_file(directory: Path) -> None:
-    real_git(directory, "mv", "file", "RENAMED")
-
-
-@pytest.mark.parametrize(
-    ("arrange", "named"),
-    [
-        # `git_output` keeps the leading space of ` M file`; stripping the whole
-        # output would turn `file` into `ile`.
-        pytest.param(_modify_a_tracked_file, "file", id="modified-tracked-file"),
-        pytest.param(_add_an_untracked_file, "extra.txt", id="untracked-file"),
-        pytest.param(_rename_a_tracked_file, "file -> RENAMED", id="rename"),
-    ],
-)
-def test_checkout_validation_names_each_dirty_path_as_real_git_status_reports_it(
-    tmp_path: Path, arrange: Callable[[Path], None], named: str
-) -> None:
-    """Spec: CLM-01, CLM-02, CLM-03, CLM-04, CLM-05, CLM-29. The refusal names
-    the path git itself reports, in whole -- a modified or untracked file by
-    name, a rename as `old -> new` -- so the agent sees what to commit or clean."""
-    directory, head = _real_checkout(tmp_path, linked=True, branch=_LANE_BRANCH)
-    arrange(directory)
-    candidate = dataclasses.replace(request(branch=_LANE_BRANCH), base=head)
-
-    with pytest.raises(ClaimError) as error:
-        checkout.validate_checkout(candidate, default_branch=lambda: "main", directory=directory)
-
-    assert str(error.value) == f"claim must be acquired before the first worktree edit: {named}"
 
 
 def test_git_output_directory_runs_git_dash_c_in_that_directory(tmp_path: Path) -> None:
