@@ -219,7 +219,7 @@ then LAND-79, LAND-92, LAND-96 and LAND-21, and only then LAND-19.
 - LAND-43: `aco board`'s `RECOVERY` names a still-open item there from a merged pull request's typed `Work-Item:` line, unless LAND-81 applies (CLAIM-52 says why one can be open there).
 - LAND-51: `aco board`'s recovery reading is keyed on that typed `Work-Item:` line and its merge time, and per LAND-81 on the item's last reopen, never on the trunk trailer and never on an issue's update time.
 - LAND-81: An open item whose last reopen is later than the merge of every pull request that declares it is not recovery; its stage and rank are unchanged.
-- LAND-53: `aco next` names every recovery item first, each as `RECOVERY\n<label>: close or re-project`, ahead of the item it recommends next.
+- LAND-53: `aco next` names every recovery item first, each as `RECOVERY\n<label>: close or re-project`, ahead of the item it recommends next; only `--digest`'s own lines precede it (NEXT-89).
 - LAND-44: `aco board`'s Landungen view lists one row per trunk-trailer-landed item, sha and date from that commit, under both storages, item open or closed.
 - LAND-45: Under `github` only, Landungen adds one row per item a merged pull request plainly landed (LAND-41) with no trailer, deduped against trailer rows, which always win.
 - LAND-54: `board --json`'s `"landings"` rows each carry `{"item", "committed_at", "sha", "pull_request"}`, exactly one of `sha`/`pull_request` non-`null`.
