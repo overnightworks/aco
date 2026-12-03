@@ -1569,13 +1569,10 @@ def test_push_retry_never_pushes_twice_when_the_retry_search_cannot_read_history
     stderr: bytes,
     refusal: str,
 ) -> None:
-    """After a lost response, a transition's retry searches new history for
-    its own `operation_id` before assuming nothing landed. Reading a broken
-    history read as "not found" would let the retry build and push a second
-    transition on top of the one that already landed -- exactly the double
-    push the search exists to prevent. CAS-47 states the case where a
-    candidate commit message cannot be read; the unwalkable search range
-    refuses the same way."""
+    """CAS-47: after a lost response, a transition's retry searches new history
+    for its own `operation_id`; a candidate commit message it cannot read
+    refuses instead of reading as "not found", which would push a second
+    transition. An unwalkable search range is the same guard, not CAS-47."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     observed = fresh_observation(worktree, bare_remote)
     transport = _AcceptThenRaiseTransport()
