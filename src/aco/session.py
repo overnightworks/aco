@@ -46,7 +46,7 @@ ForgeBuilder = Callable[["RunContext"], forge.ForgeReader]
 
 
 @dataclass(frozen=True)
-class _StoreItemWriter:
+class StoreItemWriter:
     """`state_board.ItemWriter`, implemented over `store`: the
     one place this tool hashes an item's finished bytes into a blob and
     writes it through one CAS transition -- an `ItemWriteIntent`,
@@ -118,7 +118,7 @@ def _state_ref_forge(context: RunContext) -> state_board.StateRefBoard:
     item content and blob oids read once through
     `store.read_item_files`/`ClaimState.items` of `context.observation` --
     the very snapshot the command's own checks read -- and a
-    write port over that same `store` (`_StoreItemWriter`) -- this is the
+    write port over that same `store` (`StoreItemWriter`) -- this is the
     one place `state_board.StateRefBoard` is ever handed live data or a way
     to write it, since the Layers contract keeps that module from reaching
     `store` itself. It reads and writes through `context`'s own worktree:
@@ -134,7 +134,7 @@ def _state_ref_forge(context: RunContext) -> state_board.StateRefBoard:
         default_branch=default_branch,
         item_files=item_files,
         item_oids=state.items,
-        writer=_StoreItemWriter(context),
+        writer=StoreItemWriter(context),
     )
 
 
