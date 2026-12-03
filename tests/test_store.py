@@ -330,9 +330,7 @@ def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage
     stamp_before = lineage_stamp.read(store.stamp_directory(worktree))
     assert (anchor_before, stamp_before) == (first_tip, first_tip)
     tree = real_git(worktree, "rev-parse", f"{first_tip}^{{tree}}").stdout.strip()
-    second_tip = real_git(
-        worktree, "commit-tree", tree, "-p", first_tip, "-m", "a later transition"
-    ).stdout.strip()
+    second_tip = commit_tree(worktree, tree=tree, parent=first_tip, message="a later transition")
     real_git(worktree, "push", str(bare_remote), f"{second_tip}:{store.STATE_REF}")
 
     state = store.peek_state(worktree=worktree, remote=str(bare_remote))

@@ -329,7 +329,7 @@ def push_claim_record(
         worktree,
         [(mode, kind, claims if name == "claims" else oid, name) for mode, kind, oid, name in top],
     )
-    commit = real_git(worktree, "commit-tree", tree, "-p", tip, "-m", "edited claim").stdout.strip()
+    commit = commit_tree(worktree, tree=tree, parent=tip, message="edited claim")
     real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
 
 
@@ -529,9 +529,7 @@ def push_release_commit(
     assert tip is not None
     real_git(worktree, "fetch", "-q", str(remote), store.STATE_REF)
     monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{committed_at} +0000")
-    commit = real_git(
-        worktree, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", message
-    ).stdout.strip()
+    commit = commit_tree(worktree, tree=f"{tip}^{{tree}}", parent=tip, message=message)
     real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
 
 

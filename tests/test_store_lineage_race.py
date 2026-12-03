@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import fresh_observation, real_git, set_git_identity
-from store_fixtures import blob, state_ref_tip
+from store_fixtures import blob, commit_tree, state_ref_tip
 
 from aco import lineage_stamp, protocol, store
 
@@ -85,9 +85,7 @@ def _force_state_ref(worktree: Path, remote: Path, commit: protocol.ObjectId) ->
 def _unrelated_commit(worktree: Path, *, like: protocol.ObjectId) -> protocol.ObjectId:
     """A parentless commit on `like`'s tree: neither its ancestor nor descendant."""
     tree = real_git(worktree, "rev-parse", f"{like}^{{tree}}").stdout.strip()
-    return protocol.ObjectId(
-        real_git(worktree, "commit-tree", tree, "-m", "unrelated").stdout.strip()
-    )
+    return commit_tree(worktree, tree=tree, parent=None, message="unrelated")
 
 
 _LOCK_PROBING_GIT = """#!{python}
