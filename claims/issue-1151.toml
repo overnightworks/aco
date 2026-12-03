@@ -1,8 +1,0 @@
-claim_id = "df8dc7f5ee8a4558b156fc87d54792a7"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "2387e88f67e8329847199eb2715dd1d3c1afe4cc"
-branch = "claude/issue-1151-specs-move"
-scope = [".aco/board.toml", "AGENTS.md", "README.md", "docs", "frontend", "quality", "scripts", "specs", "src", "tests"]
-opened_commit = "d9e8afe4a838dabb7532e84040fb7bc7c08f805e"
-whole_reason = "One mechanical move of every spec file and every reference to its path; split, trunk would name two spec locations at once."
