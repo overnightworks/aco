@@ -130,8 +130,7 @@ def _release_landing(
 def _release_next_line(item: workboard.BoardItem | None, storage: body.Storage) -> str:
     if item is None:
         return "next: none"
-    label = workboard.item_label(item.number, storage)
-    return f"next: {label} score {item.score}: {protocol.terminal_text(item.title)}"
+    return f"next: {workboard.item_headline(item, storage)}"
 
 
 def _release_outcome(merged: int | None, abandoned: str | None) -> protocol.ReleaseOutcome:

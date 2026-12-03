@@ -471,9 +471,8 @@ def _next_action_lines(
     """The action-specific lines `_next` prints before `parallel:`/`close:`."""
     if isinstance(action, workboard.WorkItemAction):
         item = action.item
-        label = workboard.item_label(item.number, storage)
         lines = [
-            f"{label} score {item.score}: {protocol.terminal_text(item.title)}",
+            workboard.item_headline(item, storage),
             f"Next: {protocol.terminal_text(str(item.next_step))}",
             f"Run: {_next_action_command(action, storage, site=site)}",
         ]

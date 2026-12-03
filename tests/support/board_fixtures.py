@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 import pytest
 
@@ -451,3 +452,28 @@ def idea_body(wish: str) -> str:
 def slice_entries(*titles: str, first_index: int = 1) -> list[dict[str, object]]:
     """`[[slice]]` entries numbered from `first_index`, in order."""
     return [{"index": first_index + offset, "title": title} for offset, title in enumerate(titles)]
+
+
+# A block whose validation fails: the `caller` table it holds is never read.
+MALFORMED_WHOLE = "x" * 513
+
+
+def typed_body(contract_next: str, kind: str | None, *, malformed: bool = False) -> str:
+    """A complete contract whose block types `kind` as its caller, none when `kind` is None;
+    `malformed` breaks the block."""
+    entries: dict[str, Any] = {} if kind is None else {"caller": {"kind": kind}}
+    if malformed:
+        entries["whole"] = MALFORMED_WHOLE
+    return complete_contract(contract_next, **entries)
+
+
+def typed_container(
+    number: int, open_children: tuple[int, ...], kind: str | None, *, malformed: bool = False
+) -> tuple[workboard.Issue, workboard.ChildList]:
+    """A container of `open_children` with `typed_body`'s block."""
+    return container_with_children(
+        number,
+        closed=0,
+        open_children=open_children,
+        body=typed_body("Cut.", kind, malformed=malformed),
+    )

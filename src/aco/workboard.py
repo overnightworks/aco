@@ -11,7 +11,7 @@ from functools import partial
 from pathlib import Path
 from typing import NoReturn
 
-from . import items, protocol, recurring_audit
+from . import board_priority, items, protocol, recurring_audit
 from .board_caller import EffectiveCaller, effective_callers
 
 # The body-block codec: parsed, validated, and rendered in `body.py`, one layer
@@ -49,7 +49,6 @@ from .container_verdict import (
 from .item_attempt import OUTCOME_MISSING, AttemptStage
 from .item_wait import active_wait_text, waits_on_operator
 
-DEFAULT_PRIORITY_LABELS = ("security", "data", "ci", "product", "ux", "cleanup")
 DEFAULT_CANONICAL_REMOTE = "origin"
 CONFIG_PATH = Path(".aco/board.toml")
 DEFAULT_IDEA_LABEL = "idea"
@@ -522,7 +521,6 @@ LANDING_MERGE_METHODS = frozenset({MergeMethod.MERGE, MergeMethod.SQUASH})
 
 @dataclass(frozen=True)
 class BoardConfig:
-    priority_labels: tuple[str, ...] = DEFAULT_PRIORITY_LABELS
     idea_label: str = DEFAULT_IDEA_LABEL
     # The remote `refs/aco/state` lives on; every store and
     # import refusal is phrased in its terms. The store takes it from every
@@ -567,6 +565,8 @@ class BoardItem:
     title: str
     labels: tuple[str, ...]
     kind: ItemKind | None
+    priority_level: board_priority.Level
+    priority_source: board_priority.LevelSource | None
     priority_category: int
     priority_bucket: str
     priority_order: int
@@ -637,10 +637,10 @@ class BoardItem:
 
 @dataclass(frozen=True)
 class Board:
-    """`items`, and therefore `ready_now`, are ordered by `board_rank`: critical
-    (a configured critical label or a Bug), then blocker, then a container's
-    completing last child, then the remaining labels and unlabelled --
-    tie-broken by score, critical label index, container, and number.
+    """`items`, and therefore `ready_now`, are ordered by `board_rank`: the item's level
+    (`board_priority`), then inside it critical (a critical label or a Bug), blocker, a
+    container's completing last child, and the rest -- tie-broken by score, critical label
+    index, container, and number.
 
     `ready_now`, `stale`, and `recovery` are filters over `items`; filtering
     never reorders, so `ready_now[0]` is always `items`' first actionable row
@@ -664,22 +664,6 @@ class Board:
     uncut: tuple[UncutSlices, ...]
     repository: str
     requests: int
-
-
-def _validated_priority_labels(raw: dict[str, object]) -> tuple[str, ...]:
-    labels = raw.get("priority_labels")
-    if labels is None:
-        return DEFAULT_PRIORITY_LABELS
-    if (
-        not isinstance(labels, list)
-        or not labels
-        or not all(isinstance(label, str) and label.strip() == label and label for label in labels)
-        or len(set(labels)) != len(labels)
-    ):
-        raise protocol.ClaimError(
-            "board configuration priority_labels must be a non-empty list of unique labels"
-        )
-    return tuple(labels)
 
 
 def _validated_idea_label(raw: dict[str, object]) -> str:
@@ -766,9 +750,9 @@ def _refuse_unknown_config_keys(raw: dict[str, object], path: Path) -> None:
     """Name a key this file does not define, the way the block parser names
     an unknown top-level key.
 
-    Silence here is expensive: `priorty_labels = [...]` would leave the
-    board ordered by the defaults, with nothing in any output saying the
-    repository's own ladder was never read. A key is foreign text, so it is
+    Silence here is expensive: `idea_lable = "..."` would leave the idea
+    label at its default, with nothing in any output saying the
+    repository's own was never read. A key is foreign text, so it is
     named as `protocol.terminal_text` shows it.
     """
     unknown = sorted(set(raw) - CONFIG_KEYS)
@@ -802,7 +786,6 @@ def parse_config(text: str, path: Path) -> BoardConfig:
         raise _unreadable_config(path, error) from error
     _refuse_unknown_config_keys(raw, path)
     return BoardConfig(
-        priority_labels=_validated_priority_labels(raw),
         idea_label=_validated_idea_label(raw),
         canonical_remote=_validated_canonical_remote(raw, path),
         storage=_validated_storage(raw, path),
@@ -1250,69 +1233,8 @@ def _claim_by_issue(
     }
 
 
-def _priority_index(labels: tuple[str, ...], config: BoardConfig) -> int | None:
-    priorities = {label.casefold(): index for index, label in enumerate(config.priority_labels)}
-    matches = (priorities[label.casefold()] for label in labels if label.casefold() in priorities)
-    return min(matches, default=None)
-
-
 def has_label(labels: tuple[str, ...], label: str) -> bool:
     return any(item.casefold() == label.casefold() for item in labels)
-
-
-CRITICAL_CATEGORY = 0
-BLOCKER_CATEGORY = 1
-COMPLETION_CATEGORY = 2
-FIRST_LABEL_CATEGORY = 3
-
-
-@dataclass(frozen=True)
-class PriorityRank:
-    """Where one item sits in `board_rank`'s order: its category, the bucket
-    name `render` shows, and its order -- the configured label index inside
-    the critical category only, `0` everywhere else."""
-
-    category: int
-    bucket: str
-    order: int
-
-
-def _priority_bucket(
-    labels: tuple[str, ...],
-    config: BoardConfig,
-    unblocks_count: int,
-    *,
-    kind: ItemKind | None,
-    completes_container: bool,
-) -> PriorityRank:
-    """The one function that decides where an item sits.
-
-    Ladder, with the defaults `("security","data","ci","product","ux","cleanup")`
-    and `critical_span = 3`: the item's critical label or a Bug's native kind
-    (category 0, score-competing among themselves); a blocker (1); a
-    container's last open child once a sibling has closed (2, "completion" --
-    never above a critical item or a real blocker); the item's own
-    non-critical label (3+); unlabelled (last). A Bug carrying a non-critical
-    label still ranks critical -- only a Bug carrying no label at all reaches
-    this function's second branch.
-    """
-    index = _priority_index(labels, config)
-    critical_span = min(3, len(config.priority_labels))
-    if index is not None and index < critical_span:
-        return PriorityRank(CRITICAL_CATEGORY, config.priority_labels[index], index)
-    if kind is ItemKind.BUG:
-        return PriorityRank(CRITICAL_CATEGORY, "bug", len(config.priority_labels))
-    if unblocks_count:
-        return PriorityRank(BLOCKER_CATEGORY, "blocker", 0)
-    if completes_container:
-        return PriorityRank(COMPLETION_CATEGORY, "last-child", 0)
-    if index is not None:
-        return PriorityRank(
-            FIRST_LABEL_CATEGORY + index - critical_span, config.priority_labels[index], 0
-        )
-    return PriorityRank(
-        FIRST_LABEL_CATEGORY + len(config.priority_labels) - critical_span, "unlabelled", 0
-    )
 
 
 def _associated_issues(pull_requests: tuple[PullRequest, ...], repository: str) -> frozenset[int]:
@@ -1462,7 +1384,7 @@ def landing_rows(
     )
 
 
-def board_rank(item: BoardItem) -> tuple[int, int, int, int, int]:
+def board_rank(item: BoardItem) -> tuple[int, int, int, int, int, int]:
     """The one order `items`, `ready_now`, and every "is X ahead of Y" comparison share.
 
     `build_board` sorts by this key; any caller that needs to know whether
@@ -1470,14 +1392,13 @@ def board_rank(item: BoardItem) -> tuple[int, int, int, int, int]:
     reads this instead of re-deriving its own notion of "ahead", which is
     exactly how `board` and `next` would fall out of agreement.
 
-    `priority_order` only reorders inside the critical category: a Bug
-    and a labelled critical item at equal score resolve by label index
-    there. `container_parent`
-    falls back to the item's own number, so outside the completion category
-    every group has exactly one member and the tuple degenerates to the plain
-    number tie-break.
+    The level leads; `priority_order` only reorders inside the critical category: a Bug and a
+    labelled critical item at equal score resolve by label index there. `container_parent`
+    falls back to the item's own number, so outside the completion category every group has
+    exactly one member and the tuple degenerates to the plain number tie-break.
     """
     return (
+        board_priority.level_order(item.priority_level, item.priority_source),
         item.priority_category,
         -item.score,
         item.priority_order,
@@ -1505,6 +1426,7 @@ class _BoardBuildContext:
     container_progress: dict[int, ContainerProgress]
     child_container: dict[int, int]
     callers: dict[int, EffectiveCaller]
+    levels: dict[int, board_priority.ItemLevel]
     repository: str
     unreadable_numbers: frozenset[int]
     today: date
@@ -1596,6 +1518,36 @@ def _completes_container(issue_number: int, context: _BoardBuildContext) -> bool
     return progress.closed >= 1 and progress.open_count == 1
 
 
+def _item_rank(issue: Issue, context: _BoardBuildContext) -> board_priority.PriorityRank:
+    return board_priority.priority_rank(
+        issue.labels,
+        context.unblocks[issue.number],
+        kind=issue.kind,
+        completes_container=_completes_container(issue.number, context),
+    )
+
+
+def _child_containers(container_progress: Mapping[int, ContainerProgress]) -> dict[int, int]:
+    """Each open child's number mapped to the number of its open container."""
+    return {
+        child.number: container_number
+        for container_number, progress in container_progress.items()
+        for child in progress.open_children
+    }
+
+
+def _local_blocker_numbers(
+    blockers: Mapping[int, tuple[IssueReference, ...]], repository: str
+) -> dict[int, tuple[int, ...]]:
+    """Each item's blockers that live in `repository`, by number; a foreign one lifts nothing."""
+    return {
+        number: tuple(
+            reference.number for reference in references if reference.repository == repository
+        )
+        for number, references in blockers.items()
+    }
+
+
 def _board_item(
     issue: Issue, context: _BoardBuildContext, config: BoardConfig, observed_at: datetime
 ) -> BoardItem:
@@ -1607,13 +1559,8 @@ def _board_item(
     stage = _board_stage(issue, claim, context)
     idea = has_label(issue.labels, config.idea_label)
     unblocks_count = context.unblocks[issue.number]
-    rank = _priority_bucket(
-        issue.labels,
-        config,
-        unblocks_count,
-        kind=issue.kind,
-        completes_container=_completes_container(issue.number, context),
-    )
+    rank = _item_rank(issue, context)
+    level = context.levels[issue.number]
     active_claim, claim_age, claim_old = _claim_projection(claim, context.claim_ages, observed_at)
     open_blockers = context.blockers[issue.number]
     container_progress = context.container_progress.get(issue.number)
@@ -1650,6 +1597,8 @@ def _board_item(
         title=issue.title,
         labels=issue.labels,
         kind=issue.kind,
+        priority_level=level.level,
+        priority_source=level.source,
         priority_category=rank.category,
         priority_bucket=rank.bucket,
         priority_order=rank.order,
@@ -1723,13 +1672,8 @@ class BoardBuildInputs:
     open_pull_requests_supported: bool = True
 
 
-def build_board(inputs: BoardBuildInputs) -> Board:
-    issues = inputs.issues
-    recent_merged_pull_requests = inputs.recent_merged_pull_requests
-    config = inputs.config
-    repository = inputs.repository
-    observed_at = inputs.now.astimezone(UTC)
-    parsed_bodies = {
+def _parsed_bodies(issues: Sequence[Issue], config: BoardConfig) -> dict[int, ParsedBody]:
+    return {
         issue.number: (
             parse_body(issue.body, storage=config.storage)
             if issue.unreadable is None
@@ -1737,6 +1681,15 @@ def build_board(inputs: BoardBuildInputs) -> Board:
         )
         for issue in issues
     }
+
+
+def build_board(inputs: BoardBuildInputs) -> Board:
+    issues = inputs.issues
+    recent_merged_pull_requests = inputs.recent_merged_pull_requests
+    config = inputs.config
+    repository = inputs.repository
+    observed_at = inputs.now.astimezone(UTC)
+    parsed_bodies = _parsed_bodies(issues, config)
     blockers: dict[int, tuple[IssueReference, ...]] = {
         issue.number: open_dependency_blockers(
             inputs.dependencies.get(issue.number, ()), repository
@@ -1749,11 +1702,8 @@ def build_board(inputs: BoardBuildInputs) -> Board:
         for issue in issues
         if (progress := _container_progress(issue, inputs.children, blockers)) is not None
     }
-    child_container = {
-        child.number: container_number
-        for container_number, progress in container_progress.items()
-        for child in progress.open_children
-    }
+    child_container = _child_containers(container_progress)
+    callers = effective_callers(issues, parsed_bodies, child_container)
     context = _BoardBuildContext(
         contracts={number: parsed.contract for number, parsed in parsed_bodies.items()},
         today=inputs.today,
@@ -1776,7 +1726,14 @@ def build_board(inputs: BoardBuildInputs) -> Board:
         trunk_landings=inputs.trunk_landings,
         container_progress=container_progress,
         child_container=child_container,
-        callers=effective_callers(issues, parsed_bodies, child_container),
+        callers=callers,
+        levels=board_priority.item_levels(
+            issues,
+            parsed_bodies,
+            child_container,
+            callers,
+            _local_blocker_numbers(blockers, repository),
+        ),
         repository=repository,
         unreadable_numbers=frozenset(
             issue.number for issue in issues if issue.unreadable is not None
@@ -1842,7 +1799,7 @@ def highest_scored_actionable(board: Board) -> BoardItem | None:
     element is `board`'s own top-ranked buildable row. Two commands over one
     board must not disagree on *order*, so this reads that order instead of
     maximizing score on its own — an unlabelled item with a higher score
-    must never outrank a human's priority label.
+    must never outrank a level.
     """
     return next((item for item in board.ready_now if _buildable(item)), None)
 
@@ -2177,6 +2134,16 @@ def _storage_item_name[ForgeName: (int, str)](
     if storage is Storage.STATE_REF and not names_no_item(number, storage):
         return items.format_item_id(number)
     return forge_name
+
+
+def item_headline(item: BoardItem, storage: Storage) -> str:
+    """The line `next` and the landing's `next:` line print for `item`: its name, `first ` when
+    its level is `first`, its score and its title."""
+    first = "first " if item.priority_level is board_priority.Level.FIRST else ""
+    return (
+        f"{item_label(item.number, storage)} {first}score {item.score}: "
+        f"{protocol.terminal_text(item.title)}"
+    )
 
 
 def item_label(number: int, storage: Storage) -> str:

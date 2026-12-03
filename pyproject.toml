@@ -114,6 +114,7 @@ layers = [
     "github_head",
     "forge | rulings",
     "workboard",
+    "board_priority",
     "container_verdict | board_caller",
     "recurring_audit",
     "items | expectations",

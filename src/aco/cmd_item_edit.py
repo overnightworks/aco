@@ -31,7 +31,7 @@ from .cmd_item_common import (
     refuse_partial_write,
     state_ref_board,
 )
-from .item_caller import CALLER_KEY, CALLER_KINDS, KIND_KEY
+from .item_caller import CALLER_KEY, KIND_KEY, CallerKind
 from .session import RunContext
 
 
@@ -72,7 +72,7 @@ BLOCK_FIELDS = (
         CALLER_KEY,
         "caller kind",
         "the kind of caller this item serves; default unknown",
-        CALLER_KINDS,
+        tuple(CallerKind),
         block_value=lambda kind: {KIND_KEY: kind},
     ),
 )

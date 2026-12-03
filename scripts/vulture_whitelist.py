@@ -19,7 +19,8 @@ attribute name, and argparse stores each of those keywords as the `Action`
 attribute of the same name, so the names are used.
 
 `Size.SMALL`, `Size.MEDIUM` and `Size.LARGE` are built only dynamically (`Size(value)`,
-iteration over `Size`); vulture sees no literal access for any of the three.
+iteration over `Size`); vulture sees no literal access for any of the three. The same holds for
+`CallerKind.PERSON`, `INCIDENT`, `RULING` and `AGENT`, built from the block's text.
 
 `BoardItem.priority_bucket`/`age_days`/`freed_days` are part of `board_payload`'s
 own `--json` contract (`asdict` serializes every dataclass field whether or
@@ -70,12 +71,14 @@ import argparse
 
 from aco.board.server import _BoardRequestHandler as _BoardApiRequestHandler
 from aco.board.server import _BoardServer
+from aco.board_priority import Level
 from aco.body import Size
 from aco.card_contract import AskAnswer, AskArguments
 from aco.expectation_grammar import DecisionKind, RulingVia
 from aco.forge import UnqueuedPullRequest
 from aco.github import GitHubForge
 from aco.github_calls import CallRecord
+from aco.item_caller import CallerKind
 from aco.lane_record import RiskClass, Verdict
 from aco.workboard import (
     BoardItem,
@@ -93,6 +96,8 @@ _board_item_for_vulture = BoardItem(
     title="",
     labels=(),
     kind=None,
+    priority_level=Level.NORMAL,
+    priority_source=None,
     priority_category=0,
     priority_bucket="",
     priority_order=0,
@@ -152,6 +157,10 @@ _referenced_only_for_vulture = (
     Size.SMALL,
     Size.MEDIUM,
     Size.LARGE,
+    CallerKind.PERSON,
+    CallerKind.INCIDENT,
+    CallerKind.RULING,
+    CallerKind.AGENT,
     Verdict.APPROVE,
     Verdict.REVISE,
     RiskClass.MATERIAL,

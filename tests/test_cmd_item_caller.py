@@ -77,5 +77,5 @@ def test_a_sixth_kind_is_refused_by_the_parser_and_creates_nothing(
 
     assert (result.status, result.stdout) == (2, "")
     assert "argument --caller: invalid choice: 'boss'" in result.stderr
-    assert all(kind in result.stderr for kind in item_caller.CALLER_KINDS)
+    assert all(kind in result.stderr for kind in item_caller.CallerKind)
     assert caller_world.item_count() == before

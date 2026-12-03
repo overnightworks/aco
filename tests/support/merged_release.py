@@ -123,13 +123,17 @@ def seed_open_item(
     size: body.Size | None = None,
     *,
     attempt: dict[str, object] | None = None,
+    number: int = WORK_ITEM_ISSUE,
+    labels: tuple[str, ...] = (),
 ) -> None:
-    """The work item as an open record on the real state ref, declaring `size` when given and
-    carrying `attempt` when given."""
+    """Item `number` (the work item by default) as an open record on the real state ref,
+    declaring `size` when given, carrying `attempt` when given and labelled `labels`."""
     content = item_text(
-        size, record=item_record(title="Item", state="open", kind="task"), attempt=attempt
+        size,
+        record=item_record(title="Item", state="open", kind="task", labels=labels),
+        attempt=attempt,
     )
-    item_id = items.format_item_id(WORK_ITEM_ISSUE)
+    item_id = items.format_item_id(number)
     store.commit_transition(
         observed=fresh_observation(clone, remote),
         subject=store.TransitionSubject(f"seed item {item_id}"),

@@ -38,6 +38,7 @@ other printable space are text.
 | no actionable item at all | NEXT-01 | NEXT-01 |
 | a work item is the top action | NEXT-02, NEXT-03 | NEXT-11 |
 | an item has an open dependent in any repository | NEXT-72 | NEXT-11 |
+| an item's level is `first` | NEXT-02, NEXT-78..88 | NEXT-11 |
 | that action, run outside a linked non-default worktree | NEXT-41 | NEXT-11 |
 | that action's scope is wide and the body names no `whole` | NEXT-42 | NEXT-11 |
 | that item's expectations are proposed or old-ruled | NEXT-04 | NEXT-11 |
@@ -94,7 +95,7 @@ other printable space are text.
 
 ## A work item action
 
-- NEXT-02: The top-ranked item prints `<label> score <s>: <title>`, then `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch, exit `0` (see E-NEXT-01).
+- NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (NEXT-88), `Next: <item's own Next>`, then `Run: aco claim <n>` from a linked worktree on a non-default branch; exit `0` (E-NEXT-01).
 - NEXT-72: An item's score adds 20 per open dependent in any repository, counted as `unblocks_count` (`github`: the listing's count; `state-ref`: open `blocked_by` items); it ranks as `blocker`.
 - NEXT-41: From any other checkout, where `claim` refuses, `Run:` is `aco start <n> --slug=<slug>`, the title's slug, else the id: `!!! ???` gives the number under `github`, the id under `state-ref` (E-NEXT-14).
 - NEXT-42: A scope `claim` calls wide here (four paths, or a directory such as `src`) and no body `whole` ends `Run:` with `--whole <reason>`; with `whole` set, it is left out (E-NEXT-14).
@@ -104,6 +105,22 @@ other printable space are text.
 - NEXT-04: A still-proposed item that is pulled (NEXT-70 holds the others) adds `expectations unruled: refine before the pull`, a stale ruling `ruled <n> landings ago: refine again at the pull`, never both.
 - NEXT-48: A withdrawn line (BODY-104) never adds `expectations unruled` and never dates a ruling; an item of only withdrawn lines adds neither NEXT-04 hint.
 - NEXT-23: A scopeless, sliceless item still qualifies as this action (`scope unknown`, NEXT-03); `claim`/`start`'s own precedence check reads a narrower rule (`specs/claim.spec.md` CLM-23).
+
+## Order
+
+- NEXT-78: Every open item has one level, `critical`, `first` or `normal`; no configuration sets it.
+- NEXT-79: An item is `critical` when it carries the label `security`, `data` or `ci` (any case) or is a Bug, its own and never inherited along the container chain.
+- NEXT-80: Else an item is `first` when it or its nearest open container on the same board carries `priority:first`, or when its caller is `operator` (BOARD-69, BOARD-70). Else it is `normal`.
+- NEXT-81: `priority:first` is read from the item's labels: the forge's under `github`, the `[record]` table's `labels` under `state-ref`. The container walk ends where BOARD-72 ends a caller's.
+- NEXT-82: A label counts on any item, whoever wrote it; a label on an item whose body does not read gives no level and passes none.
+- NEXT-83: An open item that an open item of the same board names as a blocker takes the higher of its own level and that item's, with that item's source, through every link of such a chain.
+- NEXT-84: A blocker is named by the forge's native blocked-by relation under `github` and by the `[record]`'s `blocked_by` under `state-ref`; a dependent in another repository or a pull request lifts nothing.
+- NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first` by a head's label, `first` by the caller, then `normal`.
+- NEXT-86: Inside a level, the order is a critical label or a Bug, then a blocker (NEXT-72), then the last open child of a container one of whose children closed, then the rest.
+- NEXT-87: Then the higher score, then the critical label's place in `security`, `data`, `ci` with a Bug after them, then the container, then the number.
+- NEXT-88: The first line prints `first ` before `score` when the item's level is `first` (NEXT-78, E-NEXT-27).
+
+`aco` reads only the label. The ruled line that a head names for it in the item's prose is the head's judgement, which `aco` does not check.
 
 ## A container's own action
 
@@ -661,3 +678,20 @@ SKIPPED
 #74: an attempt without its outcome: record it with aco outcome once it ended; while it runs, its work goes on a child or another item
 exit 0
 ```
+
+### E-NEXT-27 — a label and a wish
+
+Setup: bare-remote, fake `gh`, three free Tasks at score -10, each naming its own disjoint scope: `#41` untyped, `#42` with `[caller] kind = "operator"`, `#43` labelled `priority:first`; none claimed
+
+```console
+$ aco next
+#43 first score -10: Task 43
+Next: Ship 43.
+Run: aco claim 43
+parallel: #42 (1 path), #41 (1 path)
+scope unknown: none
+close: none
+exit 0
+```
+
+`aco board --json` orders the items `43, 42, 41`.
