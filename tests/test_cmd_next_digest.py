@@ -341,10 +341,28 @@ def test_an_unreadable_trunk_names_the_error(
 
 
 @pytest.mark.parametrize("flags", [(), ("--json",)], ids=["text", "json"])
+@pytest.mark.parametrize(
+    ("standing", "label", "claim_line_text"),
+    [
+        (None, f"#{ISSUE}", None),
+        (
+            (Standing(HELD_SCOPE, branch="fix/first", agent="Ada"),),
+            "lane fix/first",
+            "claim lane fix/first: Ada (builder), this session",
+        ),
+    ],
+    ids=["issue claim", "lane claim"],
+)
 def test_stored_runs_that_cannot_be_used_print_their_sentence_and_change_nothing_else(
-    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str], flags: tuple[str, ...]
+    make_digest_world: Callable[..., DigestWorld],
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
+    standing: tuple[Standing, ...] | None,
+    label: str,
+    claim_line_text: str | None,
 ) -> None:
     """Spec: NEXT-99, NEXT-105."""
+    digest_world = make_digest_world(standing)
     claim = digest_world.world.claim()
     digest_world.world.commit_state(
         protocol.RunsWriteIntent(
@@ -357,7 +375,7 @@ def test_stored_runs_that_cannot_be_used_print_their_sentence_and_change_nothing
             stale_refusal="never reached",
         )
     )
-    sentence = f"the stored runs of #{ISSUE} cannot be used: not valid JSON"
+    sentence = f"the stored runs of {label} cannot be used: not valid JSON"
 
     printed = digest_world.digest(capsys, *flags)
 
@@ -368,7 +386,7 @@ def test_stored_runs_that_cannot_be_used_print_their_sentence_and_change_nothing
     else:
         lines = digest_lines(printed.stdout)
         assert f"  runs: unavailable ({sentence})" in lines
-        assert lines[0] == claim_line()
+        assert lines[0] == (claim_line() if claim_line_text is None else claim_line_text)
         assert plain_part(printed.stdout).startswith(f"#{FREE_ITEM} score")
 
 
