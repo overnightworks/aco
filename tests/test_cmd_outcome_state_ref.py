@@ -21,7 +21,7 @@ from attempt_tables import (
     stored_attempt,
 )
 from cli_fixtures import freeze_cli_now, run_cli, set_git_identity
-from store_fixtures import seed_state_ref_checkout, stored_item_file
+from store_fixtures import SeedItem, stored_item_file
 
 from aco import item_attempt
 
@@ -37,19 +37,11 @@ def frozen_clock_and_identity(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def seeded(
-    request: pytest.FixtureRequest,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
-) -> None:
+def seeded(request: pytest.FixtureRequest, seed_item: SeedItem) -> None:
     """The checkout pinned to `storage = "state-ref"` over `bare_remote`, item `ITEM_ID` holding
     the bytes a test names through `indirect` parametrization, an open attempt by default."""
     content = getattr(request, "param", OPEN_ATTEMPT)
-    seed_state_ref_checkout(
-        monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": content}
-    )
+    seed_item(content)
 
 
 def _shown_attempt(capsys: pytest.CaptureFixture[str]) -> dict[str, object]:

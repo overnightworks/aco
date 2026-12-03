@@ -15,7 +15,7 @@ from attempt_tables import (
 )
 from cli_fixtures import run_cli, set_git_identity
 from item_base import edit_with_base, shown_body_hash
-from store_fixtures import seed_state_ref_checkout, stored_item_file
+from store_fixtures import SeedItem, stored_item_file
 
 ITEM_ID = "aco-000001"
 NOT_READ_BACK = "; stored, that body would not read back, so nothing was written"
@@ -23,18 +23,12 @@ NOT_READ_BACK = "; stored, that body would not read back, so nothing was written
 
 @pytest.fixture
 def seeded(
-    request: pytest.FixtureRequest,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, seed_item: SeedItem
 ) -> None:
     """The checkout pinned to `storage = "state-ref"` over `bare_remote`, item `ITEM_ID` holding
     the bytes a test names through `indirect` parametrization."""
     set_git_identity(monkeypatch)
-    seed_state_ref_checkout(
-        monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": request.param}
-    )
+    seed_item(request.param)
 
 
 def _refusal(defect: str) -> str:

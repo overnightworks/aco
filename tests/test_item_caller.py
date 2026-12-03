@@ -2,7 +2,7 @@
 reads and how each wrong or partial table is refused."""
 
 import pytest
-from attempt_tables import body_defects, written_by_hand
+from block_tables import body_defects, written_by_hand
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 
 from aco import body, item_caller

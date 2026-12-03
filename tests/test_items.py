@@ -10,6 +10,7 @@ from aco import items, protocol
 from aco.body import (
     BodyReadState,
     ContractDefect,
+    RecordState,
     Storage,
     parse_body,
     render_block,
@@ -64,7 +65,7 @@ class TestRecordRoundTrip:
         assert decoded == items.ItemRecord(
             number=items.item_number(ITEM_ID),
             title="Offline board",
-            state=items.RecordState.OPEN,
+            state=RecordState.OPEN,
             kind="task",
             labels=("backend",),
             blocked_by=("aco-000001",),
@@ -105,7 +106,7 @@ class TestRecordRoundTrip:
 
         assert parsed.record is not None
         decoded = items.parse_item_record(ITEM_ID, parsed.record)
-        assert decoded.state is items.RecordState.CLOSED
+        assert decoded.state is RecordState.CLOSED
         assert decoded.closed_at == "2026-09-16T12:00:00Z"
 
 
@@ -349,7 +350,7 @@ class TestRecordTable:
         minimal = items.ItemRecord(
             number=items.item_number(ITEM_ID),
             title="Minimal",
-            state=items.RecordState.OPEN,
+            state=RecordState.OPEN,
             kind=None,
             labels=(),
             blocked_by=(),
@@ -403,18 +404,18 @@ class TestParseOrigin:
 @pytest.mark.parametrize(
     ("dependents", "expected"),
     [
-        pytest.param([(items.RecordState.OPEN, ("aco-000002",))], 1, id="open"),
-        pytest.param([(items.RecordState.CLOSED, ("aco-000002",))], 0, id="closed"),
-        pytest.param([(items.RecordState.OPEN, ("aco-000009",))], 0, id="names-another-item"),
+        pytest.param([(RecordState.OPEN, ("aco-000002",))], 1, id="open"),
+        pytest.param([(RecordState.CLOSED, ("aco-000002",))], 0, id="closed"),
+        pytest.param([(RecordState.OPEN, ("aco-000009",))], 0, id="names-another-item"),
         pytest.param(
-            [(items.RecordState.OPEN, ("aco-000002",))] * 2 + [(items.RecordState.OPEN, ())],
+            [(RecordState.OPEN, ("aco-000002",))] * 2 + [(RecordState.OPEN, ())],
             2,
             id="counts-each-open-dependent-once",
         ),
     ],
 )
 def test_open_dependents_counts_only_open_records_naming_the_item(
-    dependents: list[tuple[items.RecordState, tuple[str, ...]]], expected: int
+    dependents: list[tuple[RecordState, tuple[str, ...]]], expected: int
 ) -> None:
     records = [
         replace(decoded_item_record(state=state), blocked_by=blocked_by)

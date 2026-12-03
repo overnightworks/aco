@@ -8,15 +8,15 @@ from typing import Any, cast
 
 import board_forge
 import pytest
-from aco_board_fixtures import board_checkout
 from cli_fixtures import real_git
-from discovery_fixtures import repository_with_card
+from discovery_fixtures import non_members_item, repository_with_card, untracked_repository
 from mcp_lines import call_line, serve_mcp
 from option_cards import (
     RECORDING_DIGEST,
     ROLLBACK_TEXT,
     open_option_entry,
     returned_option_entry,
+    ruled_option_entry,
 )
 
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
@@ -43,17 +43,12 @@ _OPTION_KEYS = {
 _YES_NO_KEYS = {"repository", "item", "line", "title", "url", "text", "ruling", "ruled_on"}
 
 
-def _ruled_entry(**changes: object) -> dict[str, object]:
-    ruled = {"ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
-    return {**open_option_entry(), **ruled, **changes}
-
-
 def _backup_entry(
     question: str = "Should the backup run nightly?", **changes: object
 ) -> dict[str, object]:
     """A ruled option line about backups, whose words the questions below share."""
     shared = {"question": question, "text": "The backup runs on a schedule."}
-    return _ruled_entry(**{**shared, **changes})
+    return ruled_option_entry(**{**shared, **changes})
 
 
 def _yes_no_entry(**changes: object) -> dict[str, object]:
@@ -66,8 +61,8 @@ def _yes_no_entry(**changes: object) -> dict[str, object]:
 
 
 def _read(monkeypatch: pytest.MonkeyPatch, question: object = _QUESTION) -> dict[str, Any]:
-    [answer] = serve_mcp(monkeypatch, call_line(1, "read_rulings", {"question": question}))
-    return answer["result"]
+    [result] = serve_mcp(monkeypatch, call_line(1, "read_rulings", {"question": question}))
+    return result
 
 
 def _found(result: dict[str, Any]) -> list[tuple[str, int, int]]:
@@ -263,15 +258,11 @@ def _withdrawn_line(here: board_forge.BoardForge, _root: Path) -> board_forge.Bo
 
 
 def _non_members_item(here: board_forge.BoardForge, root: Path) -> board_forge.BoardForge:
-    elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
-    elsewhere.put_item(3, board_forge.item_body(_backup_entry()), author_is_member=False)
-    return elsewhere
+    return non_members_item(root / "elsewhere", _backup_entry())
 
 
 def _untracked_repository(here: board_forge.BoardForge, root: Path) -> board_forge.BoardForge:
-    stranger = board_checkout(root.parent / "stranger")
-    stranger.put_item(3, board_forge.item_body(_backup_entry()), title="Fremd")
-    return stranger
+    return untracked_repository(root.parent / "stranger", _backup_entry())
 
 
 @pytest.mark.parametrize(

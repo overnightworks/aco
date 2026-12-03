@@ -30,6 +30,7 @@ from .body import (
     BodyReadState,
     ContractDefect,
     ItemKind,
+    RecordState,
     Storage,
     UnreadParent,
     body_defect_text,
@@ -458,8 +459,7 @@ class StateRefBoard:
         if decoded is None:
             return forge.ItemReference(forge.ItemState.MISSING)
         record = decoded.record
-        is_open = record.state is items.RecordState.OPEN
-        state = forge.ItemState.OPEN if is_open else forge.ItemState.CLOSED
+        state = forge.ItemState.OPEN if record.state is RecordState.OPEN else forge.ItemState.CLOSED
         return forge.ItemReference(
             state,
             record.title,
@@ -541,7 +541,7 @@ class StateRefBoard:
             *(
                 self._issue(item_id)
                 for item_id, decoded in self._items.items()
-                if decoded.record.state is items.RecordState.OPEN
+                if decoded.record.state is RecordState.OPEN
             ),
             *(
                 self._unreadable_issue(item_id, malformed)
@@ -572,7 +572,7 @@ class StateRefBoard:
         which reads that one item alone, so another malformed item
         never refuses it (ITEM-37)."""
         decoded = self._decoded(number)
-        if decoded is None or decoded.record.state is not items.RecordState.OPEN:
+        if decoded is None or decoded.record.state is not RecordState.OPEN:
             return None
         return self._issue(self._by_number[number])
 
@@ -586,7 +586,7 @@ class StateRefBoard:
             *(
                 (decoded.record.number, decoded.record.title)
                 for decoded in self._items.values()
-                if decoded.record.state is items.RecordState.OPEN
+                if decoded.record.state is RecordState.OPEN
             ),
             *(
                 (items.item_number(item_id), malformed.title)
@@ -700,7 +700,7 @@ class StateRefBoard:
         record = items.ItemRecord(
             number=items.item_number(new_id),
             title=title,
-            state=items.RecordState.OPEN,
+            state=RecordState.OPEN,
             kind=kind.value,
             labels=(),
             blocked_by=(),
@@ -802,7 +802,7 @@ class StateRefBoard:
         malformed one, or itself -- and it stays open, since only `item close`
         guards a close against a live claim."""
         item_id = items.format_item_id(record.number)
-        if record.state is items.RecordState.CLOSED:
+        if record.state is RecordState.CLOSED:
             raise ClaimUnavailableError(
                 f'a repair records state = "open"; close {item_id} afterwards '
                 f"with aco item close {item_id}"
@@ -846,13 +846,13 @@ class StateRefBoard:
         `protocol.LandingIntent` instead)."""
         item_id = self._by_number[number]
         current = self._items[item_id]
-        if current.record.state is items.RecordState.CLOSED:
+        if current.record.state is RecordState.CLOSED:
             raise ClaimUnavailableError(
                 f"{item_id} is already closed (closed on {current.record.closed_at})"
             )
         now = items.format_record_timestamp(datetime.now(UTC))
         updated_record = replace(
-            current.record, state=items.RecordState.CLOSED, closed_at=now, updated_at=now
+            current.record, state=RecordState.CLOSED, closed_at=now, updated_at=now
         )
         new_body = _with_record(current.body, updated_record)
         return LandingWrite(

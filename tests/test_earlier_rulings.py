@@ -6,17 +6,12 @@ from datetime import date
 
 import pytest
 from board_forge import item_body
-from option_cards import open_option_entry
+from option_cards import open_option_entry, ruled_line
 
 from aco import earlier_rulings, expectations, forge
 
 TRACKED = ("owner/a", "owner/b")
 ASKED = earlier_rulings.LineKey("owner/a", 1, 1)
-
-
-def _ruled_entry(**changes: object) -> dict[str, object]:
-    ruled = {"ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
-    return {**open_option_entry(), **ruled, **changes}
 
 
 def _item(
@@ -93,11 +88,6 @@ def test_a_question_the_forge_cannot_search_is_unavailable_with_its_sentence(
         earlier_rulings.rulings_query(words, owners)
 
 
-def _line(words: str, **changes: object) -> dict[str, object]:
-    """A ruled line whose own words are `words`, beside the fixed words of its options."""
-    return _ruled_entry(question=words, text="note", area="Area", topic="Topic", **changes)
-
-
 def _nearest(
     *items: forge.RulingItem,
     question: str,
@@ -114,8 +104,8 @@ def _places(found: earlier_rulings.Nearest) -> list[tuple[str, int, int]]:
 
 def test_a_word_few_lines_hold_outranks_a_word_most_lines_hold() -> None:
     """Spec: MCP-116"""
-    common = [_item("owner/a", number, _line("alpha")) for number in (1, 2, 3)]
-    rare = _item("owner/a", 4, _line("beta", ruled_on=date(2026, 10, 1)))
+    common = [_item("owner/a", number, ruled_line("alpha")) for number in (1, 2, 3)]
+    rare = _item("owner/a", 4, ruled_line("beta", ruled_on=date(2026, 10, 1)))
 
     found = _nearest(*common, rare, question="alpha beta")
 
@@ -124,8 +114,8 @@ def test_a_word_few_lines_hold_outranks_a_word_most_lines_hold() -> None:
 
 def test_a_shorter_line_outranks_a_longer_one_that_shares_the_same_word() -> None:
     """Spec: MCP-116"""
-    short = _item("owner/a", 1, _line("alpha", ruled_on=date(2026, 10, 1)))
-    long = _item("owner/a", 2, _line("alpha one two three four five six seven eight nine"))
+    short = _item("owner/a", 1, ruled_line("alpha", ruled_on=date(2026, 10, 1)))
+    long = _item("owner/a", 2, ruled_line("alpha one two three four five six seven eight nine"))
 
     found = _nearest(long, short, question="alpha")
 
@@ -138,10 +128,10 @@ def test_lines_of_equal_nearness_come_newest_day_first_then_repository_item_desc
     """Spec: MCP-118"""
     older = date(2026, 10, 1)
     items = [
-        _item("owner/b", 2, _line("alpha"), _line("alpha")),
-        _item("owner/a", 7, _line("alpha")),
-        _item("owner/a", 9, _line("alpha")),
-        _item("owner/b", 3, _line("alpha", ruled_on=older)),
+        _item("owner/b", 2, ruled_line("alpha"), ruled_line("alpha")),
+        _item("owner/a", 7, ruled_line("alpha")),
+        _item("owner/a", 9, ruled_line("alpha")),
+        _item("owner/b", 3, ruled_line("alpha", ruled_on=older)),
     ]
 
     found = _nearest(*items, question="alpha")
@@ -157,8 +147,8 @@ def test_lines_of_equal_nearness_come_newest_day_first_then_repository_item_desc
 
 def test_a_line_sharing_no_word_is_left_out_and_the_rest_beyond_eight_are_counted() -> None:
     """Spec: MCP-118, MCP-119"""
-    items = [_item("owner/a", number, _line("alpha")) for number in range(1, 11)]
-    items.append(_item("owner/a", 11, _line("gamma")))
+    items = [_item("owner/a", number, ruled_line("alpha")) for number in range(1, 11)]
+    items.append(_item("owner/a", 11, ruled_line("gamma")))
 
     found = _nearest(*items, question="alpha")
 
@@ -167,8 +157,8 @@ def test_a_line_sharing_no_word_is_left_out_and_the_rest_beyond_eight_are_counte
 
 def test_the_rank_reads_the_chosen_option_and_the_operators_own_words() -> None:
     """Spec: MCP-117"""
-    chosen = _item("owner/a", 1, _line("beta"))
-    own_words = _item("owner/a", 2, _line("beta", ruling="other", other="zebra crossing"))
+    chosen = _item("owner/a", 1, ruled_line("beta"))
+    own_words = _item("owner/a", 2, ruled_line("beta", ruling="other", other="zebra crossing"))
 
     found = _nearest(chosen, own_words, question="zebra")
 
@@ -177,7 +167,7 @@ def test_the_rank_reads_the_chosen_option_and_the_operators_own_words() -> None:
 
 def test_the_asked_line_is_left_out_and_another_line_of_its_item_is_not() -> None:
     """Spec: MCP-60"""
-    item = _item("owner/a", 1, _line("alpha"), _line("alpha"))
+    item = _item("owner/a", 1, ruled_line("alpha"), ruled_line("alpha"))
 
     found = _nearest(item, question="alpha", asked=ASKED)
 
@@ -208,7 +198,7 @@ def test_a_cards_search_texts_are_its_question_area_and_topic_and_its_rank_adds_
 
 def test_a_result_the_forge_marks_incomplete_leaves_the_nearest_unavailable() -> None:
     """Spec: MCP-124"""
-    item = _item("owner/a", 1, _line("alpha"))
+    item = _item("owner/a", 1, ruled_line("alpha"))
 
     with pytest.raises(earlier_rulings.RulingsUnavailableError):
         _nearest(item, question="alpha", complete=False)

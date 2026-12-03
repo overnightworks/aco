@@ -2,7 +2,8 @@
 a kept attempt names a line of the same item that he ruled on the board."""
 
 import pytest
-from attempt_tables import attempt_beside_lines, body_defects, ended_attempt_toml
+from attempt_tables import attempt_beside_lines, ended_attempt_toml
+from block_tables import body_defects
 from option_cards import (
     YES_NO_LINE,
     card,

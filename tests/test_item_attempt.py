@@ -8,10 +8,10 @@ from attempt_tables import (
     ENDED_TABLE,
     ENDING_KEYS,
     OPEN_TABLE,
-    body_defects,
     hand_written,
     missing_outcome_sentence,
 )
+from block_tables import body_defects
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from mcp_echoes import without
 
@@ -241,37 +241,6 @@ def test_an_ending_written_into_an_open_table_is_a_valid_ended_one() -> None:
     )
     ended = item_attempt.ended_attempt(OPEN_TABLE, ending)
     assert (ended, item_attempt.attempt_defects({"attempt": ended})) == (ENDED_TABLE, [])
-
-
-@pytest.mark.parametrize(
-    ("data", "expected"),
-    [
-        pytest.param({}, None, id="no-table"),
-        pytest.param({"attempt": OPEN_TABLE}, item_attempt.AttemptStage.RUNNING, id="running"),
-        pytest.param({"attempt": ENDED_TABLE}, item_attempt.AttemptStage.ENDED, id="ended"),
-    ],
-)
-def test_the_stage_of_a_valid_block_is_running_ended_or_none(
-    data: dict[str, object], expected: item_attempt.AttemptStage | None
-) -> None:
-    """Spec: BODY-158 -- an attempt without the ending keys runs, one with them has ended."""
-    assert item_attempt.attempt_stage(data) is expected
-
-
-@pytest.mark.parametrize(
-    ("stage", "refused"),
-    [
-        pytest.param(None, False, id="no-table"),
-        pytest.param(item_attempt.AttemptStage.RUNNING, True, id="running"),
-        pytest.param(item_attempt.AttemptStage.ENDED, False, id="ended"),
-    ],
-)
-def test_only_a_running_attempt_is_refused_with_its_subject_and_the_one_phrase(
-    stage: item_attempt.AttemptStage | None, refused: bool
-) -> None:
-    """Spec: BODY-158, BODY-159"""
-    expected = missing_outcome_sentence("work item #7") if refused else None
-    assert item_attempt.missing_outcome(stage, "work item #7") == expected
 
 
 @pytest.mark.parametrize("closed", [True, False], ids=["closed", "open"])

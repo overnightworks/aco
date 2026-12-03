@@ -1,14 +1,10 @@
 """`aco item show` under `storage = "state-ref"`: the parent in its header (specs/item.spec.md)."""
 
-import tomllib
 from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli, set_git_identity
-from store_fixtures import item_record, seed_state_ref_checkout
-
-from aco import body
+from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 PARENT_ID = "aco-000001"
 CHILD_ID = "aco-000002"
@@ -21,11 +17,7 @@ def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _item_file(parent: str | None) -> bytes:
-    data = {
-        **tomllib.loads(MINIMAL_BLOCK_TOML),
-        "record": item_record(title="Karte", state="open", kind="task", parent=parent),
-    }
-    return block_body(body.render_block(data).removesuffix("\n"), before="Prose.\n\n").encode()
+    return state_ref_body("Prose.", parent=parent).encode()
 
 
 @pytest.mark.parametrize(

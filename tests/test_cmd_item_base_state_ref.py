@@ -3,54 +3,30 @@
 bare `file://` remote. The GitHub twins live in `test_cmd_item_base.py`."""
 
 import json
-import tomllib
 import uuid
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import fresh_observation, run_cli, set_git_identity
 from item_base import edit_item, edit_with_base, shown_body_hash
-from store_fixtures import item_record, seed_state_ref_checkout, stored_item_file
+from store_fixtures import SeedItem, state_ref_body, stored_item_file
 
-from aco import body, protocol, store
+from aco import protocol, store
 from aco.state_board import StateRefBoard
 
 ITEM_ID = "aco-000001"
 NOT_UTF8 = b"\xff\xfe not utf-8"
 NO_BLOCK = b"prose, no block\n"
 
-type SeedItem = Callable[[bytes], None]
-
 
 def _item_body(prose: str) -> str:
     """A valid state-ref item body whose prose line is `prose`."""
-    data = {
-        **tomllib.loads(MINIMAL_BLOCK_TOML),
-        "record": item_record(title="Karte", state="open", kind="task"),
-    }
-    return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
+    return state_ref_body(prose)
 
 
 @pytest.fixture(autouse=True)
 def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
     set_git_identity(monkeypatch)
-
-
-@pytest.fixture
-def seed_item(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, bare_remote: Path, worktree: Path
-) -> SeedItem:
-    """Pins the checkout to `storage = "state-ref"` over `bare_remote`, with no `gh` on `PATH`,
-    and seeds the state ref with item `ITEM_ID` holding the given bytes."""
-
-    def seed(content: bytes) -> None:
-        seed_state_ref_checkout(
-            monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": content}
-        )
-
-    return seed
 
 
 @pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])

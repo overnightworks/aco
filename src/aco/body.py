@@ -89,7 +89,6 @@ class Storage(StrEnum):
 # an unknown top-level key under `storage = "github"` (blockers and parentage
 # live on the forge's relations there, never duplicated in the body).
 RECORD_KEY = "record"
-RECORD_STATES = frozenset({"open", "closed"})
 RECORD_KEYS = frozenset(
     {
         "title",
@@ -127,6 +126,13 @@ ORIGIN_PATTERN = re.compile(
 # `--origin` flag and a bad stored `record.origin` read the same sentence
 # rather than two independently worded rules for one grammar.
 ORIGIN_GRAMMAR_HINT = "forge#n or host/owner/repo#n, e.g. gitlab#42"
+
+
+class RecordState(StrEnum):
+    """An item's own `[record].state`, not the state of a relation's target."""
+
+    OPEN = "open"
+    CLOSED = "closed"
 
 
 class ItemKind(StrEnum):
@@ -390,10 +396,9 @@ def _record_identity_defects(value: dict[str, object]) -> list[ContractDefect]:
     defects: list[ContractDefect] = []
     if not is_valid_title(value.get("title")):
         defects.append(ContractDefect("record.title", "record.title must be a non-empty string"))
-    if value.get("state") not in RECORD_STATES:
+    if value.get("state") not in set(RecordState):
         defects.append(ContractDefect("record.state", "record.state must be open or closed"))
-    kind = value.get("kind")
-    if kind is not None and kind not in set(ItemKind):
+    if value.get("kind") not in {None, *ItemKind}:
         defects.append(ContractDefect("record.kind", "record.kind must be a known item kind"))
     labels = value.get("labels", [])
     if not isinstance(labels, list) or not all(isinstance(label, str) for label in labels):
@@ -407,8 +412,7 @@ def _record_identity_defects(value: dict[str, object]) -> list[ContractDefect]:
 
 
 def _record_relation_defects(value: dict[str, object]) -> list[ContractDefect]:
-    """`[record]`'s remaining fields: `parent`, `origin`, the three
-    timestamps, and the unknown-key sweep."""
+    """`[record]`'s other fields: `parent`, `origin`, the timestamps and the unknown keys."""
     defects: list[ContractDefect] = []
     parent = value.get("parent")
     if parent is not None and not isinstance(parent, str):
@@ -420,16 +424,10 @@ def _record_relation_defects(value: dict[str, object]) -> list[ContractDefect]:
         defects.append(
             ContractDefect("record.origin", f"record.origin must be {ORIGIN_GRAMMAR_HINT}")
         )
-    for key_name in ("created_at", "updated_at"):
-        defect = _record_timestamp_defect(value.get(key_name), key_name)
-        if defect is not None:
-            defects.append(defect)
     closed_at = value.get("closed_at")
-    if closed_at is not None:
-        defect = _record_timestamp_defect(closed_at, "closed_at")
-        if defect is not None:
-            defects.append(defect)
-    if value.get("state") == "closed" and closed_at is None:
+    stamps = ("created_at", "updated_at", *(("closed_at",) if closed_at is not None else ()))
+    defects.extend(d for k in stamps if (d := _record_timestamp_defect(value.get(k), k)))
+    if value.get("state") == RecordState.CLOSED and closed_at is None:
         defects.append(
             ContractDefect(
                 "record.closed_at", "record.closed_at is required when record.state is closed"
@@ -451,7 +449,9 @@ def _block_record_defects(data: dict[str, object]) -> list[ContractDefect]:
     value = data[RECORD_KEY]
     if not isinstance(value, dict):
         return [ContractDefect(RECORD_KEY, f"{RECORD_KEY} must be a table")]
-    closed = item_attempt.closed_attempt_defects(data, closed=value.get("state") == "closed")
+    closed = item_attempt.closed_attempt_defects(
+        data, closed=value.get("state") == RecordState.CLOSED
+    )
     return (
         _record_identity_defects(value)
         + _record_relation_defects(value)

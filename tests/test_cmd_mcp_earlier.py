@@ -9,9 +9,9 @@ from typing import Any
 import board_forge
 import pytest
 from aco_board_fixtures import board_checkout
-from discovery_fixtures import repository_with_card
+from discovery_fixtures import non_members_item, repository_with_card, untracked_repository
 from mcp_lines import call_line, serve_mcp
-from option_cards import ask_card, open_option_entry
+from option_cards import ask_card, ruled_line, ruled_option_entry
 
 from aco import forge
 
@@ -21,24 +21,14 @@ _QUESTION = "Soll es bleiben?"
 _PROBLEM = "Zebrastreifen fehlt."
 
 
-def _ruled_entry(**changes: object) -> dict[str, object]:
-    ruled = {"ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
-    return {**open_option_entry(), **ruled, **changes}
-
-
-def _line(words: str, **changes: object) -> dict[str, object]:
-    """A ruled line of another area whose own words are `words`."""
-    return _ruled_entry(question=words, text="note", area="Area", topic="Topic", **changes)
-
-
 def _ask(request_id: int, **changes: object) -> str:
     card = ask_card(question=_QUESTION, problem=_PROBLEM, **changes)
     return call_line(request_id, "ask", {"repository": "board-forge/here", "item": 1, **card})
 
 
 def _asked(monkeypatch: pytest.MonkeyPatch, **changes: object) -> dict[str, Any]:
-    [answer] = serve_mcp(monkeypatch, _ask(1, **changes))
-    return answer["result"]["structuredContent"]
+    [result] = serve_mcp(monkeypatch, _ask(1, **changes))
+    return result["structuredContent"]
 
 
 def _places(structured: dict[str, Any]) -> list[tuple[str, int, int]]:
@@ -50,15 +40,15 @@ def test_a_ruled_line_of_another_area_repository_and_closed_item_is_shown_as_a_r
 ) -> None:
     """Spec: MCP-57, MCP-60. Example: E-MCP-18."""
     elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
-    elsewhere.put_item(3, board_forge.item_body(_ruled_entry(area="Andere")), title="Dort")
+    elsewhere.put_item(3, board_forge.item_body(ruled_option_entry(area="Andere")), title="Dort")
     elsewhere.close_item(3)
     board_forge.search_index().include(here, elsewhere)
     read = call_line(2, "read_rulings", {"question": "Soll es bleiben?"})
 
     [asked, rulings] = serve_mcp(monkeypatch, _ask(1), read)
 
-    [quote] = asked["result"]["structuredContent"]["earlier"]
-    [read_quote] = rulings["result"]["structuredContent"]["rulings"]
+    [quote] = asked["structuredContent"]["earlier"]
+    [read_quote] = rulings["structuredContent"]["rulings"]
     assert quote["area"] == "Andere"
     assert set(quote) == set(read_quote)
 
@@ -67,8 +57,8 @@ def test_earlier_equals_what_read_rulings_gives_for_the_cards_question_area_and_
     here: board_forge.BoardForge, root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-57, MCP-58."""
-    here.put_item(2, board_forge.item_body(_ruled_entry()))
-    here.put_item(3, board_forge.item_body(_line("bleiben")))
+    here.put_item(2, board_forge.item_body(ruled_option_entry()))
+    here.put_item(3, board_forge.item_body(ruled_line("bleiben")))
     board_forge.search_index().include(here)
     card = ask_card(question=_QUESTION, problem=_PROBLEM)
     words = f"{_QUESTION} {card['area']} {card['topic']}"
@@ -76,8 +66,8 @@ def test_earlier_equals_what_read_rulings_gives_for_the_cards_question_area_and_
 
     [asked, rulings] = serve_mcp(monkeypatch, _ask(1), read)
 
-    structured = asked["result"]["structuredContent"]
-    read_structured = rulings["result"]["structuredContent"]
+    structured = asked["structuredContent"]
+    read_structured = rulings["structuredContent"]
     assert (structured["earlier"], structured["earlier_more"]) == (
         read_structured["rulings"],
         read_structured["more"],
@@ -104,8 +94,8 @@ def test_a_line_sharing_a_word_of_the_cards_problem_outranks_one_that_does_not(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-58."""
-    newer = _line("bleiben", ruled_on=date(2026, 10, 28))
-    older = _line("bleiben Zebrastreifen", ruled_on=date(2026, 10, 1))
+    newer = ruled_line("bleiben", ruled_on=date(2026, 10, 28))
+    older = ruled_line("bleiben Zebrastreifen", ruled_on=date(2026, 10, 1))
     here.put_item(2, board_forge.item_body(newer))
     here.put_item(3, board_forge.item_body(older))
     board_forge.search_index().include(here)
@@ -120,7 +110,7 @@ def test_ten_sharing_lines_give_eight_quotes_and_two_more_and_no_searched(
 ) -> None:
     """Spec: MCP-59."""
     for number in range(2, 12):
-        here.put_item(number, board_forge.item_body(_line("bleiben")))
+        here.put_item(number, board_forge.item_body(ruled_line("bleiben")))
     board_forge.search_index().include(here)
 
     structured = _asked(monkeypatch)
@@ -134,12 +124,11 @@ def test_a_result_past_the_hundred_hits_is_no_error_and_gives_eight_quotes(
 ) -> None:
     """Spec: MCP-65."""
     for number in range(2, 103):
-        here.put_item(number, board_forge.item_body(_line("bleiben")))
+        here.put_item(number, board_forge.item_body(ruled_line("bleiben")))
     board_forge.search_index().include(here)
 
-    [answer] = serve_mcp(monkeypatch, _ask(1))
+    [result] = serve_mcp(monkeypatch, _ask(1))
 
-    result = answer["result"]
     assert (result["isError"], len(result["structuredContent"]["earlier"])) == (False, 8)
 
 
@@ -147,7 +136,7 @@ def test_a_card_whose_words_no_ruled_line_shares_shows_no_earlier_line(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-59. Example: E-MCP-04."""
-    here.put_item(4, board_forge.item_body(_line("zebra")), title="Anders")
+    here.put_item(4, board_forge.item_body(ruled_line("zebra")), title="Anders")
     board_forge.search_index().include(here)
 
     structured = _asked(monkeypatch, area="Neu", topic="Anders")
@@ -156,15 +145,11 @@ def test_a_card_whose_words_no_ruled_line_shares_shows_no_earlier_line(
 
 
 def _non_members_item(root: Path, outside: Path) -> board_forge.BoardForge:
-    elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
-    elsewhere.put_item(3, board_forge.item_body(_line("bleiben")), author_is_member=False)
-    return elsewhere
+    return non_members_item(root / "elsewhere", ruled_line("bleiben"))
 
 
 def _untracked_repository(root: Path, outside: Path) -> board_forge.BoardForge:
-    stranger = board_checkout(outside / "stranger")
-    stranger.put_item(3, board_forge.item_body(_line("bleiben")), title="Fremd")
-    return stranger
+    return untracked_repository(outside / "stranger", ruled_line("bleiben"))
 
 
 @pytest.mark.parametrize(
@@ -192,13 +177,15 @@ def test_the_asked_line_is_left_out_but_another_ruled_line_of_its_item_is_shown(
 ) -> None:
     """Spec: MCP-60."""
     here = board_checkout(root / "here")
-    here.put_item(1, board_forge.item_body(_ruled_entry(), _line("bleiben")), title="Here")
+    here.put_item(
+        1, board_forge.item_body(ruled_option_entry(), ruled_line("bleiben")), title="Here"
+    )
     board_forge.search_index().include(here)
     same_card = call_line(1, "ask", {"repository": "board-forge/here", "item": 1, **ask_card()})
 
-    [answer] = serve_mcp(monkeypatch, same_card)
+    [result] = serve_mcp(monkeypatch, same_card)
 
-    structured = answer["result"]["structuredContent"]
+    structured = result["structuredContent"]
     assert (structured["written"], structured["line"]["ruling"]) == (False, "A")
     assert _places(structured) == [("board-forge/here", 1, 2)]
 
@@ -208,12 +195,12 @@ def test_the_same_card_asked_again_shows_the_same_earlier_lines(
 ) -> None:
     """Spec: MCP-61."""
     elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
-    elsewhere.put_item(3, board_forge.item_body(_line("bleiben")), title="Dort")
+    elsewhere.put_item(3, board_forge.item_body(ruled_line("bleiben")), title="Dort")
     board_forge.search_index().include(elsewhere)
 
     [asked, again] = serve_mcp(monkeypatch, _ask(1), _ask(2))
 
-    first, second = asked["result"]["structuredContent"], again["result"]["structuredContent"]
+    first, second = asked["structuredContent"], again["structuredContent"]
     assert (first["written"], second["written"]) == (True, False)
     assert second["earlier"] == first["earlier"] != []
 
@@ -247,9 +234,8 @@ def test_a_search_that_cannot_answer_leaves_the_card_written_and_says_why(
     card = ask_card(**{"question": _QUESTION, **card_words})
     asked = call_line(1, "ask", {"repository": "board-forge/here", "item": 1, **card})
 
-    [answer] = serve_mcp(monkeypatch, asked)
+    [result] = serve_mcp(monkeypatch, asked)
 
-    result = answer["result"]
     structured = result["structuredContent"]
     assert (result["isError"], structured["written"], here.body_writes()) == (False, True, [1])
     assert sentence in structured["earlier_unavailable"]

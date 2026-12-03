@@ -34,11 +34,6 @@ def _inbox_line(request_id: int) -> str:
     return call_line(request_id, "read_inbox", {})
 
 
-def _serve(monkeypatch: pytest.MonkeyPatch, *lines: str) -> list[dict[str, Any]]:
-    """The results of every line `aco mcp` answers."""
-    return [reply["result"] for reply in serve_mcp(monkeypatch, *lines)]
-
-
 def _steps_of(inbox: dict[str, Any]) -> list[dict[str, Any]]:
     return inbox["structuredContent"]["repositories"][0]["steps"]
 
@@ -65,7 +60,7 @@ def test_a_step_on_an_item_is_one_body_write_then_one_label_both_in_the_items_tu
     lock_held_at_body = _witness_lock(monkeypatch, tmp_path, "update_item_body")
     lock_held_at_label = _witness_lock(monkeypatch, tmp_path, "add_label")
 
-    marked, inbox = _serve(monkeypatch, step_line(1), _inbox_line(2))
+    marked, inbox = serve_mcp(monkeypatch, step_line(1), _inbox_line(2))
 
     assert marked["isError"] is False
     assert json.loads(result_text(marked)) == marked["structuredContent"]
@@ -104,7 +99,7 @@ def test_the_same_call_again_writes_no_body_and_calls_the_label_again(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-69"""
-    first, again = _serve(monkeypatch, step_line(1), step_line(2))
+    first, again = serve_mcp(monkeypatch, step_line(1), step_line(2))
 
     assert again["structuredContent"] == first["structuredContent"]
     assert here.logged(_WRITES) == [("update_item_body", 1), ("add_label", 1), ("add_label", 1)]
@@ -117,7 +112,7 @@ def test_a_call_with_other_fields_rewrites_the_step_table_and_keeps_the_rest_of_
     """Spec: MCP-69"""
     other = step_line(2, paste="make rotate-again", purpose="Why.")
 
-    _serve(monkeypatch, step_line(1), other)
+    serve_mcp(monkeypatch, step_line(1), other)
 
     stored = body.locate_block(here.stored_body(1)).data
     assert stored["step"] == {
@@ -142,7 +137,7 @@ def test_a_step_replaces_an_older_table_and_keeps_the_day_the_wait_began(
     wait = {"operator": "Another step.", "since": date(2026, 8, 1)}
     here.put_item(1, complete_contract("S1 Prepare.", wait=wait, step=older), title="Key")
 
-    _serve(monkeypatch, step_line(1))
+    serve_mcp(monkeypatch, step_line(1))
 
     stored = body.locate_block(here.stored_body(1)).data
     assert stored["step"] == {
@@ -156,7 +151,7 @@ def test_a_step_replaces_an_older_table_and_keeps_the_day_the_wait_began(
 def test_a_step_without_a_purpose_is_a_tool_error_naming_it_and_writes_nothing(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    [result] = _serve(monkeypatch, step_line(1, purpose=None))
+    [result] = serve_mcp(monkeypatch, step_line(1, purpose=None))
 
     assert result["isError"] is True
     assert "purpose" in result_text(result)
@@ -168,7 +163,7 @@ def test_a_title_opens_a_labelled_task_whose_body_is_complete_and_the_inbox_list
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    opened, inbox = _serve(monkeypatch, step_line(1, item=None, title=TITLE), _inbox_line(2))
+    opened, inbox = serve_mcp(monkeypatch, step_line(1, item=None, title=TITLE), _inbox_line(2))
 
     created = here.stored_item(2)
     monkeypatch.chdir(here.directory)
@@ -198,7 +193,7 @@ def test_a_title_opens_a_labelled_task_whose_body_is_complete_and_the_inbox_list
 def test_the_same_title_call_again_opens_no_second_item_and_calls_the_label_again(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    first, again = _serve(
+    first, again = serve_mcp(
         monkeypatch, step_line(1, item=None, title=TITLE), step_line(2, item=None, title=TITLE)
     )
 
@@ -261,7 +256,7 @@ def test_the_lookup_marks_the_item_a_member_wrote_with_that_title_and_step_or_op
         here.put_item(number, item.body, title=item.title, author_is_member=item.author_is_member)
     unmarked = {number: here.stored_item(number) for number in standing if number != expected_item}
 
-    [result] = _serve(monkeypatch, step_line(1, item=None, title=title_given))
+    [result] = serve_mcp(monkeypatch, step_line(1, item=None, title=title_given))
 
     assert result["structuredContent"]["item"] == expected_item
     assert result["structuredContent"]["created"] is created
@@ -276,7 +271,7 @@ def test_a_title_with_another_step_leaves_the_first_item_as_it_was(
     here.put_item(2, _waiting_on("Another step."), title=TITLE)
     before = here.stored_item(2)
 
-    _serve(monkeypatch, step_line(1, item=None, title=TITLE))
+    serve_mcp(monkeypatch, step_line(1, item=None, title=TITLE))
 
     assert here.stored_item(2) == before
 
@@ -306,7 +301,7 @@ def test_an_item_another_session_changed_after_the_lookup_is_not_overwritten(
         board_forge.BoardForge, "list_open_board_issues", listing_before_the_rewrite
     )
 
-    [result] = _serve(monkeypatch, step_line(1, item=None, title=TITLE))
+    [result] = serve_mcp(monkeypatch, step_line(1, item=None, title=TITLE))
 
     assert result["structuredContent"]["item"] == 3
     assert result["structuredContent"]["created"] is True
@@ -331,7 +326,7 @@ def test_a_refused_target_is_a_tool_error_with_its_sentence_and_writes_nothing(
         case _:
             changes = {"repository": "board-forge/nowhere"}
 
-    [result] = _serve(monkeypatch, step_line(1, **changes))
+    [result] = serve_mcp(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
     assert result_text(result)
@@ -354,7 +349,7 @@ def test_a_state_ref_repository_refuses_before_any_lookup_or_write(
     """Spec: MCP-51"""
     write_repository_config(here.directory, 'storage = "state-ref"\n')
 
-    [result] = _serve(monkeypatch, step_line(1, **changes))
+    [result] = serve_mcp(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
     assert f"aco item edit {item_reference} --base <body_hash>" in result_text(result)
@@ -382,12 +377,12 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
 ) -> None:
     here.answer_next_write(check_answer)
 
-    [failed] = _serve(monkeypatch, step_line(1))
+    [failed] = serve_mcp(monkeypatch, step_line(1))
 
     assert (failed["isError"], result_text(failed)) == (True, str(check_answer))
     assert here.logged(_WRITES) == [("update_item_body", 1)]
 
-    [repeated] = _serve(monkeypatch, step_line(2))
+    [repeated] = serve_mcp(monkeypatch, step_line(2))
 
     assert repeated["isError"] is False
     stored = body.locate_block(here.stored_body(1)).data
@@ -410,7 +405,7 @@ def test_a_failed_label_after_the_body_says_the_step_stands_and_a_repeat_sets_th
 ) -> None:
     fail_once(monkeypatch, "add_label", error, after_real_call=False)
 
-    failed, repeated = _serve(monkeypatch, step_line(1), step_line(2))
+    failed, repeated = serve_mcp(monkeypatch, step_line(1), step_line(2))
 
     assert failed["isError"] is True
     assert "HTTP 403: forbidden" in result_text(failed)
@@ -447,7 +442,7 @@ def test_a_failure_after_the_item_exists_is_finished_by_the_same_call_without_a_
     fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
     line = step_line(1, item=None, title=TITLE)
 
-    failed, repeated = _serve(monkeypatch, line, line)
+    failed, repeated = serve_mcp(monkeypatch, line, line)
 
     assert failed["isError"] is True
     assert str(error) in result_text(failed)
@@ -474,7 +469,7 @@ def test_a_step_answers_the_link_that_opens_it_on_the_board(
     """Spec: MCP-79"""
     here.put_item(1, complete_contract("S1 Prepare the vault."), title="Key")
 
-    [marked] = _serve(monkeypatch, line)
+    [marked] = serve_mcp(monkeypatch, line)
 
     assert marked["structuredContent"]["link"] == (
         f"http://127.0.0.1:{board_unit.port}/#t={board_unit.token}&s=board-forge/here/{item}"

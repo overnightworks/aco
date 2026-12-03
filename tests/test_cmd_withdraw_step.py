@@ -3,7 +3,6 @@ through a real GitHub checkout, injecting only at the forge boundary, and throug
 state-ref checkout."""
 
 import json
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -11,16 +10,14 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import (
-    MINIMAL_BLOCK_TOML,
     TRIGGER_WAIT,
-    block_body,
     holding_for_the_operator,
 )
 from board_forge import item_signals
 from cli_fixtures import FROZEN_CLI_NOW, run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from option_cards import card, item_body
-from store_fixtures import item_record, seed_state_ref_checkout
+from store_fixtures import SeedItem, state_ref_body
 
 from aco import body, forge, protocol, store
 
@@ -396,24 +393,10 @@ class TestStateRef:
         set_git_identity(monkeypatch)
 
     @pytest.fixture
-    def seeded(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        bare_remote: Path,
-        worktree: Path,
-    ) -> None:
+    def seeded(self, seed_item: SeedItem) -> None:
         """A state-ref checkout whose item `STATE_REF_ITEM` holds a step."""
-        data = {
-            **tomllib.loads(MINIMAL_BLOCK_TOML),
-            "wait": {"operator": "Decide.", "since": date(2026, 8, 31)},
-            "step": PASTE_STEP,
-            "record": item_record(title="Karte", state="open", kind="task"),
-        }
-        content = block_body(body.render_block(data).removesuffix("\n")).encode()
-        seed_state_ref_checkout(
-            monkeypatch, tmp_path, bare_remote, worktree, {f"{STATE_REF_ITEM}.md": content}
-        )
+        tables = {"wait": {"operator": "Decide.", "since": date(2026, 8, 31)}, "step": PASTE_STEP}
+        seed_item(state_ref_body("Prose before.", tables=tables).encode())
 
     def test_the_step_goes_and_no_label_is_called(
         self,

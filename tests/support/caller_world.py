@@ -12,7 +12,7 @@ import pytest
 from board_fixtures import block_body
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
-from store_fixtures import seed_state_ref_checkout, state_ref_body
+from store_fixtures import SeedItem, state_ref_body
 
 from aco import body, forge, store
 
@@ -68,20 +68,14 @@ def _github_world(monkeypatch: pytest.MonkeyPatch) -> CallerWorld:
 
 
 def _state_ref_world(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    bare_remote: Path,
-    worktree: Path,
-    capsys: pytest.CaptureFixture[str],
+    seed_item: SeedItem, bare_remote: Path, worktree: Path, capsys: pytest.CaptureFixture[str]
 ) -> CallerWorld:
     def shown(item_id: str) -> str:
         return json.loads(run_cli(["item", "show", item_id, "--json"], capsys).stdout)["body"]
 
     def seed(prose: str, kind: str | None = None, now: str = "N") -> None:
         held = state_ref_body(prose, _caller_table(kind), block_toml=_block_toml(now))
-        seed_state_ref_checkout(
-            monkeypatch, tmp_path, bare_remote, worktree, {f"{STATE_REF_ITEM}.md": held.encode()}
-        )
+        seed_item(held.encode())
 
     def item_count() -> int:
         state = store.fetch_state(worktree=worktree, remote=f"file://{bare_remote}")
@@ -109,9 +103,12 @@ def caller_world(
     if request.param is body.Storage.GITHUB:
         request.getfixturevalue("github_world")
         return _github_world(monkeypatch)
-    bare_remote = request.getfixturevalue("bare_remote")
-    worktree = request.getfixturevalue("worktree")
-    return _state_ref_world(monkeypatch, tmp_path, bare_remote, worktree, capsys)
+    return _state_ref_world(
+        request.getfixturevalue("seed_item"),
+        request.getfixturevalue("bare_remote"),
+        request.getfixturevalue("worktree"),
+        capsys,
+    )
 
 
 def updated_at(stored: str) -> object:

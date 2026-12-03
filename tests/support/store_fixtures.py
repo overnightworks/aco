@@ -330,13 +330,20 @@ def item_record(
 
 
 def state_ref_body(
-    prose: str, extra_toml: str = "", *, block_toml: str = MINIMAL_BLOCK_TOML, **record: object
+    prose: str,
+    extra_toml: str = "",
+    *,
+    block_toml: str = MINIMAL_BLOCK_TOML,
+    tables: dict[str, object] | None = None,
+    **record: object,
 ) -> str:
     """A valid state-ref item body whose prose line is `prose`, whose `[record]` is `record` over
-    an open task's defaults and whose block is `block_toml` followed by `extra_toml`."""
+    an open task's defaults and whose block is `block_toml` followed by `extra_toml`, then
+    `tables`, the block's tables that hold dates, which TOML text cannot carry."""
     fields = {"title": "Karte", "state": "open", "kind": "task"} | record
     data = {
         **tomllib.loads(block_toml + extra_toml),
+        **(tables or {}),
         "record": item_record(**fields),  # type: ignore[arg-type]
     }
     return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
@@ -357,7 +364,7 @@ def state_ref_item_file(
 
 
 def decoded_item_record(
-    *, state: items.RecordState = items.RecordState.OPEN, closed_at: str | None = None
+    *, state: body.RecordState = body.RecordState.OPEN, closed_at: str | None = None
 ) -> items.ItemRecord:
     """Item 1's decoded `[record]`, titled `Karte`: what the state-ref store
     composes into a body it writes."""
@@ -430,6 +437,26 @@ def seed_state_ref_checkout(
     stub_board_config_tracked(monkeypatch)
     monkeypatch.setenv("PATH", path_without_gh(tmp_path))
     monkeypatch.chdir(worktree_path)
+
+
+SEEDED_ITEM_ID = "aco-000001"
+
+type SeedItem = Callable[[bytes], None]
+
+
+@pytest.fixture
+def seed_item(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, bare_remote: Path, worktree: Path
+) -> SeedItem:
+    """Pins the checkout to `storage = "state-ref"` over `bare_remote`, with no `gh` on `PATH`,
+    and seeds the state ref with item `SEEDED_ITEM_ID` holding the given bytes."""
+
+    def seed(content: bytes) -> None:
+        seed_state_ref_checkout(
+            monkeypatch, tmp_path, bare_remote, worktree, {f"{SEEDED_ITEM_ID}.md": content}
+        )
+
+    return seed
 
 
 LANE_BRANCH = "codex/state-ref-claim"

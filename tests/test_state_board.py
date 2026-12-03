@@ -79,6 +79,7 @@ from aco.body import (
     BLOCK_FENCE_INFO,
     CONTAINER_SKELETON_PROSE,
     ItemKind,
+    RecordState,
     Storage,
     locate_block,
     parse_body,
@@ -1700,9 +1701,8 @@ class TestStateRefBoardWrites:
         assert after.state is forge.ItemState.CLOSED
         assert after.body is not None
         after_record = _decoded_record(after.body, CHILD_A_ID)
-        assert after_record.state is items.RecordState.CLOSED
-        assert after_record.closed_at == closed_at
-        assert after_record.updated_at == closed_at
+        closed = (after_record.state, after_record.closed_at, after_record.updated_at)
+        assert closed == (RecordState.CLOSED, closed_at, closed_at)
         assert (
             replace(
                 after_record,
@@ -1771,7 +1771,7 @@ class TestStateRefBoardAtomicLanding:
         assert write.item_id == CHILD_B_ID
         assert write.expected == expected_oid
         record = _decoded_record(write.content.decode("utf-8"), CHILD_B_ID)
-        assert record.state is items.RecordState.CLOSED
+        assert record.state is RecordState.CLOSED
         assert record.closed_at is not None
         assert record.closed_at == record.updated_at
         # Nothing was written: this same instance still reports the item open,
@@ -3179,7 +3179,7 @@ class TestCliStateRefForge:
         assert record.title == "Fresh Item"
         assert record.kind == "task"
         assert record.parent is None
-        assert record.state is items.RecordState.OPEN
+        assert record.state is RecordState.OPEN
 
         board_status = issue_claim.main(["board", "--json"])
         assert board_status == 0
@@ -4804,7 +4804,7 @@ class TestCliStateRefForge:
         payload = json.loads(capsys.readouterr().out)
         assert payload["state"] == "closed"
         record = _decoded_record(payload["body"], CLOSE_BLOCKER_ID)
-        assert record.state is items.RecordState.CLOSED
+        assert record.state is RecordState.CLOSED
         assert record.closed_at is not None
         assert record.closed_at.startswith(datetime.now(UTC).date().isoformat())
         assert record.updated_at == record.closed_at
@@ -4883,7 +4883,7 @@ class TestCliStateRefForge:
         state = store.fetch_state(worktree=worktree, remote=f"file://{bare_remote}")
         assert state.tip is not None
         stored = store.read_item_files(worktree, state.tip)[f"{CLOSE_BLOCKER_ID}.md"].decode()
-        assert _decoded_record(stored, CLOSE_BLOCKER_ID).state is items.RecordState.CLOSED
+        assert _decoded_record(stored, CLOSE_BLOCKER_ID).state is RecordState.CLOSED
         advice = hint.split("`")[1]
         assert arguments_bash_hands_aco(advice, tmp_path) == (0, ["board", "--json"])
         advised = issue_claim.main(["board", "--json"])
@@ -5180,7 +5180,7 @@ class TestCliStateRefForge:
         state = store.fetch_state(worktree=worktree, remote=remote_url)
         assert state.tip is not None
         stored = store.read_item_files(worktree, state.tip)[f"{CLOSE_BLOCKER_ID}.md"].decode()
-        assert _decoded_record(stored, CLOSE_BLOCKER_ID).state is items.RecordState.CLOSED
+        assert _decoded_record(stored, CLOSE_BLOCKER_ID).state is RecordState.CLOSED
 
     def test_item_close_refuses_an_unknown_id(
         self,

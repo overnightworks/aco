@@ -119,8 +119,7 @@ def _board_ready_now(
 
 
 def _read_startable(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    [answer] = serve_mcp(monkeypatch, _READ_STARTABLE, run_context=None)
-    result = answer["result"]
+    [result] = serve_mcp(monkeypatch, _READ_STARTABLE, run_context=None)
     assert result["isError"] is False
     assert json.loads(result["content"][0]["text"]) == result["structuredContent"]
     return result["structuredContent"]

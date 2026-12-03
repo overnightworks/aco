@@ -6,6 +6,7 @@ import tomllib
 from datetime import date, datetime
 
 import pytest
+from block_tables import body_defects
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from mcp_echoes import without
 from said_twice_tables import FENCE_TEXT, RECORD, WORDS, hand_written
@@ -15,10 +16,6 @@ from aco import body, item_quote, item_said_twice
 ONE_LINE = "must be a non-empty one-line string"
 CAUSE_REASON = "must be not_written, not_found, or not_followed"
 ROLE_REASON = "must be one unpadded non-empty line of at most 512 characters"
-
-
-def _defects(raw_body: str) -> list[tuple[str, str]]:
-    return [(defect.field, defect.message) for defect in body.parse_body(raw_body).contract.defects]
 
 
 def _refused(field: str, reason: str) -> list[tuple[str, str]]:
@@ -123,14 +120,14 @@ def test_a_wrong_said_twice_table_is_refused_by_its_key(
     table: dict[str, object], expected: list[tuple[str, str]]
 ) -> None:
     """Spec: BODY-148, BODY-149, BODY-150, BODY-151, BODY-152, BODY-153, BODY-154"""
-    assert _defects(hand_written(table)) == expected
+    assert body_defects(hand_written(table)) == expected
 
 
 def test_a_said_twice_that_is_no_table_is_refused() -> None:
     """Spec: BODY-148"""
     raw_body = block_body(MINIMAL_BLOCK_TOML + "said_twice = 1\n")
 
-    assert _defects(raw_body) == [("said_twice", "said_twice must be a table")]
+    assert body_defects(raw_body) == [("said_twice", "said_twice must be a table")]
 
 
 def test_the_defects_come_in_the_order_of_the_table_then_the_unknown_keys_sorted() -> None:
@@ -143,7 +140,7 @@ def test_the_defects_come_in_the_order_of_the_table_then_the_unknown_keys_sorted
         "words": {"hash": "x", "source": "a\nb", "text": " ", "other": 1},
     }
 
-    fields = [field for field, _ in _defects(hand_written(table))]
+    fields = [field for field, _ in body_defects(hand_written(table))]
 
     assert fields == [
         "said_twice.cause",

@@ -50,8 +50,8 @@ def _answer_line(**changes: object) -> str:
 
 
 def _serve(monkeypatch: pytest.MonkeyPatch, line: str) -> dict[str, Any]:
-    [reply] = serve_mcp(monkeypatch, line)
-    return reply["result"]
+    [result] = serve_mcp(monkeypatch, line)
+    return result
 
 
 def _writes(here: board_forge.BoardForge) -> list[str]:

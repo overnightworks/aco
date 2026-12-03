@@ -1,16 +1,12 @@
 """`aco next` and `aco item close` read the attempt of an item under `storage = "state-ref"`,
 against a real bare remote (NEXT-07, NEXT-20, NEXT-75, NEXT-76, NEXT-77)."""
 
-import tomllib
 from pathlib import Path
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, state_ref_attempt_file
 from cli_fixtures import run_cli, set_git_identity
-from store_fixtures import item_record, seed_state_ref_checkout
-
-from aco import body
+from store_fixtures import seed_state_ref_checkout
 
 RUNNING_PHRASE = (
     "an attempt without its outcome: record it with aco outcome once it ended; "
@@ -21,15 +17,6 @@ ENDED_ID = "aco-000002"
 RUNNING_ID = "aco-000003"
 PARENT_ID = "aco-000004"
 CHILD_ID = "aco-000005"
-
-
-def stored_file(kind: str, table: dict[str, object] | None, *, parent: str | None = None) -> bytes:
-    """The stored file of an open item of `kind` carrying `table` as its `[attempt]`, if any."""
-    record = item_record(title="Karte", state="open", kind=kind, parent=parent)
-    data = {**tomllib.loads(MINIMAL_BLOCK_TOML), "record": record}
-    if table is not None:
-        data["attempt"] = table
-    return block_body(body.render_block(data).removesuffix("\n")).encode()
 
 
 def seed(
@@ -59,9 +46,9 @@ def test_an_ended_task_is_closed_and_a_running_one_is_not_pulled(
         bare_remote,
         worktree,
         {
-            f"{FREE_ID}.md": stored_file("task", None),
-            f"{ENDED_ID}.md": stored_file("task", ENDED_TABLE),
-            f"{RUNNING_ID}.md": stored_file("task", OPEN_TABLE),
+            f"{FREE_ID}.md": state_ref_attempt_file(None, kind="task"),
+            f"{ENDED_ID}.md": state_ref_attempt_file(ENDED_TABLE, kind="task"),
+            f"{RUNNING_ID}.md": state_ref_attempt_file(OPEN_TABLE, kind="task"),
         },
     )
 
@@ -86,7 +73,7 @@ def test_an_ended_task_alone_is_listed_under_close_never_none(
         tmp_path,
         bare_remote,
         worktree,
-        {f"{ENDED_ID}.md": stored_file("task", ENDED_TABLE)},
+        {f"{ENDED_ID}.md": state_ref_attempt_file(ENDED_TABLE, kind="task")},
     )
 
     result = run_cli(["next"], capsys)
@@ -119,8 +106,8 @@ def test_closing_the_last_child_hints_only_a_parent_whose_attempt_is_not_running
         bare_remote,
         worktree,
         {
-            f"{PARENT_ID}.md": stored_file("container", parent_table),
-            f"{CHILD_ID}.md": stored_file("task", None, parent=PARENT_ID),
+            f"{PARENT_ID}.md": state_ref_attempt_file(parent_table, kind="container"),
+            f"{CHILD_ID}.md": state_ref_attempt_file(None, kind="task", parent=PARENT_ID),
         },
     )
 

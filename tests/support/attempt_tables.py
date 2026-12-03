@@ -1,14 +1,12 @@
-"""Made-up `[attempt]` tables of a block, the body that carries any table written key by key,
-and the defects the codec reads out of a refused body."""
+"""Made-up `[attempt]` tables of a block and the bodies and stored files that carry them."""
 
-import json
-import tomllib
 from datetime import date, timedelta
 
 import pytest
+from block_tables import written_by_hand
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import FROZEN_CLI_NOW, CliRun, run_cli
-from store_fixtures import item_record
+from store_fixtures import state_ref_body
 
 from aco import body, item_attempt
 
@@ -49,51 +47,28 @@ def end_attempt(
     return run_cli(["outcome", item, outcome, *ENDING_FLAGS, *flags], capsys)
 
 
-def _toml_value(value: object) -> str:
-    return value.isoformat() if isinstance(value, date) else json.dumps(value)
-
-
-def _table_lines(header: str, table: dict[str, object]) -> list[str]:
-    scalars = [(key, value) for key, value in table.items() if not isinstance(value, dict)]
-    tables = [(key, value) for key, value in table.items() if isinstance(value, dict)]
-    lines = [f"[{header}]", *(f"{key} = {_toml_value(value)}" for key, value in scalars)]
-    for key, value in tables:
-        lines.extend(["", *_table_lines(f"{header}.{key}", value)])
-    return lines
-
-
-def written_by_hand(header: str, table: dict[str, object]) -> str:
-    """A body whose `[header]` table, nested tables included, is written key by key as an
-    author would, so a table the production writer cannot render still reaches the reader."""
-    lines = _table_lines(header, table)
-    return block_body(MINIMAL_BLOCK_TOML + "\n" + "\n".join(lines) + "\n")
-
-
-def body_defects(raw_body: str) -> list[tuple[str, str]]:
-    """The `(field, message)` defects of `raw_body`, which must be one the codec refuses."""
-    parsed = body.parse_body(raw_body)
-    assert parsed.read_state is not body.BodyReadState.VALID
-    return [(defect.field, defect.message) for defect in parsed.contract.defects]
-
-
 def hand_written(table: dict[str, object]) -> str:
     """The body `written_by_hand` makes of `table` as the block's `[attempt]`."""
     return written_by_hand("attempt", table)
 
 
-def state_ref_attempt_file(table: dict[str, object] | None, *, closed: bool = False) -> bytes:
+def state_ref_attempt_file(
+    table: dict[str, object] | None,
+    *,
+    closed: bool = False,
+    kind: str = "task",
+    parent: str | None = None,
+) -> bytes:
     """The stored file of a state-ref item `Karte` carrying `table` as its `[attempt]`, none
-    for an item that is no attempt, open or closed."""
-    record = item_record(
-        title="Karte",
+    for an item that is no attempt, open or closed, of `kind` under `parent`."""
+    return state_ref_body(
+        "Prose before.",
+        tables={} if table is None else {"attempt": table},
         state="closed" if closed else "open",
-        kind="task",
         closed_at="2026-09-20T00:00:00Z" if closed else None,
-    )
-    data = {**tomllib.loads(MINIMAL_BLOCK_TOML), "record": record}
-    if table is not None:
-        data["attempt"] = table
-    return block_body(body.render_block(data).removesuffix("\n")).encode()
+        kind=kind,
+        parent=parent,
+    ).encode()
 
 
 def stored_attempt(raw_body: str) -> dict[str, object]:
