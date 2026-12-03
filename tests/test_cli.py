@@ -7425,9 +7425,7 @@ def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
     accept the omission; `cmd_claim.run`'s own runtime checks (lane mode still
     requiring it, issue mode refusing a body with no scope) are proven
     separately, against `cli.main`."""
-    parsed = issue_claim.parser().parse_args(
-        ["claim", "42", "--agent", "Ada", "--role", "builder"]
-    )
+    parsed = issue_claim.parser().parse_args(["claim", "42", "--agent", "Ada", "--role", "builder"])
 
     assert parsed.scope is None
 
@@ -8084,9 +8082,7 @@ def test_cli_release_requires_a_non_empty_current_branch_without_an_issue(
 
 
 def test_cli_claim_and_release_accept_json_while_parent_and_bootstrap_reject_it() -> None:
-    claimed = issue_claim.parser().parse_args(
-        ["claim", "42", "--scope", "src/widget.py", "--json"]
-    )
+    claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py", "--json"])
     released = issue_claim.parser().parse_args(["release", "42", "--merged", "12", "--json"])
     omitted_claim = issue_claim.parser().parse_args(["claim", "42", "--scope", "src"])
     omitted_release = issue_claim.parser().parse_args(["release", "42", "--merged", "12"])

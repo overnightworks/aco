@@ -413,9 +413,7 @@ def _cut_row_scope(
     linked row at all, `--scope` becomes the child's scope directly."""
     if link is not None and link.scope is not None:
         if requested is not None:
-            raise protocol.ClaimUnavailableError(
-                CUT_ROW_SCOPE_ALREADY_SET.format(index=link.index)
-            )
+            raise protocol.ClaimUnavailableError(CUT_ROW_SCOPE_ALREADY_SET.format(index=link.index))
         return link.scope
     return requested
 
