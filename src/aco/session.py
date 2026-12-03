@@ -296,6 +296,16 @@ def paths_outside_claim(
     )
 
 
+def uncovered_paths(
+    scope: tuple[str, ...], paths: Iterable[str], lane_shared: Callable[[], LaneSharedReading]
+) -> tuple[str, ...]:
+    """The `paths` a claim's `scope` and the trunk's lane-shared entries leave
+    uncovered (LAND-88). The `lane_shared` reader runs only when the scope
+    alone leaves a path uncovered."""
+    outside = paths_outside_claim(scope, (), paths)
+    return paths_outside_claim(scope, lane_shared(), outside) if outside else ()
+
+
 def _lane_shared_entries(
     entries: tuple[str, ...], *, trunk: str, toplevel: Path
 ) -> tuple[LaneSharedEntry, ...]:

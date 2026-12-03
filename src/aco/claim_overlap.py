@@ -14,8 +14,8 @@ from . import body, checkout, protocol, workboard
 from .session import (
     LaneSharedReading,
     RunContext,
-    paths_outside_claim,
     trunk_lane_shared_reading,
+    uncovered_paths,
 )
 
 
@@ -83,9 +83,7 @@ def held_claims(
             unread[claim.claim_id] = str(error)
             paths[claim.claim_id] = claim.scope
             continue
-        outside = paths_outside_claim(claim.scope, (), changed)
-        if outside:
-            outside = paths_outside_claim(claim.scope, reading(), outside)
+        outside = uncovered_paths(claim.scope, changed, reading)
         paths[claim.claim_id] = tuple(sorted({*claim.scope, *outside}))
     return HeldClaims(paths, unread)
 
