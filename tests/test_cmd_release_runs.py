@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY, write_repository_config
+from board_fixtures import REPOSITORY
 from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import real_git, run_cli
 from github_fixtures import WORK_ITEM_ISSUE
@@ -31,7 +31,7 @@ from lane_record_runs_world import (
     two_chained_runs,
 )
 from lane_run_entries import commit_runs_file
-from merged_release import arrange_merged_pull_request, seed_open_item
+from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 from store_fixtures import state_ref_tip
 
 from aco import lane_runs, protocol, store
@@ -451,9 +451,7 @@ def test_a_state_ref_release_of_a_merged_commit_closes_the_item_and_drops_the_ru
         trailers=(f"Work-Item: #{WORK_ITEM_ISSUE}",),
     )
     seed_open_item(github_clone, bare_remote)
-    real_git(github_clone, "pull", "-q", "--ff-only", "origin", "main")
-    write_repository_config(github_clone, 'storage = "state-ref"\n')
-    real_git(github_clone, "checkout", "-q", LANE_BRANCH)
+    adopt_state_ref_storage(github_clone, lane_branch=LANE_BRANCH)
     tip_before = state_ref_tip(bare_remote)
 
     released = run_cli(

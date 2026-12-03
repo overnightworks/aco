@@ -13,10 +13,15 @@ from attempt_tables import (
     hand_written,
     missing_outcome_sentence,
 )
-from board_fixtures import MINIMAL_BLOCK_TOML, REPOSITORY, block_body, write_repository_config
-from cli_fixtures import CliRun, real_git, run_cli
+from board_fixtures import MINIMAL_BLOCK_TOML, REPOSITORY, block_body
+from cli_fixtures import CliRun, run_cli
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE, FakeForge
-from merged_release import arrange_merged_pull_request, seed_open_item, state_ref_claims
+from merged_release import (
+    adopt_state_ref_storage,
+    arrange_merged_pull_request,
+    seed_open_item,
+    state_ref_claims,
+)
 
 from aco import forge, protocol
 
@@ -137,9 +142,7 @@ def test_a_state_ref_release_refuses_a_running_attempt_and_passes_after_its_outc
         pull_request_body="",
     )
     seed_open_item(github_clone, bare_remote, attempt=OPEN_TABLE)
-    real_git(github_clone, "pull", "-q", "--ff-only", "origin", "main")
-    write_repository_config(github_clone, 'storage = "state-ref"\n')
-    real_git(github_clone, "checkout", "-q", LANDING_BRANCH)
+    adopt_state_ref_storage(github_clone, lane_branch=LANDING_BRANCH)
     release = ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", landing.merge_commit]
 
     refused = run_cli(release, capsys)

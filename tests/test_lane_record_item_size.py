@@ -3,11 +3,16 @@
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY, standing_active_claim, write_repository_config
+from board_fixtures import REPOSITORY, standing_active_claim
 from cli_fixtures import FROZEN_CLI_NOW, real_git, run_cli
 from github_fixtures import WORK_ITEM_ISSUE
 from lane_record_fixtures import release_trailers_of
-from merged_release import arrange_merged_pull_request, item_text, seed_open_item
+from merged_release import (
+    adopt_state_ref_storage,
+    arrange_merged_pull_request,
+    item_text,
+    seed_open_item,
+)
 
 from aco import body, forge, protocol, store, workboard
 
@@ -152,9 +157,7 @@ def test_a_state_ref_release_of_an_item_records_the_size_its_record_declares(
         branch=LANE_BRANCH,
     )
     seed_open_item(github_clone, bare_remote, body.Size.LARGE)
-    real_git(github_clone, "pull", "-q", "--ff-only", "origin", "main")
-    write_repository_config(github_clone, 'storage = "state-ref"\n')
-    real_git(github_clone, "checkout", "-q", LANE_BRANCH)
+    adopt_state_ref_storage(github_clone, lane_branch=LANE_BRANCH)
 
     result = run_cli(
         ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merged.merge_commit],

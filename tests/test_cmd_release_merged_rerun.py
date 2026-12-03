@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 import pytest
-from board_fixtures import block_body, write_repository_config
+from board_fixtures import block_body
 from cli_fixtures import fresh_observation, real_git, run_cli
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
-from merged_release import arrange_merged_pull_request
+from merged_release import adopt_state_ref_storage, arrange_merged_pull_request
 from store_fixtures import item_record, state_ref_tip
 
 from aco import body, items, protocol, store
@@ -72,10 +72,9 @@ def test_a_merged_rerun_from_the_trunk_reports_no_lane_branch_and_removes_nothin
         pull_request_body="",
     )
     seed_open_item(github_clone, bare_remote)
-    real_git(github_clone, "pull", "-q", "--ff-only", "origin", "main")
+    adopt_state_ref_storage(github_clone, lane_branch=None)
     lane_worktree = tmp_path / "lane"
     real_git(github_clone, "worktree", "add", "-q", str(lane_worktree), LANDING_BRANCH)
-    write_repository_config(github_clone, 'storage = "state-ref"\n')
     monkeypatch.chdir(github_clone)
     tip_before = state_ref_tip(bare_remote)
 

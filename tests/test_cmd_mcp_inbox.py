@@ -110,9 +110,7 @@ def _outside_every_checkout(_root: Path, tmp_path: Path, monkeypatch: pytest.Mon
 
 
 def _an_unreadable_checkout(root: Path, _tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.chdir(
-        unreadable_checkout(root / "broken", "https://github.com/board-forge/broken")
-    )
+    monkeypatch.chdir(unreadable_checkout(root / "broken", "https://github.com/board-forge/broken"))
 
 
 def _a_removed_directory(_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

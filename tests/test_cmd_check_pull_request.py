@@ -482,9 +482,7 @@ def test_a_listing_the_claim_scope_covers_never_reads_the_trunk_configuration(
     check_pull_request(covered, [])
 
     trunk_configuration_reads = [
-        call
-        for call in git_calls()
-        if "cat-file" in call and call[-1].endswith(":.aco/board.toml")
+        call for call in git_calls() if "cat-file" in call and call[-1].endswith(":.aco/board.toml")
     ]
     assert trunk_configuration_reads == []
 
