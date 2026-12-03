@@ -752,7 +752,7 @@ def test_parser_refusal(
     def forbidden(*_args: object, **_kwargs: object) -> int:
         pytest.fail("land command dispatched despite parser refusal")
 
-    monkeypatch.setitem(cli._COMMANDS, "land", replace(cli._COMMANDS["land"], run=forbidden))
+    monkeypatch.setitem(cli.COMMANDS, "land", replace(cli.COMMANDS["land"], run=forbidden))
     arguments = (
         ["land", *world.case.arguments]
         if world.case.parser_exit

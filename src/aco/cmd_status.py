@@ -320,7 +320,7 @@ def _status_path_json(
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """`status` reads live claims from the store directly,
-    routed by `cli._COMMANDS` without forge resolution (a cut-over
+    routed by `cli.COMMANDS` without forge resolution (a cut-over
     repository may have no ledger issue left at all).
     It is forge-free: `--repo` is meaningless here and unused.
     Every `protocol.ClaimError` `_status_read` can raise -- a rewritten or

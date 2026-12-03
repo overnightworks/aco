@@ -18,4 +18,4 @@ def test_help_lists_commands_in_their_stable_registration_order(
     order they are registered, so the order is part of the CLI's contract."""
     shown = run_cli(["--help"], capsys).expect_success()
     listed = [row.group(1) for line in shown.splitlines() if (row := _COMMAND_ROW.match(line))]
-    assert listed == list(cli._COMMANDS)
+    assert listed == list(cli.COMMANDS)
