@@ -1,0 +1,8 @@
+claim_id = "d9712c3c4dd2421381b5170c68076527"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "35addc376f74156298372d43eae71502e819e35d"
+branch = "claude/issue-1260-private-names-store"
+scope = ["quality/baseline.toml", "src/aco/state_export.py", "src/aco/store.py", "tests/support/store_fixtures.py", "tests/test_state_history.py", "tests/test_store.py", "tests/test_store_lineage_race.py"]
+opened_commit = "e57039828b88b51048f6a6ff1d414f144d9d1ede"
+whole_reason = "One owner's test places, store's, with its two names made public; split, store's tests would reach it two ways at once."
