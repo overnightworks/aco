@@ -7,3 +7,13 @@ reason = "card_defects, card_hash, CardContractError, AskArguments and AskAnswer
 path = "src/aco/attempts.py"
 item = "overnightworks/board#27"
 reason = "attempts_reading is reached only through the read_attempts MCP tool, has no caller outside aco, and moves with Board's answers or goes"
+
+[[code]]
+path = "src/aco/item_said_twice.py"
+item = "overnightworks/board#27"
+reason = "the said_twice table grammar is reached only through the record_said_twice MCP tool and the body-table check of aco's own records; nothing outside aco calls it, and it moves with Board's said-twice records or goes"
+
+[[code]]
+path = "src/aco/item_quote.py"
+item = "overnightworks/board#27"
+reason = "the quote table grammar is reached only through item_said_twice and the record_said_twice MCP tool; nothing outside aco calls it, and it moves with Board's said-twice records or goes"
