@@ -645,7 +645,7 @@ def test_arguments_that_are_no_object_are_an_invalid_params_error_for_every_tool
 
 @pytest.mark.parametrize("name", ["read_startable", "read_attempts"])
 def test_a_read_tool_called_with_a_key_is_a_tool_error_naming_it(name: str) -> None:
-    """Spec: MCP-37, MCP-99, MCP-156"""
+    """Spec: MCP-99, MCP-156"""
     result = serve(
         tool_call({"limit": 1}, name=name),
         read_startable=reaches_nothing,
