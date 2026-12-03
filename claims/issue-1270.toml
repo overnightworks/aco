@@ -1,0 +1,7 @@
+claim_id = "f37afc0c58474ca484bc57732d0eee77"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "1675bc2fa6f8cb2a259e9966461e54df68f0a8f6"
+branch = "claude/issue-1270-vision-boundary"
+scope = ["docs/VISION.md"]
+opened_commit = "4035d269b33d8dc363c136803b540a01b710e743"
