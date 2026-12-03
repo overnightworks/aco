@@ -459,8 +459,7 @@ class StateRefBoard:
         if decoded is None:
             return forge.ItemReference(forge.ItemState.MISSING)
         record = decoded.record
-        is_open = record.state is RecordState.OPEN
-        state = forge.ItemState.OPEN if is_open else forge.ItemState.CLOSED
+        state = forge.ItemState.OPEN if record.state is RecordState.OPEN else forge.ItemState.CLOSED
         return forge.ItemReference(
             state,
             record.title,
