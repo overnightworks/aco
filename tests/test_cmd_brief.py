@@ -282,7 +282,7 @@ def test_brief_json_tells_a_forge_it_could_not_reach_from_one_that_refused(
 def test_brief_json_prints_one_object_with_body_claim_tip_and_touched(
     lane: Lane, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: BRIEF-06, BRIEF-10, BRIEF-27, BRIEF-32."""
+    """Spec: BRIEF-06, BRIEF-10, BRIEF-32."""
     result = brief(capsys, "--json")
 
     expected = {
@@ -302,65 +302,9 @@ def test_brief_json_prints_one_object_with_body_claim_tip_and_touched(
         },
         "tip": lane.tip,
         "touched": ["README.md"],
-        "outside_claim": [],
         "touched_surfaces": [],
     }
     assert (result.status, result.stderr, result.stdout) == (0, "", json.dumps(expected) + "\n")
-
-
-TOUCHED_BEYOND_THE_SCOPE = ["board.py", "scripts/registry.txt", "tests/test_new.py"]
-
-
-@pytest.mark.parametrize(
-    ("claimed", "lane_shared", "outside_claim"),
-    [
-        pytest.param(True, "lane_shared = []\n", TOUCHED_BEYOND_THE_SCOPE, id="no-lane-shared"),
-        pytest.param(
-            True,
-            'lane_shared = ["scripts/registry.txt"]\n',
-            ["board.py", "tests/test_new.py"],
-            id="a-lane-shared-file",
-        ),
-        pytest.param(
-            True,
-            'lane_shared = ["scripts/registry.txt", "tests/"]\n',
-            ["board.py"],
-            id="a-lane-shared-directory",
-        ),
-        pytest.param(
-            True,
-            'lane_shared = ["docs/", "tests"]\n',
-            TOUCHED_BEYOND_THE_SCOPE,
-            id="no-tracked-path",
-        ),
-        pytest.param(False, "lane_shared = []\n", None, id="no-claim"),
-    ],
-)
-def test_brief_json_names_touched_paths_neither_the_claim_scope_nor_lane_shared_covers(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    github_clone: Path,
-    bare_remote: Path,
-    served_body: FakeForge,
-    capsys: pytest.CaptureFixture[str],
-    claimed: bool,
-    lane_shared: str,
-    outside_claim: list[str] | None,
-) -> None:
-    """Spec: BRIEF-27, PIN-41."""
-    commit_file(github_clone, "scripts/registry.txt", "")
-    commit_file(github_clone, "tests/test_one.py", "")
-    track_board_config(github_clone, lane_shared)
-    real_git(github_clone, "push", "-q", "origin", "main")
-    world = make_lane(monkeypatch, tmp_path, github_clone, bare_remote, claimed=claimed)
-    for name in TOUCHED_BEYOND_THE_SCOPE:
-        commit_file(world.directory, name, "print()\n")
-
-    result = brief(capsys, "--json")
-
-    assert (result.status, result.stderr) == (0, "")
-    payload = json.loads(result.stdout)
-    assert (payload["claim"] is None, payload["outside_claim"]) == (not claimed, outside_claim)
 
 
 @pytest.mark.parametrize(
@@ -423,7 +367,6 @@ def test_brief_json_lists_touched_paths_a_surface_path_covers(
     assert (result.status, result.stderr) == (0, "")
     payload = json.loads(result.stdout)
     assert payload["touched_surfaces"] == surfaces
-    assert payload["outside_claim"] == (touched if claimed else None)
 
 
 def test_brief_text_shows_no_surface(lane: Lane, capsys: pytest.CaptureFixture[str]) -> None:
@@ -584,7 +527,6 @@ def test_brief_step_json_adds_rules_and_checks_to_the_object(
         },
         "tip": lane.tip,
         "touched": ["README.md"],
-        "outside_claim": [],
         "touched_surfaces": [],
         "rules": ["Stay in scope."],
         "checks": ["ruff check ."],
