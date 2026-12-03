@@ -6,6 +6,7 @@ import json
 import os
 import re
 import tomllib
+from datetime import date
 from pathlib import Path
 from typing import cast
 
@@ -128,6 +129,17 @@ def open_option_entry(text: str | None = None) -> dict[str, object]:
     its `text` replaced when one is given."""
     entry = first_entry(card())
     return entry if text is None else {**entry, "text": text}
+
+
+def ruled_option_entry(**changes: object) -> dict[str, object]:
+    """`open_option_entry` ruled `A` on the board, `changes` over its fields."""
+    ruled = {"ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
+    return {**open_option_entry(), **ruled, **changes}
+
+
+def ruled_line(words: str, **changes: object) -> dict[str, object]:
+    """A ruled line whose own words are `words`, beside the fixed words of its options."""
+    return ruled_option_entry(question=words, text="note", area="Area", topic="Topic", **changes)
 
 
 def returned_option_entry(text: str | None = None) -> dict[str, object]:

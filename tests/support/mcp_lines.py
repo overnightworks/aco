@@ -135,7 +135,8 @@ def serve_mcp(
     *steps: str | bytes | Callable[[], None],
     run_context: ContextFactory | None = board_forge.run_context,
 ) -> list[dict[str, Any]]:
-    """Every answer line `aco mcp` writes for `steps`, which must end with exit code 0."""
+    """The `result` of every answer line `aco mcp` writes for `steps`, which must end with exit
+    code 0."""
     exit_code, replies = run_mcp(monkeypatch, *steps, run_context=run_context)
     assert exit_code == 0
-    return replies
+    return [reply["result"] for reply in replies]

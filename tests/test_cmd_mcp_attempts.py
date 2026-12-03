@@ -79,8 +79,8 @@ def _add_state_ref_board(fleet: Fleet) -> None:
 
 
 def _read_attempts(monkeypatch: pytest.MonkeyPatch, line: str = _READ_ATTEMPTS) -> dict[str, Any]:
-    [answer] = serve_mcp(monkeypatch, line, run_context=None)
-    return answer["result"]
+    [result] = serve_mcp(monkeypatch, line, run_context=None)
+    return result
 
 
 def test_every_board_is_answered_with_its_attempts_and_the_one_refused_with_the_sentence(

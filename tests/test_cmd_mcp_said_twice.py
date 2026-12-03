@@ -4,7 +4,6 @@ closes, the same call again, what each refusal and each failure after the create
 
 import json
 import sys
-from collections.abc import Callable
 from typing import Any
 
 import board_forge
@@ -43,11 +42,6 @@ _MISMATCH = (
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
 
 
-def _results(monkeypatch: pytest.MonkeyPatch, *steps: str | Callable[[], None]) -> list[Any]:
-    """The result of every line `aco mcp` answers to `steps`, which must end with exit code 0."""
-    return [reply["result"] for reply in serve_mcp(monkeypatch, *steps)]
-
-
 def _count(checkout: board_forge.BoardForge, operation: board_forge.ForgeOperation) -> int:
     return [request.operation for request in checkout.request_log()].count(operation)
 
@@ -67,7 +61,7 @@ def test_a_call_opens_one_task_labelled_and_closed_whose_block_passes_check(
     if role is not None:
         monkeypatch.setenv(ROLE_ENV, role)
 
-    [recorded] = _results(monkeypatch, said_twice_line(1, **_HASHED))
+    [recorded] = serve_mcp(monkeypatch, said_twice_line(1, **_HASHED))
 
     created = here.stored_item(2)
     monkeypatch.chdir(here.directory)
@@ -107,7 +101,7 @@ def test_the_day_given_is_the_day_stored(
     said_on: str, here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-134"""
-    _results(monkeypatch, said_twice_line(1, said_on=said_on))
+    serve_mcp(monkeypatch, said_twice_line(1, said_on=said_on))
 
     assert _record_of(here, 2)["said_twice"]["said_on"].isoformat() == said_on
 
@@ -116,7 +110,7 @@ def test_a_day_after_today_is_a_tool_error_and_nothing_is_read_or_written(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-134"""
-    [refused] = _results(monkeypatch, said_twice_line(1, said_on="2026-10-04"))
+    [refused] = serve_mcp(monkeypatch, said_twice_line(1, said_on="2026-10-04"))
 
     assert refused["isError"] is True
     assert result_text(refused) == "said_on 2026-10-04 is after today, 2026-10-03"
@@ -138,7 +132,7 @@ def test_title_concerns_and_source_are_stripped_and_the_words_stay_as_given(
         words=words,
     )
 
-    [recorded] = _results(monkeypatch, line)
+    [recorded] = serve_mcp(monkeypatch, line)
 
     created = here.stored_item(2)
     monkeypatch.chdir(here.directory)
@@ -160,7 +154,7 @@ def test_the_same_call_again_answers_the_closed_record_and_writes_nothing(
     """Spec: MCP-139, MCP-140. Example: E-MCP-30."""
     after_first: list[list[tuple[str, int | None]]] = []
 
-    first, again = _results(
+    first, again = serve_mcp(
         monkeypatch,
         said_twice_line(1),
         lambda: after_first.append(here.logged(_WRITES)),
@@ -196,7 +190,7 @@ def test_the_same_words_in_a_still_open_record_are_answered_and_labelled_and_clo
     here.put_item(2, _hand_written_record(), title="Kept")
     standing = here.stored_body(2)
 
-    [answered] = _results(monkeypatch, said_twice_line(1, title="Kept", **_HASHED))
+    [answered] = serve_mcp(monkeypatch, said_twice_line(1, title="Kept", **_HASHED))
 
     assert answered["structuredContent"] == {
         "repository": "board-forge/here",
@@ -227,7 +221,7 @@ def test_the_same_words_with_another_title_cause_or_concerns_are_refused_naming_
     """Spec: MCP-141. Example: E-MCP-30."""
     after_first: list[list[tuple[str, int | None]]] = []
 
-    _, refused = _results(
+    _, refused = serve_mcp(
         monkeypatch,
         said_twice_line(1),
         lambda: after_first.append(here.logged(_WRITES)),
@@ -250,7 +244,7 @@ def test_other_words_or_another_source_open_a_second_record(
     changes: dict[str, object], here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-139"""
-    first, second = _results(monkeypatch, said_twice_line(1), said_twice_line(2, **changes))
+    first, second = serve_mcp(monkeypatch, said_twice_line(1), said_twice_line(2, **changes))
 
     assert [result["structuredContent"]["item"] for result in (first, second)] == [2, 3]
     assert second["structuredContent"]["created"] is True
@@ -263,7 +257,7 @@ def test_a_non_members_item_with_the_same_hash_is_passed_over_and_left_as_it_is(
     here.put_item(2, _hand_written_record(), author_is_member=False)
     stranger = here.stored_body(2)
 
-    [recorded] = _results(monkeypatch, said_twice_line(1, **_HASHED))
+    [recorded] = serve_mcp(monkeypatch, said_twice_line(1, **_HASHED))
 
     assert recorded["structuredContent"]["item"] == 3
     assert recorded["structuredContent"]["created"] is True
@@ -278,7 +272,7 @@ def test_a_members_items_without_a_readable_block_are_passed_over_and_left_as_th
     here.put_item(3, block_body(MINIMAL_BLOCK_TOML + "said_twice = 1\n"))
     untouched = [here.stored_body(2), here.stored_body(3)]
 
-    [recorded] = _results(monkeypatch, said_twice_line(1))
+    [recorded] = serve_mcp(monkeypatch, said_twice_line(1))
 
     assert recorded["structuredContent"]["item"] == 4
     assert untouched == [here.stored_body(2), here.stored_body(3)]
@@ -316,7 +310,7 @@ def test_a_failure_after_the_create_is_finished_by_the_same_call_without_a_secon
     """Spec: MCP-142"""
     fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
 
-    failed, repeated = _results(monkeypatch, said_twice_line(1), said_twice_line(2))
+    failed, repeated = serve_mcp(monkeypatch, said_twice_line(1), said_twice_line(2))
 
     assert failed["isError"] is True
     assert str(error) in result_text(failed)
@@ -365,7 +359,7 @@ def test_a_value_the_grammar_refuses_is_a_tool_error_in_its_words_and_nothing_is
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Spec: MCP-138"""
-    [refused] = _results(monkeypatch, said_twice_line(1, **changes))
+    [refused] = serve_mcp(monkeypatch, said_twice_line(1, **changes))
 
     assert refused["isError"] is True
     assert sentence in result_text(refused)
@@ -376,7 +370,7 @@ def test_every_defect_the_grammar_finds_is_named_in_one_refusal(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-138"""
-    [refused] = _results(monkeypatch, said_twice_line(1, cause="x", source=" ", concerns=" "))
+    [refused] = serve_mcp(monkeypatch, said_twice_line(1, cause="x", source=" ", concerns=" "))
 
     assert result_text(refused).split("; ") == [
         "said_twice.cause must be not_written, not_found, or not_followed",
@@ -393,7 +387,7 @@ def test_an_invalid_role_is_a_tool_error_naming_the_variable_and_nothing_is_read
     """Spec: MCP-104"""
     monkeypatch.setenv(ROLE_ENV, role)
 
-    [refused] = _results(monkeypatch, said_twice_line(1))
+    [refused] = serve_mcp(monkeypatch, said_twice_line(1))
 
     assert refused["isError"] is True
     assert ROLE_ENV in result_text(refused)
@@ -406,7 +400,7 @@ def test_a_state_ref_repository_is_refused_naming_the_way_and_nothing_is_read(
     """Spec: MCP-143"""
     write_repository_config(here.directory, 'storage = "state-ref"\n')
 
-    [refused] = _results(monkeypatch, said_twice_line(1))
+    [refused] = serve_mcp(monkeypatch, said_twice_line(1))
 
     assert refused["isError"] is True
     assert "aco item new" in result_text(refused)
@@ -418,7 +412,7 @@ def test_an_unknown_repository_is_refused_pointing_at_read_inbox(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-143"""
-    [refused] = _results(monkeypatch, said_twice_line(1, repository="board-forge/nowhere"))
+    [refused] = serve_mcp(monkeypatch, said_twice_line(1, repository="board-forge/nowhere"))
 
     assert refused["isError"] is True
     assert "read_inbox" in result_text(refused)
@@ -429,7 +423,7 @@ def test_a_closed_record_is_listed_by_the_inbox_neither_as_a_card_nor_as_a_step(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-133"""
-    _, inbox = _results(monkeypatch, said_twice_line(1), call_line(2, "read_inbox", {}))
+    _, inbox = serve_mcp(monkeypatch, said_twice_line(1), call_line(2, "read_inbox", {}))
 
     [repository] = inbox["structuredContent"]["repositories"]
     assert [item["number"] for item in repository["items"]] == [1]

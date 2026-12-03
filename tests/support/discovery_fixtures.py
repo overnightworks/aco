@@ -58,6 +58,22 @@ def repository_with_card(directory: Path, item: int, title: str) -> BoardForge:
     return checkout
 
 
+def non_members_item(directory: Path, entry: dict[str, object]) -> BoardForge:
+    """A board checkout at `directory` whose item 3, `entry` as its one line, was written by a
+    non-member."""
+    elsewhere = repository_with_card(directory, 2, "Elsewhere")
+    elsewhere.put_item(3, item_body(entry), author_is_member=False)
+    return elsewhere
+
+
+def untracked_repository(directory: Path, entry: dict[str, object]) -> BoardForge:
+    """A board checkout at `directory` that no configuration tracks, holding `entry` as the one
+    line of its item 3."""
+    stranger = board_checkout(directory)
+    stranger.put_item(3, item_body(entry), title="Fremd")
+    return stranger
+
+
 @pytest.fixture
 def config_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return isolate_config_file(tmp_path, monkeypatch)
