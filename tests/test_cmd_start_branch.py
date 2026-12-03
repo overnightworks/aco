@@ -77,12 +77,13 @@ def start_lane(
 def test_start_branch_builds_the_worktree_and_branch_and_claims_the_lane(
     lane_world: LaneWorld, capsys: pytest.CaptureFixture[str], branch: str, directory: str
 ) -> None:
-    """Spec: START-33."""
+    """Spec: START-33; START-37 -- free item #7 outranks any lane and still blocks none."""
     result = start_lane(capsys, branch=branch)
 
     worktree = lane_world.worktree(directory)
     lines = result.stdout.splitlines()
     assert (result.status, result.stderr) == (0, "")
+    assert "WARNING" not in result.stdout
     assert lines[:2] == [f"worktree: {worktree}", f"branch: {branch}"]
     assert re.fullmatch(rf"CLAIMED lane {branch}: [0-9a-f]{{32}}", lines[2])
     assert lines[3].startswith("1 of ")
@@ -221,16 +222,6 @@ def test_start_branch_refuses_a_missing_identity_with_the_branch_prefix_sentence
     assert lane_world.effects(capsys) == before
 
 
-def test_start_branch_checks_no_slice_rule_so_a_free_item_never_blocks_a_lane(
-    lane_world: LaneWorld, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: START-37 -- item #7 is free and higher ranked than any lane."""
-    result = start_lane(capsys)
-
-    assert (result.status, result.stderr) == (0, "")
-    assert "WARNING" not in result.stdout
-
-
 @pytest.mark.parametrize(
     ("arguments", "succeeds"),
     [
@@ -263,7 +254,7 @@ def test_start_branch_holds_a_wide_scope_to_the_width_gate_with_the_claims_wordi
 def test_start_branch_refuses_a_lane_another_agent_holds_and_builds_nothing(
     lane_world: LaneWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: START-36 (START-16)."""
+    """Spec: START-33 (CLAIM-11)."""
     identity = protocol.LaneIdentity()
     store.commit_transition(
         observed=fresh_observation(lane_world.clone, lane_world.remote),
@@ -342,7 +333,7 @@ def test_start_branch_resumes_with_a_scope_that_matches_the_live_claim_only(
 def test_start_branch_from_a_linked_worktree_builds_beside_the_main_checkout(
     lane_world: LaneWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: START-36 (START-19)."""
+    """Spec: START-19."""
     other = lane_world.worktree("fix-other")
     real_git(lane_world.clone, "worktree", "add", "-q", "-b", "scratch", str(other))
     monkeypatch.chdir(other)

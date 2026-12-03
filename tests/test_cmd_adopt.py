@@ -158,8 +158,8 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
 def test_the_frozen_adopt_command_runs_the_adoption_of_start_pr_and_takes_its_agent_option(
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: ADOPT-01 -- `aco adopt` stays beside `start --pr`: it refuses a missing identity
-    naming `--agent`, and with the option adopts the pull request as `start --pr` does."""
+    """Spec: OUT-05, ADOPT-20 -- `aco adopt` stays beside `start --pr`: it refuses a missing
+    identity naming `--agent`, and with the option adopts the pull request as `start --pr` does."""
     monkeypatch.delenv(checkout.ACO_AGENT_ENV)
     refused = run_cli(["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", "deps"], capsys)
 
