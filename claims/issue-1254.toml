@@ -1,8 +1,0 @@
-claim_id = "d3faaeb6291b41798c87133fa702db76"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "35addc376f74156298372d43eae71502e819e35d"
-branch = "claude/issue-1254-brief-drops-outside-claim"
-scope = ["docs/specs/brief.spec.md", "quality/baseline.toml", "src/aco/cmd_brief.py", "tests/test_cmd_brief.py"]
-opened_commit = "0126676017b6102e20145cae35a575d78d111219"
-whole_reason = "One retired key: its writer, its spec line, its tests and the baseline move together."
