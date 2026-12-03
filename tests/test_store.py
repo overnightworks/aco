@@ -37,13 +37,17 @@ from store_fixtures import (
     TIP,
     RaceOnceTransport,
     blob,
+    bootstrap_shaped_tree,
     claim_intent,
+    commit_tree,
     fail_git_subprocesses_carrying,
+    git_path,
     push_custom_tree,
     push_raw_state_tree,
     raw_tree,
     state_ref_listing,
     state_ref_tip,
+    tree_listing,
     unrelated_racer_commit,
 )
 
@@ -164,9 +168,9 @@ class _AlwaysRacingTransport:
     def push(self, *, worktree: Path, remote: str, ref: str, new_oid: protocol.ObjectId) -> None:
         self._rivals += 1
         current = store.ls_remote_state(worktree, remote)
-        rival_commit = store._commit_tree(
+        rival_commit = commit_tree(
             worktree,
-            tree_oid=store._write_bootstrap_tree(worktree),
+            tree=bootstrap_shaped_tree(worktree),
             parent=current,
             message=f"rival write\n\noperation_id: rival-{self._rivals}\n",
         )
@@ -188,9 +192,9 @@ class _MovesOnceThenSticksTransport:
         self._calls += 1
         if self._calls == 1:
             current = store.ls_remote_state(worktree, remote)
-            rival_commit = store._commit_tree(
+            rival_commit = commit_tree(
                 worktree,
-                tree_oid=store._write_bootstrap_tree(worktree),
+                tree=bootstrap_shaped_tree(worktree),
                 parent=current,
                 message="rival write\n\noperation_id: rival-1\n",
             )
@@ -308,7 +312,7 @@ def test_fetch_state_anchors_the_tip_without_creating_the_shared_state_ref(
 
     assert state.tip == created
     assert real_git(reader, "for-each-ref", store.STATE_REF).stdout == ""
-    anchor = real_git(reader, "rev-parse", store._FETCH_ANCHOR_REF).stdout.strip()
+    anchor = real_git(reader, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip()
     assert anchor == created
     assert not fetch_head.exists()
 
@@ -324,8 +328,8 @@ def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage
     (CAS-49)."""
     first_tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.fetch_state(worktree=worktree, remote=str(bare_remote))
-    anchor_before = real_git(worktree, "rev-parse", store._FETCH_ANCHOR_REF).stdout.strip()
-    stamp_before = lineage_stamp.read(store._stamp_directory(worktree))
+    anchor_before = real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip()
+    stamp_before = lineage_stamp.read(store.stamp_directory(worktree))
     assert (anchor_before, stamp_before) == (first_tip, first_tip)
     tree = real_git(worktree, "rev-parse", f"{first_tip}^{{tree}}").stdout.strip()
     second_tip = real_git(
@@ -336,8 +340,8 @@ def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage
     state = store.peek_state(worktree=worktree, remote=str(bare_remote))
 
     assert state.tip == second_tip
-    assert real_git(worktree, "rev-parse", store._FETCH_ANCHOR_REF).stdout.strip() == anchor_before
-    assert lineage_stamp.read(store._stamp_directory(worktree)) == stamp_before
+    assert real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip() == anchor_before
+    assert lineage_stamp.read(store.stamp_directory(worktree)) == stamp_before
 
 
 def test_peek_state_ignores_a_foreign_fetch_that_wins_the_fetch_head_race(
@@ -441,7 +445,7 @@ def test_peeking_a_remote_without_a_state_ref_reads_the_empty_state_and_writes_n
 
     assert observed == protocol.EMPTY_STATE
     assert real_git(worktree, "for-each-ref").stdout == refs_before
-    assert lineage_stamp.read(store._stamp_directory(worktree)) is None
+    assert lineage_stamp.read(store.stamp_directory(worktree)) is None
     assert not fetch_head.exists()
 
 
@@ -452,7 +456,7 @@ def test_fetch_state_ignores_a_foreign_fetch_that_wins_the_fetch_head_race(
     above, driven against `fetch_state` instead: a foreign `git fetch` landing
     in this worktree between the store's own fetch and its read must not
     change what `fetch_state` observes. `fetch_state` reads the tip back from
-    `_FETCH_ANCHOR_REF` by name (`_fetch_into_anchor`), never from the shared
+    `FETCH_ANCHOR_REF` by name (`_fetch_into_anchor`), never from the shared
     `FETCH_HEAD` file the foreign fetch also overwrites.
     """
     created = store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -557,7 +561,7 @@ def test_fetch_state_rejects_schema_version_one_without_stamping_its_lineage(
     ):
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
-    assert lineage_stamp.read(store._stamp_directory(worktree)) is None
+    assert lineage_stamp.read(store.stamp_directory(worktree)) is None
 
 
 def test_fetch_state_rejects_a_tree_missing_schema_toml(bare_remote: Path, worktree: Path) -> None:
@@ -937,14 +941,18 @@ def test_fetch_state_refuses_an_items_entry_that_is_no_file(
         store.fetch_state(worktree=worktree, remote=remote)
 
 
-def test_read_state_archive_short_circuits_on_an_empty_paths_list(worktree: Path) -> None:
-    """An empty `paths` sequence means "nothing to fetch": `git
-    archive -- ` with zero path arguments would otherwise archive the whole
-    tree, silently defeating the exclusion `_parse_state_tree` relies on."""
-    schema_blob = blob(worktree, protocol.serialize_empty_schema_toml().encode())
-    tree = protocol.ObjectId(raw_tree(worktree, [("100644", "blob", schema_blob, "schema.toml")]))
+def test_peek_state_for_reset_asks_git_to_archive_nothing_when_the_tree_has_no_schema_toml(
+    bare_remote: Path, worktree: Path, git_call_spy: Counter[str]
+) -> None:
+    """With no `schema.toml` there is no path to read: `git archive` with zero path
+    arguments would otherwise archive the whole tree, silently defeating the
+    exclusion the state parse relies on."""
+    push_custom_tree(bare_remote, worktree, parent=None, files={"README": b"no schema\n"})
 
-    assert store._read_state_archive(worktree, tree, tip=_PLACEHOLDER_TIP, paths=()) == {}
+    with pytest.raises(protocol.MalformedStateTreeError):
+        store.peek_state_for_reset(worktree=worktree, remote=str(bare_remote))
+
+    assert git_call_spy["archive"] == 0
 
 
 def test_lineage_error_when_the_ref_is_rewritten_without_this_worktrees_stamp_as_an_ancestor(
@@ -969,7 +977,7 @@ def test_lineage_check_fails_loud_when_merge_base_cannot_be_read_at_all(
     failure, not a lineage fact, and must refuse CAS-48's exact sentence,
     never "the ref may have been rewritten"."""
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    lineage_stamp.write(store._stamp_directory(worktree), _UNRESOLVABLE_OBJECT_ID)
+    lineage_stamp.write(store.stamp_directory(worktree), _UNRESOLVABLE_OBJECT_ID)
     assert tip != _UNRESOLVABLE_OBJECT_ID
     real_run_captured = process.run_captured
 
@@ -1112,8 +1120,8 @@ def test_linked_worktrees_fetch_concurrently_and_write_distinct_lineage_stamps(
     assert results[linked_a].tip == tip
     assert results[linked_b].tip == tip
     common_dir = main_repo / ".git"
-    git_dir_a = store._git_dir(linked_a)
-    git_dir_b = store._git_dir(linked_b)
+    git_dir_a = store.stamp_directory(linked_a).parent
+    git_dir_b = store.stamp_directory(linked_b).parent
     # Each linked worktree's stamp lives under its own `.git/worktrees/<name>`,
     # never the shared common dir the two worktrees would otherwise collide on.
     assert git_dir_a != git_dir_b
@@ -1412,9 +1420,11 @@ def test_git_push_transport_raises_on_a_non_fast_forward_push(
     bare_remote: Path, worktree: Path
 ) -> None:
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    orphan_tree = store._write_bootstrap_tree(worktree)
-    orphan_commit = store._commit_tree(
-        worktree, tree_oid=orphan_tree, parent=None, message="unrelated root commit\n"
+    orphan_commit = commit_tree(
+        worktree,
+        tree=bootstrap_shaped_tree(worktree),
+        parent=None,
+        message="unrelated root commit\n",
     )
     transport = store.GitPushTransport()
 
@@ -1424,9 +1434,16 @@ def test_git_push_transport_raises_on_a_non_fast_forward_push(
         )
 
 
-def test_run_git_with_input_fails_loud_on_a_nonzero_exit(worktree: Path) -> None:
-    with pytest.raises(protocol.ClaimError):
-        store._run_git_with_input(worktree, ["mktree"], input_data=b"not a valid tree line\n")
+def test_bootstrap_fails_loud_when_a_plumbing_write_exits_nonzero(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
+) -> None:
+    def failing_write(*_args: object, **_kwargs: object) -> process.CapturedResult:
+        return process.CapturedResult(exit_status=128, stdout=b"", stderr=b"fatal: bad input")
+
+    monkeypatch.setattr(store.process, "run_bounded_captured", failing_write)
+
+    with pytest.raises(protocol.ClaimError, match="bad input"):
+        store.bootstrap(worktree=worktree, remote=str(bare_remote))
 
 
 @pytest.mark.parametrize(
@@ -1448,42 +1465,58 @@ def test_run_git_translates_process_failures_to_claim_error(
         store.run_git(worktree, ["status"])
 
 
-def test_git_dir_fails_loud_when_the_worktree_is_not_a_repository(tmp_path: Path) -> None:
+def test_stamp_directory_fails_loud_when_the_worktree_is_not_a_repository(tmp_path: Path) -> None:
     not_a_repo = tmp_path / "not-a-repo"
     not_a_repo.mkdir()
 
     with pytest.raises(protocol.ClaimError):
-        store._git_dir(not_a_repo)
+        store.stamp_directory(not_a_repo)
 
 
-def test_fetch_into_anchor_fails_loud_when_the_ref_is_missing(
-    bare_remote: Path, worktree: Path
+def _probe_reports_a_tip_on_a_remote_without_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`ls_remote_state` answers with a tip the remote no longer serves -- the ref
+    deleted between the probe and the fetch."""
+
+    def vanished_tip(_worktree: Path, _remote: str) -> protocol.ObjectId:
+        return _UNRESOLVABLE_OBJECT_ID
+
+    monkeypatch.setattr(store, "ls_remote_state", vanished_tip)
+
+
+def test_fetch_state_fails_loud_when_the_ref_vanishes_before_the_fetch(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
+    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
+
     with pytest.raises(protocol.ClaimError, match="cannot fetch"):
-        store._fetch_into_anchor(worktree, str(bare_remote))
+        store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
-def test_fetch_into_anchor_never_quotes_a_stray_stdout_line(
+def test_fetch_state_never_quotes_a_stray_stdout_line(
     monkeypatch: pytest.MonkeyPatch, worktree: Path
 ) -> None:
     """A failed `git fetch` never writes its result to stdout, so a stray
     line there on a stderr-empty failure must not be mistaken for the
-    failure detail: `_fetch_into_anchor` reads
+    failure detail: the fetch reads
     `process.git_failure_detail_from_stderr`, not `git_failure_detail`."""
+    real_run_captured = process.run_captured
 
-    def fake_run_captured(*_args: object, **_kwargs: object) -> process.CapturedResult:
-        return process.CapturedResult(exit_status=1, stdout=b"advertised refs\n", stderr=b"")
+    def fake_run_captured(command: list[str]) -> process.CapturedResult:
+        if "fetch" in command:
+            return process.CapturedResult(exit_status=1, stdout=b"advertised refs\n", stderr=b"")
+        return real_run_captured(command)
 
     monkeypatch.setattr(store.process, "run_captured", fake_run_captured)
+    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
 
     with pytest.raises(protocol.ClaimError, match=process.UNKNOWN_GIT_FAILURE):
-        store._fetch_into_anchor(worktree, "irrelevant-remote")
+        store.fetch_state(worktree=worktree, remote="irrelevant-remote")
 
 
-def test_fetch_into_anchor_fails_loud_when_the_anchor_cannot_be_read_back(
+def test_fetch_state_fails_loud_when_the_anchor_cannot_be_read_back(
     monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
-    """The fetch that lands the tip in `_FETCH_ANCHOR_REF` and the
+    """The fetch that lands the tip in `FETCH_ANCHOR_REF` and the
     `rev-parse` that reads it back are two separate git calls -- a failure
     of the second (the ref vanishing in between, a vanishingly rare race)
     must refuse loud with git's own detail, never be read as an empty or
@@ -1492,30 +1525,32 @@ def test_fetch_into_anchor_fails_loud_when_the_anchor_cannot_be_read_back(
     real_run_captured = process.run_captured
 
     def fail_only_the_readback(command: list[str]) -> process.CapturedResult:
-        if command[3:4] == ["rev-parse"]:
+        if command[-1] == store.FETCH_ANCHOR_REF:
             return process.CapturedResult(exit_status=128, stdout=b"", stderr=b"broken ref")
         return real_run_captured(command)
 
     monkeypatch.setattr(store.process, "run_captured", fail_only_the_readback)
 
     with pytest.raises(protocol.ClaimError) as raised:
-        store._fetch_into_anchor(worktree, str(bare_remote))
+        store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
     assert str(raised.value) == (
-        f"cannot read the fetched tip at {store._FETCH_ANCHOR_REF}: broken ref"
+        f"cannot read the fetched tip at {store.FETCH_ANCHOR_REF}: broken ref"
     )
 
 
-def test_fetch_ref_objects_fails_loud_when_the_ref_is_missing(
-    bare_remote: Path, worktree: Path
+def test_peek_state_fails_loud_when_the_ref_vanishes_before_the_fetch(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
+    _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
+
     with pytest.raises(protocol.ClaimError, match="cannot fetch"):
-        store._fetch_ref_objects(worktree, str(bare_remote))
+        store.peek_state(worktree=worktree, remote=str(bare_remote))
 
 
-def test_tree_oid_fails_loud_on_an_unresolvable_commit(worktree: Path) -> None:
+def test_read_item_files_fails_loud_on_an_unresolvable_commit(worktree: Path) -> None:
     with pytest.raises(protocol.MalformedStateTreeError):
-        store._tree_oid(worktree, _UNRESOLVABLE_OBJECT_ID)
+        store.read_item_files(worktree, _UNRESOLVABLE_OBJECT_ID)
 
 
 def test_object_id_rejects_a_value_that_is_not_a_git_object_id() -> None:
@@ -1597,13 +1632,14 @@ def test_cli_bootstrap_with_a_path_for_repo_writes_no_state_ref(
     assert real_git(worktree, "for-each-ref", "refs/aco").stdout == ""
 
 
-def test_list_tree_fails_loud_when_the_tree_is_unresolvable(worktree: Path) -> None:
+def test_read_item_files_fails_loud_when_the_tree_cannot_be_listed(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
+) -> None:
+    tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
+    fail_git_subprocesses_carrying(monkeypatch, "ls-tree", stderr=b"simulated listing failure")
+
     with pytest.raises(protocol.MalformedStateTreeError, match="cannot list the state tree"):
-        store._list_tree(worktree, _UNRESOLVABLE_OBJECT_ID, tip=_PLACEHOLDER_TIP, context="state")
-
-
-def _top_level(entries: dict[str, store._ListedEntry]) -> dict[str, store._ListedEntry]:
-    return {name: value for name, value in entries.items() if "/" not in name}
+        store.read_item_files(worktree, tip)
 
 
 @pytest.mark.parametrize(
@@ -1614,41 +1650,32 @@ def _top_level(entries: dict[str, store._ListedEntry]) -> dict[str, store._Liste
         pytest.param("120000", "is not a file", id="symlink"),
     ],
 )
-def test_read_schema_toml_fails_loud_when_schema_toml_is_not_a_file(
-    worktree: Path, mode: str, refusal: str
+def test_fetch_state_fails_loud_when_schema_toml_is_not_a_file(
+    bare_remote: Path, worktree: Path, mode: str, refusal: str
 ) -> None:
     kind = _OBJECT_KIND_BY_MODE.get(mode, "blob")
-    tree_oid = protocol.ObjectId(
-        raw_tree(worktree, [(mode, kind, _entry_object(worktree, mode), "schema.toml")])
-    )
-    top_level_entries = _top_level(
-        store._list_tree(worktree, tree_oid, tip=_PLACEHOLDER_TIP, context="state")
+    push_raw_state_tree(
+        bare_remote, worktree, [(mode, kind, _entry_object(worktree, mode), "schema.toml")]
     )
 
     with pytest.raises(protocol.MalformedStateTreeError, match=refusal):
-        store._read_schema_toml(top_level_entries, {}, tip=_PLACEHOLDER_TIP)
+        store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
-def test_parse_state_tree_fails_loud_when_a_blob_is_missing_from_the_object_database(
-    worktree: Path,
+def test_fetch_state_fails_loud_when_a_blob_is_missing_from_the_object_database(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
-    # `git mktree`/`ls-tree` never verify a referenced blob exists, so the
-    # dangling reference this exercises is built the only way one can occur
-    # against a real object database: reference a real blob, then remove its
-    # loose object, simulating a corrupted or incomplete local store. A real
-    # remote would re-supply the object on the next `fetch`, so this drives
-    # `_parse_state_tree` directly against a commit this worktree never
-    # pushed or fetched. `git archive` -- the bulk-read boundary -- is what
-    # notices, not `ls-tree`, which happily lists a dangling entry.
-    blob_oid = blob(worktree, _SCHEMA_TOML_VERSION_ONE)
-    tree = raw_tree(worktree, [("100644", "blob", blob_oid, "schema.toml")])
-    commit = real_git(worktree, "commit-tree", tree, "-m", "test fixture").stdout.strip()
-    loose_object = worktree / ".git" / "objects" / blob_oid[:2] / blob_oid[2:]
-    loose_object.unlink()
-    commit_oid = protocol.ObjectId(commit)
+    # `git archive` -- the bulk-read boundary -- is what notices a blob missing from the
+    # object database, not `ls-tree`, which happily lists a dangling entry; a real
+    # remote would re-supply the object on the next fetch, so the failure is forced at
+    # the `process` chokepoint.
+    push_custom_tree(
+        bare_remote, worktree, parent=None, files={"schema.toml": _SCHEMA_TOML_VERSION_ONE}
+    )
+    fail_git_subprocesses_carrying(monkeypatch, "archive", stderr=b"missing blob")
 
     with pytest.raises(protocol.MalformedStateTreeError, match="cannot read the state tree"):
-        store._parse_state_tree(worktree, commit_oid)
+        store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
 @pytest.mark.parametrize(
@@ -1658,8 +1685,8 @@ def test_parse_state_tree_fails_loud_when_a_blob_is_missing_from_the_object_data
         pytest.param(process.ProcessTimedOutError(), id="timed-out"),
     ],
 )
-def test_run_git_with_input_translates_process_failures_to_claim_error(
-    monkeypatch: pytest.MonkeyPatch, worktree: Path, raised: Exception
+def test_bootstrap_translates_plumbing_process_failures_to_claim_error(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path, raised: Exception
 ) -> None:
     def fake_run_bounded_captured(*_args: object, **_kwargs: object) -> None:
         raise raised
@@ -1667,17 +1694,28 @@ def test_run_git_with_input_translates_process_failures_to_claim_error(
     monkeypatch.setattr(store.process, "run_bounded_captured", fake_run_bounded_captured)
 
     with pytest.raises(protocol.ClaimError):
-        store._run_git_with_input(worktree, ["mktree"], input_data=b"")
+        store.bootstrap(worktree=worktree, remote=str(bare_remote))
 
 
-def test_find_operation_id_fails_loud_when_the_range_is_unresolvable(worktree: Path) -> None:
+def test_push_retry_never_pushes_twice_when_the_search_range_cannot_be_walked(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
+) -> None:
+    store.bootstrap(worktree=worktree, remote=str(bare_remote))
+    observed = fresh_observation(worktree, bare_remote)
+    transport = _AcceptThenRaiseTransport()
+    fail_git_subprocesses_carrying(
+        monkeypatch, "log", "--format=%H", stderr=b"simulated range failure"
+    )
+
     with pytest.raises(protocol.ClaimError, match="cannot search"):
-        store._find_operation_id(
-            worktree,
-            since=_UNRESOLVABLE_OBJECT_ID,
-            until=_PLACEHOLDER_TIP,
-            operation_id="whatever",
+        store.commit_transition(
+            observed=observed,
+            subject=store.TransitionSubject("claim issue 42"),
+            intent=_issue_claim_intent(42),
+            transport=transport,
         )
+
+    assert transport.calls == 1
 
 
 def test_push_retry_never_pushes_twice_when_a_candidates_own_message_read_fails(
@@ -1708,11 +1746,13 @@ def test_push_retry_never_pushes_twice_when_a_candidates_own_message_read_fails(
     assert transport.calls == 1
 
 
-def test_commit_tree_fails_loud_on_an_unresolvable_tree(worktree: Path) -> None:
-    with pytest.raises(protocol.ClaimError):
-        store._commit_tree(
-            worktree, tree_oid=_UNRESOLVABLE_OBJECT_ID, parent=None, message="test\n"
-        )
+def test_bootstrap_fails_loud_when_the_commit_cannot_be_created(
+    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
+) -> None:
+    fail_git_subprocesses_carrying(monkeypatch, "commit-tree", stderr=b"simulated commit failure")
+
+    with pytest.raises(protocol.ClaimError, match="simulated commit failure"):
+        store.bootstrap(worktree=worktree, remote=str(bare_remote))
 
 
 # --- `commit_transition`: `apply` wired to the real git transport ----------
@@ -1876,7 +1916,7 @@ def test_commit_transition_preserves_items_across_claim_rescope_and_release(
 ) -> None:
     """`items/` is board data that claim, rescope, and release
     intents reuse unchanged -- only `ItemWriteIntent` rewrites it.
-    `_write_incremental_state_tree` must carry its oid forward unchanged on
+    the incremental tree write must carry its oid forward unchanged on
     every claim, rescope, and release -- not silently rebuild the top-level
     tree from `schema.toml` plus the claim-ledger directories alone, which
     would drop the whole board (Grok final gate, blocking 1).
@@ -1896,8 +1936,8 @@ def test_commit_transition_preserves_items_across_claim_rescope_and_release(
     def assert_items_unchanged() -> None:
         tip = store.fetch_state(worktree=worktree, remote=str(bare_remote)).tip
         assert tip is not None
-        entries = store._list_tree(worktree, tip, tip=tip, context="state")
-        assert entries[store.ITEMS_DIRECTORY].oid == items_tree
+        entries = tree_listing(worktree, tip)
+        assert entries[store.ITEMS_DIRECTORY] == f"040000 tree {items_tree}"
         assert store.read_item_files(worktree, tip) == {"aco-000001.md": b"item body\n"}
 
     assert_items_unchanged()
@@ -2110,16 +2150,24 @@ def test_fetch_state_keys_only_the_entries_the_item_file_name_rule_names(
 
 
 def test_a_tree_write_that_would_drop_an_item_refuses(
-    bare_remote: Path, worktree: Path, foreign_item_entries: tuple[tuple[str, str], ...]
+    monkeypatch: pytest.MonkeyPatch,
+    bare_remote: Path,
+    worktree: Path,
+    foreign_item_entries: tuple[tuple[str, str], ...],
 ) -> None:
     """The tree writer only ever places items: a state that lost one is a
     defect it refuses to commit rather than a removal it silently ignores."""
     _push_items_store(bare_remote, worktree, (*foreign_item_entries, ("100644", "aco-000001.md")))
     observed = store.fetch_state(worktree=worktree, remote=str(bare_remote))
     without_items = replace(observed, items={})
+    monkeypatch.setattr(store, "apply", lambda _state, _intent: without_items)
 
     with pytest.raises(protocol.ClaimError, match="never removes an item"):
-        store._write_incremental_state_tree(worktree, observed=observed, new_state=without_items)
+        store.commit_transition(
+            observed=fresh_observation(worktree, bare_remote),
+            subject=store.TransitionSubject("claim issue 42"),
+            intent=_issue_claim_intent(42),
+        )
 
 
 def test_commit_transition_a_local_two_racer_claim_on_different_keys_both_land(
@@ -2766,7 +2814,7 @@ def test_commit_transition_item_create_adds_a_file_and_preserves_the_claim_ledge
 ) -> None:
     """A create lands `items/<id>.md` while `claims/`, `ids/`, and
     `resources/` stay byte-identical -- the same subtree-reuse seam
-    `_write_incremental_state_tree` already gives claim/rescope/release."""
+    the incremental tree write already gives claim/rescope/release."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
@@ -2775,7 +2823,7 @@ def test_commit_transition_item_create_adds_a_file_and_preserves_the_claim_ledge
     )
     before_tip = store.fetch_state(worktree=worktree, remote=str(bare_remote)).tip
     assert before_tip is not None
-    before_entries = store._list_tree(worktree, before_tip, tip=before_tip, context="state")
+    before_entries = tree_listing(worktree, before_tip)
 
     intent = _hashed_item_intent(worktree, content=b"item body\n")
     result = store.commit_transition(
@@ -2787,7 +2835,7 @@ def test_commit_transition_item_create_adds_a_file_and_preserves_the_claim_ledge
     assert result.items == {"aco-000001": intent.new_oid}
     assert result.tip is not None
     assert store.read_item_files(worktree, result.tip)["aco-000001.md"] == b"item body\n"
-    after_entries = store._list_tree(worktree, result.tip, tip=result.tip, context="state")
+    after_entries = tree_listing(worktree, result.tip)
     assert after_entries[store.CLAIMS_DIRECTORY] == before_entries[store.CLAIMS_DIRECTORY]
     assert after_entries[store.IDS_DIRECTORY] == before_entries[store.IDS_DIRECTORY]
     assert after_entries[store.RESOURCES_DIRECTORY] == before_entries[store.RESOURCES_DIRECTORY]
@@ -3076,8 +3124,8 @@ def _push_seeded_state(bare_remote: Path, worktree: Path, count: int) -> protoco
             ],
         )
     )
-    commit = store._commit_tree(
-        worktree, tree_oid=top_tree, parent=parent, message="seed\n\noperation_id: seed\n"
+    commit = commit_tree(
+        worktree, tree=str(top_tree), parent=parent, message="seed\n\noperation_id: seed\n"
     )
     store.GitPushTransport().push(
         worktree=worktree, remote=str(bare_remote), ref=store.STATE_REF, new_oid=commit
@@ -3265,7 +3313,7 @@ def test_commit_transition_reuses_an_unchanged_claims_blob_byte_for_byte(
     seeded = _push_seeded_state(bare_remote, worktree, 3)
     tip = seeded.tip
     assert tip is not None
-    before = store._list_tree(worktree, tip, tip=tip, context="state")
+    before = tree_listing(worktree, tip)
 
     result = store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
@@ -3274,7 +3322,7 @@ def test_commit_transition_reuses_an_unchanged_claims_blob_byte_for_byte(
     )
 
     assert result.tip is not None
-    after = store._list_tree(worktree, result.tip, tip=result.tip, context="state")
+    after = tree_listing(worktree, result.tip)
     # `c0` is the claim id released, held by tree key `issue-1` (identity
     # `n + 1`, per `_seeded_claims_state`); `issue-2`/`issue-3` are untouched.
     assert after["claims/issue-2.toml"] == before["claims/issue-2.toml"]
@@ -3299,7 +3347,7 @@ def test_commit_transition_reuses_a_whole_unchanged_subtree_by_its_own_oid(
     )
     before_tip = store.fetch_state(worktree=worktree, remote=str(bare_remote)).tip
     assert before_tip is not None
-    before = store._list_tree(worktree, before_tip, tip=before_tip, context="state")
+    before = tree_listing(worktree, before_tip)
 
     result = store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
@@ -3308,12 +3356,12 @@ def test_commit_transition_reuses_a_whole_unchanged_subtree_by_its_own_oid(
     )
 
     assert result.tip is not None
-    after = store._list_tree(worktree, result.tip, tip=result.tip, context="state")
+    after = tree_listing(worktree, result.tip)
     assert after[store.RESOURCES_DIRECTORY] == before[store.RESOURCES_DIRECTORY]
     assert after["resources/display.toml"] == before["resources/display.toml"]
 
 
-def test_parse_state_tree_fails_loud_on_malformed_archive_framing(
+def test_fetch_state_fails_loud_on_malformed_archive_framing(
     monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
     """`git archive`'s exit status cannot signal a framing problem in bytes
@@ -4015,7 +4063,7 @@ def test_delete_state_ref_fails_loud_when_the_local_ref_cannot_be_deleted(
 ) -> None:
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
     real_git(worktree, "update-ref", store.STATE_REF, tip)
-    lock_path = store._git_dir(worktree) / "refs" / "aco" / "state.lock"
+    lock_path = git_path(worktree, "refs/aco/state.lock")
     lock_path.touch()
     try:
         with pytest.raises(protocol.ClaimError, match="cannot delete local"):
@@ -4189,15 +4237,15 @@ def test_clear_lineage_stamps_clears_every_worktrees_stamp_and_anchor(
     store.fetch_state(worktree=worktree, remote=str(bare_remote))
     store.fetch_state(worktree=linked, remote=str(bare_remote))
     for worktree_path in (worktree, linked):
-        assert lineage_stamp.read(store._stamp_directory(worktree_path)) is not None
-        assert _has_ref(worktree_path, store._FETCH_ANCHOR_REF)
+        assert lineage_stamp.read(store.stamp_directory(worktree_path)) is not None
+        assert _has_ref(worktree_path, store.FETCH_ANCHOR_REF)
 
     cleared = store.clear_lineage_stamps(worktree=worktree)
 
     assert set(cleared) == {worktree, linked}
     for worktree_path in (worktree, linked):
-        assert lineage_stamp.read(store._stamp_directory(worktree_path)) is None
-        assert not _has_ref(worktree_path, store._FETCH_ANCHOR_REF)
+        assert lineage_stamp.read(store.stamp_directory(worktree_path)) is None
+        assert not _has_ref(worktree_path, store.FETCH_ANCHOR_REF)
 
 
 def test_clear_lineage_stamps_fails_loud_when_an_anchor_cannot_be_cleared(
@@ -4205,14 +4253,14 @@ def test_clear_lineage_stamps_fails_loud_when_an_anchor_cannot_be_cleared(
 ) -> None:
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.fetch_state(worktree=worktree, remote=str(bare_remote))
-    lock_path = store._git_dir(worktree) / "refs" / "worktree" / "aco" / "state.lock"
+    lock_path = git_path(worktree, "refs/worktree/aco/state.lock")
     lock_path.touch()
     try:
         with pytest.raises(protocol.ClaimError, match="cannot clear"):
             store.clear_lineage_stamps(worktree=worktree)
     finally:
         lock_path.unlink()
-    assert _has_ref(worktree, store._FETCH_ANCHOR_REF)
+    assert _has_ref(worktree, store.FETCH_ANCHOR_REF)
 
 
 def test_clear_lineage_stamps_lets_a_bootstrap_after_a_ref_rewrite_succeed_in_every_worktree(

@@ -53,6 +53,36 @@ def blob(worktree: Path, content: bytes) -> str:
     )
 
 
+def bootstrap_shaped_tree(worktree: Path) -> str:
+    """The tree `bootstrap` commits first: `schema.toml` alone."""
+    schema_blob = blob(worktree, protocol.serialize_empty_schema_toml().encode())
+    return raw_tree(worktree, [("100644", "blob", schema_blob, store.SCHEMA_TOML_FILENAME)])
+
+
+def commit_tree(
+    worktree: Path, *, tree: str, parent: protocol.ObjectId | None, message: str
+) -> protocol.ObjectId:
+    """One commit over `tree` with `parent` (a root commit when `None`), created by
+    `git commit-tree` without moving any ref."""
+    parents = [] if parent is None else ["-p", str(parent)]
+    created = real_git(worktree, "commit-tree", tree, *parents, "-m", message)
+    return protocol.ObjectId(created.stdout.strip())
+
+
+def git_path(worktree: Path, name: str) -> Path:
+    """Where git keeps `name` for `worktree`, in the shared or the per-worktree git dir."""
+    return worktree / real_git(worktree, "rev-parse", "--git-path", name).stdout.strip()
+
+
+def tree_listing(worktree: Path, tree_ish: str) -> dict[str, str]:
+    """`{path: "<mode> <kind> <oid>"}` for every entry under `tree_ish` at every depth,
+    intermediate trees included, as `git ls-tree -r -t` prints it."""
+    listing = real_git(worktree, "ls-tree", "-r", "-t", tree_ish).stdout
+    return {
+        path: header for header, _, path in (line.partition("\t") for line in listing.splitlines())
+    }
+
+
 def push_raw_state_tree(
     remote: Path,
     worktree: Path,
@@ -100,8 +130,8 @@ def lineage_observation(repository: Path) -> tuple[protocol.ObjectId | None, str
     """This worktree's lineage stamp and fetch anchor -- the two
     per-worktree values a reset dry run, a live-claim refusal, or a failed
     export must leave byte-identical to whatever `fetch_state` last wrote."""
-    stamp = lineage_stamp.read(store._stamp_directory(repository))
-    anchor = store.run_git(repository, ["rev-parse", store._FETCH_ANCHOR_REF])
+    stamp = lineage_stamp.read(store.stamp_directory(repository))
+    anchor = store.run_git(repository, ["rev-parse", store.FETCH_ANCHOR_REF])
     return stamp, anchor.stdout.decode().strip() if anchor.exit_status == 0 else None
 
 
