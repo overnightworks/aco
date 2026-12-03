@@ -1398,7 +1398,7 @@ def test_start_refuses_a_slug_the_derived_rule_would_never_produce(
     status = issue_claim.main(["--repo", REPOSITORY, "start", "314", "--slug", "Bad_Slug"])
 
     assert status == 2
-    assert capsys.readouterr().err == "ERROR: --slug must be " + checkout._SLUG_SHAPE_RULE + "\n"
+    assert capsys.readouterr().err == "ERROR: --slug must be " + checkout.SLUG_SHAPE_RULE + "\n"
     assert not (repo.parent / f"{repo.name}-worktrees").exists()
 
 
@@ -6184,15 +6184,14 @@ def _write_state_ref_pin(toplevel: Path) -> None:
 
 
 def test_lazy_forge_builds_a_state_ref_board_under_the_state_ref_pin(
-    monkeypatch: pytest.MonkeyPatch, empty_checkout: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """The `session.RunContext`'s forge chooses its adapter by the repository's own `storage`
-    pin, never by the canonical remote's host: a state-ref
-    pin must never build a `github.GitHubForge`, even when nothing else
-    about the checkout looks unusual."""
-    _write_state_ref_pin(empty_checkout)
-    stub = FakeForge(repository=forge.RepositoryId("file", (), str(empty_checkout)))
-    monkeypatch.setattr(session, "_state_ref_forge", lambda _context: stub)
+    """The forge of `session.RunContext` follows the repository's own `storage` pin, never the
+    canonical remote's host: a state-ref pin never builds a `github.GitHubForge`."""
+    repo = bare_remote_repository_with_one_commit(tmp_path)
+    monkeypatch.chdir(repo)
+    _write_state_ref_pin(repo)
+    _use_real_store(monkeypatch)
 
     def unused(*_args: object, **_kwargs: object) -> None:
         pytest.fail("storage = state-ref must never build a GitHubForge")
@@ -6423,7 +6422,7 @@ def _landing_scenario(
         item_oids=item_oids,
         writer=_RefusingItemWriter(),
     )
-    monkeypatch.setattr(session, "_state_ref_forge", lambda _context: client)
+    monkeypatch.setattr(session, "build_forge", lambda _context: client)
     claims = tuple(
         standing_active_claim(
             "Codex Sol",
@@ -11111,7 +11110,7 @@ def test_item_new_json_reports_ok_reason_created(
     monkeypatch.setattr(client, "compose_item", lambda **_kwargs: None, raising=False)
     monkeypatch.setattr(client, "create_item", lambda _write: item_id, raising=False)
     monkeypatch.setattr(client, "open_item_titles", tuple, raising=False)
-    monkeypatch.setattr(session, "_state_ref_forge", lambda _context: client)
+    monkeypatch.setattr(session, "build_forge", lambda _context: client)
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
 
     status = issue_claim.main(["item", "new", "--title", "Fresh Item", "--json"])
@@ -11260,7 +11259,7 @@ def test_item_close_prints_json_under_the_state_ref_pin(
     )
     monkeypatch.setattr(client, "close_item", lambda _number: "2026-09-16T12:00:00Z", raising=False)
     monkeypatch.setattr(client, "unplaced_child_numbers", lambda _number: (), raising=False)
-    monkeypatch.setattr(session, "_state_ref_forge", lambda _context: client)
+    monkeypatch.setattr(session, "build_forge", lambda _context: client)
 
     status = issue_claim.main(["item", "close", "42", "--json"])
 
@@ -11494,7 +11493,6 @@ def test_an_item_command_works_through_the_one_forge_its_run_context_builds(
 
     monkeypatch.setattr(session, "build_forge", build_forge)
     monkeypatch.setattr(github, "GitHubForge", unused)
-    monkeypatch.setattr(session, "_state_ref_forge", unused)
 
     assert (issue_claim.main(argv), len(built)) == (0, 1)
 

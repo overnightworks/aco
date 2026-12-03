@@ -425,7 +425,7 @@ def test_a_failed_trunk_fetch_fails_loud_and_is_fetched_again_on_the_next_ask(
     """A fetch that fails is never held as done -- the next ask
     fetches again -- while one that succeeds answers every later ask."""
     repository = _pushed_repository(tmp_path)
-    launch = checkout._git_run
+    launch = process.run_git
     fetched_from: list[str] = []
 
     def failing_first_fetch(
@@ -437,7 +437,7 @@ def test_a_failed_trunk_fetch_fails_loud_and_is_fetched_again_on_the_next_ask(
                 return process.CapturedResult(1, b"", b"fatal: could not read from remote")
         return launch(arguments, directory=directory, **options)
 
-    monkeypatch.setattr(checkout, "_git_run", failing_first_fetch)
+    monkeypatch.setattr(process, "run_git", failing_first_fetch)
     context = _context().for_directory(repository)
 
     with pytest.raises(ClaimError, match="could not read from remote"):
