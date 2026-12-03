@@ -2352,12 +2352,13 @@ def _state_ref_item_body(
     kind: body.ItemKind = body.ItemKind.TASK,
     parent: int | None = None,
     labels: tuple[str, ...] = (),
+    blocked_by: tuple[int, ...] = (),
     **block_fields: object,
 ) -> str:
     """A state-ref item of `kind` titled `title` carrying `labels`, open
     unless it was closed at `closed_at`, a child of `parent` when one is
-    named, plus whichever further block fields (`scope`, `expectation`,
-    `slice`) the scenario needs."""
+    named, blocked by the items numbered `blocked_by`, plus whichever further
+    block fields (`scope`, `expectation`, `slice`) the scenario needs."""
     closure = {} if closed_at is None else {"state": "closed", "closed_at": closed_at}
     nesting = {} if parent is None else {"parent": items.format_item_id(parent)}
     data: dict[str, object] = {
@@ -2370,7 +2371,7 @@ def _state_ref_item_body(
             "state": "open",
             "kind": kind.value,
             "labels": list(labels),
-            "blocked_by": [],
+            "blocked_by": [items.format_item_id(number) for number in blocked_by],
             "created_at": "2026-09-10T00:00:00Z",
             "updated_at": "2026-09-10T00:00:00Z",
             **closure,
@@ -10258,10 +10259,6 @@ def test_next_names_a_recovery_item_before_the_item_it_recommends(
 CHECKED_ISSUE = 81
 
 
-def open_dependency(number: int, repository: str = REPOSITORY) -> IssueDependency:
-    return IssueDependency(workboard.IssueReference(repository, number), BlockerState.OPEN, False)
-
-
 def _check_trunk_repository(tmp_path: Path) -> Path:
     """Real classified trunk and a separate side branch for cross-command checks."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
@@ -10293,27 +10290,30 @@ def _check_sha(
     return repo, lambda ref: real_git(repo, "rev-parse", ref).stdout.strip()
 
 
-def test_issue_check_labels_a_local_blocker_under_the_state_ref_pin() -> None:
-    """`cmd_check._issue_check` reads the repository's
-    own `storage` pin for a local blocker exactly as `claim`'s
-    `cmd_claim._blocked_check` does -- a foreign one (`other/repo#9`) is unaffected,
-    since it is never local to this repository's own storage pin
-    (`workboard.open_blocker_label`)."""
-    client = FakeForge(
-        board_dependencies={CHECKED_ISSUE: (open_dependency(7), open_dependency(9, "other/repo"))}
+def test_check_labels_a_local_blocker_under_the_state_ref_pin(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """`aco check <item>` reads the repository's own `storage` pin for a local
+    blocker (`workboard.open_blocker_label`)."""
+    _real_state_ref_repository(
+        monkeypatch,
+        tmp_path,
+        {
+            CHECKED_ISSUE: _state_ref_item_body("Checked", blocked_by=(7,)),
+            7: _state_ref_item_body("Blocker"),
+        },
     )
 
-    outcome = cmd_check._issue_check(
-        client,
-        REPOSITORY,
-        block_body(MINIMAL_BLOCK_TOML),
-        CHECKED_ISSUE,
-        storage=body.Storage.STATE_REF,
-    )
+    status = issue_claim.main(["check", str(CHECKED_ISSUE)])
 
     checked_label = workboard.item_label(CHECKED_ISSUE, body.Storage.STATE_REF)
     local_label = workboard.item_label(7, body.Storage.STATE_REF)
-    assert outcome.line == f"ISSUE {checked_label} blocked by {local_label}, other/repo#9"
+    captured = capsys.readouterr()
+    assert (status, captured.out, captured.err) == (
+        3,
+        "",
+        f"ISSUE {checked_label} blocked by {local_label}\n",
+    )
 
 
 def test_cli_release_refuses_a_missing_state_ref(
