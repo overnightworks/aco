@@ -23,6 +23,7 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | the merge commit | LANREC-07 | — |
 | wall time | LANREC-08 | LANREC-08 |
 | production size | LANREC-09, LANREC-10, LANREC-25 | — |
+| uncovered paths | LANREC-112, LANREC-113 | LANREC-113 |
 | item size class | LANREC-28 | — |
 | the routing line, without `--record` or stored runs | LANREC-13..LANREC-15 | LANREC-13, LANREC-14 |
 | the routing fields | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 |
@@ -35,7 +36,7 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | a release of a claim with stored runs | LANREC-90..LANREC-96, LANREC-108, LANREC-109 | LANREC-90..LANREC-96, LANREC-108, LANREC-109 |
 | a landing of a claim with stored runs | LANREC-97..LANREC-99, LANREC-103 | — |
 | a landing of a claim with neither stored runs nor `--record` | LANREC-100..LANREC-102 | — |
-| a figure read back from a release commit | LANREC-51, LANREC-111 | LANREC-51, LANREC-111 |
+| a figure read back from a release commit | LANREC-51, LANREC-111, LANREC-114 | LANREC-51, LANREC-111, LANREC-114 |
 | a figure that cannot be computed | LANREC-21 | LANREC-21 |
 | a malformed `production_paths` | LANREC-22 | LANREC-22 |
 
@@ -51,6 +52,9 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 - LANREC-08: `lane_wall_seconds` is the whole seconds from the state-ref commit that added the claim (adopted: its adoption) to the merge commit's committer date, or the release commit's if abandoned.
 - LANREC-09: `lane_files`, `lane_added` and `lane_deleted` count the files and lines the merge commit changes against its first parent under `production_paths`, outside `dependency_paths`.
 - LANREC-10: A renamed file counts once, with only its changed lines; a binary file counts as one file, no lines. Without `production_paths`, with an unreadable diff or an abandoned lane, the three have no line.
+- LANREC-112: `lane_uncovered` counts the paths the merge commit changes against its first parent, a rename's two paths apart, left uncovered by LAND-88 under the `lane_shared` its first parent commits.
+- LANREC-113: `lane_uncovered` stands after `lane_deleted`'s place, `0` when none; an abandoned lane, no merge commit, an unreadable diff or first parent's board configuration or defective `lane_shared` has none.
+- LANREC-114: A reader reads `lane_uncovered` as `lane_files`, a whole number without cap, a missing, repeated or malformed line unknown; an unknown `lane_` key is skipped across aco versions.
 - LANREC-11: `lane_build`, `lane_fix`, `lane_review`, `lane_test`, `lane_gate` and `lane_land` hold the `<model>/<effort>` or `none` that stage names in the routing line, one trailer for each stage that parses.
 - LANREC-12: `lane_fix_rounds` holds the routing line's fix rounds, `lane_blocking` its count of blocking findings, `lane_experiment` its experiment tag; each has a line only when it parses.
 - LANREC-28: `lane_size` is `S`, `M` or `L`: the item's top-level `size` from the read the release already makes; an unsized item, an abandoned lane or a release without an issue has no line.
@@ -217,7 +221,7 @@ with `main` at one commit, a git identity, `origin/HEAD` and `ACO_AGENT` set to 
 
 ### E-LANREC-01 — a landed lane leaves its record
 
-Setup: bare-remote, fake `gh`, `.aco/board.toml` naming `production_paths = ["src/"]`, issue `#42`, whose body declares `size: M`, claimed on `ada/issue-42`, pull request `#57` merged outside `aco land` and released with `aco release 42 --merged 57`, its body `Routing: build sonnet-5.5/high; fix none; review opus-5.5/medium; test sonnet-5.5/medium; gate none; land haiku-5.5/low. Fix rounds: 0. Experiment: builder-sonnet. Blocking: none` and `Work-Item: #42`, changing `src/a.py` by 3 added lines
+Setup: bare-remote, fake `gh`, `.aco/board.toml` naming `production_paths = ["src/"]`, issue `#42`, whose body declares `size: M`, claimed on `ada/issue-42`, its scope `src/a.py`, pull request `#57` merged outside `aco land` and released with `aco release 42 --merged 57`, its body `Routing: build sonnet-5.5/high; fix none; review opus-5.5/medium; test sonnet-5.5/medium; gate none; land haiku-5.5/low. Fix rounds: 0. Experiment: builder-sonnet. Blocking: none` and `Work-Item: #42`, changing `src/a.py` by 3 added lines
 
 ```console
 $ git log -1 --format=%B refs/aco/state | grep '^lane_'
@@ -227,6 +231,7 @@ lane_wall_seconds: 1840
 lane_files: 1
 lane_added: 3
 lane_deleted: 0
+lane_uncovered: 0
 lane_size: M
 lane_build: sonnet-5.5/high
 lane_fix: none
@@ -563,6 +568,16 @@ exit 0
 $ git log -1 --format=%B refs/aco/state | head -1
 lane-record lane fix/tidy
 $ aco land 57 --head <head>
+exit 0
+```
+
+### E-LANREC-26 — a landed lane counts the paths its claim left uncovered
+
+Setup: as E-LANREC-01, the pull request also changing `docs/x.md`
+
+```console
+$ git log -1 --format=%B refs/aco/state | grep '^lane_uncovered'
+lane_uncovered: 1
 exit 0
 ```
 

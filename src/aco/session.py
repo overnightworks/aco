@@ -294,9 +294,8 @@ def paths_outside_claim(
     scope: tuple[str, ...], lane_shared: LaneSharedReading, paths: Iterable[str]
 ) -> tuple[str, ...]:
     """The `paths` neither a `scope` entry (equal, or an ancestor directory)
-    nor a lane-shared entry covers, in the order given: the one decider of
-    what a claim leaves uncovered, which `brief`, the landing check and a
-    claim's held paths share."""
+    nor a lane-shared entry covers, in the order given: the one decider of what a
+    claim leaves uncovered, which `brief`, the landing note and a claim's held paths share."""
     return tuple(
         path
         for path in paths

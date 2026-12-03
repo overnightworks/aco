@@ -45,7 +45,7 @@ def accepted(*notes: str, world: PullRequestWorld) -> PullRequestCase:
     return declares(WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 5, world, (12,), notes=notes)
 
 
-MEETINGS = {
+OVERLAP_NOTES = {
     "a-peer-scope-meets-an-uncovered-path": accepted(
         UNCOVERED_X,
         OVERLAPS_X,
@@ -63,9 +63,6 @@ MEETINGS = {
         r"overlaps issue #55 on docs/\x1b[31mx.md",
         world=item_world(listing_of("docs/\x1b[31mx.md"), peers=peer("docs")),
     ),
-}
-
-NO_OVERLAP = {
     "a-peer-meeting-only-an-unchanged-scope-path": accepted(
         world=item_world(
             listing_of("README.md"), scope=("README.md", "docs/x.md"), peers=peer("docs/x.md")
@@ -81,19 +78,11 @@ NO_OVERLAP = {
 }
 
 
-@pytest.mark.parametrize(("case", "flags"), rendered(MEETINGS))
-def test_a_pull_request_meeting_another_live_claim_names_it_and_is_accepted(
+@pytest.mark.parametrize(("case", "flags"), rendered(OVERLAP_NOTES))
+def test_a_pull_request_prints_the_overlap_its_paths_make_and_is_accepted(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-98, LAND-77, CLAIM-31, CLAIM-33, CHECK-26, CHECK-01"""
-    check_pull_request(case, flags)
-
-
-@pytest.mark.parametrize(("case", "flags"), rendered(NO_OVERLAP))
-def test_a_pull_request_meeting_no_other_live_claim_prints_no_overlap_line(
-    case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
-) -> None:
-    """Spec: LAND-98, LAND-99, CHECK-26"""
+    """Spec: LAND-98, LAND-99, LAND-77, CLAIM-31, CLAIM-33, CHECK-26, CHECK-01"""
     check_pull_request(case, flags)
 
 

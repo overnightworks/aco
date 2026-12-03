@@ -325,6 +325,13 @@ LISTING_REFUSALS = {
         "lists 2 of its 1 changed files; aco judges only a complete listing",
         listing_of_files(2, reported=1),
     ),
+    "incomplete-listing-of-a-work-item-pull-request": refused(
+        WORK_ITEM_BODY,
+        "lists 2 of its 1 changed files; aco judges only a complete listing",
+        5,
+        item_world(listing_of_files(2, reported=1)),
+        (12,),
+    ),
     "head-moves-while-listing": listed_and_refused(
         UNLISTED_CHANGE,
         replace(listing_of("uv.lock"), after=forge.ListingReading(OTHER_HEAD, 1)),
@@ -365,10 +372,10 @@ def test_a_deps_pull_request_changing_a_path_no_dependency_path_names_is_refused
 
 
 @pytest.mark.parametrize(("case", "flags"), rendered(LISTING_REFUSALS))
-def test_a_deps_pull_request_is_judged_only_on_a_complete_unchanged_listing(
+def test_a_pull_request_is_judged_only_on_a_complete_unchanged_listing(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-73, LAND-75, LAND-76, CHECK-10, CHECK-01"""
+    """Spec: LAND-73, LAND-75, LAND-76, LAND-90, CHECK-10, CHECK-01"""
     check_pull_request(case, flags)
 
 
@@ -402,16 +409,6 @@ COVERED_PATHS = {
         f"Work-Item: {WORK_ITEM}",
         4,
         item_world(listing_of("README.md", ".aco/board.toml"), shared=".aco/board.toml"),
-    ),
-}
-
-INCOMPLETE_LISTING = {
-    "incomplete-listing": refused(
-        WORK_ITEM_BODY,
-        "lists 2 of its 1 changed files; aco judges only a complete listing",
-        5,
-        item_world(listing_of_files(2, reported=1)),
-        (12,),
     ),
 }
 
@@ -492,14 +489,6 @@ def test_a_pull_request_changing_a_path_its_claim_does_not_cover_is_accepted_and
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
     """Spec: LAND-87, LAND-88, LAND-74, LAND-77, LAND-90, CHECK-26, CHECK-01"""
-    check_pull_request(case, flags)
-
-
-@pytest.mark.parametrize(("case", "flags"), rendered(INCOMPLETE_LISTING))
-def test_an_incomplete_listing_is_refused_for_a_work_item_pull_request(
-    case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
-) -> None:
-    """Spec: LAND-73, LAND-90, CHECK-01"""
     check_pull_request(case, flags)
 
 
