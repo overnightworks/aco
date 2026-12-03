@@ -9,7 +9,6 @@ from cli_fixtures import (
     forbid_forge_resolution,
     real_git,
     run_cli,
-    stats,
     track_board_config,
 )
 from lane_record_fixtures import stage_counts
@@ -20,6 +19,7 @@ from store_fixtures import (
     push_release_commit,
     release_message,
     state_ref_tip,
+    stats,
 )
 
 from aco import lane_measure, workboard

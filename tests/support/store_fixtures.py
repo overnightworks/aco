@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, write_repository_config
-from cli_fixtures import fresh_observation, real_git, stub_board_config_tracked
+from cli_fixtures import fresh_observation, real_git, run_cli, stub_board_config_tracked
 
 from aco import body, items, lineage_stamp, process, protocol, store
 
@@ -459,3 +459,8 @@ def push_release_commit(
 
 def release_message(trailers: tuple[str, ...]) -> str:
     return "\n".join(["release lane", "", *trailers])
+
+
+def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
+    result = run_cli(["stats", *arguments], capsys)
+    return result.status, result.stdout, result.stderr

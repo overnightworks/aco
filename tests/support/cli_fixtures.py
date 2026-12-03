@@ -886,8 +886,3 @@ def empty_harness_socket_on_stdin(_tmp_path: Path) -> Iterator[TextIO]:
     harness_end.settimeout(1)
     with harness_end, other_end, harness_end.makefile("r") as stdin:
         yield stdin
-
-
-def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
-    result = run_cli(["stats", *arguments], capsys)
-    return result.status, result.stdout, result.stderr
