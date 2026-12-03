@@ -282,7 +282,7 @@ def test_brief_json_tells_a_forge_it_could_not_reach_from_one_that_refused(
 def test_brief_json_prints_one_object_with_body_claim_tip_and_touched(
     lane: Lane, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: BRIEF-06, BRIEF-10, BRIEF-27, BRIEF-32."""
+    """Spec: BRIEF-06, BRIEF-10, BRIEF-32."""
     result = brief(capsys, "--json")
 
     expected = {
