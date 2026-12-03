@@ -159,6 +159,14 @@ def _add_next_parser(commands: usage.Subcommands, name: str) -> None:
         help="name the one next action: pull, cut, check or close an item",
         description=NEXT_PULL_DESCRIPTION,
     )
+    next_command.add_argument(
+        "--digest",
+        action="store_true",
+        help=(
+            "first print each live claim with its worktree, pull request and stored runs, "
+            "the worktrees no claim names and a red trunk"
+        ),
+    )
     report.add_json_flag(next_command)
 
 
