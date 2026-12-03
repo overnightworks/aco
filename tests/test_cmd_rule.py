@@ -431,7 +431,7 @@ def test_parser_refusal(
     def forbidden(*args, **kwargs):
         pytest.fail("invalid outcomes reached the rule command entry")
 
-    monkeypatch.setitem(cli._COMMANDS, "rule", replace(cli._COMMANDS["rule"], run=forbidden))
+    monkeypatch.setitem(cli.COMMANDS, "rule", replace(cli.COMMANDS["rule"], run=forbidden))
     capsys.readouterr()
     with pytest.raises(SystemExit) as raised:
         cli.main(arguments)

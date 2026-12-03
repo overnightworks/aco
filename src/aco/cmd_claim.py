@@ -477,7 +477,7 @@ _LANE_CLAIM_SCOPE_REQUIRED = "lane claim requires --scope; a lane names no item 
 _CLAIM_SCOPE_MISSING = "item names no scope; pass --scope"
 
 
-_CLAIM_SCOPE_MISMATCH = "claim scope differs from the item's scope; correct the item first"
+CLAIM_SCOPE_MISMATCH = "claim scope differs from the item's scope; correct the item first"
 
 
 class _ClaimTargetInvalidError(protocol.ClaimError):
@@ -642,7 +642,7 @@ def _reject_scope_mismatch(
         return
     item_scope = body.parse_body(issue.body, storage=storage).scope
     if item_scope is not None and item_scope != scope:
-        raise _ClaimBodyInvalidError(_CLAIM_SCOPE_MISMATCH)
+        raise _ClaimBodyInvalidError(CLAIM_SCOPE_MISMATCH)
 
 
 def scope_versioning(

@@ -475,7 +475,7 @@ _ITEM_PARENT_KINDS = frozenset({body.ItemKind.CONTAINER, body.ItemKind.TASK})
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`item`'s own four subcommands, reached through `cli._COMMANDS`,
+    """`item`'s own four subcommands, reached through `cli.COMMANDS`,
     keep their routing independent of every other command."""
     if parsed.item_command == "new":
         return _cmd_item_new(parsed, context)
