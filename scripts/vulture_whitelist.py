@@ -37,11 +37,11 @@ when its refusal lists the accepted ones.
 to read each of GitHub's merge settings, and no code names the one method
 `aco land` never merges with.
 
-`aco.board.server._BoardServer.handle_error` is `socketserver`'s hook: the server
+`aco.board.server.BoardServer.handle_error` is `socketserver`'s hook: the server
 calls it for an exception a handler thread raised, never through a call this
 package writes.
 
-`aco.board.server._BoardRequestHandler.send_error` and its
+`aco.board.server.BoardRequestHandler.send_error` and its
 `close_connection` and `request_version` assignments are
 `http.server`'s own hooks: the stdlib calls `self.send_error(...)` for a
 request it cannot parse, its `handle` loop reads `self.close_connection` to
@@ -69,8 +69,8 @@ package; no code of this package calls them.
 
 import argparse
 
-from aco.board.server import _BoardRequestHandler as _BoardApiRequestHandler
-from aco.board.server import _BoardServer
+from aco.board.server import BoardRequestHandler as _BoardApiRequestHandler
+from aco.board.server import BoardServer
 from aco.board_priority import Level
 from aco.body import Size
 from aco.card_contract import AskAnswer, AskArguments
@@ -150,7 +150,7 @@ _referenced_only_for_vulture = (
     _BoardApiRequestHandler.do_GET,
     _BoardApiRequestHandler.do_POST,
     _BoardApiRequestHandler.log_message,
-    _BoardServer.handle_error,
+    BoardServer.handle_error,
     _BoardApiRequestHandler.send_error,
     _BoardApiRequestHandler.close_connection,
     _BoardApiRequestHandler.request_version,
