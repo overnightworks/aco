@@ -222,8 +222,9 @@ def test_inside_a_level_critical_goes_first_then_a_blocker_then_a_last_child_the
     rank = board_priority.priority_rank(
         labels, unblocks_count, kind=kind, completes_container=completes_container
     )
+    ranked = (rank.category, rank.bucket, rank.order)
 
-    assert (rank.category, rank.bucket, rank.order) == expected
+    assert ranked == expected
 
 
 def test_levels_go_critical_then_first_by_head_then_first_by_caller_then_normal() -> None:
