@@ -4433,7 +4433,7 @@ def test_next_prints_a_cut_command_that_cut_accepts(
 
 
 def test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_container(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """`next` only ever proves
     the round-trip invariant for the single top-ranked container a board
@@ -4480,26 +4480,16 @@ def test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_contain
     for item in projected.items:
         if item.kind is not body.ItemKind.CONTAINER:
             continue
-        isolated = projected_board(
-            (containers_by_number[item.number],),
-            (),
-            (),
-            (),
-            workboard.BoardConfig(),
-            now=datetime(2026, 8, 21, tzinfo=UTC),
-        )
-        action = workboard.next_action(isolated)
-        assert isinstance(action, workboard.CutSliceAction)
-
-        command_line = cmd_next._next_action_lines(
-            action,
-            body.Storage.GITHUB,
-            site=cmd_next._PullSite(claims_in_place=True, scope_is_wide=False),
-        )[1]
-        cut_arguments = shlex.split(command_line.removeprefix("Next: aco "))
         client = _configured_board_client(
             monkeypatch, tmp_path, open_issues=(containers_by_number[item.number],)
         )
+        assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
+        command_line = next(
+            line
+            for line in capsys.readouterr().out.splitlines()
+            if line.startswith("Next: aco ")
+        )
+        cut_arguments = shlex.split(command_line.removeprefix("Next: aco "))
 
         cut_exit_code = issue_claim.main(["--repo", REPOSITORY, *cut_arguments])
 
