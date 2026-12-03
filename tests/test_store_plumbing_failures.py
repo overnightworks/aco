@@ -30,13 +30,17 @@ def test_stamp_directory_fails_loud_when_the_worktree_is_not_a_repository(tmp_pa
 
 
 def _probe_reports_a_tip_on_a_remote_without_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`ls_remote_state` answers with a tip the remote no longer serves -- the ref
-    deleted between the probe and the fetch."""
+    """The `ls-remote` probe answers with a tip the remote no longer serves -- the
+    ref deleted between the probe and the fetch."""
+    real_run_captured = process.run_captured
 
-    def vanished_tip(_worktree: Path, _remote: str) -> protocol.ObjectId:
-        return UNRESOLVABLE_OBJECT_ID
+    def vanished_tip(arguments: list[str]) -> process.CapturedResult:
+        if "ls-remote" in arguments:
+            line = f"{UNRESOLVABLE_OBJECT_ID}\t{store.STATE_REF}\n"
+            return process.CapturedResult(exit_status=0, stdout=line.encode(), stderr=b"")
+        return real_run_captured(arguments)
 
-    monkeypatch.setattr(store, "ls_remote_state", vanished_tip)
+    monkeypatch.setattr(store.process, "run_captured", vanished_tip)
 
 
 @pytest.mark.parametrize(
@@ -116,6 +120,14 @@ def test_read_item_files_fails_loud_when_the_tree_cannot_be_listed(
         store.read_item_files(worktree, tip)
 
 
+def _run_git_status(worktree: Path, _remote: Path) -> None:
+    store.run_git(worktree, ["status"])
+
+
+def _bootstrap(worktree: Path, remote: Path) -> None:
+    store.bootstrap(worktree=worktree, remote=str(remote))
+
+
 @pytest.mark.parametrize(
     "raised",
     [
@@ -123,16 +135,28 @@ def test_read_item_files_fails_loud_when_the_tree_cannot_be_listed(
         pytest.param(process.ProcessTimedOutError(), id="timed-out"),
     ],
 )
-def test_bootstrap_translates_plumbing_process_failures_to_claim_error(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path, raised: Exception
+@pytest.mark.parametrize(
+    ("process_function", "entry_point"),
+    [
+        pytest.param("run_captured", _run_git_status, id="run_git-status"),
+        pytest.param("run_bounded_captured", _bootstrap, id="bootstrap"),
+    ],
+)
+def test_entry_point_translates_process_failures_to_claim_error(
+    monkeypatch: pytest.MonkeyPatch,
+    bare_remote: Path,
+    worktree: Path,
+    process_function: str,
+    entry_point: Callable[[Path, Path], None],
+    raised: Exception,
 ) -> None:
-    def fake_run_bounded_captured(*_args: object, **_kwargs: object) -> None:
+    def failing_process(*_args: object, **_kwargs: object) -> None:
         raise raised
 
-    monkeypatch.setattr(store.process, "run_bounded_captured", fake_run_bounded_captured)
+    monkeypatch.setattr(store.process, process_function, failing_process)
 
     with pytest.raises(protocol.ClaimError):
-        store.bootstrap(worktree=worktree, remote=str(bare_remote))
+        entry_point(worktree, bare_remote)
 
 
 def test_bootstrap_fails_loud_when_the_commit_cannot_be_created(

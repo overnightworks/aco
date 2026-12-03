@@ -55,7 +55,6 @@ from store_fixtures import (
 from aco import cli as issue_claim
 from aco import github, lineage_stamp, process, protocol, state_files, state_history, store
 
-_PLACEHOLDER_TIP = protocol.ObjectId("1" * 40)
 # `schema.toml`'s content one version below `SUPPORTED_STATE_SCHEMA_VERSION`
 # (2, which added the `items/` directory): unsupported for the same reason
 # version 3 is, and reused verbatim wherever a test needs any syntactically
@@ -1430,25 +1429,6 @@ def test_git_push_transport_raises_on_a_non_fast_forward_push(
         )
 
 
-@pytest.mark.parametrize(
-    "raised",
-    [
-        pytest.param(process.ExecutableMissingError("git"), id="executable-missing"),
-        pytest.param(process.ProcessTimedOutError(), id="timed-out"),
-    ],
-)
-def test_run_git_translates_process_failures_to_claim_error(
-    monkeypatch: pytest.MonkeyPatch, worktree: Path, raised: Exception
-) -> None:
-    def fake_run_captured(*_args: object, **_kwargs: object) -> None:
-        raise raised
-
-    monkeypatch.setattr(store.process, "run_captured", fake_run_captured)
-
-    with pytest.raises(protocol.ClaimError):
-        store.run_git(worktree, ["status"])
-
-
 def test_object_id_rejects_a_value_that_is_not_a_git_object_id() -> None:
     with pytest.raises(protocol.MalformedStateTreeError, match="not a git object id"):
         protocol.ObjectId("not-an-oid")
@@ -1564,50 +1544,47 @@ def test_fetch_state_fails_loud_when_a_blob_is_missing_from_the_object_database(
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
-def test_push_retry_never_pushes_twice_when_the_search_range_cannot_be_walked(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
-) -> None:
-    store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    observed = fresh_observation(worktree, bare_remote)
-    transport = _AcceptThenRaiseTransport()
-    fail_git_subprocesses_carrying(
-        monkeypatch, "log", "--format=%H", stderr=b"simulated range failure"
-    )
-
-    with pytest.raises(protocol.ClaimError, match="cannot search"):
-        store.commit_transition(
-            observed=observed,
-            subject=store.TransitionSubject("claim issue 42"),
-            intent=_issue_claim_intent(42),
-            transport=transport,
-        )
-
-    assert transport.calls == 1
-
-
-def test_push_retry_never_pushes_twice_when_a_candidates_own_message_read_fails(
-    monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
+@pytest.mark.parametrize(
+    ("git_arguments", "stderr", "refusal"),
+    [
+        pytest.param(
+            ("log", "--format=%H"),
+            b"simulated range failure",
+            "cannot search",
+            id="search-range-unwalkable",
+        ),
+        pytest.param(
+            ("log", "-1"),
+            b"simulated candidate read failure",
+            "cannot read commit",
+            id="candidate-message-unreadable",
+        ),
+    ],
+)
+def test_push_retry_never_pushes_twice_when_the_retry_search_cannot_read_history(
+    monkeypatch: pytest.MonkeyPatch,
+    bare_remote: Path,
+    worktree: Path,
+    git_arguments: tuple[str, ...],
+    stderr: bytes,
+    refusal: str,
 ) -> None:
     """CAS-47: after a lost response, a transition's
     retry searches new history for its own `operation_id` before assuming
-    nothing landed. Reading a broken per-candidate read as "not found" would
+    nothing landed. Reading a broken history read as "not found" would
     let the retry build and push a second transition on top of the one that
     already landed -- exactly the double push the search exists to prevent."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     observed = fresh_observation(worktree, bare_remote)
     transport = _AcceptThenRaiseTransport()
-    # Only the per-candidate `git log -1` inside `_find_operation_id`'s search
-    # fails, not its outer `git log --format=%H` listing.
-    fail_git_subprocesses_carrying(
-        monkeypatch, "log", "-1", stderr=b"simulated candidate read failure"
-    )
+    fail_git_subprocesses_carrying(monkeypatch, *git_arguments, stderr=stderr)
 
-    subject = store.TransitionSubject("claim issue 42")
-    intent = _issue_claim_intent(42)
-
-    with pytest.raises(protocol.ClaimError, match="cannot read commit"):
+    with pytest.raises(protocol.ClaimError, match=refusal):
         store.commit_transition(
-            observed=observed, subject=subject, intent=intent, transport=transport
+            observed=observed,
+            subject=store.TransitionSubject("claim issue 42"),
+            intent=_issue_claim_intent(42),
+            transport=transport,
         )
 
     assert transport.calls == 1
