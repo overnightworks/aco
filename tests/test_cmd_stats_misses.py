@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 import pytest
-from cli_fixtures import forbid_forge_resolution, run_cli
-from lane_record_fixtures import stage_counts
+from cli_fixtures import forbid_forge_resolution
+from lane_record_fixtures import stage_counts, stats
 from store_fixtures import (
     at,
     publish_claims_from_a_second_clone,
@@ -135,11 +135,6 @@ def record_lanes(
     for released_at, lane in lanes:
         message = release_message(lane.trailers())
         push_release_commit(monkeypatch, clone, bare_remote, message, released_at)
-
-
-def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
-    result = run_cli(["stats", *arguments], capsys)
-    return result.status, result.stdout, result.stderr
 
 
 @pytest.fixture

@@ -55,7 +55,7 @@ append-only state ref. `specs/output.spec.md` owns the `--json` envelope (OUT-nn
 - STATS-36: A choice's two counts follow STATS-39 over the stages after its own, whose misses it let through: `gate`, `ci`, `test` after `review`, `ci`, `test` after `gate`, the second without `ci`.
 - STATS-37: `test` has no later finding stage, so a `test` choice's two counts are no figure: they print `—`, as STATS-32's leak does, and are `null` in `--json`.
 - STATS-38: After the stage lines a block prints `    lanes_with_miss: total <t>, n <n>, unknown <u>` over `gate`, `ci`, `test`, then `    lanes_with_miss_not_ci: ...` over `gate`, `test` (see E-STATS-07).
-- STATS-39: A lane counts 1 when its misses at the counted stages total 1 or more and 0 when they total 0; it is known only when it states all of them (STATS-08). `review` is in neither: a miss is a later stage's finding.
+- STATS-39: A lane counts 1 when its misses at the counted stages total 1 or more, else 0; it is known only when it states all of them (STATS-08). `review` is in neither: a miss is a later stage's finding.
 
 ## `--json`
 

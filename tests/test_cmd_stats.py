@@ -11,7 +11,7 @@ from cli_fixtures import (
     run_cli,
     track_board_config,
 )
-from lane_record_fixtures import stage_counts
+from lane_record_fixtures import stage_counts, stats
 from store_fixtures import (
     at,
     lineage_observation,
@@ -138,11 +138,6 @@ def recorded(clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch) ->
     for released_at, trailers in released_commits():
         push_release_commit(monkeypatch, clone, bare_remote, release_message(trailers), released_at)
     return clone
-
-
-def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
-    result = run_cli(["stats", *arguments], capsys)
-    return result.status, result.stdout, result.stderr
 
 
 def test_the_text_compares_two_groups_figure_by_figure(

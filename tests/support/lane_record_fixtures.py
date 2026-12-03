@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from cli_fixtures import run_cli
 
 from aco import forge, lane_record_file, protocol, release_record, store, workboard
 from aco.lane_record import FindingStage, StageCounts
@@ -193,3 +194,8 @@ def stage_counts(
         )
         for position, stage in enumerate(FindingStage)
     }
+
+
+def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
+    result = run_cli(["stats", *arguments], capsys)
+    return result.status, result.stdout, result.stderr
