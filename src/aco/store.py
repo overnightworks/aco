@@ -22,7 +22,7 @@ transition's already-committed parent tree still carries unchanged
 import os
 import tarfile
 import uuid
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -996,18 +996,17 @@ def _carried_entry(entries: Mapping[str, _ListedEntry], name: str) -> _TreeEntry
     return (entry.mode, entry.kind, entry.oid, name)
 
 
-def _reuse_or_write_mapping_subtree[SubtreeValueT](
+def _reuse_or_write_claims_subtree(
     worktree: Path,
     *,
     existing: _ExistingSubtree,
-    old_members: Mapping[str, SubtreeValueT],
-    new_members: Mapping[str, SubtreeValueT],
-    serialize: Callable[[SubtreeValueT], str],
+    old_members: Mapping[str, ActiveClaim],
+    new_members: Mapping[str, ActiveClaim],
 ) -> ObjectId | None:
-    """A `claims/`-shaped subtree's new oid, reusing every
+    """`claims/`'s new subtree oid, reusing every
     member unchanged since `old_members`: frozen-dataclass
     equality on the parsed record is exactly serialization equality --
-    `serialize` is a pure function of the record's fields -- so an identical
+    `serialize_claim_toml` is a pure function of the record's fields -- so an identical
     record needs neither a new blob nor a new tree; only `mktree` for a
     directory that actually changed, never once per unchanged entry.
     An unchanged directory, an empty one included, is carried as it stands
@@ -1023,7 +1022,9 @@ def _reuse_or_write_mapping_subtree[SubtreeValueT](
         if old_members.get(name) == value:
             entries.append(_carried_entry(existing.children, entry_name))
         else:
-            entries.append(("100644", "blob", _write_blob(worktree, serialize(value)), entry_name))
+            entries.append(
+                ("100644", "blob", _write_blob(worktree, serialize_claim_toml(value)), entry_name)
+            )
     return _mktree(worktree, entries)
 
 
@@ -1130,12 +1131,11 @@ def _write_incremental_state_tree(
     top_entries: list[_TreeEntry] = [_carried_entry(existing, SCHEMA_TOML_FILENAME)]
     subtrees = {
         **_keyed_subtrees(worktree, existing, observed, new_state),
-        CLAIMS_DIRECTORY: _reuse_or_write_mapping_subtree(
+        CLAIMS_DIRECTORY: _reuse_or_write_claims_subtree(
             worktree,
             existing=_existing_subtree(existing, CLAIMS_DIRECTORY),
             old_members=observed.claims,
             new_members=new_state.claims,
-            serialize=serialize_claim_toml,
         ),
         IDS_DIRECTORY: _reuse_or_write_ids_subtree(
             worktree,
