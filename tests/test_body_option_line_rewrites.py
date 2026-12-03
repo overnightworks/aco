@@ -4,11 +4,24 @@ rendering itself, then each command that rewrites a block -- `rule`,
 old-only, new-only and mixed items, LF and CRLF, `github` and `state-ref`."""
 
 import dataclasses
-from types import SimpleNamespace
-from typing import cast
+from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, container_issue
+from board_fixtures import (
+    MINIMAL_BLOCK_TOML,
+    StateRefOperation,
+    block_body,
+    container_issue,
+    written_state_ref_body,
+)
+from claim_worktrees import (
+    ISSUE,
+    StandIn,
+    held_by_ada,
+    make_stand_in,
+    rescope_arguments,
+    serve_body,
+)
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from option_cards import (
@@ -19,9 +32,8 @@ from option_cards import (
     ruled_card,
     with_role,
 )
-from store_fixtures import decoded_item_record
 
-from aco import body, cmd_item_edit, cmd_rescope, forge, session, state_board
+from aco import body, cmd_item_edit, forge
 from aco.decide import FreshItem
 
 OLD_YES_NO_CARD = (
@@ -145,36 +157,62 @@ class TestCommandRewrites:
 
 @pytest.mark.parametrize("newline", NEWLINES)
 @pytest.mark.parametrize("item", list(ITEMS))
-def test_item_edit_and_rescope_writes_keep_option_lines(item: str, newline: str) -> None:
-    """Spec: BODY-88 -- the block writes behind `item edit` and `rescope`."""
+def test_item_edit_write_keeps_option_lines(item: str, newline: str) -> None:
+    """Spec: BODY-88 -- the block write behind `item edit`."""
     raw = item_body(item, newline=newline)
     located = body.locate_block(raw)
     client = FakeForge()
     fresh = FreshItem(7, "", raw, body.Storage.GITHUB, forge.ItemState.OPEN, located, True)
     cmd_item_edit.write_block_data(client, fresh, {**located.data, "next": "Weiter."})
     assert_rewritten_alike(raw, client.item_bodies[7], body.Storage.GITHUB)
-    rescoped = cmd_rescope._RescopedItemBody(number=8, text=raw, located=located, whole=None)
-    context = cast(session.RunContext, SimpleNamespace(forge_writer=client))
-    cmd_rescope._write_rescoped_body(context, rescoped, ("src/a.py", "src/b.py"), "Ein Grund.")
-    assert_rewritten_alike(raw, client.item_bodies[8], body.Storage.GITHUB)
+
+
+@pytest.fixture
+def stand_in(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
+) -> StandIn:
+    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
+
+
+@pytest.mark.parametrize("newline", NEWLINES)
+@pytest.mark.parametrize("item", list(ITEMS))
+def test_rescope_write_keeps_option_lines(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stand_in: StandIn,
+    item: str,
+    newline: str,
+) -> None:
+    """Spec: BODY-88 -- the block write behind `rescope`."""
+    stand_in(standing=held_by_ada(("src/widget.py",)))
+    raw = item_body(item, newline=newline)
+    served = serve_body(monkeypatch, raw)
+    flags = ("--add", "src/a.py", "--add", "src/b.py", "--whole", "Ein Grund.")
+
+    result = run_cli(rescope_arguments(*flags), capsys)
+
+    assert result.status == 0, result.stderr
+    assert_rewritten_alike(raw, served.item_bodies[ISSUE], body.Storage.GITHUB)
 
 
 @pytest.mark.parametrize("newline", NEWLINES)
 @pytest.mark.parametrize("item", list(ITEMS))
 @pytest.mark.parametrize(
-    ("existing", "state", "closed_at"),
+    "operation",
     [
-        pytest.param(False, body.RecordState.OPEN, None, id="create"),
-        pytest.param(True, body.RecordState.OPEN, None, id="update"),
-        pytest.param(True, body.RecordState.CLOSED, "2026-10-03T00:00:00Z", id="close"),
+        pytest.param(StateRefOperation.CREATE, id="create"),
+        pytest.param(StateRefOperation.UPDATE, id="update"),
+        pytest.param(StateRefOperation.CLOSE, id="close"),
     ],
 )
 def test_the_state_ref_record_write_keeps_option_lines(
-    item: str, newline: str, existing: bool, state: body.RecordState, closed_at: str | None
+    item: str, newline: str, operation: StateRefOperation
 ) -> None:
-    """Spec: BODY-88 -- the one `[record]` composer behind create, update and close."""
-    raw = item_body(item, newline=newline, record=existing)
-    record = decoded_item_record(state=state, closed_at=closed_at)
-    written = state_board._with_record(raw, record)
+    """Spec: BODY-88 -- the `[record]` write behind create, update and close."""
+    stored = operation is not StateRefOperation.CREATE
+    raw = item_body(item, newline=newline, record=stored)
+    written = written_state_ref_body(raw, operation)
     assert_rewritten_alike(raw, written, body.Storage.STATE_REF)
-    assert state_board._with_record(written, record) == written
+    assert_rewritten_alike(
+        raw, written_state_ref_body(written, StateRefOperation.UPDATE), body.Storage.STATE_REF
+    )

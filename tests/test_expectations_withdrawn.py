@@ -5,7 +5,13 @@ read it as unruled or as a ruling (RUL-22, RUL-23, RULE-37, NEXT-48)."""
 import json
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
+from board_fixtures import (
+    MINIMAL_BLOCK_TOML,
+    StateRefOperation,
+    block_body,
+    board_issue,
+    written_state_ref_body,
+)
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from option_cards import (
@@ -21,9 +27,8 @@ from option_cards import (
     serve_item,
     unclear,
 )
-from store_fixtures import decoded_item_record
 
-from aco import body, expectations, state_board
+from aco import body, expectations
 
 WITHDRAWN_TEXT = "Soll der Song offen bleiben?"
 
@@ -151,9 +156,9 @@ class TestRuleRefusesAWithdrawnLine:
 
 
 def test_the_state_ref_record_write_keeps_the_tombstone() -> None:
-    """Spec: BODY-88, BODY-104 -- the store's `[record]` rewrite under `state-ref`."""
+    """Spec: BODY-88, BODY-104 -- the `[record]` write of a created `state-ref` item."""
     raw = block_body((MINIMAL_BLOCK_TOML + "\n" + withdrawn() + "\n" + card()).rstrip("\n"))
-    written = state_board._with_record(raw, decoded_item_record())
+    written = written_state_ref_body(raw, StateRefOperation.CREATE)
     lines = expectations.expectation_lines(written, storage=body.Storage.STATE_REF)
     assert withdrawn() in written
     assert [line.form for line in lines] == [

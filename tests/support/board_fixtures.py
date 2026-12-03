@@ -9,6 +9,7 @@ tests/ on sys.path, so import board_fixtures resolves here.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from enum import StrEnum
 from functools import partial
 from pathlib import Path
 from types import MappingProxyType
@@ -16,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from aco import forge, github_probe, protocol, workboard
+from aco import forge, github_probe, items, protocol, state_board, workboard
 from aco.body import (
     BLOCK_FENCE_INFO,
     ItemKind,
@@ -477,3 +478,60 @@ def typed_container(
         open_children=open_children,
         body=typed_body("Cut.", kind, malformed=malformed),
     )
+
+
+class StateRefOperation(StrEnum):
+    """The `StateRefBoard` writes that compose a body's `[record]` table."""
+
+    CREATE = "create"
+    UPDATE = "update"
+    CLOSE = "close"
+
+
+STATE_REF_ITEM_ID = "aco-0a1b2c"
+
+
+class _CapturingItemWriter:
+    """An `ItemWriter` that keeps the bytes of the last item it was handed."""
+
+    def __init__(self) -> None:
+        self.content = b""
+
+    def write_item(
+        self, item_id: str, *, content: bytes, **_arguments: object
+    ) -> protocol.ObjectId:
+        self.content = content
+        return protocol.ObjectId(BASE)
+
+    def close_item(
+        self, item_id: str, *, content: bytes, **_arguments: object
+    ) -> protocol.ObjectId:
+        self.content = content
+        return protocol.ObjectId(BASE)
+
+
+def written_state_ref_body(raw: str, operation: StateRefOperation) -> str:
+    """The body `StateRefBoard` writes for `raw` under `operation`: `raw` is the new
+    item's body for a create, else the stored body of the one item the board holds."""
+    writer = _CapturingItemWriter()
+    stored = (
+        {} if operation is StateRefOperation.CREATE else {f"{STATE_REF_ITEM_ID}.md": raw.encode()}
+    )
+    board = state_board.StateRefBoard(
+        repository=forge.RepositoryId("file", ("acme",), "items"),
+        default_branch="main",
+        item_files=stored,
+        item_oids={STATE_REF_ITEM_ID: protocol.ObjectId(BASE)},
+        writer=writer,
+    )
+    number = items.item_number(STATE_REF_ITEM_ID)
+    match operation:
+        case StateRefOperation.CREATE:
+            board.create_item(
+                board.compose_item(title="Karte", body=raw, kind=ItemKind.TASK, parent=None)
+            )
+        case StateRefOperation.UPDATE:
+            board.update_item_body(number, raw, replacing=raw)
+        case StateRefOperation.CLOSE:
+            board.close_item(number)
+    return writer.content.decode()

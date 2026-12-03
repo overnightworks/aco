@@ -17,7 +17,7 @@ from cli_fixtures import freeze_cli_now, run_cli, track_board_config
 from github_fixtures import FakeForge, assert_github_world, serve_forge
 
 from aco import workboard
-from aco.body import ItemKind, Storage
+from aco.body import ContractDefect, ItemKind, Storage
 from aco.workboard import BoardConfig, CloseContainerAction, ContainerProgress
 
 CONTAINER = 243
@@ -207,14 +207,29 @@ def test_a_container_is_named_closable_only_while_no_child_in_another_repository
 
 def test_a_container_with_an_unreadable_and_a_foreign_open_child_names_both() -> None:
     """Spec: NEXT-38, NEXT-60"""
-    unreadable = workboard.ChildItem(244, workboard.ChildState.OPEN, "Child")
-    foreign = workboard.IssueReference("other/repo", 954)
-    progress = ContainerProgress(
-        closed=1, total=3, open_children=(unreadable,), foreign_children=(foreign,)
+    listed, children = container_with_children(
+        CONTAINER,
+        closed=1,
+        open_children=(244,),
+        foreign_open=(FOREIGN_CHILD,),
+        body=complete_contract("Cut the next slice."),
+    )
+    unreadable_child = replace(
+        board_issue(244, "Child", ""), unreadable=ContractDefect("body", "cannot be read")
     )
 
-    reason = workboard._held_children_reason(
-        progress, frozenset({unreadable.number}), Storage.GITHUB
+    projected = projected_board(
+        (listed, unreadable_child),
+        (),
+        (),
+        (),
+        BoardConfig(),
+        now=NOW,
+        children={CONTAINER: children},
     )
+    container_item = next(item for item in projected.items if item.number == CONTAINER)
 
-    assert reason == "container; its open children do not read: #244; waiting on other/repo#954"
+    assert (
+        container_item.actionable_reason
+        == "container; its open children do not read: #244; waiting on other/repo#954"
+    )

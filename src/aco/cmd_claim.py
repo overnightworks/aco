@@ -452,12 +452,9 @@ def _matching_store_claim(
     branch, scope, *and* claim id -- `protocol.apply` itself only replays on
     an exact claim-id match, so a CLI-level replay check that skips
     `claim`'s dispatch rules must use the same test, not
-    the ledger's looser field-only match. Issueless lanes keep the
-    one-claim-per-branch contract; only a numbered item gets replay
-    detection at all.
+    the ledger's looser field-only match. Only a numbered item's claim is
+    passed in; lanes keep the one-claim-per-branch contract.
     """
-    if not isinstance(request.identity, protocol.IssueIdentity):
-        return None
     existing = observed.claims.get(protocol.claim_key(request.identity, request.branch))
     if (
         existing is not None

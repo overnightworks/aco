@@ -15,7 +15,7 @@
 [file_lines]
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
-"src/aco/cmd_claim.py" = 1114
+"src/aco/cmd_claim.py" = 1111
 "src/aco/github.py" = 1078
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919
@@ -24,7 +24,7 @@
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3308
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11804
+"tests/test_cli.py" = 11766
 "tests/test_cmd_adopt.py" = 1418
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -66,7 +66,7 @@
 "_board_fixture_environment" = 105
 "test_landing_intent_survives_an_unrelated_ref_move_with_no_half_state" = 60
 "test_next_close_names_every_zero_cost_action_regardless_of_rank" = 61
-"test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_container" = 73
+"test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_container" = 61
 "test_release_merged_rerun_under_state_ref_never_touches_a_lane_opened_after_an_abandon" = 62
 "test_start_keeps_its_worktree_once_the_claims_push_was_sent_and_a_rerun_resumes_it" = 66
 "test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item" = 60
