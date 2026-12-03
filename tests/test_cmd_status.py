@@ -6,7 +6,6 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, timedelta
-from operator import attrgetter
 from pathlib import Path
 
 import pytest
@@ -436,7 +435,7 @@ def refs_of(clone: Path, remote: Path) -> tuple[str, str]:
     return clone_refs, real_git(remote, "for-each-ref").stdout
 
 
-def recorded(claim: protocol.ClaimIntent, opened_commit: str) -> Record:
+def recorded(claim: protocol.ClaimIntent | protocol.ActiveClaim, opened_commit: str) -> Record:
     return (
         claim.identity,
         claim.claim_id,
@@ -451,17 +450,7 @@ def recorded(claim: protocol.ClaimIntent, opened_commit: str) -> Record:
 
 
 def published(claim: protocol.ActiveClaim) -> Record:
-    return attrgetter(
-        "identity",
-        "claim_id",
-        "agent",
-        "role",
-        "base",
-        "branch",
-        "scope",
-        "whole_reason",
-        "opened_commit",
-    )(claim)
+    return recorded(claim, claim.opened_commit)
 
 
 def assert_world_arranged(
