@@ -1,4 +1,4 @@
-"""The `next` command (`specs/next.spec.md`)."""
+"""The `next` command (`docs/specs/next.spec.md`)."""
 # ruff: noqa: T201 - the next command writes its result lines to stdout
 
 import argparse
@@ -115,7 +115,7 @@ def _claims_in_place(context: session.RunContext) -> bool:
 
 class _NextReason(StrEnum):
     """`aco next`'s own `--json` `reason` vocabulary
-    (`specs/next.spec.md`): the action type -- `work_item`, `cut_slice`,
+    (`docs/specs/next.spec.md`): the action type -- `work_item`, `cut_slice`,
     `close_container` -- names a success (`ok: true`) exactly as it did
     when carried under the dropped `"action"` key; `nothing_actionable`
     is the one `ok: false` outcome that exits `3` in text (NEXT-01) and

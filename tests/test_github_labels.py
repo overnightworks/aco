@@ -1,4 +1,4 @@
-"""`GitHubForge.add_label` (`specs/mcp.spec.md`): the request it sends and how it
+"""`GitHubForge.add_label` (`docs/specs/mcp.spec.md`): the request it sends and how it
 reads GitHub's answer, through a `run` that answers as `gh` would."""
 
 import json

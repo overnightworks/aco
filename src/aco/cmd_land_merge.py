@@ -1,4 +1,4 @@
-"""The answers of the direct-merge path of the `land` command (`specs/land.spec.md`) to a merge
+"""The answers of the direct-merge path of the `land` command (`docs/specs/land.spec.md`) to a merge
 call that may still be running. `cmd_land` decides when it merges and what follows a merge."""
 
 from . import forge, github, protocol, report, workboard

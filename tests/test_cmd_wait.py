@@ -1,4 +1,4 @@
-"""`aco wait` (`specs/wait.spec.md`) through a real GitHub checkout, injecting only
+"""`aco wait` (`docs/specs/wait.spec.md`) through a real GitHub checkout, injecting only
 at the forge boundary and at the pause and clock the command takes."""
 
 import json

@@ -1,4 +1,4 @@
-"""`aco mcp` (`specs/mcp.spec.md`) as a real child process over pipes, its forge
+"""`aco mcp` (`docs/specs/mcp.spec.md`) as a real child process over pipes, its forge
 the board's test forge."""
 
 import io

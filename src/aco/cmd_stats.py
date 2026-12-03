@@ -1,4 +1,4 @@
-"""The `stats` command (`specs/stats.spec.md`)."""
+"""The `stats` command (`docs/specs/stats.spec.md`)."""
 # ruff: noqa: T201 - the stats command writes its result lines to stdout
 
 import argparse
@@ -25,7 +25,7 @@ _NO_FIGURE = "—"
 
 
 class _StatsReason(StrEnum):
-    """`aco stats`' own `--json` `reason` vocabulary (`specs/stats.spec.md`): `compared` the
+    """`aco stats`' own `--json` `reason` vocabulary (`docs/specs/stats.spec.md`): `compared` the
     only success, `invalid_usage` `--repo`, `unavailable` a state ref git cannot read. A group
     that is neither a range nor a tag is refused by the parser as `invalid_usage`."""
 

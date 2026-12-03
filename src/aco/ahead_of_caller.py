@@ -1,4 +1,4 @@
-"""The list of code built ahead of its caller (`specs/ahead-of-caller.spec.md`):
+"""The list of code built ahead of its caller (`docs/specs/ahead-of-caller.spec.md`):
 its record, the pure parser of the trunk's file and the red verdict."""
 
 import tomllib

@@ -1,5 +1,5 @@
 """`aco check -` on a body whose block carries an `attempt` table
-(`specs/body-block.spec.md`, E-BODY-23). The table's cases are `tests/test_item_attempt.py`."""
+(`docs/specs/body-block.spec.md`, E-BODY-23). The table's cases are `tests/test_item_attempt.py`."""
 
 from pathlib import Path
 

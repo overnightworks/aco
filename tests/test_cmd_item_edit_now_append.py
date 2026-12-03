@@ -1,5 +1,5 @@
 """`aco item edit --now-append` writes only the block's `now` under both storages
-(`specs/item.spec.md` ITEM-90, ITEM-91, ITEM-92, ITEM-93, ITEM-50): the sentence joins
+(`docs/specs/item.spec.md` ITEM-90, ITEM-91, ITEM-92, ITEM-93, ITEM-50): the sentence joins
 the `now` after one space, the prose and every other field stay, and no stdin is read. The
 forge is the only fake."""
 

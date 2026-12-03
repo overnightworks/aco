@@ -1,6 +1,6 @@
 """`aco item edit --size`, `--whole` and `--caller` answer the forge's check of their body write
-(`specs/output.spec.md` OUT-10, OUT-11, `specs/item.spec.md` ITEM-66): the body was written, so
-the answer is never `precondition_failed`. The forge is the only fake."""
+(`docs/specs/output.spec.md` OUT-10, OUT-11, `docs/specs/item.spec.md` ITEM-66): the body was
+written, so the answer is never `precondition_failed`. The forge is the only fake."""
 
 import json
 

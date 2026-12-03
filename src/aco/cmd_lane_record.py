@@ -1,4 +1,4 @@
-"""The `lane-record` command (`specs/lane-record.spec.md`)."""
+"""The `lane-record` command (`docs/specs/lane-record.spec.md`)."""
 # ruff: noqa: T201 - the lane-record command writes its result line to stdout
 
 import argparse
@@ -35,9 +35,9 @@ _RUN_TRAILER = "run"
 
 class _RunsReason(StrEnum):
     """`aco lane-record begin`, `add` and `show`'s own `--json` `reason` vocabulary
-    (`specs/lane-record.spec.md`): `begun`, `already_begun`, `added`, `already_added` and `shown`
-    are the successes; `precondition_failed` is a claim, a holder or a stored run that does not
-    allow the command, `invalid_usage` a command naming both an item and a branch or neither,
+    (`docs/specs/lane-record.spec.md`): `begun`, `already_begun`, `added`, `already_added` and
+    `shown` are the successes; `precondition_failed` is a claim, a holder or a stored run that does
+    not allow the command, `invalid_usage` a command naming both an item and a branch or neither,
     every other refusal `unavailable`."""
 
     BEGUN = "begun"

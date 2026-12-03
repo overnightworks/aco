@@ -1,5 +1,5 @@
 """The operator's nearest rulings for a question or a card
-(`specs/mcp.spec.md`), free of any process or network call: the words and the
+(`docs/specs/mcp.spec.md`), free of any process or network call: the words and the
 query a forge's search takes, and the ruled lines ranked from what it found."""
 
 import math

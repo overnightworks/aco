@@ -1,5 +1,5 @@
 """The operator answering a step on the board through the real server, wire form and
-`aco` adapter against the real `aco` over a fake forge (specs/serve.spec.md, ABRD-163 to
+`aco` adapter against the real `aco` over a fake forge (docs/specs/serve.spec.md, ABRD-163 to
 ABRD-171): Erfolgreich and Fehlgeschlagen with a note, on a step with a stored answer too,
 clear the step's wait, step table and label in the item's turn and write the outcome into
 `now`."""

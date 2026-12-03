@@ -1,4 +1,4 @@
-"""`aco fleet-plans` (`specs/fleet-plans.spec.md`) through the real CLI over the
+"""`aco fleet-plans` (`docs/specs/fleet-plans.spec.md`) through the real CLI over the
 board's test forge, with several repositories under one configured root."""
 
 import json

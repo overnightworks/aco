@@ -1,4 +1,4 @@
-"""The process an agent host starts for `aco mcp` (`specs/mcp.spec.md`, MCP-81): it
+"""The process an agent host starts for `aco mcp` (`docs/specs/mcp.spec.md`, MCP-81): it
 holds no tool code and hands each message to a fresh `aco mcp --direct`, so a
 reinstalled aco answers the next message and the host never has to reconnect."""
 

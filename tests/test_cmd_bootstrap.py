@@ -1,4 +1,4 @@
-"""`aco bootstrap`, driven through the CLI against real git (`specs/bootstrap.spec.md`)."""
+"""`aco bootstrap`, driven through the CLI against real git (`docs/specs/bootstrap.spec.md`)."""
 
 import subprocess
 from collections.abc import Callable

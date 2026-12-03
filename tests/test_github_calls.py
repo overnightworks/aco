@@ -1,5 +1,5 @@
-"""The record of every `gh` call (`specs/github-calls.spec.md`, CALLS-01 to CALLS-16), read from
-the real record file with a fake `gh` on `PATH`."""
+"""The record of every `gh` call (`docs/specs/github-calls.spec.md`, CALLS-01 to CALLS-16), read
+from the real record file with a fake `gh` on `PATH`."""
 
 import contextlib
 import json

@@ -1,4 +1,4 @@
-"""The decision board reads option lines beside ruled yes/no lines (specs/serve.spec.md:
+"""The decision board reads option lines beside ruled yes/no lines (docs/specs/serve.spec.md:
 ABRD-34, ABRD-35, ABRD-53, ABRD-56), driven through the real server, wire form and `aco`
 adapter against the real `aco` over a fake forge."""
 

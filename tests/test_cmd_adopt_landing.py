@@ -1,5 +1,6 @@
-"""Landing an adopted lane through the real CLI (`specs/release.spec.md`, `specs/adopt.spec.md`):
-which of its worktrees and branches go with the release, and which stay."""
+"""Landing an adopted lane through the real CLI (`docs/specs/release.spec.md`,
+`docs/specs/adopt.spec.md`): which of its worktrees and branches go with the release, and which
+stay."""
 
 import json
 import re

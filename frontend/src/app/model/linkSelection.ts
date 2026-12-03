@@ -1,5 +1,5 @@
 /**
- * The card or step a board link names (`specs/serve.spec.md` ABRD-188 to
+ * The card or step a board link names (`docs/specs/serve.spec.md` ABRD-188 to
  * ABRD-192): read from the fragment's `c` and `s` fields, then resolved
  * against what the board holds, or told apart by why it cannot be shown.
  */

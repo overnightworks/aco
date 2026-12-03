@@ -1,4 +1,4 @@
-"""The record a released lane leaves on its release commit (`specs/lane-record.spec.md`).
+"""The record a released lane leaves on its release commit (`docs/specs/lane-record.spec.md`).
 
 The record is computed once, before the release commit is pushed. A figure that cannot be read
 is unknown and has no trailer: no failure here refuses or delays a release."""

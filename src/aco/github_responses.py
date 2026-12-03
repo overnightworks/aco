@@ -1,4 +1,4 @@
-"""The response store (`specs/github-responses.spec.md`): the answer of every plain GitHub REST
+"""The response store (`docs/specs/github-responses.spec.md`): the answer of every plain GitHub REST
 read an aco process makes, kept on this machine under its ETag. The next read of that path asks
 GitHub again with the ETag; GitHub's 304 costs no primary quota and the kept answer stands in for
 the body it did not send. The store never answers without asking GitHub, so deleting it changes no

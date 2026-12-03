@@ -1,4 +1,4 @@
-"""`aco mcp`'s `record_said_twice` tool (`specs/mcp.spec.md`, MCP-132 to MCP-146) through
+"""`aco mcp`'s `record_said_twice` tool (`docs/specs/mcp.spec.md`, MCP-132 to MCP-146) through
 `cli.main(["mcp", "--direct"])` over the board's test forge: the record it opens, labels and
 closes, the same call again, what each refusal and each failure after the create leaves behind."""
 

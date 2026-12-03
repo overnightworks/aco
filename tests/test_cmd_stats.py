@@ -1,4 +1,4 @@
-"""`aco stats` (`specs/stats.spec.md`) through the real CLI over a real state ref that holds
+"""`aco stats` (`docs/specs/stats.spec.md`) through the real CLI over a real state ref that holds
 recorded releases; no forge is built."""
 
 import json

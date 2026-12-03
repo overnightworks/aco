@@ -1,4 +1,4 @@
-"""The level of every open item and the rank inside it (`specs/next.spec.md`, NEXT-78..87),
+"""The level of every open item and the rank inside it (`docs/specs/next.spec.md`, NEXT-78..87),
 decided without a forge or a state ref."""
 
 from collections.abc import Mapping

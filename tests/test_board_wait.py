@@ -1,4 +1,4 @@
-"""The decisions of the wait on a board (`specs/wait.spec.md`, WAIT-14, WAIT-15, WAIT-18,
+"""The decisions of the wait on a board (`docs/specs/wait.spec.md`, WAIT-14, WAIT-15, WAIT-18,
 WAIT-19): when it ends and when it looks, with the times and the date as plain values."""
 
 from dataclasses import replace

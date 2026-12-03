@@ -1,4 +1,4 @@
-"""The MCP server's replies (`specs/mcp.spec.md`): one decoded JSON-RPC message
+"""The MCP server's replies (`docs/specs/mcp.spec.md`): one decoded JSON-RPC message
 in, the line to answer with out. Free of I/O: the inbox read, the card write, the
 answer write, the step write, the step answer write and the said-twice write are passed in.
 

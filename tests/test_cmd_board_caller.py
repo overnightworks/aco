@@ -1,6 +1,6 @@
 """`aco board --json` gives every item the kind of caller it serves and the number whose block
 holds it: its own, else its nearest open container's, never a non-member's or a defective
-body's (`specs/board.spec.md` BOARD-69..BOARD-73). The forge is the only fake."""
+body's (`docs/specs/board.spec.md` BOARD-69..BOARD-73). The forge is the only fake."""
 
 from dataclasses import replace
 from pathlib import Path

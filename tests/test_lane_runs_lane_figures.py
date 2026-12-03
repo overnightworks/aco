@@ -1,5 +1,5 @@
 """The figures `aco lane-record show` computes from the runs a claim stored, and whether the lane
-is complete (`specs/lane-record.spec.md`, "Stored runs"): pure rules over `RunsFile`."""
+is complete (`docs/specs/lane-record.spec.md`, "Stored runs"): pure rules over `RunsFile`."""
 
 from collections.abc import Mapping
 

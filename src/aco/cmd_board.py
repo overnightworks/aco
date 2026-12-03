@@ -1,4 +1,4 @@
-"""The `board` command (`specs/board.spec.md`)."""
+"""The `board` command (`docs/specs/board.spec.md`)."""
 # ruff: noqa: T201 - the board command writes its URL to stdout
 
 import argparse
@@ -13,7 +13,7 @@ from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 class _BoardReason(StrEnum):
     """`aco board`'s own `--json` `reason` vocabulary
-    (`specs/board.spec.md`): `projected` the only success. `invalid_usage`
+    (`docs/specs/board.spec.md`): `projected` the only success. `invalid_usage`
     covers a bare `aco board` naming neither `--json` nor `--url` (BOARD-44) and `--repo`
     under `storage = state-ref` (PIN-04); every other refusal -- an
     unsupported forge host (BOARD-02), a state-ref checkout with no

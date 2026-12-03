@@ -1,4 +1,4 @@
-"""The `status` command (`specs/status.spec.md`)."""
+"""The `status` command (`docs/specs/status.spec.md`)."""
 # ruff: noqa: T201 - the status command writes its result lines to stdout
 
 import argparse
@@ -161,7 +161,7 @@ def _status(
 
 class _StatusReason(StrEnum):
     """`aco status`'s own `--json` `reason` vocabulary
-    (`specs/status.spec.md` STAT-03/STAT-05): `claimed`, `unclaimed`, and
+    (`docs/specs/status.spec.md` STAT-03/STAT-05): `claimed`, `unclaimed`, and
     `conflict` are its own three read states. `status` is forge-free
     (STAT-16) and never resolves a repository target, so it names no
     `invalid_usage` of its own -- only `unavailable`, reached when

@@ -1,7 +1,7 @@
 """`aco land` of a lane whose claim holds stored runs: it judges their verdicts and refuses
 `--record FILE` beside them before any merge, on every path of the command, then writes the
 trailers from the runs, and refuses when the runs changed after it read them
-(`specs/lane-record.spec.md`, "Stored runs")."""
+(`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import re
 from dataclasses import dataclass, replace

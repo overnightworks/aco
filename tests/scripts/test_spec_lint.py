@@ -5,7 +5,7 @@ rule -- against a minimal fixture spec built from `GREEN_SPEC` by flipping exact
 one detail that rule polices; the fixture stays green everywhere else, so a red case
 proves that rule alone fired, and every rule also carries a green case (`GREEN_SPEC`
 itself) proving it stays silent on clean text. A last, unparametrized test drives the
-same `analyze` over the repository's own `specs/` tree: every one of its files must
+same `analyze` over the repository's own `docs/specs/` tree: every one of its files must
 already be clean under this gate.
 """
 
@@ -18,7 +18,7 @@ from typing import Any, NamedTuple
 import pytest
 from spec_lint import analyze, load_spec_dir, load_spec_file, main
 
-_REPOSITORY_SPEC_DIR = Path(__file__).parent.parent.parent / "specs"
+_REPOSITORY_SPEC_DIR = Path(__file__).parent.parent.parent / "docs" / "specs"
 
 GREEN_SPEC = """# Sample
 
@@ -309,8 +309,8 @@ def test_repository_specs_are_clean_under_the_gate() -> None:
 
 
 def _red_specs_tree(tmp_path: Path) -> Path:
-    specs = tmp_path / "specs"
-    specs.mkdir()
+    specs = tmp_path / "docs" / "specs"
+    specs.mkdir(parents=True)
     (specs / "sample.spec.md").write_text(RED_MISSING_SETUP, encoding="utf-8")
     return tmp_path
 
@@ -318,7 +318,7 @@ def _red_specs_tree(tmp_path: Path) -> Path:
 def test_main_reports_no_findings_on_the_repository_specs(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.chdir(_REPOSITORY_SPEC_DIR.parent)
+    monkeypatch.chdir(_REPOSITORY_SPEC_DIR.parent.parent)
 
     exit_code = main([])
 

@@ -1,4 +1,4 @@
-"""The `withdraw` command (`specs/withdraw.spec.md`): a head takes back its own
+"""The `withdraw` command (`docs/specs/withdraw.spec.md`): a head takes back its own
 expectation line before anyone has ruled it, or its own step."""
 # ruff: noqa: T201 - the withdraw command writes its result line to stdout
 
@@ -48,7 +48,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
 
 
 class _WithdrawReason(StrEnum):
-    """`aco withdraw`'s own `--json` `reason` vocabulary (`specs/withdraw.spec.md`):
+    """`aco withdraw`'s own `--json` `reason` vocabulary (`docs/specs/withdraw.spec.md`):
     `withdrawn` is the success."""
 
     WITHDRAWN = "withdrawn"

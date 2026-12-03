@@ -1,5 +1,5 @@
 """`aco cut` holds the item's lock from before its first forge use through its
-container write (`specs/cut.spec.md` CUT-41), on the real checkout of a GitHub-hosted
+container write (`docs/specs/cut.spec.md` CUT-41), on the real checkout of a GitHub-hosted
 board. The forge is the only fake."""
 
 import json

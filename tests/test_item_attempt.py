@@ -1,4 +1,4 @@
-"""The block's one typed `attempt` table (`specs/body-block.spec.md`): which tables the
+"""The block's one typed `attempt` table (`docs/specs/body-block.spec.md`): which tables the
 codec reads and how each wrong or partial one is refused."""
 
 from datetime import date, datetime

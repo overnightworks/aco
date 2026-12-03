@@ -1,4 +1,4 @@
-"""`GitHubForge.close_issue` (`specs/mcp.spec.md`): the one request it sends, through a `run`
+"""`GitHubForge.close_issue` (`docs/specs/mcp.spec.md`): the one request it sends, through a `run`
 that answers as `gh` would."""
 
 import json

@@ -1,6 +1,6 @@
 """What `aco next --digest` reads and prints before plain `next`: each live claim with its
 worktree, pull request and stored runs, the worktrees no claim names and a red trunk
-(`specs/next.spec.md`, NEXT-89..NEXT-107)."""
+(`docs/specs/next.spec.md`, NEXT-89..NEXT-107)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

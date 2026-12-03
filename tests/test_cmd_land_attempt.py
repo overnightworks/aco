@@ -1,5 +1,6 @@
-"""`aco land` of a pull request whose work item is an attempt (`specs/land.spec.md` LANDCMD-101,
-`specs/release.spec.md` REL-76): a running attempt is refused before the merge, the claim live."""
+"""`aco land` of a pull request whose work item is an attempt (`docs/specs/land.spec.md`
+LANDCMD-101, `docs/specs/release.spec.md` REL-76): a running attempt is refused before the merge,
+the claim live."""
 
 from collections.abc import Callable
 from pathlib import Path

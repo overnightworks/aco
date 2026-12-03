@@ -1,5 +1,5 @@
 """`aco land` of a claim that stores no run needs a lane record file, whatever the claim's kind
-(`specs/lane-record.spec.md`, "What a landing needs")."""
+(`docs/specs/lane-record.spec.md`, "What a landing needs")."""
 
 from dataclasses import replace
 from pathlib import Path

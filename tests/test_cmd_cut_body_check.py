@@ -1,4 +1,4 @@
-"""`aco cut` answers the forge's check of its row-removal write (`specs/cut.spec.md`
+"""`aco cut` answers the forge's check of its row-removal write (`docs/specs/cut.spec.md`
 CUT-42, CUT-43): the child exists and the write landed, so the answer is never
 `partial_write`. The forge is the only fake."""
 

@@ -1,5 +1,5 @@
 """`aco item edit --caller` writes only the item's `[caller]` table under both storages
-(`specs/item.spec.md` ITEM-88, ITEM-49, ITEM-51, ITEM-64): the prose and every other key stay,
+(`docs/specs/item.spec.md` ITEM-88, ITEM-49, ITEM-51, ITEM-64): the prose and every other key stay,
 a repeat writes nothing, and no stdin is read. The forge is the only fake."""
 
 import json

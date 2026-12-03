@@ -1,5 +1,5 @@
-"""`aco wait` under a GitHub rate limit (`specs/wait.spec.md`, WAIT-22): both waits warn once and
-read again only at the reset, at their start and while they wait. The wall clock is frozen and
+"""`aco wait` under a GitHub rate limit (`docs/specs/wait.spec.md`, WAIT-22): both waits warn once
+and read again only at the reset, at their start and while they wait. The wall clock is frozen and
 the wait's own clock starts far from its epoch seconds; only the forge and its probe are fakes."""
 
 import json

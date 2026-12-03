@@ -1,5 +1,5 @@
 """The `attempt` label follows the `[attempt]` table on the writes that can add it
-(`specs/item.spec.md` ITEM-83..ITEM-85): `aco item new` and a whole-body `aco item edit`
+(`docs/specs/item.spec.md` ITEM-83..ITEM-85): `aco item new` and a whole-body `aco item edit`
 under `github`, and none under `state-ref`. `aco outcome`'s own label is in
 `test_cmd_outcome.py`."""
 

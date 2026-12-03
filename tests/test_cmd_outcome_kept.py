@@ -1,4 +1,4 @@
-"""`aco outcome ITEM kept --shown-line N` (`specs/outcome.spec.md`, OUTCOME-16..OUTCOME-19)
+"""`aco outcome ITEM kept --shown-line N` (`docs/specs/outcome.spec.md`, OUTCOME-16..OUTCOME-19)
 through a real GitHub checkout, injecting only at the forge boundary. The state-ref twin is
 `tests/board/test_aco_source_attempt_kept.py`."""
 

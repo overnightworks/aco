@@ -1,6 +1,6 @@
 """`aco release` of a claim that holds stored runs, through the CLI on real git under both
 storages: the trailers come from the runs, `--record` beside them refuses, and a runs file that
-changed after the release read it refuses (`specs/lane-record.spec.md`, "Stored runs")."""
+changed after the release read it refuses (`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import json
 from collections.abc import Callable, Mapping

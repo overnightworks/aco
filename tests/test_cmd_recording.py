@@ -1,4 +1,4 @@
-"""`aco recording add` (`specs/recording.spec.md`) at its entry point, against the test's own
+"""`aco recording add` (`docs/specs/recording.spec.md`) at its entry point, against the test's own
 state directory."""
 
 import json

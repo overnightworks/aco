@@ -1,4 +1,4 @@
-"""What the `item` subcommands share (`specs/item.spec.md`): the `--json` `reason`
+"""What the `item` subcommands share (`docs/specs/item.spec.md`): the `--json` `reason`
 vocabulary and the refusals and reads more than one subcommand makes."""
 
 from enum import StrEnum
@@ -10,7 +10,7 @@ from .session import RunContext
 
 class ItemReason(StrEnum):
     """`aco item`'s own `--json` `reason` vocabulary, shared across its four
-    subcommands (`specs/item.spec.md`): `created`/`edited`/
+    subcommands (`docs/specs/item.spec.md`): `created`/`edited`/
     `closed`/`shown` name each subcommand's own success; `unchanged`, an
     `item edit` whose value or body is already stored, which writes nothing;
     `stale`, a whole-body `item edit` whose `--base` is no longer the item's

@@ -1,4 +1,4 @@
-"""The `record_said_twice` tool's schema, arguments and description (`specs/mcp.spec.md`,
+"""The `record_said_twice` tool's schema, arguments and description (`docs/specs/mcp.spec.md`,
 MCP-132 to MCP-146), driven without a process: a message in, the answer line out, the writer
 a function the test passes."""
 

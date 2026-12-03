@@ -1,4 +1,4 @@
-"""The GitHub adapter of the board probe (`specs/wait.spec.md`, WAIT-18, WAIT-20),
+"""The GitHub adapter of the board probe (`docs/specs/wait.spec.md`, WAIT-18, WAIT-20),
 driven with a fake `ResponseRunner`."""
 
 import pytest

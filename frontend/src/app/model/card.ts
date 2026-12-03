@@ -1,5 +1,5 @@
 /**
- * An item's open option lines as one card (`specs/serve.spec.md` ABRD-82 to
+ * An item's open option lines as one card (`docs/specs/serve.spec.md` ABRD-82 to
  * ABRD-92): the points, the card's name, the picks a post holds and the
  * confirms before them. Pure, so
  * `DecisionStore` and the components carry none of it.

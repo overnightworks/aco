@@ -1,4 +1,4 @@
-"""The `fleet-plans` command (`specs/fleet-plans.spec.md`)."""
+"""The `fleet-plans` command (`docs/specs/fleet-plans.spec.md`)."""
 # ruff: noqa: T201 - the fleet-plans command writes its result lines to stdout
 
 import argparse
@@ -17,7 +17,7 @@ _GLOBAL_REPO_MESSAGE = "aco fleet-plans finds its repositories itself; --repo do
 
 class _FleetPlansReason(StrEnum):
     """`aco fleet-plans`' own `--json` `reason` vocabulary
-    (`specs/fleet-plans.spec.md`): `listed` the only success, `invalid_usage`
+    (`docs/specs/fleet-plans.spec.md`): `listed` the only success, `invalid_usage`
     `--repo`, `unavailable` every other refusal."""
 
     LISTED = "listed"

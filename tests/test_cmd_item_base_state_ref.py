@@ -1,5 +1,5 @@
 """A whole-body `aco item edit` names the body hash `aco item show --json` printed
-(`specs/item.spec.md` ITEM-70..ITEM-77), on a real `storage = "state-ref"` checkout and a
+(`docs/specs/item.spec.md` ITEM-70..ITEM-77), on a real `storage = "state-ref"` checkout and a
 bare `file://` remote. The GitHub twins live in `test_cmd_item_base.py`."""
 
 import json

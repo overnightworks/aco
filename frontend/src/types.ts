@@ -1,8 +1,8 @@
 /**
- * The board's JSON wire form (`specs/serve.spec.md` ABRD-08/09/21): one
+ * The board's JSON wire form (`docs/specs/serve.spec.md` ABRD-08/09/21): one
  * mirror of `GET /api/board`'s shape, field names included, so no codec
  * stands between this file and the server's own contract. Each line is
- * `aco rulings --json`'s line (`specs/rulings.spec.md`); an option line
+ * `aco rulings --json`'s line (`docs/specs/rulings.spec.md`); an option line
  * adds `fingerprint`.
  */
 
@@ -39,7 +39,7 @@ interface CardOptionFields {
 }
 
 /** An option's RESULT picture, or the statement that it leaves the TODAY
- * picture as it is, or neither -- never both (`specs/serve.spec.md` ABRD-34). */
+ * picture as it is, or neither -- never both (`docs/specs/serve.spec.md` ABRD-34). */
 export type CardOption = CardOptionFields &
 	(
 		| { picture: string; caption?: string; same_as_today?: never }
@@ -49,7 +49,7 @@ export type CardOption = CardOptionFields &
 
 export type RulingVia = 'board' | 'chat' | 'default';
 
-/** An option line (`specs/serve.spec.md` ABRD-34): the one form `form`
+/** An option line (`docs/specs/serve.spec.md` ABRD-34): the one form `form`
  * names; a yes/no line carries no `form` at all. */
 export interface OptionLine {
 	index: number;
@@ -269,7 +269,7 @@ export interface CardUnclearRequest extends CardRequestHead {
 	note: string | null;
 }
 
-/** `POST /api/rule`'s body (`specs/serve.spec.md` ABRD-09): always one card. */
+/** `POST /api/rule`'s body (`docs/specs/serve.spec.md` ABRD-09): always one card. */
 export type DecisionRequest = CardPicksRequest | CardOtherRequest | CardUnclearRequest;
 
 /** `POST /api/rule`'s 200 (`aco.board.ports.DecisionStatus`'s four values): a

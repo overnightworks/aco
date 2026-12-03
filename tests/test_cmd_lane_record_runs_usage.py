@@ -1,5 +1,5 @@
 """`aco lane-record begin` and `aco lane-record add` refuse an argument off their grammar and a
-missing agent identity with a usage refusal that writes nothing (`specs/lane-record.spec.md`,
+missing agent identity with a usage refusal that writes nothing (`docs/specs/lane-record.spec.md`,
 "Stored runs")."""
 
 import re

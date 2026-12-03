@@ -1,4 +1,4 @@
-"""The `rescope` command (`specs/rescope.spec.md`)."""
+"""The `rescope` command (`docs/specs/rescope.spec.md`)."""
 # ruff: noqa: T201 - the rescope command writes its result lines to stdout
 
 import argparse
@@ -28,7 +28,7 @@ from . import (
 
 class _RescopeReason(StrEnum):
     """`aco rescope`'s own `--json` `reason` vocabulary
-    (`specs/rescope.spec.md`): `rescoped` the only success. `invalid_usage`
+    (`docs/specs/rescope.spec.md`): `rescoped` the only success. `invalid_usage`
     covers a malformed `--add`/`--drop` value (a relative entry, one outside
     the checkout, a comma-bearing entry matching no versioned file, or a
     combination `protocol.combined_scope` refuses); `precondition_failed`

@@ -1,5 +1,5 @@
 """The `Routing:` line of a merge commit or an `--abandoned` reason, read into typed
-fields (`specs/lane-record.spec.md`, LANREC-13..LANREC-20).
+fields (`docs/specs/lane-record.spec.md`, LANREC-13..LANREC-20).
 
 Reading is tolerant: a field that does not parse is unknown (`None`, or a stage missing from
 `stages`), and the others still read. Only tokens a trailer may carry leave this module; a

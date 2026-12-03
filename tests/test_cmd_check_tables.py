@@ -1,5 +1,5 @@
 """`aco check -` on a body whose block carries a `said_twice` or a `caller` table
-(`specs/body-block.spec.md`, E-BODY-27, E-BODY-28 and E-BODY-30). The tables' cases are
+(`docs/specs/body-block.spec.md`, E-BODY-27, E-BODY-28 and E-BODY-30). The tables' cases are
 `tests/test_item_said_twice.py` and `tests/test_item_caller.py`. The body-ok cases include the
 lines outside the block that are no table header (BODY-109, BODY-110)."""
 

@@ -1,6 +1,6 @@
 """`aco rescope`'s own checkout resolution against real repositories: which
 checkout a `--add`/`--drop` path locates, and the sentence each path or
-checkout no claim can ever cover is refused with (`specs/rescope.spec.md`).
+checkout no claim can ever cover is refused with (`docs/specs/rescope.spec.md`).
 Also owns the real-repository arrangements these tests build -- linked
 worktrees, nested worktrees, and a canonical-remote repository."""
 

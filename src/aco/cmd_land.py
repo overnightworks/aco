@@ -1,4 +1,4 @@
-"""The `land` command (`specs/land.spec.md`)."""
+"""The `land` command (`docs/specs/land.spec.md`)."""
 # ruff: noqa: T201 - the land command writes its result lines to stdout
 
 import argparse
@@ -518,7 +518,7 @@ def _land_release(
         claim_id=None,
         coordinator_override=parsed.coordinator_override,
         keep_worktree=parsed.keep_worktree,
-        # `land` has no `--json` mode of its own (specs/land.spec.md): the
+        # `land` has no `--json` mode of its own (docs/specs/land.spec.md): the
         # delegated release path always reports in text, exactly as every
         # other line `land` itself prints does.
         json=False,

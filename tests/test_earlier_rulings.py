@@ -1,4 +1,4 @@
-"""The nearest rulings of a question or a card (`specs/mcp.spec.md`, MCP-57..MCP-60,
+"""The nearest rulings of a question or a card (`docs/specs/mcp.spec.md`, MCP-57..MCP-60,
 MCP-111..MCP-125), free of any search: the words a read takes, and the lines ranked
 from what the forge found."""
 

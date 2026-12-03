@@ -1,5 +1,5 @@
 """`aco next` names the first-ranked item with `first ` before its score when its level is
-`first` (`specs/next.spec.md` NEXT-02, NEXT-80, NEXT-88, E-NEXT-27), under both storages."""
+`first` (`docs/specs/next.spec.md` NEXT-02, NEXT-80, NEXT-88, E-NEXT-27), under both storages."""
 
 from collections.abc import Callable
 

@@ -76,7 +76,8 @@ def _sentence(limit: RateLimit, resets_at: datetime | None) -> str:
 
 
 class RateLimitedError(forge.ForgeRateLimitedError):
-    """A call GitHub refused under `limit`, in the sentence of `specs/output.spec.md` (OUT-13)."""
+    """A call GitHub refused under `limit`, in the sentence of `docs/specs/output.spec.md`
+    (OUT-13)."""
 
     def __init__(self, limit: RateLimit, resets_at: datetime | None = None) -> None:
         super().__init__(_sentence(limit, resets_at), resets_at)

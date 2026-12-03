@@ -1,4 +1,4 @@
-"""The merge-queue path of the `land` command (`specs/land.spec.md`): the landing message
+"""The merge-queue path of the `land` command (`docs/specs/land.spec.md`): the landing message
 written into the pull request, one enqueue pinned to the preflight head, and the wait for
 the queue's verdict. `cmd_land` decides when this path runs and what follows a merge."""
 

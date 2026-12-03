@@ -1,4 +1,4 @@
-"""A waiting item is never ready (`specs/next.spec.md`), by its `wait` and today's date."""
+"""A waiting item is never ready (`docs/specs/next.spec.md`), by its `wait` and today's date."""
 
 from collections.abc import Mapping
 from datetime import date

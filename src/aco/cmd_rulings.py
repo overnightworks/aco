@@ -1,4 +1,4 @@
-"""The `rulings` command (`specs/rulings.spec.md`)."""
+"""The `rulings` command (`docs/specs/rulings.spec.md`)."""
 # ruff: noqa: T201 - the rulings command writes its result lines to stdout
 
 import argparse
@@ -27,7 +27,7 @@ def _rulings(issues: Iterable[workboard.Issue], *, as_json: bool, storage: body.
 
 class _RulingsReason(StrEnum):
     """`aco rulings`' own `--json` `reason` vocabulary
-    (`specs/rulings.spec.md`): `listed` the only success. `missing` is a
+    (`docs/specs/rulings.spec.md`): `listed` the only success. `missing` is a
     named number in neither number space (RUL-25) and `invalid_item` a named
     pull request (RUL-26, `rule`'s and `withdraw`'s token for it);
     `invalid_usage` covers `--repo` under `storage = state-ref` (PIN-04);

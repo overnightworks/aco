@@ -1,4 +1,4 @@
-"""The process an agent host starts for `aco mcp` (`specs/mcp.spec.md`, MCP-81,
+"""The process an agent host starts for `aco mcp` (`docs/specs/mcp.spec.md`, MCP-81,
 MCP-82) through `cli.main(["mcp"])`: the fresh processes it hands each line to are
 real, run from a copy of the package the test changes."""
 

@@ -1,4 +1,5 @@
-"""The block's one typed `wait` (`specs/body-block.spec.md`): reading, refusing and writing it."""
+"""The block's one typed `wait` (`docs/specs/body-block.spec.md`): reading, refusing and writing
+it."""
 
 from datetime import date
 

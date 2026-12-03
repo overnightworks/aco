@@ -1,4 +1,4 @@
-"""The `wait` command (`specs/wait.spec.md`): a session that asked the operator a
+"""The `wait` command (`docs/specs/wait.spec.md`): a session that asked the operator a
 card learns the answer when it is recorded, and an idle head learns that its board
 has something to do, by running this command in the background and waking when it
 ends."""
@@ -55,7 +55,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
 
 
 class _WaitReason(StrEnum):
-    """`aco wait`'s own `--json` `reason` vocabulary (`specs/wait.spec.md`):
+    """`aco wait`'s own `--json` `reason` vocabulary (`docs/specs/wait.spec.md`):
     `changed` and `actionable` are the successes."""
 
     CHANGED = "changed"

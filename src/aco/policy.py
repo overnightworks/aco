@@ -767,7 +767,7 @@ def adoption_preflight(
     claims_provider: Callable[[], protocol.ClaimState],
 ) -> FreshAdoption | HolderResume | AdoptionRefusal:
     """Every refusal of `aco adopt` that comes before its build, in the one
-    order of `specs/adopt.spec.md`: the first failing step wins. `detail` and
+    order of `docs/specs/adopt.spec.md`: the first failing step wins. `detail` and
     `reference` are the caller's reads; the claims are read once, only past
     the pull request's own openness and repository, and the listing only past
     the body's checks, as `cmd_land._land_preflight` orders its reads. The

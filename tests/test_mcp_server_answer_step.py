@@ -1,5 +1,5 @@
 """The MCP server's `answer_step` tool and the `step` description that points to it
-(`specs/mcp.spec.md`), driven without a process: a message in, the answer line out, the
+(`docs/specs/mcp.spec.md`), driven without a process: a message in, the answer line out, the
 writer a function the test passes."""
 
 import json

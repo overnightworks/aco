@@ -1,4 +1,4 @@
-"""`aco wait` without an item and the recurring audits (`specs/wait.spec.md`, WAIT-23, WAIT-25,
+"""`aco wait` without an item and the recurring audits (`docs/specs/wait.spec.md`, WAIT-23, WAIT-25,
 E-WAIT-10), through the real entry over a real git trunk and a GitHub forge fake, with the
 pause and clock the command takes."""
 

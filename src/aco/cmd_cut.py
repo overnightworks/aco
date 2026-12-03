@@ -1,4 +1,4 @@
-"""The `cut` command (`specs/cut.spec.md`)."""
+"""The `cut` command (`docs/specs/cut.spec.md`)."""
 # ruff: noqa: T201 - the cut command writes its result lines to stdout
 
 import argparse
@@ -133,7 +133,7 @@ def _link_created_child(
 
 class _CutReason(StrEnum):
     """`aco cut`'s own `--json` `reason` vocabulary (
-    `specs/cut.spec.md`): `cut`/`adopted` mirror the text form's own
+    `docs/specs/cut.spec.md`): `cut`/`adopted` mirror the text form's own
     `CUT`/`ADOPTED` verb -- whether `child` was freshly created or an
     already-open child GitHub already recorded. Every refusal
     before any write is `precondition_failed`; a write that created the

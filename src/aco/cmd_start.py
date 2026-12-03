@@ -1,4 +1,4 @@
-"""The `start` command (`specs/start.spec.md`)."""
+"""The `start` command (`docs/specs/start.spec.md`)."""
 
 import argparse
 from dataclasses import asdict

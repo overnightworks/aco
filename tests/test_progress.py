@@ -1,4 +1,4 @@
-"""The progress view's numbers (specs/serve.spec.md, ABRD-131 to ABRD-137)."""
+"""The progress view's numbers (docs/specs/serve.spec.md, ABRD-131 to ABRD-137)."""
 
 from collections.abc import Callable, Mapping
 from dataclasses import replace

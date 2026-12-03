@@ -1,4 +1,4 @@
-"""The MCP server's tool catalogue (`specs/mcp.spec.md`): each tool's name, the argument
+"""The MCP server's tool catalogue (`docs/specs/mcp.spec.md`): each tool's name, the argument
 keys its calls may carry, its input schema and its `tools/list` entry. The replies and
 the judging of a call's arguments are `mcp_server`'s.
 """

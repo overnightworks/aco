@@ -1,4 +1,4 @@
-"""The `release` command (`specs/release.spec.md`)."""
+"""The `release` command (`docs/specs/release.spec.md`)."""
 # ruff: noqa: T201 - the release command writes its result lines to stdout
 
 import argparse
@@ -32,7 +32,7 @@ KEEP_WORKTREE_FLAG = "--keep-worktree"
 
 
 class _ReleaseReason(StrEnum):
-    """`aco release`'s own `--json` `reason` vocabulary (`specs/release.spec.md`):
+    """`aco release`'s own `--json` `reason` vocabulary (`docs/specs/release.spec.md`):
     `merged`/`abandoned` name which outcome flag the caller gave -- a state-ref
     `--merged` landing (`LandedRelease`) reports `merged` too, since it is the
     same `--merged` outcome as a github pull request landing, only verified

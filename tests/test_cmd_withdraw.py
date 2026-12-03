@@ -1,4 +1,4 @@
-"""`aco withdraw` (`specs/withdraw.spec.md`) through a real GitHub checkout,
+"""`aco withdraw` (`docs/specs/withdraw.spec.md`) through a real GitHub checkout,
 injecting only at the forge boundary."""
 
 import json

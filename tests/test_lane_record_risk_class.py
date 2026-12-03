@@ -1,5 +1,5 @@
 """A landing needs a lane record that names its risk class: the judgement `aco land` makes of a
-record file before it merges anything (`specs/lane-record.spec.md`, "What a landing needs")."""
+record file before it merges anything (`docs/specs/lane-record.spec.md`, "What a landing needs")."""
 
 import pytest
 from lane_record_runs_world import record_stating

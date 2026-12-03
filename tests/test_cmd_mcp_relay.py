@@ -1,4 +1,4 @@
-"""`aco mcp`, the process an agent host starts (`specs/mcp.spec.md`, MCP-81 to
+"""`aco mcp`, the process an agent host starts (`docs/specs/mcp.spec.md`, MCP-81 to
 MCP-84), over real pipes: one relay process lives across a reinstall."""
 
 import os

@@ -1,5 +1,5 @@
 /**
- * Pure projections of a ruled line as the decided card (`specs/serve.spec.md`
+ * Pure projections of a ruled line as the decided card (`docs/specs/serve.spec.md`
  * ABRD-37/54): the one owner of the words that say what was decided, by which
  * way and when. A yes/no line stores no way, so it reads `not recorded`; it is
  * never guessed. Callers pass only ruled lines, and a ruling names an option of its
