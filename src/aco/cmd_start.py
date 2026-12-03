@@ -27,7 +27,7 @@ _START_DESCRIPTION = (
 )
 
 
-class _Form(StrEnum):
+class Form(StrEnum):
     """The three lanes `start` opens, each named by the argument that selects it."""
 
     ITEM = "<item>"
@@ -37,10 +37,10 @@ class _Form(StrEnum):
 
 # Each option that only some forms take: its flag, its parsed attribute, and the forms it goes with.
 _FORM_OPTIONS = (
-    ("--slug", "slug", (_Form.ITEM,)),
-    ("--out-of-order", "out_of_order", (_Form.ITEM,)),
-    ("--scope", "scope", (_Form.ITEM, _Form.BRANCH)),
-    ("--no-item", "no_item", (_Form.PULL_REQUEST,)),
+    ("--slug", "slug", (Form.ITEM,)),
+    ("--out-of-order", "out_of_order", (Form.ITEM,)),
+    ("--scope", "scope", (Form.ITEM, Form.BRANCH)),
+    ("--no-item", "no_item", (Form.PULL_REQUEST,)),
 )
 
 
@@ -89,23 +89,33 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
     start.refused_combination = refused_combination
 
 
+def _given_forms(parsed: argparse.Namespace) -> list[Form]:
+    selected = {
+        Form.ITEM: parsed.item,
+        Form.BRANCH: parsed.branch,
+        Form.PULL_REQUEST: parsed.pull_request,
+    }
+    return [form for form, value in selected.items() if value is not None]
+
+
+def form(parsed: argparse.Namespace) -> Form:
+    """The one form a parsed command line names; `refused_combination` has refused any other."""
+    [named] = _given_forms(parsed)
+    return named
+
+
 def refused_combination(parsed: argparse.Namespace) -> str | None:
     """The parser's refusal of arguments that name no single lane or carry an option the
     lane's form does not take (START-32)."""
-    selected = {
-        _Form.ITEM: parsed.item,
-        _Form.BRANCH: parsed.branch,
-        _Form.PULL_REQUEST: parsed.pull_request,
-    }
-    given = [form for form, value in selected.items() if value is not None]
+    given = _given_forms(parsed)
     if len(given) != 1:
-        return f"name exactly one of {', '.join(_Form)}"
-    [form] = given
+        return f"name exactly one of {', '.join(Form)}"
+    [named] = given
     for flag, attribute, forms in _FORM_OPTIONS:
-        if getattr(parsed, attribute) is not None and form not in forms:
+        if getattr(parsed, attribute) is not None and named not in forms:
             return f"{flag} goes only with {' or '.join(forms)}"
-    if form is _Form.PULL_REQUEST and parsed.no_item is None:
-        return f"{_Form.PULL_REQUEST} requires --no-item"
+    if named is Form.PULL_REQUEST and parsed.no_item is None:
+        return f"{Form.PULL_REQUEST} requires --no-item"
     return None
 
 
@@ -270,9 +280,9 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
         is_toplevel=True,
     )
     lane = (
-        _item_lane(parsed, main_context)
-        if parsed.branch is None
-        else _branch_lane(parsed, main_context)
+        _branch_lane(parsed, main_context)
+        if form(parsed) is Form.BRANCH
+        else _item_lane(parsed, main_context)
     )
     target, branch = lane.target, lane.target.branch
     observed = main_context.observation

@@ -558,7 +558,7 @@ class RepositoryCommand:
 def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
     """`start --pr` runs the adoption `adopt` runs, for this session's own identity; `cli`
     chooses because a command never imports another (START-38)."""
-    if parsed.pull_request is None:
+    if cmd_start.form(parsed) is not cmd_start.Form.PULL_REQUEST:
         return cmd_start.run(parsed, context)
     parsed.agent = checkout.required_session_agent()
     return cmd_adopt.run(parsed, context)
