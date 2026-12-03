@@ -1,5 +1,5 @@
 """`lane_runs` behavior: the stored runs of a lane, their JSON file, whether a run follows the
-run before it, and the merges a begin and an add make (`specs/lane-record.spec.md`, "Stored
+run before it, and the merges a begin and an add make (`docs/specs/lane-record.spec.md`, "Stored
 runs"). Everything here is pure: the ancestry fact git answers is an argument."""
 
 import json

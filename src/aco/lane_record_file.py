@@ -1,4 +1,4 @@
-"""The lane record file a lane's agents state and `aco` reads (`specs/lane-record.spec.md`)."""
+"""The lane record file a lane's agents state and `aco` reads (`docs/specs/lane-record.spec.md`)."""
 
 import codecs
 import json
@@ -31,7 +31,7 @@ from .routing_line import (
 
 @dataclass(frozen=True)
 class LaneRecordFile:
-    """What a lane record file states (`specs/lane-record.spec.md`, LANREC-30..LANREC-37 and
+    """What a lane record file states (`docs/specs/lane-record.spec.md`, LANREC-30..LANREC-37 and
     LANREC-48), read once: the file is never stored."""
 
     stages: Mapping[RoutingStage, str]

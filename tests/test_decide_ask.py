@@ -1,4 +1,4 @@
-"""The per-item turn's card writer (`specs/mcp.spec.md`) on a fake forge, on both
+"""The per-item turn's card writer (`docs/specs/mcp.spec.md`) on a fake forge, on both
 storage pins."""
 
 import os

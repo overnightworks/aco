@@ -1,5 +1,5 @@
 /**
- * Pure projections over an option line (`specs/serve.spec.md` ABRD-36/37):
+ * Pure projections over an option line (`docs/specs/serve.spec.md` ABRD-36/37):
  * the one vocabulary owner for every string on the option card, so
  * `OptionCard.svelte` and the list and Decided views carry no wording of
  * their own. The row labels are the ruled English words of the decision

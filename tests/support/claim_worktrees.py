@@ -170,7 +170,7 @@ def lane_held_by_ada(branch: str, scope: tuple[str, ...]) -> tuple[Standing, ...
 
 def issueless_lane_refusal(branch: str) -> str:
     """The refusal of a lane command on `branch` outside `docs/` and `fix/`
-    that no lane claim holds (`specs/claim.spec.md` CLM-07), as stderr."""
+    that no lane claim holds (`docs/specs/claim.spec.md` CLM-07), as stderr."""
     return (
         f"ERROR: branch '{branch}' is not an issueless lane; pass an issue number, or "
         "check out a branch prefixed 'docs/' or 'fix/'\n"
@@ -192,7 +192,7 @@ def claimed_here(standpoint: Standpoint) -> protocol.ActiveClaim:
 
 
 def assert_json_refusal_object(err: str, out: str, *, reason: str) -> None:
-    """`--json` refusal (`specs/output.spec.md` OUT-01, OUT-03): stdout holds
+    """`--json` refusal (`docs/specs/output.spec.md` OUT-01, OUT-03): stdout holds
     the object `ok`, `reason`, `message` in that order, its `message` the
     sentence stderr printed after `ERROR: `. Compares the raw JSON text, so a
     reordering of that sequence fails."""

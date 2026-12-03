@@ -1,5 +1,5 @@
 """The pure parser and red verdict of the list of code built ahead of its
-caller (`specs/ahead-of-caller.spec.md`)."""
+caller (`docs/specs/ahead-of-caller.spec.md`)."""
 
 import pytest
 

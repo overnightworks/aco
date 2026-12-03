@@ -1,5 +1,5 @@
 """A `release --merged` names the first-ranked open item on its `next:` line with `first ` before
-the score when its level is `first` (`specs/landing-grammar.spec.md` LAND-49, `specs/next.spec.md`
+the score when its level is `first` (`docs/specs/landing-grammar.spec.md` LAND-49, `docs/specs/next.spec.md`
 NEXT-80, NEXT-88), under both storages."""
 
 from collections.abc import Callable

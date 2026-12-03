@@ -1,6 +1,6 @@
 """`aco land` where only the quality gate's own checks are red: the merge goes through
 `quality merge`, whose rows reach the terminal whole and whose ending the pull request, read
-once, decides (`specs/land.spec.md`, LANDCMD-79 to LANDCMD-100), against a fake `quality`."""
+once, decides (`docs/specs/land.spec.md`, LANDCMD-79 to LANDCMD-100), against a fake `quality`."""
 
 import shutil
 import signal

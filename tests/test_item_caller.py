@@ -1,4 +1,4 @@
-"""The block's one typed `caller` table (`specs/body-block.spec.md`): which kinds the codec
+"""The block's one typed `caller` table (`docs/specs/body-block.spec.md`): which kinds the codec
 reads and how each wrong or partial table is refused."""
 
 import pytest

@@ -1,4 +1,4 @@
-"""The shared ruling writer (`specs/rule.spec.md`) on a fake forge, on both storage pins."""
+"""The shared ruling writer (`docs/specs/rule.spec.md`) on a fake forge, on both storage pins."""
 
 import os
 import re

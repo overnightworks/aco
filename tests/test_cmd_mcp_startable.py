@@ -1,5 +1,5 @@
-"""`aco mcp`'s `read_startable` tool (`specs/mcp.spec.md`) against `aco board --json`
-(`specs/board.spec.md`), both run through the real CLI over real checkouts with bare
+"""`aco mcp`'s `read_startable` tool (`docs/specs/mcp.spec.md`) against `aco board --json`
+(`docs/specs/board.spec.md`), both run through the real CLI over real checkouts with bare
 remotes under one configured root; the forge is the only fake."""
 
 import json

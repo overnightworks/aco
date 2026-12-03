@@ -1,4 +1,4 @@
-"""The `step` table of an item's block (`specs/body-block.spec.md`): what refuses it,
+"""The `step` table of an item's block (`docs/specs/body-block.spec.md`): what refuses it,
 how it reads and how it renders, in the paste form and in the form stored before it."""
 
 import tomllib

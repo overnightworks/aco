@@ -1189,7 +1189,7 @@ def _write_incremental_state_tree(
 class TransitionSubject:
     """One transition's own commit-message identity: `text` is the human-facing subject
     line (`"claim issue 42"`, `"write item aco-xxxxxx"`), `trailers` the further
-    `key: value` lines its message ends with (`specs/lane-record.spec.md`), `committed_at`
+    `key: value` lines its message ends with (`docs/specs/lane-record.spec.md`), `committed_at`
     the Unix second its commit is dated when a trailer states a figure measured to it."""
 
     text: str

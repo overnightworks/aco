@@ -1,4 +1,4 @@
-"""The wait on a repository's board (`specs/wait.spec.md`, WAIT-14 to WAIT-21): it ends
+"""The wait on a repository's board (`docs/specs/wait.spec.md`, WAIT-14 to WAIT-21): it ends
 when `aco next` names an action or a line that waited on the operator no longer does.
 
 A cheap check only decides when to read: the signal files of items with a waiting line

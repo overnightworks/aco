@@ -1,4 +1,4 @@
-"""The per-item turn's step writer (`specs/mcp.spec.md`) on a fake forge: the
+"""The per-item turn's step writer (`docs/specs/mcp.spec.md`) on a fake forge: the
 `wait` and `step` it writes around the untouched `next`, the order of the body and the
 label, and what it refuses."""
 

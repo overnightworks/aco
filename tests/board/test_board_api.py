@@ -2,7 +2,7 @@
 
 Each test drives the real server, wire form, `aco` adapter and `aco`
 itself; only the forge is a fake whose items and request log the test
-reads, beside the calls at the board's port (specs/serve.spec.md).
+reads, beside the calls at the board's port (docs/specs/serve.spec.md).
 """
 
 import json

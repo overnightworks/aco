@@ -1,4 +1,4 @@
-"""The runs a lane stored with its claim (`specs/lane-record.spec.md`, "Stored runs").
+"""The runs a lane stored with its claim (`docs/specs/lane-record.spec.md`, "Stored runs").
 
 A run is begun at a start tip and later added with its end tip, the stages that ran and its lane
 record. The runs of one claim are one JSON file in the state tree; this module owns the file's

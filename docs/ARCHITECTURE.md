@@ -1,7 +1,7 @@
 # Architecture
 
 For an agent or maintainer who needs aco's mental model before changing it.
-Behaviour, printed literals and exit codes are in `specs/`; this page holds
+Behaviour, printed literals and exit codes are in `docs/specs/`; this page holds
 only what no spec owns.
 
 ## Context and Scope
@@ -9,7 +9,7 @@ only what no spec owns.
 aco coordinates agents working in one repository. Claims live in git, work
 items live on the forge, and the commands join the two. It runs no lease or
 coordination server. An agent
-host can start `aco mcp` for one session (`specs/mcp.spec.md`).
+host can start `aco mcp` for one session (`docs/specs/mcp.spec.md`).
 
 ```mermaid
 flowchart LR
@@ -67,7 +67,7 @@ flowchart LR
 ```
 
 - The **state ref** is one git ref on the configured canonical remote
-  (`canonical_remote` in `.aco/board.toml`; `specs/storage-pin.spec.md` owns
+  (`canonical_remote` in `.aco/board.toml`; `docs/specs/storage-pin.spec.md` owns
   its default). Its tree is the current state: `claims/`,
   `resources/`, `ids/`, `schema.toml` (the format version), `runs/<claim-id>.json`
   (lane runs, keyed by claim id so a release removes them) and, for a
@@ -76,13 +76,13 @@ flowchart LR
   to a new state (`protocol.apply`). The store commits it on the observed tip.
   A rejected push is not a failure by itself. The wire contract, the retry and
   failure semantics and the one forced write are in
-  `specs/ref-store-cas.spec.md`.
+  `docs/specs/ref-store-cas.spec.md`.
 - A resource is a number that must stay unique per resource name.
-  `specs/claim-record.spec.md` owns the allocation outcomes.
+  `docs/specs/claim-record.spec.md` owns the allocation outcomes.
 - The GitHub issue types `Container`, `Task`, `Bug` and `Feature` map to the
   four kinds; an unrecognized type maps to no kind, never guessed from a
   label. An item's contract is one fenced TOML block, specified in
-  `specs/body-block.spec.md`.
+  `docs/specs/body-block.spec.md`.
 - The **forge port** (`forge.py`) is the seam most commands use to reach a
   forge; its errors are typed, so no caller matches error text, and an adapter
   that cannot do an operation raises `ForgeUnsupportedError`. GitHub is the only forge adapter; the state-ref item
@@ -104,8 +104,8 @@ flowchart LR
 
 ## Runtime View
 
-The core flow of one lane; behaviour is in `specs/start.spec.md`,
-`specs/claim.spec.md`, `specs/land.spec.md` and `specs/release.spec.md`.
+The core flow of one lane; behaviour is in `docs/specs/start.spec.md`,
+`docs/specs/claim.spec.md`, `docs/specs/land.spec.md` and `docs/specs/release.spec.md`.
 
 ```mermaid
 sequenceDiagram
@@ -133,10 +133,10 @@ only shared state besides the forge.
 The recording store `aco recording add` fills lives in the machine's state directory; the response store lives in its cache directory. The board is a local process the
 operator starts with `aco serve`, by hand or by a unit; it keeps no
 coordination state of its own, only its access token file, the call record and the machine's response store; the
-root it scans comes from aco's config file (`specs/serve.spec.md`). `aco mcp` is the same
+root it scans comes from aco's config file (`docs/specs/serve.spec.md`). `aco mcp` is the same
 kind of process: an agent host starts it over stdio for one session and it ends
 when the host closes stdin; it keeps no state but the call record and the machine's response store and scans the same root
-(`specs/mcp.spec.md`). The process the host starts holds no tool code: each message runs
+(`docs/specs/mcp.spec.md`). The process the host starts holds no tool code: each message runs
 in a fresh `aco mcp --direct` from the installed package, so a reinstall reaches running
 sessions without a reconnect, which an interactive host would never repeat after the
 server exited. Nothing else is deployed.
@@ -146,14 +146,14 @@ server exited. Nothing else is deployed.
 ### Trust
 
 The trust model is cooperating clients: the state ref and `aco rule --via` are
-aids for cooperative agents (`specs/rule.spec.md` declares `--via` a tripwire;
-`specs/landing-grammar.spec.md` does the same for the landing check of a `deps` pull request's changed
-paths, LAND-71; `specs/lane-record.spec.md` for the landing checks of a lane record, LANREC-99 and LANREC-100, under aco#1064 line 1; `specs/body-block.spec.md` for the outcome checks that refuse closing, landing or releasing a running attempt, or ending one as kept without his board answer on the item), and they cover a landing through quality's merge door, which `aco land` runs after them (`specs/land.spec.md`, LANDCMD-79); whether the declarations the door honours match the operator's rulings is the independent review's to judge. The boundary against a lying agent is agents under their own OS user (platform#885), not built. The `record_answer` tool of `aco mcp` takes the
+aids for cooperative agents (`docs/specs/rule.spec.md` declares `--via` a tripwire;
+`docs/specs/landing-grammar.spec.md` does the same for the landing check of a `deps` pull request's changed
+paths, LAND-71; `docs/specs/lane-record.spec.md` for the landing checks of a lane record, LANREC-99 and LANREC-100, under aco#1064 line 1; `docs/specs/body-block.spec.md` for the outcome checks that refuse closing, landing or releasing a running attempt, or ending one as kept without his board answer on the item), and they cover a landing through quality's merge door, which `aco land` runs after them (`docs/specs/land.spec.md`, LANDCMD-79); whether the declarations the door honours match the operator's rulings is the independent review's to judge. The boundary against a lying agent is agents under their own OS user (platform#885), not built. The `record_answer` tool of `aco mcp` takes the
 agent's word that the operator spoke and checks nothing of it. Against anyone
 else the forge's permissions enforce who may write, and its edit history
 records afterward what was written; neither stops an agent acting under the
 operator's own identity. Claimants need push rights to the canonical remote.
-The board adds its own boundary (`specs/serve.spec.md`): a card reaches it only
+The board adds its own boundary (`docs/specs/serve.spec.md`): a card reaches it only
 from an item a member of the repository wrote (GitHub's `OWNER`, `MEMBER` or
 `COLLABORATOR` author association; an unknown association counts as a
 stranger's; a state-ref item counts as a member's, since only a writer of the
@@ -169,7 +169,7 @@ store. `aco mcp` and `aco fleet-plans` share the discovery and the concurrent re
 state of their own; their GitHub reads pass the response store. The write tools of `aco mcp` and the
 board's step answer each write one line or wait in the item's turn, and `record_said_twice` writes one new
 item per call, the session's word that he explained again
-(`specs/mcp.spec.md`, `specs/serve.spec.md`); `record_answer` refuses neither a
+(`docs/specs/mcp.spec.md`, `docs/specs/serve.spec.md`); `record_answer` refuses neither a
 closed item nor a non-member's, because the card's hash binds the answer to what
 the agent read. The ruling search of `ask` and `read_rulings` shows earlier
 rulings and applies none, and `read_rulings` writes nothing and answers single
@@ -184,7 +184,7 @@ backup of the cache directory holds it.
 
 `aco stats` compares two groups of lanes by the records on the state ref's
 release commits; it writes nothing and asks no forge
-(`specs/stats.spec.md`).
+(`docs/specs/stats.spec.md`).
 
 ### The GitHub call record
 
@@ -196,7 +196,7 @@ how it ended, and its shape: the method and the URL with every value reduced to 
 The record is always on and needs no setting, because the sessions worth measuring run for hours:
 one append is cheap against a `gh` process, and a past window can be read after the fact. Two
 files of at most 32 MiB each bound it. A failed write costs the command one warning and nothing
-else (`specs/github-calls.spec.md`).
+else (`docs/specs/github-calls.spec.md`).
 
 ### The GitHub response store
 
@@ -214,7 +214,7 @@ page that holds a full `per_page` and names no next page is read once more witho
 (`github_paging.py`); the parser that counts its rows lives there for that reason. `github_head.py`
 owns the parse of an answer's head, which paging, the store and the failure reading share. `whole_file.py`
 is the one owner of a write readers see whole, shared with the recording store and the lineage
-stamp (`specs/github-responses.spec.md`).
+stamp (`docs/specs/github-responses.spec.md`).
 
 ### The recording store
 
@@ -227,7 +227,7 @@ the machine and is the same under both storages. A card names a stored recording
 whose recording is missing or damaged, before it writes, and the board serves the verified bytes
 through its token-guarded `GET /api/recording/<digest>`, the page playing them from a `blob:`
 URL, and refuses an answer on a card whose file is missing or changed
-(`specs/recording.spec.md`, `specs/serve.spec.md`).
+(`docs/specs/recording.spec.md`, `docs/specs/serve.spec.md`).
 
 ### The per-item turn
 
@@ -259,7 +259,7 @@ withdrawn line, touch one signal file per item after the verified write, named
 by the same digest as the item's lock (`decide.item_signal_path`). `aco wait`
 watches that file's modification time instead of reading the item on every tick; the signal
 carries no content, names no asker and never fails a write
-(`specs/wait.spec.md`).
+(`docs/specs/wait.spec.md`).
 
 An idle head's `aco wait` without an item watches its own board
 (`board_wait.py`); no service stands behind it, because one head waits per
@@ -278,12 +278,12 @@ anchor is listed again only when the newest trunk landing or the day changed.
 `aco serve` is the one deployed process and the one logline host: it configures
 the fleet's logger once, as `aco-board`, and only `aco.board` imports it. After
 the URL its stdout is one JSON record per answered request plus its start and
-stop lines (`specs/serve.spec.md`). `aco mcp` keeps stdout for JSON-RPC, and no
+stop lines (`docs/specs/serve.spec.md`). `aco mcp` keeps stdout for JSON-RPC, and no
 other command logs.
 
 ### Proof strategy
 
-`specs/` owns each command's behaviour, with criterion IDs that tests
+`docs/specs/` owns each command's behaviour, with criterion IDs that tests
 cite. CI is the gate; its `quality` job runs the fleet quality gate,
 whose ratchets over `quality/baseline.toml` let size and complexity shrink
 but not grow.
@@ -300,7 +300,7 @@ but not grow.
   native fields (issue type, sub-issue, blocked-by), so each fact has one
   owner and no reader derives one from the body. Under the state-ref item
   store, the block's `[record]` table is that owner
-  (`specs/storage-pin.spec.md`).
+  (`docs/specs/storage-pin.spec.md`).
 - The state ref advances by a plain fast-forward push: a push already accepts
   fast-forwards and rejects the rest, which is the serialization needed.
 - A claim's holder changes only through `aco handover`, which records the takeover on
@@ -312,22 +312,22 @@ but not grow.
   two lanes racing for it serialize on the one ref. No cross-key invariant
   rests on a server capability.
 - The storage pin is read from configuration, never from forge capabilities
-  (`specs/storage-pin.spec.md`).
+  (`docs/specs/storage-pin.spec.md`).
 - Wide-scope thresholds are protocol constants, not configuration, so two
   fleets in one repository cannot disagree on what "too wide" means.
 - `.aco/board.toml` gains a setting only when that setting has a caller,
   because an option without one is upkeep with no user.
 - The board (`aco serve`, `src/aco/board/`, `frontend/`) is the operator's
   decision surface: his questions, from every repository under one root
-  (`repositories.py`, `specs/serve.spec.md` ABRD-14), in use and growing.
+  (`repositories.py`, `docs/specs/serve.spec.md` ABRD-14), in use and growing.
   Its Progress view keeps no state (`progress.py`, ABRD-131).
 - The state-ref item store is kept, unused today, for a repository without a
-  forge (`specs/storage-pin.spec.md`). Every change to `session`, `store` and
+  forge (`docs/specs/storage-pin.spec.md`). Every change to `session`, `store` and
   the item commands still carries both storage paths, deliberately.
 - `aco.card_contract` is aco's one library surface besides `__version__`: the Board app
   (overnightworks/board) imports it to check and name a card, and it imports
   only the standard library, aco's card grammar and the pure modules it
-  imports, so a library host loads no forge, store or command code (`specs/card-contract.spec.md`).
+  imports, so a library host loads no forge, store or command code (`docs/specs/card-contract.spec.md`).
 
 ## Not chosen
 

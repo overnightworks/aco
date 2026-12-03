@@ -1,4 +1,4 @@
-"""`aco stats` figures by stage choice and lanes with a miss (`specs/stats.spec.md`, STATS-33 to
+"""`aco stats` figures by stage choice and lanes with a miss (`docs/specs/stats.spec.md`, STATS-33 to
 STATS-41) through the real CLI over a real state ref that holds recorded releases."""
 
 import json

@@ -1,4 +1,4 @@
-"""`aco release --merged` of a work item that is an attempt (`specs/release.spec.md` REL-76,
+"""`aco release --merged` of a work item that is an attempt (`docs/specs/release.spec.md` REL-76,
 REL-77): a running attempt is not closed by the release, its claim stays live. The forge is the
 only fake; the claims and the state-ref items are real."""
 

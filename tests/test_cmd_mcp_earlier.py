@@ -1,5 +1,5 @@
 """`aco mcp`'s ask answer shows the operator's nearest rulings for the card's words
-(`specs/mcp.spec.md`) through `cli.main(["mcp", "--direct"])` over the board's test forge."""
+(`docs/specs/mcp.spec.md`) through `cli.main(["mcp", "--direct"])` over the board's test forge."""
 
 from collections.abc import Callable
 from datetime import date

@@ -1,4 +1,4 @@
-"""The `mcp` command (`specs/mcp.spec.md`): the stdio loop, the inbox and
+"""The `mcp` command (`docs/specs/mcp.spec.md`): the stdio loop, the inbox and
 startable and rulings reads and the card, answer, step and said-twice writes it serves."""
 
 import argparse

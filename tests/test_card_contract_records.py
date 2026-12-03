@@ -1,4 +1,4 @@
-"""The `ask` arguments and answer records read from JSON (`specs/card-contract.spec.md`)."""
+"""The `ask` arguments and answer records read from JSON (`docs/specs/card-contract.spec.md`)."""
 
 from collections.abc import Callable, MutableMapping
 from dataclasses import FrozenInstanceError

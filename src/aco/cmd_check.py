@@ -1,4 +1,4 @@
-"""The `check` command (`specs/check.spec.md`)."""
+"""The `check` command (`docs/specs/check.spec.md`)."""
 # ruff: noqa: T201 - the check command writes its result lines to stdout
 
 import argparse
@@ -90,7 +90,7 @@ _CheckSubject = _NumberSubject | _TrunkSubject
 
 
 class _CheckReason(StrEnum):
-    """`aco check`'s own `--json` `reason` vocabulary (`specs/check.spec.md`):
+    """`aco check`'s own `--json` `reason` vocabulary (`docs/specs/check.spec.md`):
     `valid` the only exit `0`; `blocked` the only exit `3`
     (a valid, complete issue with an open dependency); every other member
     exits `2`. `valid`/`malformed`/`incomplete` mirror

@@ -1,4 +1,4 @@
-"""The rules the `step` tool applies to a new step (`specs/mcp.spec.md`, MCP-90 to MCP-93):
+"""The rules the `step` tool applies to a new step (`docs/specs/mcp.spec.md`, MCP-90 to MCP-93):
 word limits, one line, and one link or one command as the paste."""
 
 import pytest

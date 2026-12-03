@@ -1,4 +1,4 @@
-"""The figures of one group of recorded lanes (`specs/stats.spec.md`).
+"""The figures of one group of recorded lanes (`docs/specs/stats.spec.md`).
 
 Pure: it takes lanes already read from the state ref and touches no git, forge or clock."""
 

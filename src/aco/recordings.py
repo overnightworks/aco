@@ -1,5 +1,5 @@
 """The recording store: a short recording of a real surface, kept on this machine under
-the digest of its bytes (`specs/recording.spec.md`). The name of a stored file is always the
+the digest of its bytes (`docs/specs/recording.spec.md`). The name of a stored file is always the
 digest this module computed over the bytes, never text a caller gave."""
 
 import argparse

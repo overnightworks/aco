@@ -1,4 +1,4 @@
-"""The `serve` command (`specs/serve.spec.md`)."""
+"""The `serve` command (`docs/specs/serve.spec.md`)."""
 
 import argparse
 

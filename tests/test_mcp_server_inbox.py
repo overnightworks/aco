@@ -1,4 +1,4 @@
-"""`read_inbox`'s argument, schema and text (`specs/mcp.spec.md`), driven without a
+"""`read_inbox`'s argument, schema and text (`docs/specs/mcp.spec.md`), driven without a
 process: a message in, the answer line out."""
 
 import json

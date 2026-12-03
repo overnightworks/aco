@@ -1,4 +1,4 @@
-"""The role a session names in `ACO_ROLE` (`specs/mcp.spec.md`, MCP-104 to MCP-109): `ask`
+"""The role a session names in `ACO_ROLE` (`docs/specs/mcp.spec.md`, MCP-104 to MCP-109): `ask`
 and `step` store it as `asked_by`, `read_inbox` lists it, and a session that names none, or an
 invalid one, stores nothing."""
 

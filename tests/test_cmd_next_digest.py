@@ -1,6 +1,6 @@
 """`aco next --digest` through the CLI on real git under `github`: each live claim with its
 worktree, pull request and stored runs, the worktrees no claim names and a red trunk, then
-what plain `aco next` prints (`specs/next.spec.md`, NEXT-89..NEXT-107). The forge is the only
+what plain `aco next` prints (`docs/specs/next.spec.md`, NEXT-89..NEXT-107). The forge is the only
 fake."""
 
 import json

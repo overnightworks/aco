@@ -1,4 +1,4 @@
-"""The wait on a board and the recurring audits (`specs/wait.spec.md`, WAIT-23, WAIT-24): the end a
+"""The wait on a board and the recurring audits (`docs/specs/wait.spec.md`, WAIT-23, WAIT-24): the end a
 due audit brings, and the key (newest trunk landing, today) under which the anchor is listed
 again, with the time, the trunk and the forge as the existing wait tests control them."""
 

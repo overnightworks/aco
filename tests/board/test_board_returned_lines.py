@@ -1,5 +1,5 @@
 """The board lists an open option line its head has been sent back as returned
-(specs/serve.spec.md: ABRD-61, ABRD-62), driven through the real server, wire form and
+(docs/specs/serve.spec.md: ABRD-61, ABRD-62), driven through the real server, wire form and
 `aco` adapter against the real `aco` over a fake forge."""
 
 from datetime import date

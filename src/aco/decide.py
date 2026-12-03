@@ -1,10 +1,10 @@
-"""The one read-modify-write of an item's block (`specs/rule.spec.md`,
-`specs/withdraw.spec.md`, `specs/mcp.spec.md`): `aco rule`, `aco withdraw`, the
+"""The one read-modify-write of an item's block (`docs/specs/rule.spec.md`,
+`docs/specs/withdraw.spec.md`, `docs/specs/mcp.spec.md`): `aco rule`, `aco withdraw`, the
 decision board and the MCP `ask`, `record_answer`, `step` and `answer_step` read an item through the
 target gate and write its folded body once, here, so every ruling, withdrawal, card and
 step takes the same path; the MCP `record_said_twice` opens, labels and closes its one record
 item here beside `step`'s, and a ruling or a line withdrawal touches the item's signal
-(`specs/wait.spec.md`). `item_lock` serializes the writers of one item on this
+(`docs/specs/wait.spec.md`). `item_lock` serializes the writers of one item on this
 machine; `turn` is that lock plus the fresh read, and a writer that judges from
 another read (`aco cut`) holds `item_lock` alone."""
 

@@ -1,5 +1,5 @@
 """`aco item edit --size`, `--whole` and `--caller` write the item's body in the item's turn
-(`specs/item.spec.md` ITEM-65), on the real checkout of a GitHub-hosted board. The
+(`docs/specs/item.spec.md` ITEM-65), on the real checkout of a GitHub-hosted board. The
 forge is the only fake."""
 
 import json

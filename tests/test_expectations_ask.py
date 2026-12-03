@@ -1,4 +1,4 @@
-"""The pure fold that puts one asked card on an item body (`specs/mcp.spec.md`)."""
+"""The pure fold that puts one asked card on an item body (`docs/specs/mcp.spec.md`)."""
 
 from datetime import date
 

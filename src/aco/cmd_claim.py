@@ -1,4 +1,4 @@
-"""The `claim` command (`specs/claim.spec.md`)."""
+"""The `claim` command (`docs/specs/claim.spec.md`)."""
 # ruff: noqa: T201 - the claim command writes its result lines to stdout
 
 import argparse
@@ -150,7 +150,7 @@ class ScopeVersioning:
 
 class ClaimReason(StrEnum):
     """`aco claim`'s own `--json` `reason` vocabulary (
-    `specs/claim.spec.md`): `claimed` the only success. `precondition_failed`
+    `docs/specs/claim.spec.md`): `claimed` the only success. `precondition_failed`
     covers the shared `checks` array `refuse_claim` reports (out-of-order,
     blocked, container, closed/missing, body-incomplete, missing-parent --
     CLM-08..14). `target_invalid` and `body_invalid` are the two failures a

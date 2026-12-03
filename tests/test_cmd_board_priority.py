@@ -1,5 +1,5 @@
 """`aco board --json` gives every item a level and its source, and orders by it
-(`specs/next.spec.md` NEXT-78..87, `specs/board.spec.md` BOARD-73..75). The forge is the only
+(`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-73..75). The forge is the only
 fake."""
 
 import json

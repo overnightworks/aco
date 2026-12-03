@@ -1,6 +1,6 @@
 """`aco lane-record show` through the CLI on real git, under both storages: the runs stored with a
 claim, whether the lane is complete and the figures computed from them, as text and as JSON
-(`specs/lane-record.spec.md`, LANREC-71..LANREC-88)."""
+(`docs/specs/lane-record.spec.md`, LANREC-71..LANREC-88)."""
 
 import json
 from collections.abc import Mapping

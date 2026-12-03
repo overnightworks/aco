@@ -4,7 +4,7 @@
 repository: a compare-and-swap git ref, `refs/aco/state`, on the repository's
 canonical remote. It is provider-neutral: Codex, Claude, Grok and people use the
 same contract. Read this file to install `aco` and run one lane; each command's
-exact behaviour is in its spec under `specs/`.
+exact behaviour is in its spec under `docs/specs/`.
 
 ## What aco is for, and is not
 
@@ -37,19 +37,19 @@ Identity comes from the first of `ACO_AGENT`, `GROK_SESSION_ID`,
 one is unusable (START-03).
 A repository adopts aco by landing one commit that adds an
 empty `.aco/board.toml` and nothing else, then runs `aco bootstrap` once to
-create the state ref (`specs/bootstrap.spec.md`, `specs/storage-pin.spec.md`).
+create the state ref (`docs/specs/bootstrap.spec.md`, `docs/specs/storage-pin.spec.md`).
 After that: `aco next` names the one next action (pull, cut, check or close
 an item), `aco start <n>` creates its worktree and branch and claims its
 scope, `aco brief <n>` prints what a builder starts from, and
 `aco land <pull request> --head <sha>`, from a clean default-branch checkout,
 merges a green pull request pinned to the head the reviewers saw, once the lane's
-record names its risk class and an approving review of that head, and releases the claim (`specs/start.spec.md`,
-`specs/brief.spec.md`, `specs/land.spec.md`).
+record names its risk class and an approving review of that head, and releases the claim (`docs/specs/start.spec.md`,
+`docs/specs/brief.spec.md`, `docs/specs/land.spec.md`).
 `aco recording add FILE` stores a WebM or MP4 recording of a real surface on this machine
-under its digest and prints it (`specs/recording.spec.md`).
+under its digest and prints it (`docs/specs/recording.spec.md`).
 
 A head with nothing to do runs `aco wait` in the background; it ends when `aco next`
-names something to do, a recurring audit is due or a card is ruled (`specs/wait.spec.md`).
+names something to do, a recurring audit is due or a card is ruled (`docs/specs/wait.spec.md`).
 
 ## Other modes
 
@@ -57,35 +57,35 @@ names something to do, a recurring audit is due or a card is ruled (`specs/wait.
   claims without an issue; the pull request carries `No-Item: docs|fix|deps`
   (a dependabot pull request without the line counts as `deps`) and
   `aco release --merged <pull request>` ends the claim once the forge shows the
-  merge (`specs/claim.spec.md`, `specs/landing-grammar.spec.md`).
+  merge (`docs/specs/claim.spec.md`, `docs/specs/landing-grammar.spec.md`).
 - **Foreign pull requests.** `aco adopt <pull request> --no-item <kind>` turns
-  a bot's pull request into such a lane (`specs/adopt.spec.md`).
+  a bot's pull request into such a lane (`docs/specs/adopt.spec.md`).
 - **No forge.** Pinning `storage = "state-ref"` keeps items as files; use
   `aco item new/show/edit/close` and land with a `Work-Item:` trailer on the
   trunk commit; `aco release --merged <sha>` checks the local trunk, not a forge
-  (`specs/storage-pin.spec.md`, `specs/item.spec.md`, `specs/release.spec.md`).
+  (`docs/specs/storage-pin.spec.md`, `docs/specs/item.spec.md`, `docs/specs/release.spec.md`).
 
 ## Configuration
 
 A tracked `.aco/board.toml` on the trunk may set these top-level keys; any
-other key is refused by name (`specs/storage-pin.spec.md`).
+other key is refused by name (`docs/specs/storage-pin.spec.md`).
 
 | Key | Meaning (default) |
 |---|---|
 | `storage` | `"github"` (default) or `"state-ref"` |
 | `canonical_remote` | git remote holding the state ref and naming the trunk (`origin`) |
 | `idea_label` | label marking an idea, never proposed by `next` (`idea`) |
-| `merge_method` | `"merge"` or `"squash"` for `aco land`; absent, a squash where the forge allows one, else a merge commit; where a merge queue applies, the queue's own method (`specs/land.spec.md`) |
+| `merge_method` | `"merge"` or `"squash"` for `aco land`; absent, a squash where the forge allows one, else a merge commit; where a merge queue applies, the queue's own method (`docs/specs/land.spec.md`) |
 | `lane_shared` | the paths a lane's changes never count as outside its claim or as meeting another; a trailing `/` covers a directory |
 | `dependency_paths` | paths a `No-Item: deps` pull request may change; a trailing `/` covers a directory |
 | `production_paths` | paths whose changes count toward a lane record's production size; a trailing `/` covers a directory; paths also listed in `dependency_paths` do not count |
 | `surface_paths` | paths whose touched files `aco brief --json` lists as `touched_surfaces`; a trailing `/` covers a directory |
-| `audit` | recurring audits as `[[audit]]` tables (`name`, `label`, `landings`, `days`, `run`); `aco next` prints one as due once its landings or days passed since the commit named by the newest `audited through <sha>` line of an issue with the label (`specs/next.spec.md`); none by default |
+| `audit` | recurring audits as `[[audit]]` tables (`name`, `label`, `landings`, `days`, `run`); `aco next` prints one as due once its landings or days passed since the commit named by the newest `audited through <sha>` line of an issue with the label (`docs/specs/next.spec.md`); none by default |
 
 Code built ahead of its caller is listed in a tracked
 `.aco/ahead-of-caller.toml` as `[[code]]` entries (`path`, `item`, `reason`);
 `aco next` prints a line for each entry whose item is closed, missing, a pull
-request or unreadable (`specs/ahead-of-caller.spec.md`).
+request or unreadable (`docs/specs/ahead-of-caller.spec.md`).
 
 ## Board
 
@@ -99,7 +99,7 @@ expectation lines of every checkout directly under the `root` in `~/.config/aco/
 Other… or Unclear, stored all or none), and lists the decided ones; the
 access token travels only in the printed URL's `#` fragment and survives
 restarts in a user-only file (deleting it rotates the token)
-(`specs/serve.spec.md`). After the URL, every line on standard output is one JSON
+(`docs/specs/serve.spec.md`). After the URL, every line on standard output is one JSON
 log record, one per answered request plus the start and stop lines. The browser app
 lives in `frontend/`; its build output is committed under `src/aco/board/static/`.
 With `board_port` set, `aco board --url [<item> [--line K]]` prints the board's address, an
@@ -125,9 +125,9 @@ operator's chat answer to a step through the board's writer, and its tool
 `record_said_twice` records that he had to explain something again: it opens one
 closed item labelled `said-twice` whose block holds the cause, the record concerned and
 his words, answering the item that stands when the same call repeats
-(`specs/mcp.spec.md`).
+(`docs/specs/mcp.spec.md`).
 A session started with `ACO_ROLE` in its environment has `ask`, `step` and `record_said_twice` store that role
-as `asked_by` (`recorded_by` for the record), and `read_inbox` lists it (`specs/mcp.spec.md`).
+as `asked_by` (`recorded_by` for the record), and `read_inbox` lists it (`docs/specs/mcp.spec.md`).
 The read-only tool `read_startable` returns, for each of those repositories,
 every startable item in rank order with its caller's kind, every container `aco next` would cut and
 the due recurring audits, or why its board could not be read.
@@ -150,19 +150,19 @@ registers it.
 
 Most commands accept `--json` and print one object on stdout, refusals
 included. Read the exit code first, then `ok` and `reason`; branch on `reason`,
-never on prose (`specs/output.spec.md`).
+never on prose (`docs/specs/output.spec.md`).
 
 ## Commands and their specs
 
 `aco --help` lists the commands and `aco <command> --help` their flags. Each
 command's behaviour, printed literals, exit codes and `--json` shapes are in
-`specs/<command>.spec.md`. The
+`docs/specs/<command>.spec.md`. The
 rules several commands share (output envelope, body block, claim record,
 landing grammar, storage pin, state ref transport) are in
-[`specs/`](specs/) too.
+[`docs/specs/`](docs/specs/) too.
 
 ## Documentation
 
 [`docs/VISION.md`](docs/VISION.md) says why aco exists and what it is not,
-`specs/` holds the behaviour contracts, and
+`docs/specs/` holds the behaviour contracts, and
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) how aco works.

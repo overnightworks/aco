@@ -1,4 +1,4 @@
-"""The `reset` command (`specs/reset.spec.md`)."""
+"""The `reset` command (`docs/specs/reset.spec.md`)."""
 # ruff: noqa: T201 - the reset command writes its result lines to stdout
 
 import argparse

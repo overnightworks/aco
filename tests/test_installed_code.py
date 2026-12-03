@@ -1,4 +1,4 @@
-"""Whether a process loaded one complete install of aco (`specs/mcp.spec.md`,
+"""Whether a process loaded one complete install of aco (`docs/specs/mcp.spec.md`,
 MCP-83, MCP-88), driven over a purelib directory the test writes."""
 
 import runpy

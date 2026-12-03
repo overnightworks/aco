@@ -1,5 +1,5 @@
 """The per-repository read over the GitHub adapter's listing
-(specs/serve.spec.md, ABRD-06): a card reaches the operator only from an item
+(docs/specs/serve.spec.md, ABRD-06): a card reaches the operator only from an item
 a member of the repository wrote."""
 
 import threading

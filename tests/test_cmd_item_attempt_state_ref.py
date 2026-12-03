@@ -1,5 +1,5 @@
 """`aco item close` and `aco item edit` of an item whose `attempt` runs
-(`specs/body-block.spec.md` BODY-160, BODY-162), on a real `storage = "state-ref"` checkout and a
+(`docs/specs/body-block.spec.md` BODY-160, BODY-162), on a real `storage = "state-ref"` checkout and a
 bare `file://` remote."""
 
 import json

@@ -1,4 +1,4 @@
-"""The rows `aco rulings` lists (`specs/rulings.spec.md`) and their two
+"""The rows `aco rulings` lists (`docs/specs/rulings.spec.md`) and their two
 renderings, free of output; `aco rulings` (`cmd_rulings`) emits them."""
 
 from collections.abc import Iterable

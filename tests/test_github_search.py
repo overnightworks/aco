@@ -1,4 +1,4 @@
-"""The GitHub adapter of the search for ruling items (`specs/mcp.spec.md`,
+"""The GitHub adapter of the search for ruling items (`docs/specs/mcp.spec.md`,
 MCP-65, MCP-113), driven with a fake command runner."""
 
 import json

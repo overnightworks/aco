@@ -1,5 +1,5 @@
 """The recurring audits a repository declares in `.aco/board.toml`: the entry,
-its anchor line and the pure due rule (`specs/next.spec.md`)."""
+its anchor line and the pure due rule (`docs/specs/next.spec.md`)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

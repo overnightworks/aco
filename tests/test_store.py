@@ -2336,7 +2336,7 @@ def _source_message_texts() -> list[str]:
 def _spec_texts() -> list[str]:
     return [
         path.read_text(encoding="utf-8")
-        for path in sorted((_REPOSITORY_ROOT / "specs").glob("*.spec.md"))
+        for path in sorted((_REPOSITORY_ROOT / "docs" / "specs").glob("*.spec.md"))
     ]
 
 

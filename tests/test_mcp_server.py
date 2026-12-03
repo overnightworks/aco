@@ -1,4 +1,4 @@
-"""The MCP server's replies (`specs/mcp.spec.md`), driven without a process: a
+"""The MCP server's replies (`docs/specs/mcp.spec.md`), driven without a process: a
 message in, the answer line out, the inbox read a function the test passes."""
 
 import json

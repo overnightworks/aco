@@ -1,4 +1,4 @@
-"""`aco outcome ITEM OUTCOME` (`specs/outcome.spec.md`) on a real `storage = "state-ref"`
+"""`aco outcome ITEM OUTCOME` (`docs/specs/outcome.spec.md`) on a real `storage = "state-ref"`
 checkout and a bare `file://` remote. The GitHub twins live in `test_cmd_outcome.py`."""
 
 import json

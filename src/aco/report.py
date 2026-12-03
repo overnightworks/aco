@@ -1,5 +1,5 @@
 """The CLI's `--json` flag, the shared `--line` parser, output envelope, refusal rendering
-(`specs/output.spec.md`) and the piped-body reader every stdin-fed command
+(`docs/specs/output.spec.md`) and the piped-body reader every stdin-fed command
 shares."""
 # ruff: noqa: T201 - the one owner of the JSON envelope and the error line
 
@@ -74,7 +74,7 @@ def read_piped_body() -> str:
 
 
 def emit_json(ok: bool, reason: StrEnum, **payload: object) -> None:
-    """The one `--json` envelope owner (`specs/output.spec.md`):
+    """The one `--json` envelope owner (`docs/specs/output.spec.md`):
     `ok` and `reason` always print first, in that order -- `reason` a
     stable enum token, never an `error` object -- then the payload in the
     order given, with an optional `message` (free prose) moved last so a
@@ -151,7 +151,7 @@ def refuse(
 
 class BodyCheckReason(StrEnum):
     """The `--json` `reason` of a refusal that answers the forge's check of a
-    body write (`specs/output.spec.md`): shared by every writer that answers it."""
+    body write (`docs/specs/output.spec.md`): shared by every writer that answers it."""
 
     OVERWRITTEN = "overwritten"
     NOT_VERIFIED = "not_verified"
@@ -159,7 +159,7 @@ class BodyCheckReason(StrEnum):
 
 class ForgeReachReason(StrEnum):
     """The `--json` `reason` of a refusal whose cause is a forge aco could not
-    reach (`specs/output.spec.md`): shared by every command that tells it from
+    reach (`docs/specs/output.spec.md`): shared by every command that tells it from
     a forge that refused."""
 
     UNREACHABLE = "unreachable"

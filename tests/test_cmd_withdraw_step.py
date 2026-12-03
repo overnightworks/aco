@@ -1,4 +1,4 @@
-"""`aco withdraw ITEM --step` (`specs/withdraw.spec.md`): a head takes back its own step
+"""`aco withdraw ITEM --step` (`docs/specs/withdraw.spec.md`): a head takes back its own step
 through a real GitHub checkout, injecting only at the forge boundary, and through a real
 state-ref checkout."""
 

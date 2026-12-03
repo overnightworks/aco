@@ -1,5 +1,5 @@
 """`aco item new --caller` writes the item's `[caller]` table under both storages
-(`specs/item.spec.md` ITEM-87, ITEM-62): into the block the flags build, into a piped block
+(`docs/specs/item.spec.md` ITEM-87, ITEM-62): into the block the flags build, into a piped block
 that lacks it, kept when a piped one carries an equal table. The forge is the only fake."""
 
 import pytest

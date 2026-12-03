@@ -1,4 +1,4 @@
-"""The block's one typed `handover` (`specs/body-block.spec.md`): reading, refusing, writing."""
+"""The block's one typed `handover` (`docs/specs/body-block.spec.md`): reading, refusing, writing."""
 
 from datetime import date
 

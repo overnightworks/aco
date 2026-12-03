@@ -1,4 +1,4 @@
-"""`aco item show` under `storage = "state-ref"`: the parent in its header (specs/item.spec.md)."""
+"""`aco item show` under `storage = "state-ref"`: the parent in its header (docs/specs/item.spec.md)."""
 
 from pathlib import Path
 

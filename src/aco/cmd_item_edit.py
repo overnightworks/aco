@@ -1,4 +1,4 @@
-"""`aco item edit` (`specs/item.spec.md`): the whole-body replacement against `--base`, the
+"""`aco item edit` (`docs/specs/item.spec.md`): the whole-body replacement against `--base`, the
 narrow writes of the block fields in `BLOCK_FIELDS` and of `--now-append`, and the narrow
 `--kind` write."""
 # ruff: noqa: T201 - the item command writes its result lines to stdout

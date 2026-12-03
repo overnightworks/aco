@@ -1,5 +1,5 @@
 """What `aco land` makes of a pull request's own checks and of the default branch's: the names still
-running, the first that failed, and the refusal their state earns (`specs/land.spec.md`)."""
+running, the first that failed, and the refusal their state earns (`docs/specs/land.spec.md`)."""
 
 from collections.abc import Callable
 from dataclasses import dataclass

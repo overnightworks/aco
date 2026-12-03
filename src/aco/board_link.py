@@ -3,7 +3,7 @@
 
 The token and the optional selection ride in the fragment, which a browser
 never sends back to the server, so the shell at `PAGE_PATH` needs no token to
-answer it (`specs/serve.spec.md` ABRD-10).
+answer it (`docs/specs/serve.spec.md` ABRD-10).
 """
 
 import os

@@ -1,5 +1,5 @@
 """The progress each repo carries in `GET /api/board`, over the real `aco` read
-and a fake forge (specs/serve.spec.md, ABRD-131 to ABRD-137)."""
+and a fake forge (docs/specs/serve.spec.md, ABRD-131 to ABRD-137)."""
 
 from typing import Any, cast
 

@@ -1,4 +1,4 @@
-"""The block's one typed `said_twice` table (`specs/body-block.spec.md`): which tables the
+"""The block's one typed `said_twice` table (`docs/specs/body-block.spec.md`): which tables the
 codec reads and how each wrong one is refused. The words table's own rules are
 `tests/test_item_quote.py`."""
 

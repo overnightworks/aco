@@ -1,4 +1,4 @@
-"""The public contract of a card asked at the centre (`specs/card-contract.spec.md`): the
+"""The public contract of a card asked at the centre (`docs/specs/card-contract.spec.md`): the
 card's JSON schema, its defects outside an item body, its `card_hash`, and the records of
 the `ask` arguments and answer, read strictly from decoded JSON. The card grammar stays
 the one owner of the card's keys, rules, defects and hash; this module owns only the wire.

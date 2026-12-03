@@ -1,4 +1,4 @@
-"""What a bare `aco wait` costs the forge in requests while probes hit (`specs/wait.spec.md`,
+"""What a bare `aco wait` costs the forge in requests while probes hit (`docs/specs/wait.spec.md`,
 WAIT-27): a fake forge counts every request, a fake probe every answer that is billed, and the
 real command ticks over a board with a container and an item with a dependency."""
 

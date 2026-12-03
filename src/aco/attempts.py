@@ -1,4 +1,4 @@
-"""What was tried on a repository's board (`specs/mcp.spec.md`): the members' items that
+"""What was tried on a repository's board (`docs/specs/mcp.spec.md`): the members' items that
 carry an `attempt` table, each as one row, and the per-repository read that lists them
 under either storage. The read writes nothing."""
 

@@ -1,5 +1,5 @@
 """The board's aco source over the real aco and the file-backed forge
-(specs/serve.spec.md): what one read lists (ABRD-06, ABRD-07, ABRD-60), and
+(docs/specs/serve.spec.md): what one read lists (ABRD-06, ABRD-07, ABRD-60), and
 what one decision reads and writes (ABRD-02, ABRD-41, ABRD-78)."""
 
 import http.client

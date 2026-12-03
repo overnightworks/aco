@@ -1,4 +1,4 @@
-"""The response store (`specs/github-responses.spec.md`): the answer of every plain GitHub REST
+"""The response store (`docs/specs/github-responses.spec.md`): the answer of every plain GitHub REST
 read is kept on this machine and asked for again with its ETag, through the real `gh` boundary
 over the one fake `gh`. The store never answers without asking GitHub."""
 

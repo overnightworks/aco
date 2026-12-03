@@ -1,4 +1,4 @@
-"""The recording store (`specs/recording.spec.md`, RECORDING-01 to RECORDING-09), written to a
+"""The recording store (`docs/specs/recording.spec.md`, RECORDING-01 to RECORDING-09), written to a
 temporary state directory with tiny made-up files that carry the right leading bytes."""
 
 import hashlib

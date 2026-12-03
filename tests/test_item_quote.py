@@ -1,4 +1,4 @@
-"""The words table of a record that quotes the operator (`specs/body-block.spec.md`): its
+"""The words table of a record that quotes the operator (`docs/specs/body-block.spec.md`): its
 rules, and a render that reads back equal."""
 
 import tomllib

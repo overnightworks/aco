@@ -1,5 +1,5 @@
 """`aco lane-record begin`, `add` and `show` name a claim by `--branch` for every claim kind
-(`specs/lane-record.spec.md`, "Stored runs")."""
+(`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import json
 from dataclasses import replace

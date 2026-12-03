@@ -1,4 +1,4 @@
-"""The merge door path of the `land` command (`specs/land.spec.md`): where a pull request whose
+"""The merge door path of the `land` command (`docs/specs/land.spec.md`): where a pull request whose
 only red checks are the quality gate's own merges through `quality merge`, and what `aco land`
 makes of that command's ending. `cmd_land` decides when this path runs and what follows a merge."""
 # ruff: noqa: T201 - the kill line is written to stderr as it happens

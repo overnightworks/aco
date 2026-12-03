@@ -1,4 +1,4 @@
-"""The `shown` key of an ended `[attempt]` (`specs/body-block.spec.md`, BODY-170..BODY-176):
+"""The `shown` key of an ended `[attempt]` (`docs/specs/body-block.spec.md`, BODY-170..BODY-176):
 a kept attempt names a line of the same item that he ruled on the board."""
 
 import pytest

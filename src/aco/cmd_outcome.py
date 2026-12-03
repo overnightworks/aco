@@ -1,4 +1,4 @@
-"""The `outcome` command (`specs/outcome.spec.md`): how an item's attempt ended."""
+"""The `outcome` command (`docs/specs/outcome.spec.md`): how an item's attempt ended."""
 # ruff: noqa: T201 - the outcome command writes its result line to stdout
 
 import argparse
@@ -64,7 +64,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
 
 
 class _OutcomeReason(StrEnum):
-    """`aco outcome`'s own `--json` `reason` vocabulary (`specs/outcome.spec.md`):
+    """`aco outcome`'s own `--json` `reason` vocabulary (`docs/specs/outcome.spec.md`):
     `ended` is the success."""
 
     ENDED = "ended"

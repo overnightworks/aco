@@ -1,4 +1,4 @@
-"""The `rule` command (`specs/rule.spec.md`)."""
+"""The `rule` command (`docs/specs/rule.spec.md`)."""
 # ruff: noqa: T201 - the rule command writes its result lines to stdout
 
 import argparse
@@ -110,7 +110,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
 
 
 class _RuleReason(StrEnum):
-    """`aco rule`'s own `--json` `reason` vocabulary (`specs/rule.spec.md`):
+    """`aco rule`'s own `--json` `reason` vocabulary (`docs/specs/rule.spec.md`):
     `ruled` and `returned` are the successes."""
 
     RULED = "ruled"

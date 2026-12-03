@@ -172,7 +172,7 @@ class LandedRelease:
     the `storage = "state-ref"` counterpart of `MergedRelease` for a
     repository with no forge pull request to verify -- `commit` is the
     first-parent trunk commit `release --merged <sha|empty>` resolved
-    (LAND-47/LAND-52, `specs/landing-grammar.spec.md`)."""
+    (LAND-47/LAND-52, `docs/specs/landing-grammar.spec.md`)."""
 
     commit: ObjectId
 

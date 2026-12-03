@@ -1,4 +1,4 @@
-"""The figures a release states and the runs file it expects (`specs/lane-record.spec.md`,
+"""The figures a release states and the runs file it expects (`docs/specs/lane-record.spec.md`,
 "Stored runs"): the stored runs when the claim has any, else the record file, else the routing
 line, against a real repository that holds the runs blobs."""
 

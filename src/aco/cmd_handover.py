@@ -1,4 +1,4 @@
-"""The `handover` command (`specs/handover.spec.md`): the acting session takes over the claim a
+"""The `handover` command (`docs/specs/handover.spec.md`): the acting session takes over the claim a
 predecessor session held; an item records who took over from whom and why, a lane claim has
 only its claim transition."""
 # ruff: noqa: T201 - the handover command writes its result line to stdout
@@ -19,7 +19,7 @@ _COMMAND = "handover"
 
 
 class _HandoverReason(StrEnum):
-    """`aco handover`'s own `--json` `reason` vocabulary (`specs/handover.spec.md`):
+    """`aco handover`'s own `--json` `reason` vocabulary (`docs/specs/handover.spec.md`):
     `handed_over` and `already_handed_over` are the successes."""
 
     HANDED_OVER = "handed_over"

@@ -1,4 +1,4 @@
-"""The card contract's schema, defects and hash (`specs/card-contract.spec.md`)."""
+"""The card contract's schema, defects and hash (`docs/specs/card-contract.spec.md`)."""
 
 import subprocess
 import sys

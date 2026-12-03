@@ -1,4 +1,4 @@
-"""Each row of `specs/item.spec.md`'s table of printed wording, driven through the real
+"""Each row of `docs/specs/item.spec.md`'s table of printed wording, driven through the real
 `aco item` command: the sentence it prints or refuses with, its exit status and its stream.
 The case ids are the rows' ids. The forge is the only fake; `storage = "state-ref"` rows run
 on a real checkout and a bare `file://` remote."""

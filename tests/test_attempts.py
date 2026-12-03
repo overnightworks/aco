@@ -1,4 +1,4 @@
-"""What was tried on a board (`specs/mcp.spec.md`): the rows made of a repository's listed items,
+"""What was tried on a board (`docs/specs/mcp.spec.md`): the rows made of a repository's listed items,
 as `read_attempts` answers them."""
 
 from typing import cast

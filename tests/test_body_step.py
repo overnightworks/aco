@@ -1,4 +1,4 @@
-"""The block's `step` table through the body codec (`specs/body-block.spec.md`): a
+"""The block's `step` table through the body codec (`docs/specs/body-block.spec.md`): a
 defective one makes the body malformed and a rewrite of the block keeps a valid one of
 either shape key for key."""
 

@@ -1,4 +1,4 @@
-"""The `brief` command (`specs/brief.spec.md`)."""
+"""The `brief` command (`docs/specs/brief.spec.md`)."""
 # ruff: noqa: T201 - the brief command writes its result lines to stdout
 
 import argparse
@@ -143,7 +143,7 @@ def _print_brief(composition: _BriefComposition, storage: Storage) -> None:
 
 
 class _BriefReason(StrEnum):
-    """`aco brief`'s own `--json` `reason` vocabulary (`specs/brief.spec.md`):
+    """`aco brief`'s own `--json` `reason` vocabulary (`docs/specs/brief.spec.md`):
     `composed` the only success. `invalid_item` names no
     reachable refusal today -- brief never refuses for an item nothing
     carries (BRIEF-08's own Never clause) -- so it stays out until a future
@@ -239,7 +239,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     trunk diff, BRIEF-20's trunk read, and the item read itself, which is a
     forge call like any other -- reports through `report.refuse` under
     this command's own vocabulary, except a forge it could not reach, which
-    carries the shared `unreachable` (`specs/output.spec.md`)."""
+    carries the shared `unreachable` (`docs/specs/output.spec.md`)."""
     as_json = parsed.json
     try:
         return _brief_report(parsed, context)

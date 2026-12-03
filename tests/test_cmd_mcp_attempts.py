@@ -1,4 +1,4 @@
-"""`aco mcp`'s `read_attempts` tool (`specs/mcp.spec.md`), run through the real CLI over real
+"""`aco mcp`'s `read_attempts` tool (`docs/specs/mcp.spec.md`), run through the real CLI over real
 checkouts with bare remotes under one configured root; the forge is the only fake."""
 
 import json

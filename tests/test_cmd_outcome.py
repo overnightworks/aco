@@ -1,4 +1,4 @@
-"""`aco outcome ITEM OUTCOME` (`specs/outcome.spec.md`) through a real GitHub checkout,
+"""`aco outcome ITEM OUTCOME` (`docs/specs/outcome.spec.md`) through a real GitHub checkout,
 injecting only at the forge boundary. The state-ref twins live in
 `test_cmd_outcome_state_ref.py`."""
 

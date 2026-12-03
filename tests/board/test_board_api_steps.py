@@ -1,5 +1,5 @@
 """The steps waiting on the operator each repo carries in `GET /api/board`, over the
-real `aco` read and a fake forge (specs/serve.spec.md, ABRD-157 to ABRD-159)."""
+real `aco` read and a fake forge (docs/specs/serve.spec.md, ABRD-157 to ABRD-159)."""
 
 from datetime import date
 from typing import Any, cast

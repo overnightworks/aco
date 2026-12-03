@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mechanical style lint for ``specs/*.spec.md``.
+"""Mechanical style lint for ``docs/specs/*.spec.md``.
 
 The house shape uses a ``- ID: ...`` criterion on exactly one physical line (no
 continuation-line joining is needed here), or a ``| ID | ...`` row of a table-driven
@@ -19,7 +19,7 @@ Checks (one finding per hit, each named ``file:line``):
   right after ``(`` -- or a behaviour-table data cell (its row-label column is prose, not a
   citation, and is never scanned), names an ``E-<PREFIX>-nn`` that no ``###`` heading defines,
   or a plain ``ID-nn`` that no ``- ID-nn:`` rule or ``| ID-nn |`` row anywhere in
-  ``specs/`` defines --
+  ``docs/specs/`` defines --
   criteria and examples cite across files routinely, so both namespaces are read tree-wide, not
   per file. A ``see`` list may comma-join several ids (``see A-01, A-02``), shorthand a further
   number under the same prefix with ``/`` (``A-01/99`` means ``A-01`` and ``A-99``), or name an
@@ -58,7 +58,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-SPEC_DIR = Path("specs")
+SPEC_DIR = Path("docs/specs")
 MAX_CRITERION_LENGTH = 200
 
 # A criterion is always one physical line in aco's house format: no continuation-line
@@ -295,7 +295,7 @@ def _check_see_references(
                             Rule.UNRESOLVED_REFERENCE,
                             spec_file.name,
                             lineno,
-                            f"see {token} names no {owner} anywhere in specs/",
+                            f"see {token} names no {owner} anywhere in docs/specs/",
                         )
                     )
     return findings
@@ -341,7 +341,7 @@ def _check_behavior_table(spec_file: SpecFile, criterion_ids: frozenset[str]) ->
                             spec_file.name,
                             lineno,
                             f"behaviour-table cell names {token}, which no `{token}` "
-                            "criterion anywhere in specs/ defines",
+                            "criterion anywhere in docs/specs/ defines",
                         )
                     )
     return findings
@@ -483,7 +483,7 @@ def _to_json(findings: list[Finding]) -> dict[str, object]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Mechanical style lint for specs/*.spec.md")
+    parser = argparse.ArgumentParser(description="Mechanical style lint for docs/specs/*.spec.md")
     parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     parser.add_argument("--ci", action="store_true", help="exit non-zero on any finding")
     args = parser.parse_args(argv)

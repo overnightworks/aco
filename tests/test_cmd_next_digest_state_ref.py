@@ -1,6 +1,6 @@
 """`aco next --digest` through the CLI on real git under `storage = "state-ref"`: no pull request
 line and no trunk line, an item named by its id, a lane claim without worktree or runs
-(`specs/next.spec.md`, NEXT-89..NEXT-106, E-NEXT-30)."""
+(`docs/specs/next.spec.md`, NEXT-89..NEXT-106, E-NEXT-30)."""
 
 import json
 from pathlib import Path

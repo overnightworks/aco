@@ -1,5 +1,5 @@
 """A kept attempt over a real `storage = "state-ref"` checkout and a bare `file://` remote
-(`specs/outcome.spec.md`, E-OUTCOME-05): a line the board's aco source ruled counts as shown,
+(`docs/specs/outcome.spec.md`, E-OUTCOME-05): a line the board's aco source ruled counts as shown,
 a line a head ruled through `aco rule --via chat` does not."""
 
 import json

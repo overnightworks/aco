@@ -1,4 +1,4 @@
-"""`StateRefBoard.add_label` and `remove_label` (`specs/mcp.spec.md`): a state-ref
+"""`StateRefBoard.add_label` and `remove_label` (`docs/specs/mcp.spec.md`): a state-ref
 item carries no forge labels, so each write is refused by name."""
 
 from collections.abc import Callable, Mapping

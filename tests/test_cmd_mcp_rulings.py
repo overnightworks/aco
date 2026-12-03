@@ -1,4 +1,4 @@
-"""`aco mcp`'s `read_rulings` tool (`specs/mcp.spec.md`) through `cli.main(["mcp", "--direct"])`
+"""`aco mcp`'s `read_rulings` tool (`docs/specs/mcp.spec.md`) through `cli.main(["mcp", "--direct"])`
 over the board's test forge and its search index."""
 
 from collections.abc import Callable

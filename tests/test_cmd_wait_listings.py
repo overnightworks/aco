@@ -1,4 +1,4 @@
-"""`aco wait` without an item after a probe hit (`specs/wait.spec.md`, WAIT-27, WAIT-28): the
+"""`aco wait` without an item after a probe hit (`docs/specs/wait.spec.md`, WAIT-27, WAIT-28): the
 open listings decide whether a hit reads the board, and a blocker in another repository is judged
 from its own answer, through the real entry with only the forge, its probe, the pause and the
 clock injected."""

@@ -1,5 +1,5 @@
 """The subject a release commits, with the lane record in its trailers
-(`specs/lane-record.spec.md`), and the stored runs it computed that record from."""
+(`docs/specs/lane-record.spec.md`), and the stored runs it computed that record from."""
 
 import dataclasses
 from dataclasses import dataclass
@@ -132,7 +132,7 @@ def require_landable_runs(
     """Refuse a landing of `branch` before it merges anything when a live claim on it stores
     runs that cannot be read (LANREC-62), runs beside `--record` (LANREC-91), or runs whose last
     verdict is none, not on `reviewed` or no approval, or whose record states no risk class
-    (LANREC-99); a claim without runs judges nothing here (`specs/lane-record.spec.md`,
+    (LANREC-99); a claim without runs judges nothing here (`docs/specs/lane-record.spec.md`,
     "Landing with stored runs")."""
     for claim in protocol.claims_on_branch(observed.claims, branch):
         runs = _runs_stored_for(toplevel, observed, claim)

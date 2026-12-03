@@ -1,5 +1,5 @@
 """A whole-body `aco item edit` of an idea's body, which carries no aco block
-(`specs/item.spec.md` ITEM-79, ITEM-80), on a GitHub-hosted board whose forge is the
+(`docs/specs/item.spec.md` ITEM-79, ITEM-80), on a GitHub-hosted board whose forge is the
 only fake."""
 
 import json

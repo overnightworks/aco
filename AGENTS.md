@@ -29,4 +29,4 @@
 - `README.md`: read to install aco and run one lane.
 - `docs/VISION.md`: read when judging whether a change fits what aco is for.
 - `docs/ARCHITECTURE.md`: read when a change moves a part, a boundary or a dependency direction.
-- `specs/`: read when changing what a command does, prints, refuses or returns; each file is named by its command or contract.
+- `docs/specs/`: read when changing what a command does, prints, refuses or returns; each file is named by its command or contract.

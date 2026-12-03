@@ -1,4 +1,4 @@
-"""The `recording` command (`specs/recording.spec.md`): a recording of a real surface is
+"""The `recording` command (`docs/specs/recording.spec.md`): a recording of a real surface is
 stored on this machine under its digest."""
 # ruff: noqa: T201 - the recording command writes its result line to stdout
 

@@ -1,4 +1,4 @@
-"""The `bootstrap` command (`specs/bootstrap.spec.md`)."""
+"""The `bootstrap` command (`docs/specs/bootstrap.spec.md`)."""
 # ruff: noqa: T201 - the bootstrap command writes its result lines to stdout
 
 from . import store

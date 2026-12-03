@@ -1,5 +1,5 @@
 """`read_inbox` through `cli.main(["mcp", "--direct"])` over the board's test forge: the
-session's own repository in full, every other as its count (`specs/mcp.spec.md`)."""
+session's own repository in full, every other as its count (`docs/specs/mcp.spec.md`)."""
 
 from collections.abc import Callable
 from pathlib import Path

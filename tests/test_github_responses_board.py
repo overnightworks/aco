@@ -1,5 +1,5 @@
 """`aco board --json` read twice against one forge that did not change: the same board, and the
-second read's REST calls all answered 304 (`specs/github-responses.spec.md`)."""
+second read's REST calls all answered 304 (`docs/specs/github-responses.spec.md`)."""
 
 import json
 from pathlib import Path

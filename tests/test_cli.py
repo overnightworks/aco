@@ -6227,7 +6227,7 @@ def test_cli_board_family_reports_invalid_usage_when_repo_is_given_under_state_r
 ) -> None:
     """Spec: BOARD-42, PIN-04, RUL-09 -- state-ref refuses --repo. Example: E-RUL-06.
 
-    PIN-04, cited by BOARD-01/02 (`specs/board.spec.md`) and reused by
+    PIN-04, cited by BOARD-01/02 (`docs/specs/board.spec.md`) and reused by
     `rulings`/`next`: all three resolve the same `RunContext.forge`
     `board` does, so `--repo` under `storage = state-ref` reports the same
     `invalid_usage` `ask`/`rule`/`brief` already do, never their broad

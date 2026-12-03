@@ -1,5 +1,5 @@
 """A whole-body `aco item edit` names the body hash `aco item show --json` printed
-(`specs/item.spec.md` ITEM-70..ITEM-76), on the real checkout of a GitHub-hosted
+(`docs/specs/item.spec.md` ITEM-70..ITEM-76), on the real checkout of a GitHub-hosted
 board. The forge is the only fake. The state-ref twins live in
 `test_cmd_item_base_state_ref.py`."""
 

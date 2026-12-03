@@ -6,7 +6,7 @@ tests/support/e2e_server.py` and points every spec straight at the port it
 prints -- no dev server, no proxy: it serves the same committed, built SPA a
 live `aco serve` does. It speaks the same protocol, too
 (`aco.board.server.start_board`), so a spec drives the real wire form
-(`specs/serve.spec.md` ABRD-08/09/21) end to end. The board's port runs
+(`docs/specs/serve.spec.md` ABRD-08/09/21) end to end. The board's port runs
 aco's own library in this process; the only thing fake is the forge, a
 `board_forge.BoardForge` in a checkout under the root of a temporary config
 file, which the board finds by the production discovery.

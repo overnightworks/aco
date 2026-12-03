@@ -1,5 +1,5 @@
 """The board's aco source over a real `storage = "state-ref"` checkout and a
-bare `file://` remote (specs/serve.spec.md, ABRD-02, ABRD-06, ABRD-03,
+bare `file://` remote (docs/specs/serve.spec.md, ABRD-02, ABRD-06, ABRD-03,
 ABRD-78, ABRD-80): every read and write builds its own context, so a decision
 reads the state ref afresh, and a write after a stale read refuses with
 CAS-20 and loses nothing."""
