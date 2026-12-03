@@ -58,6 +58,7 @@ def release_written_of(
     context = SimpleNamespace(
         toplevel=toplevel,
         config=config,
+        configured_canonical_remote="origin",
         observation=SimpleNamespace(tip=tip, runs=stored_runs or {}),
         now=lambda: now,
     )

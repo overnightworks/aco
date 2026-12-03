@@ -5,7 +5,7 @@ outside it, derived from the branch at each read and never stored. Claim,
 start, adopt and status judge overlap over the held paths; `brief` reads the
 same tip and changed paths through `lane_change`."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
@@ -114,21 +114,19 @@ class ClaimOverlap:
     held: HeldClaims
 
 
-def claim_overlap(
-    claimed: protocol.ActiveClaim, live: tuple[protocol.ActiveClaim, ...], context: RunContext
+def overlap_with(
+    claimed: protocol.ActiveClaim,
+    live: tuple[protocol.ActiveClaim, ...],
+    context: RunContext,
+    lane_shared: Callable[[], LaneSharedReading],
 ) -> ClaimOverlap:
-    """The overlap `claim`, `start` and `adopt` report after their write. It
-    never raises: a trunk or lane-shared configuration that cannot be read
-    leaves every claim on its scope alone beside one warning."""
+    """The overlap of `claimed` with the `live` claims over the trunk's
+    `lane_shared` entries. It never raises: a trunk or lane-shared configuration
+    that cannot be read leaves every claim on its scope alone beside one warning."""
     storage = context.config.storage
     try:
         held = held_claims(
-            live,
-            trunk=context.trunk_ref,
-            directory=context.toplevel,
-            lane_shared=lambda: trunk_lane_shared_reading(
-                context.configured_canonical_remote, context.toplevel
-            ),
+            live, trunk=context.trunk_ref, directory=context.toplevel, lane_shared=lane_shared
         )
         warnings = tuple(
             unread_branch_warning(claim, held.unread[claim.claim_id], storage)
@@ -150,14 +148,44 @@ def claim_overlap(
     )
 
 
+def claim_overlap(
+    claimed: protocol.ActiveClaim, live: tuple[protocol.ActiveClaim, ...], context: RunContext
+) -> ClaimOverlap:
+    """The overlap `claim`, `start` and `adopt` report after their write."""
+    return overlap_with(
+        claimed,
+        live,
+        context,
+        lambda: trunk_lane_shared_reading(context.configured_canonical_remote, context.toplevel),
+    )
+
+
+def named_paths(paths: Iterable[str]) -> str:
+    """`paths` as the first three names and a count of the rest, each name escaped
+    and cut to 40 characters (LAND-77, CLAIM-34)."""
+    return protocol.named_with_overflow_count(
+        tuple(workboard.truncated_display_name(protocol.terminal_text(path)) for path in paths)
+    )
+
+
 def _touch_line(overlap: ClaimOverlap, claim: protocol.ActiveClaim, storage: body.Storage) -> str:
     """One overlapping claim, named with the paths where its held paths meet
     the claimant's -- the fact a claimant needs to know they hold both at once,
-    not only the other item's name."""
+    not only the other item's name. Each path is escaped but never cut."""
     paths = protocol.named_with_overflow_count(
-        protocol.scope_overlap_paths(overlap.own_held, overlap.held.paths[claim.claim_id])
+        tuple(
+            protocol.terminal_text(path)
+            for path in protocol.scope_overlap_paths(
+                overlap.own_held, overlap.held.paths[claim.claim_id]
+            )
+        )
     )
     return f"{workboard.claim_subject(claim, storage)} on {paths}"
+
+
+def _overlap_summary(overlap: ClaimOverlap, storage: body.Storage) -> str:
+    touches = ", ".join(_touch_line(overlap, claim, storage) for claim in overlap.touches)
+    return f"overlaps {touches}" if touches else "overlaps no other open claims"
 
 
 def claim_cost_line(
@@ -169,6 +197,26 @@ def claim_cost_line(
     percent = (
         0 if versioned_file_count == 0 else round(100 * covered_file_count / versioned_file_count)
     )
-    touches = ", ".join(_touch_line(overlap, claim, storage) for claim in overlap.touches)
-    summary = f"overlaps {touches}" if touches else "overlaps no other open claims"
+    summary = _overlap_summary(overlap, storage)
     return f"{covered_file_count} of {versioned_file_count} versioned files ({percent}%); {summary}"
+
+
+def landing_notes(
+    claimed: protocol.ActiveClaim,
+    uncovered: tuple[str, ...],
+    peers: tuple[protocol.ActiveClaim, ...],
+    context: RunContext,
+    lane_shared: Callable[[], LaneSharedReading],
+) -> tuple[str, ...]:
+    """The lines a landing prints beside its acceptance: the `uncovered` paths,
+    then the `WARNING:` lines of a trunk or branch that could not be read, then
+    the `peers` whose held paths meet `claimed`'s scope, which holds the paths
+    the landing counts (LAND-87, LAND-98..100). With no peer no branch or trunk
+    is read."""
+    lines = [f"uncovered: {named_paths(uncovered)}"] if uncovered else []
+    if peers:
+        overlap = overlap_with(claimed, peers, context, lane_shared)
+        lines.extend(overlap.warnings)
+        if overlap.touches:
+            lines.append(_overlap_summary(overlap, context.config.storage))
+    return tuple(lines)

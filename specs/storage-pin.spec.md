@@ -77,7 +77,7 @@ parenthesis names that fetch, since no fetch runs here (see E-PIN-35).
 - PIN-03: A tracked `.aco/board.toml` naming a `storage` value outside `github`/`state-ref` refuses `board configuration <path> storage must be 'github' or 'state-ref'` (see E-PIN-02).
 - PIN-33: A tracked `.aco/board.toml` naming a key it does not define refuses `board configuration <path> has unknown top-level key <keys>`, each display control escaped (NEXT-37) (see E-PIN-11).
 
-## `lane_shared`, the paths a lane may change beyond its scope
+## `lane_shared`, the paths a lane's changes never count as outside its claim or as meeting another
 
 `lane_shared` names repository files that follow every code change
 mechanically -- a dead-code whitelist -- and directories such as the tests, so
@@ -87,8 +87,9 @@ them.
 - PIN-37: A tracked `.aco/board.toml` may name `lane_shared = ["<entry>", ...]`: an entry ending `/` covers every path below it, any other exactly one file; absent, no path is lane-shared.
 - PIN-38: A `lane_shared` value that is no list of unique strings refuses `board configuration <path> lane_shared must be a list of unique repository paths` (see E-PIN-40).
 - PIN-39: An absolute, `..`-climbing, or non-canonical entry refuses `board configuration <path> lane_shared entry '<entry>' is not a canonical path inside the repository` (see E-PIN-41).
-- PIN-40: Only the trunk's committed copy counts, as the last fetch left it, never a worktree's own; no trunk copy means no path is lane-shared, while a trunk copy git fails to read is a git failure.
+- PIN-40: Outside a release's count (PIN-66), only the trunk's committed copy counts, as the last fetch left it, never a worktree's; with no trunk copy none is lane-shared, an unreadable one is a git failure.
 - PIN-41: An entry counts when the trunk tracks a path it names: the file itself, or at least one path below a directory entry; any other, a bare directory or a missing file included, covers nothing.
+- PIN-66: A release's `lane_uncovered` reads the copy its merge's first parent holds, judged by PIN-37..39 and PIN-41 with that parent as trunk; none there shares nothing, an unreadable one follows LANREC-113.
 - PIN-42: A trunk copy that refuses costs only the lane-shared answer: `status` and `brief` name its defect (STAT-21).
 
 ## Dependency paths

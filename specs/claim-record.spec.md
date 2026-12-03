@@ -116,7 +116,7 @@ an item as `specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-31: A claim prints its cost and its overlaps as one line, `2 of 40 versioned files (5%); overlaps issue <label> on docs/guide.md`, and claims anyway, exit `0`.
 - CLAIM-32: A scope meeting no live claim prints `overlaps no other open claims` on that same line, exit `0`.
 - CLAIM-33: An overlap names the deeper path, so a live claim on `docs` met by a claim on `docs/guide.md` is named `on docs/guide.md`, never `on docs`.
-- CLAIM-34: An overlap of more than three paths names the first three and counts the rest, `docs/a.md, docs/b.md, docs/c.md, and 2 more`.
+- CLAIM-34: An overlap of more than three paths names the first three and counts the rest, `docs/a.md, docs/b.md, docs/c.md, and 2 more`; each name is escaped as LAND-77.
 - CLAIM-35: Sibling prefixes never meet: `docs` and `docs2/guide.md` are disjoint, so `aco status --path docs2/guide.md` prints `UNCLAIMED docs2/guide.md`, exit `0`.
 - CLAIM-77: A live claim's touched paths are the paths `git diff --name-only <trunk>...<tip>` lists for its branch (BRIEF-04, BRIEF-05) that LAND-88 leaves uncovered; no record ever stores them.
 - CLAIM-78: Each overlap CLAIM-31..34, CLM-19, STAT-06, STAT-08 and STAT-24 name meets every claim's scope and touched paths alike, the claimant's own too: a branch that changed `src/a.py` meets `on src/a.py`.

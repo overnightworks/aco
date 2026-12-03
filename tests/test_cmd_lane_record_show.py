@@ -3,10 +3,6 @@ claim, whether the lane is complete and the figures computed from them, as text 
 (`specs/lane-record.spec.md`, LANREC-71..LANREC-88)."""
 
 import json
-import os
-import shutil
-import stat
-import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -16,6 +12,7 @@ from typing import cast
 import pytest
 from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import real_git
+from git_on_path import git_on_path
 from lane_record_fixtures import (
     UNKNOWN,
     four,
@@ -498,31 +495,6 @@ def test_an_item_without_a_live_claim_refuses_as_a_release_does(
     assert_json_refusal_object(as_json[2], as_json[1], reason="precondition_failed")
 
 
-FAILING_CAT_FILE_GIT = """#!{python}
-import os, sys
-arguments = sys.argv[1:]
-if arguments[-3:-1] == ["cat-file", "blob"] and arguments[-1] == os.environ["UNREADABLE_BLOB"]:
-    sys.stderr.write("fatal: the object is gone\\n")
-    sys.exit(128)
-os.execv({git!r}, [{git!r}, *arguments])
-"""
-
-
-def git_failing_to_read_blob(
-    monkeypatch: pytest.MonkeyPatch, scratch: Path, oid: protocol.ObjectId
-) -> None:
-    """Put a `git` on PATH that fails `cat-file blob <oid>` and runs the real git otherwise."""
-    real_git_path = shutil.which("git")
-    assert real_git_path is not None
-    wrapper_directory = scratch / "failing-cat-file-git"
-    wrapper_directory.mkdir()
-    wrapper = wrapper_directory / "git"
-    wrapper.write_text(FAILING_CAT_FILE_GIT.format(python=sys.executable, git=real_git_path))
-    wrapper.chmod(wrapper.stat().st_mode | stat.S_IXUSR)
-    monkeypatch.setenv("UNREADABLE_BLOB", str(oid))
-    monkeypatch.setenv("PATH", f"{wrapper_directory}{os.pathsep}{os.environ['PATH']}")
-
-
 @pytest.mark.parametrize("flags", [(), ("--json",)], ids=["text", "json"])
 @pytest.mark.parametrize(
     ("content", "readable", "defect"),
@@ -560,7 +532,12 @@ def test_stored_runs_that_cannot_be_used_refuse_as_unavailable(
         )
     )
     if not readable:
-        git_failing_to_read_blob(monkeypatch, world.scratch, stored_runs)
+        git_on_path(
+            monkeypatch,
+            world.scratch,
+            failing=["cat-file", "blob", str(stored_runs)],
+            stderr="fatal: the object is gone",
+        )
 
     status, stdout, stderr = show(world, capsys, *flags)
 

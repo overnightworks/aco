@@ -17,7 +17,7 @@ from . import (
     state_runs,
     store,
 )
-from .session import RunContext
+from .session import RunContext, trunk_lane_shared_reading
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,14 @@ def release_write(
         _declared_size(evidence.item, context.config.storage),
         _stated_figures(claim, stored.figures, evidence.record_file),
     )
-    record = lane_record.compute_record(context.toplevel, context.config, released)
+    record = lane_record.compute_record(
+        context.toplevel,
+        context.config,
+        released,
+        lambda revision: trunk_lane_shared_reading(
+            context.configured_canonical_remote, context.toplevel, revision=revision
+        ),
+    )
     subject = store.transition_subject("release", claim.identity, claim.branch)
     return ReleaseWrite(
         dataclasses.replace(subject, trailers=record.trailers(), committed_at=released.released_at),

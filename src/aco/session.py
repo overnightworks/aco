@@ -207,15 +207,20 @@ class _TrunkBoardConfiguration:
         return workboard.parse_config(self.text, Path(f"{self.trunk}:{workboard.CONFIG_PATH}"))
 
 
-def _trunk_board_configuration(remote: str, toplevel: Path) -> _TrunkBoardConfiguration | None:
+def _trunk_board_configuration(
+    remote: str, toplevel: Path, revision: str | None
+) -> _TrunkBoardConfiguration | None:
     """`remote`'s trunk's committed board configuration in the checkout at
     `toplevel` as the last fetch left it, the ref `RunContext.trunk_ref`
-    resolves -- never the checkout's own copy. `None` when no trunk resolves
-    or it holds none; a configuration git fails to read is a git failure."""
-    try:
-        trunk = checkout.trunk_ref(remote, directory=toplevel)
-    except checkout.TrunkUnknownError:
-        return None
+    resolves, or `revision`'s when one is named -- never the checkout's own copy.
+    `None` when no trunk resolves or it holds none; a configuration git fails to
+    read is a git failure."""
+    trunk = revision
+    if trunk is None:
+        try:
+            trunk = checkout.trunk_ref(remote, directory=toplevel)
+        except checkout.TrunkUnknownError:
+            return None
     text = checkout.file_at_revision(
         workboard.CONFIG_PATH.as_posix(), revision=trunk, directory=toplevel
     )
@@ -245,15 +250,18 @@ class LaneSharedUnavailable:
 LaneSharedReading = tuple[LaneSharedEntry, ...] | LaneSharedUnavailable
 
 
-def trunk_lane_shared_reading(remote: str, toplevel: Path) -> LaneSharedReading:
+def trunk_lane_shared_reading(
+    remote: str, toplevel: Path, *, revision: str | None = None
+) -> LaneSharedReading:
     """The lane-shared entries the trunk's committed
     board configuration names (`_trunk_board_configuration`), as `status` and
     `brief` show them: each entry beside whether the trunk
     tracks a path it names, or the defect that keeps the trunk's configuration
     from naming any -- reported by these orientation reads rather than
     stopping them. Only the trunk's copy is read, so a lane cannot change
-    the list by editing its worktree's `board.toml`."""
-    configuration = _trunk_board_configuration(remote, toplevel)
+    the list by editing its worktree's `board.toml`. A release reads the
+    copy of the commit it merged onto, `revision`, as that trunk (PIN-66)."""
+    configuration = _trunk_board_configuration(remote, toplevel, revision)
     if configuration is None:
         return ()
     try:
@@ -286,9 +294,8 @@ def paths_outside_claim(
     scope: tuple[str, ...], lane_shared: LaneSharedReading, paths: Iterable[str]
 ) -> tuple[str, ...]:
     """The `paths` neither a `scope` entry (equal, or an ancestor directory)
-    nor a lane-shared entry covers, in the order given: the one decider of
-    what a claim leaves uncovered, which `brief`, the landing check and a
-    claim's held paths share."""
+    nor a lane-shared entry covers, in the order given: the one decider of what a
+    claim leaves uncovered, which `brief`, the landing note and a claim's held paths share."""
     return tuple(
         path
         for path in paths

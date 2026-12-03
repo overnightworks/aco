@@ -19,6 +19,10 @@ from .routing_line import (
     parse_routing_line,
     stage_choice_fits,
 )
+from .session import LaneSharedReading, LaneSharedUnavailable, uncovered_paths
+
+# The reader of the lane-shared entries a commit's board configuration names.
+LaneSharedAt = Callable[[str], LaneSharedReading]
 
 
 class LaneOutcome(StrEnum):
@@ -33,6 +37,7 @@ class LaneTrailerKey(StrEnum):
     FILES = "lane_files"
     ADDED = "lane_added"
     DELETED = "lane_deleted"
+    UNCOVERED = "lane_uncovered"
     SIZE = "lane_size"
     BUILD = "lane_build"
     FIX = "lane_fix"
@@ -205,6 +210,7 @@ class LaneRecord:
     counts: Mapping[FindingStage, StageCounts] = MappingProxyType({})
     sample: Sample | None = None
     recut: bool | None = None
+    uncovered: int | None = None
 
     def trailers(self) -> tuple[str, ...]:
         """The `key: value` lines of every known figure, in the spec's order."""
@@ -219,6 +225,7 @@ class LaneRecord:
                 (LaneTrailerKey.ADDED, self.size.added),
                 (LaneTrailerKey.DELETED, self.size.deleted),
             ]
+        figures.append((LaneTrailerKey.UNCOVERED, self.uncovered))
         figures.append((LaneTrailerKey.SIZE, self.item_size))
         if self.routing is not None:
             figures += [
@@ -264,11 +271,16 @@ class ReleasedLane:
 
 
 def compute_record(
-    toplevel: Path, config: workboard.BoardConfig, released: ReleasedLane
+    toplevel: Path,
+    config: workboard.BoardConfig,
+    released: ReleasedLane,
+    lane_shared: LaneSharedAt,
 ) -> LaneRecord:
     """The record of `released`, every figure read from the repository at `toplevel`; the routing
-    figures come from the figures the release states, and from a routing line without them."""
-    measured = _measured_record(toplevel, config, released)
+    figures come from the figures the release states, and from a routing line without them.
+    `lane_shared` reads the entries a commit's board configuration names, for the paths the
+    claim leaves uncovered."""
+    measured = _measured_record(toplevel, config, released, lane_shared)
     stated = released.figures
     if stated is None:
         return measured
@@ -283,11 +295,15 @@ def compute_record(
         counts=stated.counts,
         sample=stated.sample,
         recut=stated.recut,
+        uncovered=measured.uncovered,
     )
 
 
 def _measured_record(
-    toplevel: Path, config: workboard.BoardConfig, released: ReleasedLane
+    toplevel: Path,
+    config: workboard.BoardConfig,
+    released: ReleasedLane,
+    lane_shared: LaneSharedAt,
 ) -> LaneRecord:
     opened = _unknown_if_unreadable(lambda: _claim_commit(toplevel, released))
     outcome, merge_commit = released.outcome, released.merge_commit
@@ -301,13 +317,19 @@ def _measured_record(
         return LaneRecord(LaneOutcome.LANDED, item_size=released.item_size)
     merge = merge_commit
     landed = _unknown_if_unreadable(lambda: _read_commit(toplevel, merge))
+    changes = _unknown_if_unreadable(lambda: _merge_changes(toplevel, merge))
     return LaneRecord(
         LaneOutcome.LANDED,
         merge_commit=merge,
         wall_seconds=None if landed is None else _seconds_between(opened, landed.timestamp),
-        size=_unknown_if_unreadable(lambda: _production_size(toplevel, config, merge)),
+        size=None if changes is None else _production_size(config, changes),
         item_size=released.item_size,
         routing=None if landed is None else _routing_in(landed.message, released),
+        uncovered=None
+        if changes is None
+        else _unknown_if_unreadable(
+            lambda: _uncovered_count(released.claim.scope, changes, lane_shared, f"{merge}^1")
+        ),
     )
 
 
@@ -361,41 +383,77 @@ def _seconds_between(start: _Commit | None, end: int) -> int | None:
     return end - start.timestamp
 
 
-def _production_size(
-    toplevel: Path, config: workboard.BoardConfig, merge: str
-) -> ProductionSize | None:
-    if not config.production_paths:
-        return None
+@dataclass(frozen=True)
+class _Change:
+    """One file of a merge's diff against its first parent; a renamed file names its old path."""
+
+    added: str
+    deleted: str
+    path: str
+    previous_path: str | None = None
+
+
+def _merge_changes(toplevel: Path, merge: str) -> tuple[_Change, ...]:
     raw = checkout.git_output(
         ["diff", "--numstat", "--find-renames", "-z", f"{merge}^1", merge, "--"],
         directory=toplevel,
         lossy=True,
     )
-    counted = [
-        (added, deleted)
-        for added, deleted, path in _numstat_changes(raw)
-        if _is_production(config, path)
-    ]
+    return tuple(_numstat_changes(raw))
+
+
+def _production_size(
+    config: workboard.BoardConfig, changes: tuple[_Change, ...]
+) -> ProductionSize | None:
+    if not config.production_paths:
+        return None
+    counted = [change for change in changes if _is_production(config, change.path)]
     return ProductionSize(
         files=len(counted),
-        added=sum(_line_count(added) for added, _ in counted),
-        deleted=sum(_line_count(deleted) for _, deleted in counted),
+        added=sum(_line_count(change.added) for change in counted),
+        deleted=sum(_line_count(change.deleted) for change in counted),
     )
 
 
-def _numstat_changes(raw: str) -> Iterator[tuple[str, str, str]]:
-    """`(added, deleted, path)` of each file in `git diff --numstat -z`. A renamed file is one
-    change, counted by its new path: git leaves its record's path empty and names the old and
-    the new path in the two records that follow."""
+def _uncovered_count(
+    scope: tuple[str, ...],
+    changes: tuple[_Change, ...],
+    lane_shared: LaneSharedAt,
+    first_parent: str,
+) -> int:
+    """How many of the paths `changes` touch, a rename's two apart, the claim's `scope` and the
+    lane-shared entries of `first_parent` leave uncovered (LANREC-112). A defective
+    configuration raises, so the count is unknown (LANREC-113)."""
+
+    def entries() -> LaneSharedReading:
+        reading = lane_shared(first_parent)
+        if isinstance(reading, LaneSharedUnavailable):
+            raise protocol.ClaimError(reading.defect)
+        return reading
+
+    paths = {
+        path
+        for change in changes
+        for path in (change.path, change.previous_path)
+        if path is not None
+    }
+    return len(uncovered_paths(scope, paths, entries))
+
+
+def _numstat_changes(raw: str) -> Iterator[_Change]:
+    """Each file in `git diff --numstat -z`. A renamed file is one change, sized by its new
+    path: git leaves its record's path empty and names the old and the new path in the two
+    records that follow."""
     records = iter(raw.split("\0"))
     for record in records:
         if not record:
             continue
         added, deleted, path = record.split("\t", 2)
-        if not path:
-            next(records)
-            path = next(records)
-        yield added, deleted, path
+        if path:
+            yield _Change(added, deleted, path)
+        else:
+            previous_path = next(records)
+            yield _Change(added, deleted, next(records), previous_path)
 
 
 def _is_production(config: workboard.BoardConfig, path: str) -> bool:
@@ -471,6 +529,7 @@ def parse_record(message: str) -> LaneRecord | None:
         counts=_recorded_counts(values),
         sample=_recorded_sample(values),
         recut=_recorded_recut(values),
+        uncovered=_whole_number(values.get(LaneTrailerKey.UNCOVERED)),
     )
 
 

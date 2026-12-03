@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY
-from cli_fixtures import real_git, run_cli, track_board_config
+from cli_fixtures import pull_request_listing, real_git, run_cli, track_board_config
 from github_fixtures import (
     LANDING_BRANCH,
     MERGE_COMMIT_SHA,
@@ -80,6 +80,27 @@ ITEM_WORLD = PullRequestWorld()
 LANE_WORLD = PullRequestWorld(claims=(LANE_CLAIM,), head_branch=LANE_BRANCH)
 
 
+def listing_of(*paths: str) -> forge.PullRequestChanges:
+    return pull_request_listing(
+        MERGE_COMMIT_SHA, *(forge.ChangedFile(path, None) for path in paths)
+    )
+
+
+def item_world(
+    listing: forge.PullRequestChanges,
+    *,
+    scope: tuple[str, ...] = ("README.md",),
+    shared: str = "",
+    peers: tuple[protocol.ClaimIntent, ...] = (),
+) -> PullRequestWorld:
+    """A work-item pull request on `LANDING_BRANCH` whose claim holds `scope`, beside the
+    claims of `peers`."""
+    claim = claim_intent(identity=protocol.IssueIdentity(72), branch=LANDING_BRANCH, scope=scope)
+    return PullRequestWorld(
+        claims=(claim, *peers), listing=listing, lane_shared=(shared,) if shared else ()
+    )
+
+
 @dataclass(frozen=True)
 class PullRequestCase:
     body: str
@@ -134,18 +155,23 @@ def declares(
     forge_requests: int,
     world: PullRequestWorld = ITEM_WORLD,
     changes_reads: tuple[int, ...] = (),
+    *,
+    notes: tuple[str, ...] = (),
 ) -> PullRequestCase:
-    """An accepted declaration has read the listing once; only `deps` rows count that read."""
+    """An accepted declaration has read the listing once; only `deps` rows count that read.
+    Its `notes` print after the declaration, on stderr under `--json`."""
     already_counted = bool(changes_reads)
+    printed_notes = "".join(f"{note}\n" for note in notes)
     return PullRequestCase(
         body=body,
         exit=0,
-        stdout=f"PR #12 by {world.author} declares {label}\n",
+        stdout=f"PR #12 by {world.author} declares {label}\n{printed_notes}",
         stderr="",
         envelope={"ok": True, "reason": "valid", "kind": "pull_request", "number": 12},
         forge_requests=forge_requests if already_counted else forge_requests + 1,
         world=world,
         changes_reads=(12,),
+        json_stderr=printed_notes,
     )
 
 
@@ -308,9 +334,9 @@ def check_pull_request(
         assert configured.dependency_paths == case.world.dependency_paths
         assert configured.lane_shared == case.world.lane_shared
         seeded = publish_claims_from_a_second_clone(github_clone, bare_remote, case.world.claims)
-        assert tuple((claim.identity, claim.branch) for claim in seeded.claims.values()) == tuple(
+        assert {(claim.identity, claim.branch) for claim in seeded.claims.values()} == {
             (claim.identity, claim.branch) for claim in case.world.claims
-        )
+        }
         forge_world = serve_forge(
             monkeypatch,
             FakeForge(
