@@ -2,10 +2,18 @@
 
 aco is the agents' own command-line tool, built by agents for agents. It lets many coding agents work in parallel across many repositories without getting in each other's way, and without any of them having to remember what the others do. It is only that coordination tool: what the operator sees, decides or reads lives in Board.
 
-## For whom
+## What it does
+
+- Nothing lands on someone's word: only the state its reviewers saw, with its checks and the independent verdicts it needs.
+- Nothing aco can derive is kept by hand. Any session may end at any time, and a fresh one continues without its memory.
+- Every lane leaves a checkable record.
+- aco sees what work really changes and reports a collision once it becomes possible, across repositories.
+
+## Who uses it today
 
 - The agents that lead a repository: they pick, claim, split and finish work with it.
 - The agents they delegate to (builders, reviewers, landers), working under their lead.
+- The coordinating repositories and marketplace's lane workflow and aco skill, which depend on aco's commands and JSON output.
 
 The operator does not work in aco; his questions, his answers and the steps only he can take reach him through Board.
 
@@ -41,6 +49,7 @@ A new command, option or tool is built only when all five answers are yes:
 
 - Not a surface for the operator: no inbox, no cards, no reports; those are Board's.
 - Not a code host or issue tracker. It uses the ones a repository already has and adds only what they cannot hold.
-- Not a standing service: nothing has to run between sessions. Agents coordinate through the repository itself.
+- Needs no service to be correct; a service may make aco faster or reachable, never necessary.
+- Not a second memory: nothing aco can derive is typed into it.
 - Not a project-management tool. A piece of work has a rough size, and every lane leaves one record of its duration, rounds, size and models for agents to compare how work was done; no time sheets, no dates.
 - Not a decider. It carries the operator's word as recorded and never rules in his place.
