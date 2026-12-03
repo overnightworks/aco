@@ -110,7 +110,7 @@ def _tools() -> dict[str, dict[str, Any]]:
     return {tool["name"]: tool for tool in tools}
 
 
-@pytest.mark.parametrize("name", ["read_inbox", "read_startable", "read_attempts"])
+@pytest.mark.parametrize("name", ["read_startable", "read_attempts"])
 def test_tools_list_offers_each_read_tool_as_read_only_without_arguments(name: str) -> None:
     """Spec: MCP-08"""
     tool = _tools()[name]
@@ -643,9 +643,9 @@ def test_arguments_that_are_no_object_are_an_invalid_params_error_for_every_tool
     assert error["code"] == -32602
 
 
-@pytest.mark.parametrize("name", ["read_inbox", "read_startable", "read_attempts"])
+@pytest.mark.parametrize("name", ["read_startable", "read_attempts"])
 def test_a_read_tool_called_with_a_key_is_a_tool_error_naming_it(name: str) -> None:
-    """Spec: MCP-37, MCP-99, MCP-156"""
+    """Spec: MCP-99, MCP-156"""
     result = serve(
         tool_call({"limit": 1}, name=name),
         read_startable=reaches_nothing,
@@ -688,7 +688,7 @@ def test_any_other_method_is_not_found(method: str) -> None:
 )
 def test_a_notification_is_never_answered(message: dict[str, object]) -> None:
     tools = mcp_server.Tools(
-        lambda: INBOX,
+        lambda _repository: INBOX,
         echoing_ask,
         echoing_record,
         echoing_step,

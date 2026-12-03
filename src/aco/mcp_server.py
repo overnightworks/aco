@@ -59,8 +59,9 @@ SUPPORTED_PROTOCOL_VERSIONS: Final = ("2025-11-25", "2025-06-18")
 """Newest first: the first is the answer to a client that asks for another."""
 
 
-type ReadInbox = Callable[[], Mapping[str, object]]
-"""The inbox as JSON; raises `protocol.ClaimError` when it cannot be read."""
+type ReadInbox = Callable[[str | None], Mapping[str, object]]
+"""The inbox as JSON, the repository named listed in full or, given None, the
+session's own; raises `protocol.ClaimError` when it cannot be read."""
 
 type ReadStartable = Callable[[], Mapping[str, object]]
 """What can start on every board, as JSON; raises `protocol.ClaimError` when no
@@ -125,8 +126,9 @@ _INTERNAL_ERROR: Final = -32603
 _INVALID_PARAMS: Final = -32602
 
 _INSTRUCTIONS: Final = (
-    f"{HEAD_ONLY} The head reads the decisions and the steps waiting on the operator across "
-    f"every repository on this machine with {READ_INBOX}. "
+    f"{HEAD_ONLY} The head reads the decisions and the steps waiting on the operator in its "
+    f"own repository in full and as a count for every other repository on this machine with "
+    f"{READ_INBOX}, and another one in full with its {REPOSITORY} argument. "
     f"The head also puts a decision card of its own on an item with {ASK}, "
     f"records the answer the operator gave in this chat with {RECORD_ANSWER}, and marks a step "
     f"only the operator can take with {STEP}; it records the operator's chat answer to such a "
@@ -243,7 +245,10 @@ class _Handler:
 
 def _handlers(tools: Tools) -> dict[str, _Handler]:
     return {
-        READ_INBOX: _Handler(_no_arguments(READ_INBOX), lambda arguments: tools.read_inbox()),
+        READ_INBOX: _Handler(
+            _read_inbox_defects,
+            lambda arguments: tools.read_inbox(cast(str | None, arguments.get(REPOSITORY))),
+        ),
         READ_STARTABLE: _Handler(
             _no_arguments(READ_STARTABLE), lambda arguments: tools.read_startable()
         ),
@@ -366,6 +371,15 @@ def _no_arguments(tool: str) -> Callable[[Mapping[str, object]], list[str]]:
     def defects(arguments: Mapping[str, object]) -> list[str]:
         return [f"{tool} takes no arguments"] if arguments else []
 
+    return defects
+
+
+def _read_inbox_defects(arguments: Mapping[str, object]) -> list[str]:
+    """Every defect of `read_inbox`' arguments: an unknown key, a `repository` that
+    is no string."""
+    defects = [f"unknown argument: {key}" for key in arguments if key != REPOSITORY]
+    if REPOSITORY in arguments and not isinstance(arguments[REPOSITORY], str):
+        defects.append("repository must be a string")
     return defects
 
 

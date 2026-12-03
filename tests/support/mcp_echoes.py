@@ -72,7 +72,7 @@ def reaches_nothing(*_: object) -> NoReturn:
 
 def serve(
     message: object,
-    read_inbox: mcp_server.ReadInbox = lambda: INBOX,
+    read_inbox: mcp_server.ReadInbox = lambda _repository: INBOX,
     ask: mcp_server.Ask = echoing_ask,
     record_answer: mcp_server.RecordAnswer = echoing_record,
     step: mcp_server.Step = echoing_step,

@@ -164,6 +164,17 @@ def discover(root: Path) -> Discovery:
     )
 
 
+def repository_holding(discovery: Discovery, directory: Path) -> Repository | None:
+    """The repository of `discovery` whose checkout holds `directory`, compared as
+    resolved paths; None when `directory` is inside none, the root itself included."""
+    resolved = directory.resolve()
+    for repository in discovery.repositories:
+        checkout_directory = repository.directory.resolve()
+        if resolved == checkout_directory or checkout_directory in resolved.parents:
+            return repository
+    return None
+
+
 def _origin_label(directory: Path) -> str | None:
     """The repository path `directory`'s `origin` URL names, read without the
     board configuration, or None when the URL cannot be read."""

@@ -10,7 +10,8 @@ from typing import Any
 
 import pytest
 import relay_world
-from mcp_lines import call_line, relay_mcp
+from discovery_fixtures import repository_with_card
+from mcp_lines import call_line, child_environment, relay_mcp
 
 from aco import mcp_relay, process
 
@@ -145,3 +146,29 @@ def test_a_fresh_process_that_cannot_start_is_answered(
     answer = _relayed(_PING)
 
     assert missing in answer["error"]["message"]
+
+
+@pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+def test_a_fresh_process_lists_the_checkout_the_host_started_the_relay_in_in_full(
+    package: Path, root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-163"""
+    repository_with_card(root / "a", 7, "A")
+    repository_with_card(root / "b", 3, "B")
+    _broken(
+        package,
+        "import board_forge\nfrom aco import session\n"
+        "session.run_context = board_forge.run_context",
+    )
+    monkeypatch.setenv("PYTHONPATH", child_environment()["PYTHONPATH"])
+    monkeypatch.chdir(root / "b")
+
+    _, [answer] = relay_mcp(monkeypatch, call_line(1))
+
+    assert [
+        (entry["repository"], entry.get("count"), "items" in entry)
+        for entry in answer["result"]["structuredContent"]["repositories"]
+    ] == [
+        ("board-forge/a", {"lines": 1, "steps": 0}, False),
+        ("board-forge/b", None, True),
+    ]

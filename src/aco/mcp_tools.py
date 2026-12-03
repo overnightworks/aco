@@ -152,13 +152,20 @@ TOOLS: Final = (
         "name": READ_INBOX,
         "title": "Read the operator's inbox",
         "description": (
-            "The option lines and the steps that wait on the operator, across every repository "
-            "found under the configured root: each item with its waiting lines, each item "
-            "whose wait names the operator with its step, the repositories that could not be read, "
-            "and the checkouts that could not be scanned. "
+            "The option lines and the steps that wait on the operator: the session's own "
+            "repository in full, each item with its waiting lines and each item whose wait "
+            "names the operator with its step, and each other repository found under the "
+            "configured root as a count of its waiting lines and steps; repository lists "
+            "another one in full. A session started outside every checkout gets every "
+            "repository in full. The answer also names the repositories that could not be "
+            "read and the checkouts that could not be scanned. "
             f"{HEAD_ONLY}"
         ),
-        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "inputSchema": {
+            "type": "object",
+            "properties": {REPOSITORY: _string(REPOSITORY_DESCRIPTION)},
+            "additionalProperties": False,
+        },
         "annotations": {"readOnlyHint": True},
     },
     {
