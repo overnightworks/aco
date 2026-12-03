@@ -15,10 +15,8 @@ from aco import protocol, workboard
     [
         ["status"],
         ["status", "--json"],
-        ["status", "--path", "src"],
-        ["status", "--path", "src", "--json"],
     ],
-    ids=["text", "json", "path", "path-json"],
+    ids=["text", "json"],
 )
 def test_status_refuses_whole_when_the_trunk_holds_a_directory_at_the_board_configuration(
     argv: list[str], clone: Path, bare_remote: Path, capsys: pytest.CaptureFixture[str]

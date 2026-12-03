@@ -107,8 +107,6 @@ def request(
     role: str = "builder",
     branch: str | None = None,
     scope: tuple[str, ...] = ("docs/COORDINATION.md", "scripts/issue_claim.py"),
-    resource: str | None = None,
-    resource_value: int | None = None,
     whole_reason: str | None = None,
 ) -> ClaimRequest:
     """Build a `ClaimRequest`, issue-identified by default or lane-identified via `lane=True`.
@@ -133,8 +131,6 @@ def request(
         branch=branch or default_branch,
         scope=scope,
         claim_id=claim_id,
-        resource=resource,
-        resource_value=resource_value,
         whole_reason=whole_reason,
     )
 
@@ -180,9 +176,6 @@ def projected_board(
 def store_claim_from_request(
     claimed: ClaimRequest, *, opened_commit: str = BASE
 ) -> protocol.ActiveClaim:
-    resource = None
-    if claimed.resource is not None and claimed.resource_value is not None:
-        resource = protocol.ResourceHold(claimed.resource, claimed.resource_value)
     return protocol.ActiveClaim(
         identity=claimed.identity,
         claim_id=protocol.ClaimId(claimed.claim_id),
@@ -192,7 +185,6 @@ def store_claim_from_request(
         branch=claimed.branch,
         scope=claimed.scope,
         opened_commit=protocol.ObjectId(opened_commit),
-        resource=resource,
         whole_reason=claimed.whole_reason,
     )
 
@@ -208,7 +200,6 @@ def standing_active_claim(
     issue: int = 72,
     base: str = BASE,
     opened_commit: str = BASE,
-    resource: protocol.ResourceHold | None = None,
     whole_reason: str | None = None,
 ) -> protocol.ActiveClaim:
     """Build one store-truth `ActiveClaim` directly: the store
@@ -228,7 +219,6 @@ def standing_active_claim(
         branch=branch,
         scope=scope,
         opened_commit=protocol.ObjectId(opened_commit),
-        resource=resource,
         whole_reason=whole_reason,
     )
 

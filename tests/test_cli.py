@@ -241,7 +241,6 @@ def test_read_only_commands_never_write_through_a_reader_only_forge(
 
     for argv in (
         ["status"],
-        ["status", "--path", "src"],
         ["board"],
         ["next"],
         ["rulings"],
@@ -2627,7 +2626,7 @@ def _trunk_defect(sentence: str) -> str:
 
 
 @pytest.mark.parametrize(
-    ("trunk_configuration_tail", "shown", "entries", "defect", "path_answer"),
+    ("trunk_configuration_tail", "shown", "entries", "defect"),
     [
         pytest.param(
             'lane_shared = ["scripts/registry.txt", "src"]\n',
@@ -2637,10 +2636,9 @@ def _trunk_defect(sentence: str) -> str:
                 {"path": "src", "tracked": False},
             ],
             None,
-            "LANE-SHARED",
             id="a-file-and-a-directory",
         ),
-        pytest.param("", [], [], None, "UNCLAIMED", id="none-named"),
+        pytest.param("", [], [], None, id="none-named"),
         pytest.param(
             'newer_aco_key = true\nlane_shared = ["scripts/registry.txt"]\n',
             [
@@ -2649,7 +2647,6 @@ def _trunk_defect(sentence: str) -> str:
             ],
             None,
             _trunk_defect("has unknown top-level key newer_aco_key"),
-            "UNCLAIMED",
             id="a-newer-aco-key",
         ),
         pytest.param(
@@ -2660,7 +2657,6 @@ def _trunk_defect(sentence: str) -> str:
             ],
             None,
             _trunk_defect("lane_shared must be a list of unique repository paths"),
-            "UNCLAIMED",
             id="an-invalid-value",
         ),
     ],
@@ -2673,18 +2669,15 @@ def test_status_and_brief_show_the_trunks_lane_shared_files_or_its_defect(
     shown: list[str],
     entries: list[dict[str, object]] | None,
     defect: str | None,
-    path_answer: str,
 ) -> None:
-    """Spec: STAT-19, STAT-20, STAT-21, STAT-22, STAT-23. On a real
+    """Spec: STAT-19, STAT-20, STAT-21, STAT-22. On a real
     state-ref board: `status`, `status
     --json`, `brief` and `brief --json` name the trunk's lane-shared entries,
-    an entry naming no tracked file marked so; `status --path` names a
-    lane-shared file `LANE-SHARED`. A trunk configuration this aco cannot
+    an entry naming no tracked file marked so. A trunk configuration this aco cannot
     read costs only that answer -- the claims still show, the defect named
-    in text and `--json` alike, and no file reads as lane-shared."""
+    in text and `--json` alike."""
     _lane_on_a_state_ref_board_with_registries(monkeypatch, tmp_path, trunk_configuration_tail)
     item = items.format_item_id(314)
-    registry = "scripts/registry.txt"
     capsys.readouterr()
     exits: list[int] = []
 
@@ -2694,17 +2687,13 @@ def test_status_and_brief_show_the_trunks_lane_shared_files_or_its_defect(
 
     status_lines = run("status")
     status_json = json.loads(run("status", "--json")[0])
-    path_lines = run("status", "--path", registry)
-    path_json = json.loads(run("status", "--path", registry, "--json")[0])
     brief_lines = run("brief", item)
     brief_claim = json.loads(run("brief", item, "--json")[0])["claim"]
 
     lane_shared = {"lane_shared": entries, "lane_shared_unavailable": defect}
-    assert exits == [0] * 6
+    assert exits == [0] * 4
     assert (status_lines[0].split()[0], _lane_shared_lines(status_lines)) == ("CLAIMED", shown)
     assert (status_json["reason"], _lane_shared_fields(status_json)) == ("claimed", lane_shared)
-    assert path_lines == [f"{path_answer} {registry}", *(shown if defect else [])]
-    assert _lane_shared_fields(path_json) == lane_shared
     assert _lane_shared_lines(brief_lines) == shown
     assert (brief_claim["branch"], _lane_shared_fields(brief_claim)) == (
         _START_BRANCH,
@@ -6684,9 +6673,6 @@ def _state_ref_item_state(repo: Path, tip: str, number: int) -> body.RecordState
         ),
         pytest.param(["status"], list(RECORDED_ORIGIN_HEAD_READ), id="status-head"),
         pytest.param(["status", "--json"], list(RECORDED_ORIGIN_HEAD_READ), id="status-json-head"),
-        pytest.param(
-            ["status", "--path", "src"], list(RECORDED_ORIGIN_HEAD_READ), id="status-path-head"
-        ),
         pytest.param(["board", "--json"], list(RECORDED_ORIGIN_HEAD_READ), id="board-head"),
         pytest.param(["next"], list(RECORDED_ORIGIN_HEAD_READ), id="next-head"),
         # Only `next`, `start` and `rescope` call
@@ -7792,8 +7778,8 @@ _STATUS_NOW = datetime(2026, 8, 21, tzinfo=UTC)
 class _FakeStore:
     """An in-memory `refs/aco/state` double for CLI write-path tests:
     `fetch_state`/`commit_transition` delegate here, but every
-    transition still runs through the real `protocol.apply` -- identity/
-    resource conflicts, coordinator override, and the codec all behave
+    transition still runs through the real `protocol.apply` -- identity conflicts,
+    coordinator override, and the codec all behave
     exactly as the real store would, without a git subprocess. This is the
     "store fake" the plan's own acceptance criteria name for claim/release/
     rescope tests. `claim_ages` answers every live claim's age as
@@ -7809,26 +7795,14 @@ class _FakeStore:
         tip: str | None = BASE,
         ages: Mapping[str, datetime] | None = None,
         consumed_ids: frozenset[protocol.ClaimId] | None = None,
-        resources: Mapping[str, protocol.ResourceRecord] | None = None,
         items: Mapping[str, protocol.ObjectId] | None = None,
     ) -> None:
         live = dict(claims or {})
         derived_ids = frozenset(claim.claim_id for claim in live.values())
-        derived_resources: dict[str, protocol.ResourceRecord] = {}
-        occupied: dict[str, set[int]] = {}
-        for claim in live.values():
-            if claim.resource is None:
-                continue
-            occupied.setdefault(claim.resource.name, set()).add(claim.resource.value)
-        derived_resources = {
-            name: protocol.ResourceRecord(name, tuple(sorted(values)))
-            for name, values in occupied.items()
-        }
         self.state = protocol.ClaimState(
             tip=None if tip is None else protocol.ObjectId(tip),
             claims=live,
             consumed_ids=consumed_ids if consumed_ids is not None else derived_ids,
-            resources=dict(resources) if resources is not None else derived_resources,
             items=dict(items or {}),
         )
         self.transitions: list[protocol.ClaimTransitionIntent] = []
@@ -7874,7 +7848,6 @@ def _patch_store_write(
     tip: str | None = BASE,
     ages: Mapping[str, datetime] | None = None,
     consumed_ids: frozenset[protocol.ClaimId] | None = None,
-    resources: Mapping[str, protocol.ResourceRecord] | None = None,
     items: Mapping[str, protocol.ObjectId] | None = None,
 ) -> _FakeStore:
     fake = _FakeStore(
@@ -7882,7 +7855,6 @@ def _patch_store_write(
         tip=tip,
         ages=ages,
         consumed_ids=consumed_ids,
-        resources=resources,
         items=items,
     )
     monkeypatch.setattr(store, "fetch_state", fake.fetch_state)
@@ -7912,8 +7884,8 @@ def _patch_status_store(
 ) -> None:
     """Fake `status`'s two store reads: the fetched claim state,
     and each claim's age (every claim reads as opened at `_STATUS_NOW` -- 0h
-    0m old -- unless `ages` names it by claim id). Every `status`/
-    `status --path` test builds its live claims via `standing_active_claim` and
+    0m old -- unless `ages` names it by claim id). Every `status` test builds its
+    live claims via `standing_active_claim` and
     wires them in here instead of posting through a ledger-comment
     `FakeForge`.
     """

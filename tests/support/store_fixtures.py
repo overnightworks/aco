@@ -180,8 +180,6 @@ def claim_intent(
     claim_id: str = "a1",
     operation_id: str = "op-1",
     whole_reason: str | None = None,
-    resource_name: str | None = None,
-    resource_value: int | None = None,
     exclusive_branch: bool = False,
 ) -> protocol.ClaimIntent:
     return protocol.ClaimIntent(
@@ -194,8 +192,6 @@ def claim_intent(
         claim_id=protocol.ClaimId(claim_id),
         operation_id=operation_id,
         whole_reason=whole_reason,
-        resource_name=resource_name,
-        resource_value=resource_value,
         exclusive_branch=exclusive_branch,
     )
 

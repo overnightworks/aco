@@ -41,9 +41,8 @@ from aco.protocol import InvalidClaimMarkerError
     ],
 )
 def test_claim_scope_must_be_canonical_repository_relative_paths(scope: object, match: str) -> None:
-    """`valid_scope` guards every path that reaches a claim -- `cmd_claim._request`,
-    `cmd_rescope._rescope_scope_entries`'s add/drop, the `--path` lookup, and `claims_holding_path`
-    all hand it operator-supplied text."""
+    """`valid_scope` guards every path that reaches a claim -- `cmd_claim._request` and
+    `cmd_rescope._rescope_scope_entries`'s add/drop both hand it operator-supplied text."""
     with pytest.raises(InvalidClaimMarkerError, match=match):
         protocol.valid_scope(scope)
 

@@ -32,7 +32,6 @@ class Standing:
     issue: int | None = None
     branch: str = "claude/issue-55-held"
     agent: str = "Ada"
-    resource: str | None = None
     commits: tuple[str, ...] = ()
     pushed_only: bool = False
     unrelated: bool = False
@@ -48,7 +47,6 @@ class Standing:
             scope=self.scope,
             claim_id=claim_id,
             operation_id=f"op-{claim_id}",
-            resource_name=self.resource,
         )
 
 

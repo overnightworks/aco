@@ -99,8 +99,6 @@ def test_claim_json_prints_the_acquired_claim_object(
                 "base": standpoint.head,
                 "branch": branch,
                 "scope": ["docs/guide.md", "src/widget.py"],
-                "resource": None,
-                "resource_value": None,
                 "versioned_files": 2,
                 "versioned_files_total": 5,
                 "share": 0.4,
