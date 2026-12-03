@@ -1,0 +1,8 @@
+claim_id = "44e9232012974d929b02575ad87541c0"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "973ec881ceae27563bf0bfef648256dd0f650fa0"
+branch = "claude/issue-1249-followups-of-1242"
+scope = ["src/aco/checkout.py", "src/aco/workboard.py", "tests/support/merged_release.py", "tests/test_checkout.py", "tests/test_cmd_check_overlap.py", "tests/test_cmd_check_pull_request.py", "tests/test_cmd_claim_touched.py", "tests/test_cmd_land_uncovered.py", "tests/test_cmd_mcp_inbox.py", "tests/test_cmd_release_attempt.py", "tests/test_cmd_release_merged_rerun.py", "tests/test_cmd_release_runs.py", "tests/test_lane_record_item_size.py", "tests/test_lane_record_uncovered.py"]
+opened_commit = "e48a4244d859439887982a3b6ba610ba3996732c"
+whole_reason = "Five small follow-ups of one lane, each a few lines, share its test builders and land together."
