@@ -1,53 +1,46 @@
 # Vision
 
-aco is the agents' own tool, built by agents for agents. It lets many coding
-agents work in parallel across many repositories without getting in each
-other's way, and without any of them having to remember what the others do.
-The person who steers them sees only the decisions that are his, and the
-steps only he can take.
+aco is the agents' own command-line tool, built by agents for agents. It lets many coding agents work in parallel across many repositories without getting in each other's way, and without any of them having to remember what the others do. It is only that coordination tool: what the operator sees, decides or reads lives in Board.
 
-## For whom, today
+## For whom
 
-- The agents that lead a repository: they pick, claim, split and finish work
-  with it.
-- The agents they delegate to (builders, reviewers, landers), working under
-  their lead.
-- The operator, who steers the fleet. He reads no session to stay informed:
-  each question that is his reaches him as one decision card, with its
-  options and a recommendation.
+- The agents that lead a repository: they pick, claim, split and finish work with it.
+- The agents they delegate to (builders, reviewers, landers), working under their lead.
 
-## What it can do
+The operator does not work in aco; his questions, his answers and the steps only he can take reach him through Board.
 
-- It knows who works on which files right now, so no two agents change the
-  same thing unawares.
-- It names the next piece of work, and says why another one has to wait.
-- It merges a change only in the exact state the reviewers saw, then says
-  what that frees up.
-- It keeps one contract per piece of work that every agent reads the same
-  way, with the operator's open questions and his answers in it.
-- It gathers the open questions of all repositories in one place for the
-  operator to decide, and with them the steps only he can take; an answer he
-  gives in chat counts the same.
-- It shows the operator, per repository and per top-level container, how
-  much planned work is closed and what is open, uncut or waiting on him, and
-  how much agent work is likely left, as a range measured from finished lanes,
-  never a date: a view derived from the items, not a record of its own.
+## What it holds
+
+Only what the code host and version control cannot hold alone:
+
+- who works on which files right now, so no two agents change the same thing unawares;
+- one checked contract per piece of work that every agent reads the same way;
+- the next piece of work, and why another one has to wait;
+- a merge only in the exact state the reviewers saw, and what that frees up.
+
+## Where the rest lives
+
+- What the operator decides or reads, the progress of the work included: Board.
+- How agents work, and the records of that process: the contract and its plugin.
+- Verdicts on code: the quality gate.
+- Machines and secrets: the platform.
+
+aco wraps no code-host or version-control call that already works alone.
+
+## The test for anything new
+
+A new command, option or tool is built only when all five answers are yes:
+
+1. Is it about a claim, a piece of work's contract, the next action or a landing?
+2. Does it give a guarantee the code host and version control cannot give alone, such as an atomic write, a checked contract or a pinned merge? Saving typing does not count.
+3. Does a flow outside aco call it today, or does it replace a by-hand step counted in two or more repositories? A plan that will call it does not count.
+4. Does it stay clear of what the operator decides or reads?
+5. Does it fit an existing command, and does its piece of work name what it deletes?
 
 ## What it deliberately is not
 
-- Not a reading room. Status, transcripts and evidence stay with the agents;
-  what reaches the operator is a decision or a step only he can take, each
-  something to act on, not to read; the one view beside them is the derived
-  progress of the work (what is closed of what is planned, and what is likely
-  left).
-- Not a code host or issue tracker. It uses the ones a repository already
-  has and adds only what they cannot hold.
-- Not a standing service: nothing has to run between sessions. Agents
-  coordinate through the repository itself; a session that wants the
-  operator's inbox starts its own reader for its own length.
-- Not a project-management tool. A piece of work has a rough size, and every
-  lane leaves one record of its duration, rounds, size and models for agents
-  to read when they compare how work was done and for the progress view's
-  range: no time sheets, no dates and no reports for the operator beyond that
-  derived view.
-- Not a decider. It records the operator's word and never rules in his place.
+- Not a surface for the operator: no inbox, no cards, no reports; those are Board's.
+- Not a code host or issue tracker. It uses the ones a repository already has and adds only what they cannot hold.
+- Not a standing service: nothing has to run between sessions. Agents coordinate through the repository itself.
+- Not a project-management tool. A piece of work has a rough size, and every lane leaves one record of its duration, rounds, size and models for agents to compare how work was done; no time sheets, no dates.
+- Not a decider. It carries the operator's word as recorded and never rules in his place.
