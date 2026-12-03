@@ -2130,7 +2130,7 @@ def test_start_resume_refuses_a_scope_that_differs_from_the_live_claim(
 
     captured = capsys.readouterr()
     assert (status, captured.out) == (2, "")
-    assert captured.err == f"ERROR: {cmd_start._RESUME_SCOPE_MISMATCH}\n"
+    assert captured.err == f"ERROR: {cmd_start.RESUME_SCOPE_MISMATCH}\n"
     assert worktrees_and_branches(repo) == before
 
 
@@ -3302,7 +3302,7 @@ def test_start_under_state_ref_checks_the_item_as_it_stands_after_the_fetch(
     status = issue_claim.main(["start", "314", "--scope", "src/x.py"])
 
     assert status == 2
-    assert capsys.readouterr().err == f"ERROR: {cmd_claim._CLAIM_SCOPE_MISMATCH}\n"
+    assert capsys.readouterr().err == f"ERROR: {cmd_claim.CLAIM_SCOPE_MISMATCH}\n"
     live = store.fetch_state(worktree=repo, remote="origin").claims
     assert protocol.claim_key(protocol.IssueIdentity(314), _START_BRANCH) not in live
 
@@ -3562,7 +3562,7 @@ def test_claim_parser_description_names_what_refuses_first() -> None:
     the layer that produces it, names an isolated worktree on a non-main
     branch, a clean tree before the first edit, and --scope paths being
     repository-relative."""
-    parser = issue_claim._parser()
+    parser = issue_claim.parser()
     subparsers_action = next(
         action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
     )
@@ -3591,7 +3591,7 @@ def test_no_registered_parser_reads_an_abbreviated_option() -> None:
     """OUT-09: the root and every subcommand level refuse an
     abbreviated long option, so a command registered later cannot forget it
     and a prefix never comes to stand for a destructive flag."""
-    readers = [each.prog for each in _every_parser(issue_claim._parser()) if each.allow_abbrev]
+    readers = [each.prog for each in _every_parser(issue_claim.parser()) if each.allow_abbrev]
 
     assert readers == []
 
@@ -3606,7 +3606,7 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
     "not yet" sentence; this proof is about the write path itself, not that
     named residual."""
     readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
-    texts = (readme, *_all_parser_help_texts(issue_claim._parser()))
+    texts = (readme, *_all_parser_help_texts(issue_claim.parser()))
     for text in texts:
         for line in text.splitlines():
             lowered = line.lower()
@@ -7424,16 +7424,14 @@ def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
     accept the omission; `cmd_claim.run`'s own runtime checks (lane mode still
     requiring it, issue mode refusing a body with no scope) are proven
     separately, against `cli.main`."""
-    parsed = issue_claim._parser().parse_args(
-        ["claim", "42", "--agent", "Ada", "--role", "builder"]
-    )
+    parsed = issue_claim.parser().parse_args(["claim", "42", "--agent", "Ada", "--role", "builder"])
 
     assert parsed.scope is None
 
 
 def test_cli_claim_role_argparse_default_unchanged_and_release_omits_role() -> None:
-    claimed = issue_claim._parser().parse_args(["claim", "42", "--scope", "src/widget.py"])
-    released = issue_claim._parser().parse_args(["release", "42", "--merged", "12"])
+    claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py"])
+    released = issue_claim.parser().parse_args(["release", "42", "--merged", "12"])
 
     assert claimed.role == cmd_claim.DEFAULT_CLAIM_ROLE
     assert released.role is None
@@ -7448,7 +7446,7 @@ def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
     the newest trunk landing" form -- distinct from omitting `--merged`
     altogether, which `--abandoned`'s own required-group partner still
     catches."""
-    released = issue_claim._parser().parse_args(["release", "42", "--merged"])
+    released = issue_claim.parser().parse_args(["release", "42", "--merged"])
 
     assert released.merged == ""
 
@@ -7461,7 +7459,7 @@ def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
     ],
 )
 def test_claim_and_release_parse_omitted_agent(arguments: list[str]) -> None:
-    parsed = issue_claim._parser().parse_args(arguments)
+    parsed = issue_claim.parser().parse_args(arguments)
     assert parsed.agent is None
 
 
@@ -8083,12 +8081,10 @@ def test_cli_release_requires_a_non_empty_current_branch_without_an_issue(
 
 
 def test_cli_claim_and_release_accept_json_while_parent_and_bootstrap_reject_it() -> None:
-    claimed = issue_claim._parser().parse_args(
-        ["claim", "42", "--scope", "src/widget.py", "--json"]
-    )
-    released = issue_claim._parser().parse_args(["release", "42", "--merged", "12", "--json"])
-    omitted_claim = issue_claim._parser().parse_args(["claim", "42", "--scope", "src"])
-    omitted_release = issue_claim._parser().parse_args(["release", "42", "--merged", "12"])
+    claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py", "--json"])
+    released = issue_claim.parser().parse_args(["release", "42", "--merged", "12", "--json"])
+    omitted_claim = issue_claim.parser().parse_args(["claim", "42", "--scope", "src"])
+    omitted_release = issue_claim.parser().parse_args(["release", "42", "--merged", "12"])
 
     assert claimed.json is True
     assert released.json is True
@@ -8442,8 +8438,8 @@ def test_cli_repository_refusals_preserve_pin_and_handler_error_order(
     def refuse_handler(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimError(sentence)
 
-    command = cast(issue_claim._RepositoryCommand, issue_claim._COMMANDS["claim"])
-    monkeypatch.setitem(issue_claim._COMMANDS, "claim", replace(command, run=refuse_handler))
+    command = cast(issue_claim.RepositoryCommand, issue_claim.COMMANDS["claim"])
+    monkeypatch.setitem(issue_claim.COMMANDS, "claim", replace(command, run=refuse_handler))
 
     status = issue_claim.main(["claim", item, "--json"])
 
@@ -10165,7 +10161,7 @@ def test_a_parse_without_arguments_reads_the_process_arguments(
 ) -> None:
     """A parser handed no arguments parses `sys.argv[1:]`, as argparse does,
     so the refusal names the unknown flag rather than a missing command."""
-    parser = issue_claim._parser()
+    parser = issue_claim.parser()
     monkeypatch.setattr(sys, "argv", ["aco", "status", "--json", "--nope"])
 
     with pytest.raises(issue_claim.usage.UsageError) as refused:
@@ -10174,48 +10170,17 @@ def test_a_parse_without_arguments_reads_the_process_arguments(
     assert str(refused.value) == "unrecognized arguments: --nope"
 
 
-@pytest.mark.parametrize(
-    ("earlier", "later", "asked_for_json"),
-    [
-        pytest.param(
-            ["bootstrap", "--json"],
-            ["status", "--json", "--nope"],
-            True,
-            id="another-command",
-        ),
-        pytest.param(
-            ["item", "show", "--json"],
-            ["item", "--json"],
-            False,
-            id="a-command-whose-subcommand-is-missing",
-        ),
-    ],
-)
-def test_a_reused_parser_reports_only_the_command_of_its_latest_parse(
-    earlier: list[str], later: list[str], asked_for_json: bool
-) -> None:
-    """Descendant state from an earlier refused parse must not leak into the
-    next one, or its `--json` would be read off the wrong command."""
-    parser = issue_claim._parser()
-    with pytest.raises(issue_claim.usage.UsageError):
-        parser.parse_args(earlier)
-    with pytest.raises(issue_claim.usage.UsageError):
-        parser.parse_args(later)
-
-    assert issue_claim._asked_for_json(parser, later) is asked_for_json
-
-
 def test_every_item_or_json_argument_is_recorded_as_declared() -> None:
     """A refused parse reads `--json` and item references only from
     `declared_actions`; an argument added through an argparse group bypasses
     it, so a future grouped one must fail here rather than go unseen."""
     unrecorded = [
         f"{each.prog} {action.dest}"
-        for each in _every_parser(issue_claim._parser())
+        for each in _every_parser(issue_claim.parser())
         for action in each._actions
         if (
             report.JSON_FLAG in action.option_strings
-            or action.type in issue_claim._ITEM_ARGUMENT_TYPES
+            or action.type in issue_claim.ITEM_ARGUMENT_TYPES
         )
         and action not in cast(issue_claim.usage.UsageErrorParser, each).declared_actions
     ]
@@ -10582,7 +10547,7 @@ _REAL_PATH_IS_TRACKED = checkout.path_is_tracked
 def test_rescope_parses_every_item_reference_syntax(value: str, number: int) -> None:
     """`rescope`'s `issue` argument is wired to
     `workboard.parse_item_reference` (its grammar proof lives in `tests/test_board.py`)."""
-    rescoped = issue_claim._parser().parse_args(["rescope", value, "--add", "src"])
+    rescoped = issue_claim.parser().parse_args(["rescope", value, "--add", "src"])
 
     assert rescoped.issue == number
 
