@@ -5365,7 +5365,7 @@ class TestCliStateRefForge:
             ["claim", "--branch", "docs/overlap", *self._CLAIMANT], capsys
         ).expect_success()
 
-        assert f"overlaps issue {CHILD_A_ID} on README" in overlapping
+        assert re.search(rf"overlaps issue {CHILD_A_ID} on (\S+, )*README(?![\w./])", overlapping)
         assert f"#{CHILD_A_NUMBER}" not in overlapping
 
     _CHILD_A_BRANCH = "codex/issue-2-slice-a"

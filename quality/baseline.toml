@@ -15,7 +15,7 @@
 [file_lines]
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
-"src/aco/cmd_claim.py" = 1132
+"src/aco/cmd_claim.py" = 1114
 "src/aco/github.py" = 1078
 "src/aco/protocol.py" = 1517
 "src/aco/state_board.py" = 919

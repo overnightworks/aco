@@ -100,6 +100,7 @@ layers = [
     "lane_record_file",
     "board_read | policy | report | lane_record | board_token",
     "repositories",
+    "claim_overlap",
     "session",
     "ahead_of_caller",
     "state_export | state_history | state_runs",

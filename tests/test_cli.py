@@ -109,6 +109,7 @@ from aco import (
     board_read,
     body,
     checkout,
+    claim_overlap,
     cmd_check,
     cmd_claim,
     cmd_cut,
@@ -1928,7 +1929,7 @@ def test_start_keeps_its_worktree_when_the_report_fails_after_the_claim(
     def closed_pipe(*_arguments: object) -> str:
         raise BrokenPipeError
 
-    monkeypatch.setattr(cmd_claim, "claim_cost_line", closed_pipe)
+    monkeypatch.setattr(claim_overlap, "claim_cost_line", closed_pipe)
 
     with pytest.raises(BrokenPipeError):
         issue_claim.main(["--repo", REPOSITORY, "start", "314"])
@@ -6165,15 +6166,14 @@ def test_status_scope_index_never_rescans_scope_pairs(
     )
     opened_at = datetime(2026, 8, 21, tzinfo=UTC)
     ages: dict[str, datetime] = {claim.claim_id: opened_at for claim in claims}
+    monkeypatch.setattr(
+        protocol, "claims_conflict", lambda *_a, **_k: pytest.fail("status must use its index")
+    )
+    read = cmd_status.StatusRead(claims, claim_overlap.HeldClaims.of_scopes(claims), ())
 
-    def scope_pair_scan(*args, **kwargs):
-        pytest.fail("status must use its single scope index")
-
-    monkeypatch.setattr(protocol, "claims_conflict", scope_pair_scan)
-
-    assert _status(claims, None, ages, body.Storage.GITHUB) == 0
+    assert _status(read, None, ages, body.Storage.GITHUB) == 0
     assert capsys.readouterr().out.count("CLAIMED") == 50
-    assert _status(claims, 100, ages, body.Storage.GITHUB) == 0
+    assert _status(read, 100, ages, body.Storage.GITHUB) == 0
     assert capsys.readouterr().out.count("CLAIMED") == 1
 
 
