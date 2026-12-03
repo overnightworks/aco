@@ -1,0 +1,8 @@
+claim_id = "ace294c29a004197b060c609d0634e31"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "35addc376f74156298372d43eae71502e819e35d"
+branch = "claude/issue-1261-private-names-cli"
+scope = ["quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_claim.py", "src/aco/cmd_cut.py", "src/aco/cmd_item.py", "src/aco/cmd_start.py", "src/aco/cmd_status.py", "tests/test_cli.py", "tests/test_cli_help.py", "tests/test_cmd_land_preflight.py", "tests/test_cmd_rule.py", "tests/test_state_board.py", "tests/test_usage.py"]
+opened_commit = "15ca8be01603d71e1edda867b2d7fcac12975c18"
+whole_reason = "One rename set: the CLI registry and three refusal sentences become public and every test reading them follows."
