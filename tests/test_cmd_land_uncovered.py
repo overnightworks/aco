@@ -1,7 +1,6 @@
 """`aco land` of a pull request that changes a path its claim does not cover or that another live
 claim holds: the notes before the merge and the count the release records."""
 
-import shutil
 from pathlib import Path
 
 import pytest
@@ -21,9 +20,7 @@ def listing_the_lane_feature(client: FakeForge, head: str) -> None:
 
 
 def publish_bobs_claim(clone: Path, remote: Path) -> None:
-    """Bob's claim on issue 55 over `feature.txt`, beside the lane's own, which the world's
-    seeding clone already holds."""
-    shutil.rmtree(clone.parent / "seed")
+    """Bob's claim on issue 55 over `feature.txt`, beside the lane's own."""
     peer = claim_intent(
         identity=protocol.IssueIdentity(55),
         agent="Bob",
