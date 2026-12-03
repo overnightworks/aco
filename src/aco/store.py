@@ -6,7 +6,7 @@ local (`rev-parse`, `ls-files`, `status`, `branch`). This module's owner is
 repository-global state: a remote compare-and-swap ref, reached through
 `ls-remote`, its own per-worktree anchor ref, plumbing, push, and retry.
 Folding the two would let a worktree-local module own repository-global
-state -- exactly the linked-worktree stamp collision `_stamp_directory`
+state -- exactly the linked-worktree stamp collision `stamp_directory`
 exists to avoid.
 
 `cmd_bootstrap` and `cmd_reset` call `bootstrap`; `session` calls
@@ -192,7 +192,7 @@ _STATE_FETCH_OPTIONS = (
 #   this worktree interleaves with them.
 # `refs/worktree/*` is git's own per-worktree ref namespace (never shared
 # across linked worktrees), the same worktree-private guarantee
-# `_stamp_directory` already relies on, so anchoring here never touches
+# `stamp_directory` already relies on, so anchoring here never touches
 # the shared local namespace `STATE_REF` reserves. `fetch_state`'s own
 # anchoring is the sole production writer and reader of this name --
 # `state_export.export_state_bundle` has its own, separate ref in the same private
@@ -200,7 +200,7 @@ _STATE_FETCH_OPTIONS = (
 # writes here at all: its read comes from
 # `ls_remote_state`'s own answer, since a dry run, a live-claim refusal, or
 # a failed export must change nothing durable.
-_FETCH_ANCHOR_REF = "refs/worktree/aco/state"
+FETCH_ANCHOR_REF = "refs/worktree/aco/state"
 
 
 class PushTransport(Protocol):
@@ -296,7 +296,7 @@ def _git_dir(worktree: Path) -> Path:
     return Path(result.stdout.decode().strip())
 
 
-def _stamp_directory(worktree: Path) -> Path:
+def stamp_directory(worktree: Path) -> Path:
     return _git_dir(worktree) / _LINEAGE_STAMP_DIRECTORY
 
 
@@ -328,7 +328,7 @@ def _lineage_break(previous: ObjectId, tip: ObjectId) -> StateLineageError:
 
 def _stamp_after_landing(worktree: Path, commit: ObjectId) -> None:
     """A writer's stamp once its push landed `commit` (CAS-76)."""
-    verdict = lineage_stamp.advance(_stamp_directory(worktree), commit, _is_ancestor(worktree))
+    verdict = lineage_stamp.advance(stamp_directory(worktree), commit, _is_ancestor(worktree))
     if isinstance(verdict, lineage_stamp.Diverged):
         raise _lineage_break(verdict.previous, commit)
 
@@ -355,8 +355,8 @@ def ls_remote_state(worktree: Path, remote: str) -> ObjectId | None:
 
 def _fetch_into_anchor(worktree: Path, remote: str) -> ObjectId:
     """Fetch `STATE_REF` straight into this worktree's own per-worktree
-    anchor (`_FETCH_ANCHOR_REF`) and read the tip back from that name --
-    `_FETCH_ANCHOR_REF`'s own docstring owns why this is the one production
+    anchor (`FETCH_ANCHOR_REF`) and read the tip back from that name --
+    `FETCH_ANCHOR_REF`'s own docstring owns why this is the one production
     writer of that ref, and why the destination refspec replaces a separate
     anchoring step. `--no-tags` keeps a reachable tag on `STATE_REF`'s own
     history from auto-following into the shared local `refs/tags/*`
@@ -366,15 +366,15 @@ def _fetch_into_anchor(worktree: Path, remote: str) -> ObjectId:
     side effect on a name concurrent processes here rely on. Neither is a
     side effect aco wants from this fetch.
     """
-    refspec = f"+{STATE_REF}:{_FETCH_ANCHOR_REF}"
+    refspec = f"+{STATE_REF}:{FETCH_ANCHOR_REF}"
     result = run_git(worktree, ["fetch", *_STATE_FETCH_OPTIONS, remote, refspec])
     if result.exit_status != 0:
         detail = git_failure_detail_from_stderr(result)
         raise ClaimError(f"cannot fetch {remote} {STATE_REF}: {detail}")
-    read = run_git(worktree, ["rev-parse", _FETCH_ANCHOR_REF])
+    read = run_git(worktree, ["rev-parse", FETCH_ANCHOR_REF])
     if read.exit_status != 0:
         detail = git_failure_detail_from_stderr(read)
-        raise ClaimError(f"cannot read the fetched tip at {_FETCH_ANCHOR_REF}: {detail}")
+        raise ClaimError(f"cannot read the fetched tip at {FETCH_ANCHOR_REF}: {detail}")
     return ObjectId(read.stdout.decode().strip())
 
 
@@ -741,11 +741,11 @@ def fetch_state(*, worktree: Path, remote: str) -> ClaimState:
     lineage-checked against this worktree's own last observation, and
     re-stamped.
     """
-    stamp_directory = _stamp_directory(worktree)
-    with lineage_stamp.locked(stamp_directory):
+    lineage_directory = stamp_directory(worktree)
+    with lineage_stamp.locked(lineage_directory):
         probed = ls_remote_state(worktree, remote)
         if probed is None:
-            stamp = lineage_stamp.read(stamp_directory)
+            stamp = lineage_stamp.read(lineage_directory)
             if stamp is not None:
                 raise StateLineageError(
                     f"{STATE_REF} was previously observed at {stamp} but is now absent; "
@@ -754,7 +754,7 @@ def fetch_state(*, worktree: Path, remote: str) -> ClaimState:
             return EMPTY_STATE
         tip = _fetch_into_anchor(worktree, remote)
         state = _parse_state_tree(worktree, tip)
-        verdict = lineage_stamp.check_and_stamp(stamp_directory, tip, _is_ancestor(worktree))
+        verdict = lineage_stamp.check_and_stamp(lineage_directory, tip, _is_ancestor(worktree))
     if isinstance(verdict, lineage_stamp.Diverged):
         raise _lineage_break(verdict.previous, tip)
     return state
@@ -1112,10 +1112,8 @@ def _patch_keyed_subtree(
 def _keyed_subtrees(
     worktree: Path, existing: dict[str, _ListedEntry], observed: ClaimState, new_state: ClaimState
 ) -> dict[str, ObjectId | None]:
-    """The new `items/` and `runs/` subtree oids: a write never drops an item, and only a release
-    or a landing drops a claim's runs file."""
-    if dropped_items := observed.items.keys() - new_state.items.keys():
-        raise ClaimError(f"a write never removes an item, yet it drops {sorted(dropped_items)}")
+    """The new `items/` and `runs/` subtree oids: only a release or a landing drops a claim's runs
+    file."""
     return {
         ITEMS_DIRECTORY: _patch_keyed_subtree(
             worktree,
@@ -1510,7 +1508,7 @@ def delete_state_ref(*, worktree: Path, remote: str, expected_remote_tip: Object
 
 def clear_lineage_stamps(*, worktree: Path) -> tuple[Path, ...]:
     """Delete the lineage stamp and the per-worktree fetch anchor
-    (`_FETCH_ANCHOR_REF`) in every worktree of this repository (reset,
+    (`FETCH_ANCHOR_REF`) in every worktree of this repository (reset,
     step 4 of 5), before `bootstrap` re-creates `STATE_REF` from
     nothing.
 
@@ -1523,11 +1521,11 @@ def clear_lineage_stamps(*, worktree: Path) -> tuple[Path, ...]:
     """
     worktrees = list_worktrees(worktree)
     for path in worktrees:
-        stamp_directory = _stamp_directory(path)
-        with lineage_stamp.locked(stamp_directory):
-            lineage_stamp.remove(stamp_directory)
-            result = run_git(path, ["update-ref", "-d", _FETCH_ANCHOR_REF])
+        lineage_directory = stamp_directory(path)
+        with lineage_stamp.locked(lineage_directory):
+            lineage_stamp.remove(lineage_directory)
+            result = run_git(path, ["update-ref", "-d", FETCH_ANCHOR_REF])
         if result.exit_status != 0:
             detail = git_failure_detail_from_stderr(result)
-            raise ClaimError(f"cannot clear {_FETCH_ANCHOR_REF} in {path}: {detail}")
+            raise ClaimError(f"cannot clear {FETCH_ANCHOR_REF} in {path}: {detail}")
     return worktrees

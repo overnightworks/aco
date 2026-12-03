@@ -10,12 +10,14 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import fresh_observation, real_git, set_git_identity
-from store_fixtures import claim_intent
+from store_fixtures import (
+    UNRESOLVABLE_OBJECT_ID,
+    bootstrap_shaped_tree,
+    claim_intent,
+    commit_tree,
+)
 
 from aco import process, protocol, state_history, store
-
-# A syntactically valid but locally unresolvable object id.
-_UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
 
 
 @pytest.fixture(autouse=True)
@@ -126,16 +128,18 @@ def test_claim_ages_refuses_a_claim_whose_opened_commit_is_not_an_ancestor_of_th
     bare_remote: Path, worktree: Path
 ) -> None:
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    orphan_tree = store._write_bootstrap_tree(worktree)
-    orphan_commit = store._commit_tree(
-        worktree, tree_oid=orphan_tree, parent=None, message="unrelated root commit\n"
+    orphan_commit = commit_tree(
+        worktree,
+        tree=bootstrap_shaped_tree(worktree),
+        parent=None,
+        message="unrelated root commit\n",
     )
     stray = protocol.ActiveClaim(
         identity=protocol.IssueIdentity(1),
         claim_id=protocol.ClaimId("c1"),
         agent="Ada",
         role="builder",
-        base=_UNRESOLVABLE_OBJECT_ID,
+        base=UNRESOLVABLE_OBJECT_ID,
         branch="claude/issue-1-cut",
         scope=("src/issue-1.py",),
         opened_commit=orphan_commit,

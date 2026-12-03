@@ -20,6 +20,9 @@ TIP = protocol.ObjectId("a" * 40)
 CLAIM_BASE = protocol.ObjectId("c" * 40)
 STATE_WITH_TIP = protocol.ClaimState(tip=TIP)
 DEFAULT_IDENTITY = protocol.IssueIdentity(42)
+# Syntactically valid but locally unresolvable object id, for failure paths where the
+# actual value never reaches an assertion.
+UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
 
 
 def raw_tree(worktree: Path, entries: list[tuple[str, str, str, str]]) -> str:
@@ -53,6 +56,36 @@ def blob(worktree: Path, content: bytes) -> str:
     )
 
 
+def bootstrap_shaped_tree(worktree: Path) -> str:
+    """The tree `bootstrap` commits first: `schema.toml` alone."""
+    schema_blob = blob(worktree, protocol.serialize_empty_schema_toml().encode())
+    return raw_tree(worktree, [("100644", "blob", schema_blob, store.SCHEMA_TOML_FILENAME)])
+
+
+def commit_tree(
+    worktree: Path, *, tree: str, parent: protocol.ObjectId | None, message: str
+) -> protocol.ObjectId:
+    """One commit over `tree` with `parent` (a root commit when `None`), created by
+    `git commit-tree` without moving any ref."""
+    parents = [] if parent is None else ["-p", str(parent)]
+    created = real_git(worktree, "commit-tree", tree, *parents, "-m", message)
+    return protocol.ObjectId(created.stdout.strip())
+
+
+def git_path(worktree: Path, name: str) -> Path:
+    """Where git keeps `name` for `worktree`, in the shared or the per-worktree git dir."""
+    return worktree / real_git(worktree, "rev-parse", "--git-path", name).stdout.strip()
+
+
+def tree_listing(worktree: Path, tree_ish: str) -> dict[str, str]:
+    """`{path: "<mode> <kind> <oid>"}` for every entry under `tree_ish` at every depth,
+    intermediate trees included, as `git ls-tree -r -t` prints it."""
+    listing = real_git(worktree, "ls-tree", "-r", "-t", tree_ish).stdout
+    return {
+        path: header for header, _, path in (line.partition("\t") for line in listing.splitlines())
+    }
+
+
 def push_raw_state_tree(
     remote: Path,
     worktree: Path,
@@ -65,15 +98,11 @@ def push_raw_state_tree(
     `successor_of` commit keeps the history a reader has already fetched
     intact; without it the history is replaced by a parentless commit."""
     tree = raw_tree(worktree, entries)
-    parent = [] if successor_of is None else ["-p", successor_of]
-    commit = (
-        subprocess.run(
-            ["git", "-C", str(worktree), "commit-tree", tree, *parent, "-m", "test fixture"],
-            check=True,
-            capture_output=True,
-        )
-        .stdout.decode()
-        .strip()
+    commit = commit_tree(
+        worktree,
+        tree=tree,
+        parent=None if successor_of is None else protocol.ObjectId(successor_of),
+        message="test fixture",
     )
     subprocess.run(
         ["git", "-C", str(worktree), "push", "--force", str(remote), f"{commit}:{store.STATE_REF}"],
@@ -100,8 +129,8 @@ def lineage_observation(repository: Path) -> tuple[protocol.ObjectId | None, str
     """This worktree's lineage stamp and fetch anchor -- the two
     per-worktree values a reset dry run, a live-claim refusal, or a failed
     export must leave byte-identical to whatever `fetch_state` last wrote."""
-    stamp = lineage_stamp.read(store._stamp_directory(repository))
-    anchor = store.run_git(repository, ["rev-parse", store._FETCH_ANCHOR_REF])
+    stamp = lineage_stamp.read(store.stamp_directory(repository))
+    anchor = store.run_git(repository, ["rev-parse", store.FETCH_ANCHOR_REF])
     return stamp, anchor.stdout.decode().strip() if anchor.exit_status == 0 else None
 
 
@@ -234,9 +263,9 @@ def unrelated_racer_commit(worktree: Path, remote: Path) -> str:
     if current is None:
         raise AssertionError(f"no state ref to race in {remote}")
     tree = real_git(worktree, "rev-parse", f"{current}^{{tree}}").stdout.strip()
-    racer = real_git(
-        worktree, "commit-tree", tree, "-p", str(current), "-m", "unrelated racer"
-    ).stdout.strip()
+    racer = commit_tree(
+        worktree, tree=tree, parent=protocol.ObjectId(current), message="unrelated racer"
+    )
     real_git(worktree, "push", str(remote), f"{racer}:{store.STATE_REF}")
     return racer
 
@@ -300,7 +329,7 @@ def push_claim_record(
         worktree,
         [(mode, kind, claims if name == "claims" else oid, name) for mode, kind, oid, name in top],
     )
-    commit = real_git(worktree, "commit-tree", tree, "-p", tip, "-m", "edited claim").stdout.strip()
+    commit = commit_tree(worktree, tree=tree, parent=protocol.ObjectId(tip), message="edited claim")
     real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
 
 
@@ -500,9 +529,9 @@ def push_release_commit(
     assert tip is not None
     real_git(worktree, "fetch", "-q", str(remote), store.STATE_REF)
     monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{committed_at} +0000")
-    commit = real_git(
-        worktree, "commit-tree", f"{tip}^{{tree}}", "-p", tip, "-m", message
-    ).stdout.strip()
+    commit = commit_tree(
+        worktree, tree=f"{tip}^{{tree}}", parent=protocol.ObjectId(tip), message=message
+    )
     real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
 
 

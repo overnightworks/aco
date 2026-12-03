@@ -20,7 +20,7 @@ from .store import STATE_REF, git_failure_detail, git_failure_detail_from_stderr
 # lease-guarded remote delete that follows, and a failed
 # export could leave it mutated with no restore of its previous value. This name
 # lives in the same worktree-private `refs/worktree/*` namespace
-# `_FETCH_ANCHOR_REF` already relies on, so no linked worktree ever
+# `FETCH_ANCHOR_REF` already relies on, so no linked worktree ever
 # observes, races, or clobbers it, and nothing shared is written by an
 # export at all. `export_state_bundle` deletes it again before returning or
 # raising, in every case, so restoring a bundle reads this name back on the

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import fresh_observation, real_git, set_git_identity
-from store_fixtures import blob, state_ref_tip
+from store_fixtures import blob, commit_tree, state_ref_tip
 
 from aco import lineage_stamp, protocol, store
 
@@ -61,13 +61,13 @@ def _write_item(
 
 
 def _stamp(worktree: Path) -> protocol.ObjectId | None:
-    return lineage_stamp.read(store._stamp_directory(worktree))
+    return lineage_stamp.read(store.stamp_directory(worktree))
 
 
 def _lock_is_held(worktree: Path) -> bool:
     """Whether another open file description holds the stamp lock right now."""
     descriptor = os.open(
-        lineage_stamp.lock_path(store._stamp_directory(worktree)), os.O_RDWR | os.O_CREAT
+        lineage_stamp.lock_path(store.stamp_directory(worktree)), os.O_RDWR | os.O_CREAT
     )
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -85,9 +85,7 @@ def _force_state_ref(worktree: Path, remote: Path, commit: protocol.ObjectId) ->
 def _unrelated_commit(worktree: Path, *, like: protocol.ObjectId) -> protocol.ObjectId:
     """A parentless commit on `like`'s tree: neither its ancestor nor descendant."""
     tree = real_git(worktree, "rev-parse", f"{like}^{{tree}}").stdout.strip()
-    return protocol.ObjectId(
-        real_git(worktree, "commit-tree", tree, "-m", "unrelated").stdout.strip()
-    )
+    return commit_tree(worktree, tree=tree, parent=None, message="unrelated")
 
 
 _LOCK_PROBING_GIT = """#!{python}
@@ -125,7 +123,7 @@ def _git_noting_the_stamp_lock(
     log = scratch / "lock-probe.log"
     monkeypatch.setenv("LOCK_PROBE_LOG", str(log))
     monkeypatch.setenv(
-        "LOCK_PROBE_LOCK", str(lineage_stamp.lock_path(store._stamp_directory(worktree)))
+        "LOCK_PROBE_LOCK", str(lineage_stamp.lock_path(store.stamp_directory(worktree)))
     )
     monkeypatch.setenv("PATH", f"{wrapper_directory}{os.pathsep}{os.environ['PATH']}")
     return log
@@ -180,7 +178,7 @@ def test_a_writer_finding_a_diverged_stamp_refuses_as_uncertain_with_the_lineage
     stranger = _unrelated_commit(worktree, like=tip)
 
     def stamp_a_stranger() -> None:
-        lineage_stamp.write(store._stamp_directory(worktree), stranger)
+        lineage_stamp.write(store.stamp_directory(worktree), stranger)
 
     transport = _AfterPushTransport(stamp_a_stranger)
 
@@ -212,7 +210,7 @@ def test_a_fetch_holds_the_stamp_lock_from_its_probe_through_its_ancestry_check(
     """CAS-75: held at the `ls-remote` probe, before any tip is read, and at the check."""
     first = store.bootstrap(worktree=worktree, remote=str(bare_remote))
     _write_item(worktree, bare_remote, "aco-000001")
-    lineage_stamp.write(store._stamp_directory(worktree), first)  # the check must compare
+    lineage_stamp.write(store.stamp_directory(worktree), first)  # the check must compare
     log = _git_noting_the_stamp_lock(monkeypatch, tmp_path, worktree)
 
     store.fetch_state(worktree=worktree, remote=str(bare_remote))
@@ -268,4 +266,4 @@ def test_a_peek_never_creates_the_stamp_lock(
 
     store.peek_state(worktree=linked, remote=str(bare_remote))
 
-    assert not lineage_stamp.lock_path(store._stamp_directory(linked)).exists()
+    assert not lineage_stamp.lock_path(store.stamp_directory(linked)).exists()
