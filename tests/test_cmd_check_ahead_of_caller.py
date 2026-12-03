@@ -59,10 +59,10 @@ CASES = {
         ),
         (12,),
     ),
-    "claim-refusal-precedes-the-malformed-list": refused(
+    "malformed-list-outside-the-claim-is-refused": refused(
         WORK_ITEM_BODY,
-        f"changes {LIST_PATH}, which its claim does not cover; rescope the claim or revert them",
-        5,
+        REFUSAL,
+        6,
         replace(ITEM_WORLD, listing=LIST_CHANGE, ahead_of_caller="[[cod]]\n"),
         (12,),
     ),

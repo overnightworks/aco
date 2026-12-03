@@ -134,18 +134,23 @@ def declares(
     forge_requests: int,
     world: PullRequestWorld = ITEM_WORLD,
     changes_reads: tuple[int, ...] = (),
+    *,
+    notes: tuple[str, ...] = (),
 ) -> PullRequestCase:
-    """An accepted declaration has read the listing once; only `deps` rows count that read."""
+    """An accepted declaration has read the listing once; only `deps` rows count that read.
+    Its `notes` print after the declaration, on stderr under `--json`."""
     already_counted = bool(changes_reads)
+    printed_notes = "".join(f"{note}\n" for note in notes)
     return PullRequestCase(
         body=body,
         exit=0,
-        stdout=f"PR #12 by {world.author} declares {label}\n",
+        stdout=f"PR #12 by {world.author} declares {label}\n{printed_notes}",
         stderr="",
         envelope={"ok": True, "reason": "valid", "kind": "pull_request", "number": 12},
         forge_requests=forge_requests if already_counted else forge_requests + 1,
         world=world,
         changes_reads=(12,),
+        json_stderr=printed_notes,
     )
 
 

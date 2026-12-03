@@ -5,7 +5,7 @@ import argparse
 import sys
 from dataclasses import dataclass
 from enum import Enum, StrEnum
-from typing import Literal, cast
+from typing import Literal, NamedTuple, cast
 
 from . import board_read, body, checkout, forge, policy, protocol, report, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
@@ -22,18 +22,27 @@ class CheckInput(Enum):
     STDIN = STDIN_SUBJECT
 
 
+class _Accepted(NamedTuple):
+    """An accepted pull request's classification and the notes printed beside it."""
+
+    classification: workboard.Classification
+    notes: tuple[str, ...]
+
+
 def _checked_classification(
     context: policy.LandingCheckContext,
     claims: tuple[protocol.ActiveClaim, ...],
     detail: forge.Landing,
-) -> workboard.Classification | workboard.ClassificationDefect:
+) -> _Accepted | workboard.ClassificationDefect:
     classification = policy.structural_classification(context, detail)
     if isinstance(classification, workboard.ClassificationDefect):
         return classification
-    defect = policy.classification_defect(
+    decided = policy.classification_defect(
         context, claims, detail, classification, expected_head=detail.head_sha
     )
-    return classification if defect is None else defect
+    if isinstance(decided, workboard.ClassificationDefect):
+        return decided
+    return _Accepted(classification, policy.landing_notes(context, claims, decided))
 
 
 class _CheckKind(StrEnum):
@@ -109,13 +118,15 @@ class _CheckOutcome:
     was asked about, printing itself under its own key; `message` mirrors
     the line's own finding without its `ISSUE #<n> `/`REFUSED: #<n> `/
     `REFUSED: <sha> ` prefix; `blocked_by` is only ever set together with
-    `_CheckReason.BLOCKED`."""
+    `_CheckReason.BLOCKED`; `notes` are an accepted pull request's further lines,
+    on stderr under `--json` so the envelope stays one object (CHECK-26)."""
 
     subject: _CheckSubject
     line: str
     reason: _CheckReason
     message: str | None = None
     blocked_by: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
 
     def exit_code(self) -> int:
         if self.reason is _CheckReason.VALID:
@@ -134,6 +145,8 @@ class _CheckOutcome:
             report.emit_json(self.reason is _CheckReason.VALID, self.reason, **payload)
         else:
             print(self.line, file=sys.stderr if self.message is not None else sys.stdout)
+        for note in self.notes:
+            print(note, file=sys.stderr if as_json else sys.stdout)
         return self.exit_code()
 
 
@@ -156,8 +169,9 @@ def _pull_request_check(
         )
     return _CheckOutcome(
         _NumberSubject(_CheckKind.PULL_REQUEST, detail.number),
-        workboard.pull_request_declaration(detail.number, detail.author, checked),
+        workboard.pull_request_declaration(detail.number, detail.author, checked.classification),
         _CheckReason.VALID,
+        notes=checked.notes,
     )
 
 

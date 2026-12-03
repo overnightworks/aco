@@ -638,19 +638,6 @@ class TestLandItemAndClaim:
         [
             pytest.param(
                 ClaimCase(
-                    "pull request #12 changes docs/x.md, which its claim does not cover; "
-                    "rescope the claim or revert them",
-                    listing=pull_request_listing(
-                        MERGE_COMMIT_SHA, forge.ChangedFile("docs/x.md", None)
-                    ),
-                    changes_reads=(12,),
-                    check_claims=True,
-                    length=RefusalLength.WITHIN_LIMIT,
-                ),
-                id="path-outside-the-claim",
-            ),
-            pytest.param(
-                ClaimCase(
                     "work item #72 is not open; it cannot be landed", closed_items=frozenset({72})
                 ),
                 id="closed-item",
@@ -753,7 +740,7 @@ class TestLandItemAndClaim:
         indirect=True,
     )
     def test_refusal(self, world: ClaimWorld, capsys: pytest.CaptureFixture[str]) -> None:
-        """Spec: LANDCMD-08, LANDCMD-10, LAND-87 -- exact refusal and no writes."""
+        """Spec: LANDCMD-08, LANDCMD-10, LANDCMD-09 -- exact refusal and no writes."""
         assert_refusal(world, capsys)
 
 

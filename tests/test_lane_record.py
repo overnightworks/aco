@@ -269,6 +269,7 @@ LANDED_TRAILERS = (
     "lane_files: 2",
     "lane_added: 3",
     "lane_deleted: 1",
+    "lane_uncovered: 1",
 )
 
 
@@ -286,7 +287,7 @@ def compute_for(
     )
     state_tip = history.tip if state_tip_known else None
     released = ReleasedLane(claim, outcome, merge_commit, RELEASED_AT, state_tip)
-    return compute_record(history.path, config, released).trailers()
+    return compute_record(history.path, config, released, lambda _revision: ()).trailers()
 
 
 def landed_outcome(merge_commit: str) -> protocol.LandedRelease:
@@ -448,7 +449,7 @@ def test_a_lane_record_file_leaves_the_reasons_routing_line_unread(
         claim, protocol.AbandonedRelease(ROUTING), None, RELEASED_AT, history.tip, None, stated
     )
 
-    figures = compute_record(history.path, CONFIG, released).trailers()
+    figures = compute_record(history.path, CONFIG, released, lambda _revision: ()).trailers()
 
     assert figures[2:] == LANE_RECORD_TRAILERS
 
@@ -590,6 +591,7 @@ def test_a_merged_release_leaves_its_record_on_the_release_commit(
         "lane_files: 1",
         "lane_added: 1",
         "lane_deleted: 0",
+        "lane_uncovered: 1",
         *ROUTING_TRAILERS,
     )
     assert message.index("intent: release") < message.index("lane_outcome")
@@ -628,6 +630,7 @@ def test_a_merged_release_whose_merge_lost_the_routing_line_still_releases_with_
         "lane_files: 1",
         "lane_added: 1",
         "lane_deleted: 0",
+        "lane_uncovered: 1",
     )
 
 
