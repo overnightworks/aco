@@ -6191,9 +6191,7 @@ def test_lazy_forge_builds_a_state_ref_board_under_the_state_ref_pin(
     repo = bare_remote_repository_with_one_commit(tmp_path)
     monkeypatch.chdir(repo)
     _write_state_ref_pin(repo)
-    stub = FakeForge(repository=forge.RepositoryId("file", (), str(repo)))
-    monkeypatch.setattr(store, "read_item_files", lambda *_arguments: {})
-    monkeypatch.setattr(state_board, "StateRefBoard", lambda **_board_facts: stub)
+    _patch_store_write(monkeypatch, tip=None)
 
     def unused(*_args: object, **_kwargs: object) -> None:
         pytest.fail("storage = state-ref must never build a GitHubForge")
