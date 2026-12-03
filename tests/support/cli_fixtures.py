@@ -757,9 +757,9 @@ def count_context_reads(monkeypatch: pytest.MonkeyPatch) -> ContextReads:
     """Counts every `rev-parse` that asks `--show-toplevel` -- alone, or
     combined with other queries as `resolve_path_checkout` asks it -- the
     checkout's own `board.toml` tracked check (never the trunk's copy at a
-    revision), and every `store.fetch_state`, a transition's own included, through whatever git and store
-    fakes the test already installed, so it is called after the arrangement
-    and before the command."""
+    revision), and every `store.fetch_state`, a transition's own included,
+    through whatever git and store fakes the test already installed, so it is
+    called after the arrangement and before the command."""
     reads = ContextReads()
     git_output = checkout.git_output
     path_is_tracked = checkout.path_is_tracked

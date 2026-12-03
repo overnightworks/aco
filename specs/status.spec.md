@@ -24,6 +24,7 @@ shared sink `specs/ref-store-cas.spec.md`'s own preamble already documents.
 | a matching claim, no conflict | — | STAT-17 | — | STAT-13 |
 | two claims share one identity | STAT-04 | STAT-05 | — | — |
 | a claim overlapping another's scope | STAT-06 | STAT-08 | — | — |
+| a live claim's branch touched paths outside its scope, or is unread | STAT-06, STAT-34 | STAT-08, STAT-34 | STAT-34 | STAT-34 |
 | a matching claim, `lane_shared` configured | STAT-19, STAT-20 | STAT-22 | STAT-23 | STAT-22 |
 | the trunk's committed `board.toml` refuses | STAT-21 | STAT-22 | STAT-23 | STAT-22 |
 | the trunk's `.aco/board.toml` holds no file | STAT-33 | STAT-33 | STAT-33 | STAT-33 |
@@ -62,6 +63,7 @@ the peer and its claim id, never the meeting paths.
 - STAT-06: A claim with a live peer ends its own block with `overlaps issue <label> (<claim-id>), issue <label> (<claim-id>)`, comma-joining every peer; a claim with no peer prints no such line (see E-STAT-05).
 - STAT-08: `aco status --json`'s `claims[]` object carries an `"overlaps"` array of `{"issue", "lane", "claim_id", "agent"}` objects, one per peer STAT-06's own line names, `[]` when none.
 - STAT-24: `aco status <n>` prints issue #<n>'s own claims and every claim that overlaps one of them or shares its identity, in text and under `--json`.
+- STAT-34: Text `aco status` and `aco status <n>` print CLAIM-80's warning indented in that claim's block, right after its scope lines; `--json` adds no field, `--path` reads no branch, exit unchanged.
 
 ## The lane-shared paths
 
