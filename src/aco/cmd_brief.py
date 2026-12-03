@@ -25,7 +25,6 @@ from .session import (
     LaneSharedReading,
     RepoMeaninglessUnderStateRefError,
     RunContext,
-    paths_outside_claim,
     trunk_lane_shared_reading,
 )
 
@@ -187,11 +186,6 @@ def _brief_json(composition: _BriefComposition) -> int:
         else _brief_claim_json(live, composition.observed_at, composition.lane_shared),
         "tip": composition.tip,
         "touched": list(composition.touched),
-        "outside_claim": None
-        if live is None
-        else list(
-            paths_outside_claim(live.claim.scope, composition.lane_shared, composition.touched)
-        ),
         "touched_surfaces": list(composition.touched_surfaces),
     }
     step_rules = composition.step_rules
