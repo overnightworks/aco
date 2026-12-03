@@ -53,16 +53,21 @@ def hand_written(table: dict[str, object]) -> str:
 
 
 def state_ref_attempt_file(
-    table: dict[str, object] | None, *, closed: bool = False, **record: object
+    table: dict[str, object] | None,
+    *,
+    closed: bool = False,
+    kind: str = "task",
+    parent: str | None = None,
 ) -> bytes:
     """The stored file of a state-ref item `Karte` carrying `table` as its `[attempt]`, none
-    for an item that is no attempt, open or closed; `record` overrides its `[record]` fields."""
+    for an item that is no attempt, open or closed, of `kind` under `parent`."""
     return state_ref_body(
         "Prose before.",
         tables={} if table is None else {"attempt": table},
         state="closed" if closed else "open",
         closed_at="2026-09-20T00:00:00Z" if closed else None,
-        **record,
+        kind=kind,
+        parent=parent,
     ).encode()
 
 

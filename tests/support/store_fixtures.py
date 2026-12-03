@@ -364,7 +364,7 @@ def state_ref_item_file(
 
 
 def decoded_item_record(
-    *, state: items.RecordState = items.RecordState.OPEN, closed_at: str | None = None
+    *, state: body.RecordState = body.RecordState.OPEN, closed_at: str | None = None
 ) -> items.ItemRecord:
     """Item 1's decoded `[record]`, titled `Karte`: what the state-ref store
     composes into a body it writes."""

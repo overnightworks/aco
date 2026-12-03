@@ -21,7 +21,7 @@ from option_cards import (
 )
 from store_fixtures import decoded_item_record
 
-from aco import body, cmd_item_edit, cmd_rescope, forge, items, session, state_board
+from aco import body, cmd_item_edit, cmd_rescope, forge, session, state_board
 from aco.decide import FreshItem
 
 OLD_YES_NO_CARD = (
@@ -164,13 +164,13 @@ def test_item_edit_and_rescope_writes_keep_option_lines(item: str, newline: str)
 @pytest.mark.parametrize(
     ("existing", "state", "closed_at"),
     [
-        pytest.param(False, items.RecordState.OPEN, None, id="create"),
-        pytest.param(True, items.RecordState.OPEN, None, id="update"),
-        pytest.param(True, items.RecordState.CLOSED, "2026-10-03T00:00:00Z", id="close"),
+        pytest.param(False, body.RecordState.OPEN, None, id="create"),
+        pytest.param(True, body.RecordState.OPEN, None, id="update"),
+        pytest.param(True, body.RecordState.CLOSED, "2026-10-03T00:00:00Z", id="close"),
     ],
 )
 def test_the_state_ref_record_write_keeps_option_lines(
-    item: str, newline: str, existing: bool, state: items.RecordState, closed_at: str | None
+    item: str, newline: str, existing: bool, state: body.RecordState, closed_at: str | None
 ) -> None:
     """Spec: BODY-88 -- the one `[record]` composer behind create, update and close."""
     raw = item_body(item, newline=newline, record=existing)

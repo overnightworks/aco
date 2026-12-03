@@ -21,10 +21,9 @@ import secrets
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import cast
 
-from .body import ORIGIN_GRAMMAR_HINT, ORIGIN_PATTERN
+from .body import ORIGIN_GRAMMAR_HINT, ORIGIN_PATTERN, RecordState
 from .protocol import (
     ITEM_ID_PATTERN,
     RFC3339_TIMESTAMP_FORMAT,
@@ -52,16 +51,6 @@ class MalformedItemError(MalformedStateTreeError):
     def __init__(self, message: str, *, body_hash: str) -> None:
         super().__init__(message)
         self.body_hash = body_hash
-
-
-class RecordState(StrEnum):
-    """An item's own `[record].state`: `body.py`'s schema
-    already restricts the raw value to these two; this is the typed read of
-    it, distinct from `workboard.BlockerState`/`workboard.ChildState`, which name a
-    *relation's target* state, not an item's own."""
-
-    OPEN = "open"
-    CLOSED = "closed"
 
 
 @dataclass(frozen=True)
