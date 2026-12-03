@@ -130,7 +130,6 @@ from aco import (
     workboard,
 )
 from aco import cli as issue_claim
-from aco.cmd_status import _status
 from aco.protocol import (
     ClaimError,
     ClaimRequest,
@@ -6155,6 +6154,7 @@ def test_claim_refuses_an_empty_labelled_idea_as_an_incomplete_body(
 def test_status_scope_index_never_rescans_scope_pairs(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     claims = tuple(
         standing_active_claim(
@@ -6164,17 +6164,24 @@ def test_status_scope_index_never_rescans_scope_pairs(
         )
         for claim_index in range(50)
     )
-    opened_at = datetime(2026, 8, 21, tzinfo=UTC)
-    ages: dict[str, datetime] = {claim.claim_id: opened_at for claim in claims}
     monkeypatch.setattr(
         protocol, "claims_conflict", lambda *_a, **_k: pytest.fail("status must use its index")
     )
-    read = cmd_status.StatusRead(claims, claim_overlap.HeldClaims.of_scopes(claims), ())
+    _configured_board_client(monkeypatch, tmp_path)
+    monkeypatch.setattr(checkout, "resolved_commit", lambda _ref, **_kwargs: None)
+    _patch_status_store(monkeypatch, *claims)
 
-    assert _status(read, None, ages, body.Storage.GITHUB) == 0
-    assert capsys.readouterr().out.count("CLAIMED") == 50
-    assert _status(read, 100, ages, body.Storage.GITHUB) == 0
-    assert capsys.readouterr().out.count("CLAIMED") == 1
+    every_claim_status = issue_claim.main(["--repo", REPOSITORY, "status"])
+    every_claim_count = capsys.readouterr().out.count("CLAIMED")
+    one_claim_status = issue_claim.main(["--repo", REPOSITORY, "status", "100"])
+    one_claim_count = capsys.readouterr().out.count("CLAIMED")
+
+    assert (every_claim_status, every_claim_count, one_claim_status, one_claim_count) == (
+        0,
+        50,
+        0,
+        1,
+    )
 
 
 def _write_state_ref_pin(toplevel: Path) -> None:
@@ -8324,7 +8331,7 @@ def test_cli_release_json_generic_refusal_reports_precondition_failed(
 ) -> None:
     """`release`'s own generic refusal bucket reports
     `reason: precondition_failed`."""
-    _patch_status_cli(monkeypatch, FakeForge())
+    _configured_board_client(monkeypatch, tmp_path)
     arguments = ["release", "72", "--agent", "Ada", "--claim-id", "mine", "--abandoned", "stopped"]
 
     assert issue_claim.main(["--repo", REPOSITORY, *arguments, "--json"]) == 2
