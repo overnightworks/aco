@@ -66,6 +66,7 @@ def test_the_loaded_aco_is_refused_unless_it_is_one_complete_install(
     change: Callable[[Path, list[Path]], None],
     refused: str | None,
 ) -> None:
+    """MCP-83, MCP-88."""
     purelib = tmp_path / "purelib"
     paths = install_world.install(purelib, _OLD)
     first = installed_code.first_read(purelib)
@@ -85,6 +86,7 @@ def test_the_loaded_aco_is_refused_unless_it_is_one_complete_install(
 def test_a_loaded_module_with_no_stamp_from_the_first_read_is_refused_though_its_bytes_match(
     tmp_path: Path,
 ) -> None:
+    """MCP-88."""
     purelib = tmp_path / "purelib"
     [_, module] = install_world.install(purelib, _OLD)
     reading = installed_code.read(purelib, [module])
@@ -98,6 +100,7 @@ def test_a_loaded_module_with_no_stamp_from_the_first_read_is_refused_though_its
 def test_a_loaded_module_is_refused_when_no_record_was_there_from_the_start(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """MCP-88."""
     purelib = tmp_path / "purelib"
     [_, module] = install_world.install(purelib, _OLD)
     (purelib / install_world.DISTRIBUTION_DIRECTORY / "RECORD").unlink()
@@ -114,6 +117,7 @@ def test_a_loaded_module_is_refused_when_no_record_was_there_from_the_start(
 def test_a_module_the_record_does_not_list_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """MCP-83."""
     purelib = tmp_path / "purelib"
     paths = install_world.install(purelib, _OLD)
     extra = purelib / "aco" / "extra.py"
@@ -132,6 +136,7 @@ def test_a_module_the_record_does_not_list_is_refused(
 def test_a_source_run_that_loaded_nothing_from_purelib_is_never_refused(
     tmp_path: Path, with_record: bool
 ) -> None:
+    """MCP-88."""
     purelib = tmp_path / "purelib"
     if with_record:
         install_world.install(purelib, _OLD)
