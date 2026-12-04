@@ -66,6 +66,8 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 
 ## The target
 
+Decided by the head.
+
 - CUT-01: `aco cut <n> --title T` against an `<n>` that names no open issue on the board refuses `#<n> is not an open container`, exit `2`, before any write.
 - CUT-33: An empty or whitespace-only `--title` refuses `--title must be a non-empty string`, exit `2`, before anything is read or written; `--json` prints OUT-06's envelope.
 - CUT-02: The same against an open issue that is not a container refuses `#<n> is not a container`, exit `2`.
@@ -79,11 +81,15 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 
 ## The body precondition
 
+Ruled by the operator.
+
 - CUT-05: `<n>` with a malformed body (BODY-50) refuses `#<n> body malformed: <field>: <message>; cut needs a valid aco block`, exit `2`; an incomplete body (BODY-51) is accepted.
 - CUT-39: If the row cut selects has a `done_when` with a display control (BODY-66), `cut` refuses in CUT-05's form with `check -`'s sentence before any write; no other row refuses (E-CUT-03).
 - CUT-40: Under `storage = "state-ref"`, an `<n>` PIN-14 or PIN-15 refuses prints that sentence with ITEM-38's repair clause, not CUT-05's, exit `2`, before any write (see E-CUT-10).
 
 ## Row selection
+
+Decided by the head.
 
 - CUT-06: With no `--row`, `aco cut <n>` links the first `[[slice]]` entry, `--row N` entry `N` by its `index`; without `--title` the linked row's `title` is the child's title (see E-CUT-02).
 - CUT-07: A `--title` given that differs from the linked row's own `title` refuses `#<n>'s slice <idx> is titled '<row-title>'; --title must match it exactly`, exit `2`, before any write.
@@ -94,6 +100,8 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 
 ## Creating the child
 
+Decided by the head.
+
 - CUT-11: A successful cut prints `CUT #<n>[ row <idx>] -> #<child>`, the `row <idx>` clause present only when a row was linked, exit `0` (see E-CUT-02, E-CUT-04).
 - CUT-12: `aco cut ... --json` prints `docs/specs/output.spec.md`'s envelope, `reason` `cut` or `adopted` (CUT-13), then `container`, `row`, `child` (see E-CUT-02).
 - CUT-25: A fresh child's block: `now = "Cut from <label>"`, `next = "Build this slice; claim it with aco start."`, the row's `done_when` or `""`, `scope` (CUT-20), below a `Parent: <label>` line (E-CUT-07).
@@ -101,6 +109,8 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 - CUT-36 (retired).
 
 ## Adopting instead of duplicating
+
+Decided by the head.
 
 - CUT-13: An open issue titled exactly the child's title -- linked already, or a recovery orphan (CUT-16) -- is adopted: `ADOPTED` replaces `CUT`, `reason: "adopted"` in `--json` (see E-CUT-05).
 - CUT-14: A closed child already bearing the child's title, with no open match, refuses `#<n> already has a closed child #<child> titled '<title>'; reopen it or remove the row by hand`, exit `2`.
@@ -110,11 +120,15 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 
 ## The twin search
 
+Decided by the head.
+
 - CUT-29: Before a fresh child exists, `aco cut` compares the child's title (CUT-06) with the titles of every open issue and every issue closed within the last 30 days, the container itself excepted.
 - CUT-30: Titles sharing at least 60 % of their combined distinct casefolded words (3 of 5 twin, 2 of 4 not) refuse `possible twin #<n>; pass --not-a-twin`, exit `2`, before any write (see E-CUT-05, E-CUT-09).
 - CUT-31: An identical title always twins, even without a word; the refusal names the closest title, the lower number on a tie; `--not-a-twin` skips the search and creates; an adoption (CUT-13) never searches.
 
 ## Partial failure and recovery
+
+Decided by the head.
 
 - CUT-17: GitHub's own failed sub-issue relation write refuses `created #<child> but failed to record #<child> as a sub-issue of #<n>: <cause>; re-run the same cut -- it adopts the child`, exit `2`.
 - CUT-18: A failed row-removal write, either storage, refuses `created #<child> but failed to remove row <idx> from #<n>'s aco block: <cause>; re-run the same cut -- it adopts the child`, exit `2`.
@@ -125,6 +139,8 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 
 ## `--scope`
 
+Decided by the head.
+
 - CUT-20: `--scope P` with a linked row that carries none becomes the fresh child's own top-level `scope`; the row is removed along with the rest, never rewritten to carry it.
 - CUT-21: `--scope P` against a linked row that already names one refuses `slice <idx> already names a scope; edit the container instead`, exit `2` -- the row is the one place to change it.
 - CUT-22: With no `--scope`, a linked row that already names one leaves the child inheriting that scope verbatim; the row itself is unchanged before its removal.
@@ -133,10 +149,14 @@ with `--json` also `docs/specs/output.spec.md`'s envelope, `reason`
 
 ## `storage = "state-ref"`, the same command over one CAS write
 
+Decided by the head.
+
 - CUT-26: Removing a `[[slice]]` row under `storage = "state-ref"` preserves every byte outside the block's interior; the interior re-renders canonically (BODY-07), and gains only CUT-45's stamp (see E-CUT-07).
 - CUT-27: Under `storage = "state-ref"`, the fresh child's body carries CUT-25's `Parent:` prose and a `[record]` table whose `parent` names the container's item id (PIN-16) (see E-CUT-07).
 
 ## The planned count
+
+Ruled by the operator.
 
 - CUT-45: A container's first cut (no stamp, no child but this cut's own) writes `planned_at_first_cut = <n>` (BODY-118) in its row-removal write, `<n>` being that child plus the rows left uncut.
 - CUT-46: A container with the stamp or another child (open or closed, any repository) gets no new one; an adoption or re-run (CUT-19) of the first cut writes the same count.

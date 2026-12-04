@@ -94,6 +94,8 @@ list reads nothing after it.
 
 ## Checks, refusals and writes
 
+Ruled by the operator.
+
 - ADOPT-01: Under `storage = "state-ref"` it refuses `aco start --pr is a github command; storage = state-ref has no pull requests to adopt`, exit `2`, before any forge read.
 - ADOPT-02: A pull request that is not open, closed or merged alike, refuses `pull request #<n> is not open; it cannot be adopted`, exit `2`.
 - ADOPT-03: A head branch of another repository refuses `pull request #<n> proposes a branch of <repo>; cross-repository pull requests are not classified` (LAND-12), exit `2`.

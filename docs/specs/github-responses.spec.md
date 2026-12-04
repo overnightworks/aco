@@ -9,6 +9,8 @@ unmeasured.
 
 ## Behavior table
 
+Decided by the head.
+
 | state \ trigger | a plain read ends 200 | a conditional read ends 304 | a conditional read is refused | any other call |
 |---|---|---|---|---|
 | no entry for the read | RESPONSES-01, RESPONSES-08, RESPONSES-09 | — | RESPONSES-12 | RESPONSES-06 |

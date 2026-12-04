@@ -52,6 +52,8 @@ exit `2`, exactly as `docs/specs/claim-record.spec.md` already documents.
 
 ## `refs/aco/state` and bootstrap's idempotency
 
+Decided by the head.
+
 - CAS-01: `aco bootstrap` against a repository whose `refs/aco/state` already exists is a pure read: it prints that ref's own commit id `<sha>`, exit `0`, and pushes no new commit (see E-CAS-01).
 - CAS-02: `aco bootstrap` against a repository proven to carry no `refs/aco/state` pushes one fast-forward commit holding `schema.toml` with `version = 2`, prints its commit id `<sha>`, exit `0` (E-CAS-01).
 - CAS-03: A claim, rescope, release, or item write before `aco bootstrap` has created the ref refuses `the claim state ref does not exist yet; run bootstrap before claim, rescope, release, or item write`.
@@ -75,6 +77,8 @@ exit `2`, exactly as `docs/specs/claim-record.spec.md` already documents.
 
 ## Fetch anchor and lineage stamp, one per worktree
 
+Decided by the head.
+
 - CAS-07: A fetch of a present ref never creates the shared local `refs/aco/state`; the tip lands only in `refs/worktree/aco/state`, never read back from `FETCH_HEAD` (see E-CAS-02).
 - CAS-08 (retired).
 - CAS-50: A fetch that lands the tip but cannot read it back from `refs/worktree/aco/state` refuses `cannot read the fetched tip at refs/worktree/aco/state: <detail>`.
@@ -89,6 +93,8 @@ exit `2`, exactly as `docs/specs/claim-record.spec.md` already documents.
 - CAS-77: Reset's clear (CAS-44) removes each worktree's stamp and anchor while holding that worktree's CAS-75 lock.
 
 ## The compare-and-swap transition and its retries
+
+Decided by the head.
 
 Every live claim/rescope/release/item-write transition retries against a
 moving tip through the three exhaustion sentences below, differing only in
@@ -113,6 +119,8 @@ attempts instead of a transition's `32`.
 
 ### Work budget
 
+Decided by the head.
+
 - CAS-18: `status`'s two store reads (a fetch, then every claim's age) make one `ls-remote`, `fetch`, `ls-tree`, `archive`, `log` call and four `rev-parse` calls, ten live claims or three hundred alike.
 - CAS-53: A command reads the ref at most once per checkout (except CAS-54, CAS-55, RESC-33 under the lock, CAS-58 after a rejection), never to judge its write; board, checks and first write read that snapshot.
 - CAS-58: A later write of the same command applies to the state the write before it wrote; a write reads the ref afresh only after a rejected push, one `ls-remote` and one `fetch` each.
@@ -120,6 +128,8 @@ attempts instead of a transition's `32`.
 - CAS-55: `start` observes it afresh in the main checkout after fetching the trunk, so its claim's checks read the item as it stands then (START-22); never again to judge its push (START-25).
 
 ## An item write's own compare-and-swap
+
+Decided by the head.
 
 - CAS-19: An item write whose `expected` is `None` (must not exist yet) against an id another writer already created refuses `item '<id>' already exists`.
 - CAS-20: An item write whose `expected` no longer matches the item's current stored oid refuses `item '<id>' was written since it was read (expected <oid>, found <oid-or-None>); re-read and retry`.
@@ -139,6 +149,8 @@ Under `storage = "github"`, parent validation, retyping, issue creation and sub-
 
 ## A runs write's own compare-and-swap
 
+Decided by the head.
+
 - CAS-81: A `lane_record` write replaces `runs/<claim-id>.json` of a live claim only for its holder and only while the file is still the blob its writer read (none yet, or its oid); it changes no claim.
 - CAS-82: Another claim id refuses `claim id '<id>' has no active claim`, another agent the writer's holder sentence, a file written since the writer's stale sentence (LANREC-63, LANREC-59).
 - CAS-83: A rejected push re-applies a runs write to the fresh tip, so another writer's unrelated commit does not lose it (CAS-13).
@@ -146,6 +158,8 @@ Under `storage = "github"`, parent validation, retyping, issue creation and sub-
 - CAS-85: A release and a landing carry the blob of the claim's runs file their record was computed from; a tip whose file for the claim differs, appeared or vanished refuses them (LANREC-92).
 
 ## `schema.toml`
+
+Decided by the head.
 
 The state tree's own `schema.toml` (`version = 2` today) is a different
 version field from the work-item body block's own `version = 1`
@@ -159,6 +173,8 @@ version field from the work-item body block's own `version = 1`
 - CAS-74: A `schema.toml` that is not a file (mode `100644` or `100755`), a symlink included, refuses `schema.toml at <tip> is not a file`; a directory or submodule, `schema.toml at <tip> is not a blob`.
 
 ## The four subtrees' own shape
+
+Decided by the head.
 
 `claims/`'s own file content is `docs/specs/claim-record.spec.md`'s territory
 (CLAIM-06, CLAIM-07, CLAIM-09, CLAIM-59..CLAIM-66); this section covers only the
@@ -180,10 +196,14 @@ tree's structural shape before that content is ever parsed.
 
 ## Claim ages read the ref's own history
 
+Decided by the head.
+
 - CAS-37: A `status` age read whose `git log --first-parent` walk fails refuses `cannot read the commit history of <tip>`.
 - CAS-38: A commit in that history whose committer date `git` cannot parse refuses `git returned a malformed committer date for <sha>`.
 
 ## `aco reset`
+
+Ruled by the operator.
 
 `aco reset` is the one
 recovery path over a broken or rewritten `refs/aco/state`: a mandatory

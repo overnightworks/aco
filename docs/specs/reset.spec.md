@@ -42,15 +42,21 @@ documents. `<repo>`/`<sha>`/`<tip>`/`<remote>` are the runner's own values;
 
 ## A canonical remote with no URL configured
 
+Decided by the head.
+
 - RESET-18: A canonical `<remote>` with no URL configured refuses `cannot determine the trunk: canonical remote '<remote>' is not configured`, exit `2`, before any read, export or write (see E-RESET-07).
 
 ## Before any ref exists
+
+Decided by the head.
 
 - RESET-01: `aco reset` against a remote that never carried `refs/aco/state` prints `would: nothing to export: refs/aco/state does not exist on <remote>` (see E-RESET-01).
 - RESET-02: That same run's second line is `would: nothing to delete on <remote>: refs/aco/state does not exist`, exit `0` (see E-RESET-01).
 - RESET-03: `aco reset --confirm` in that same state prints RESET-01/02's own two sentences without the `would:` prefix, then CAS-44's own steps still run unmodified (see E-RESET-01).
 
 ## A failed export or delete
+
+Ruled by the operator.
 
 - RESET-04: A bundle write failure -- an unwritable `--export-dir`, or any other write failure -- refuses `cannot export refs/aco/state at <tip> to <destination>: <detail>`, before any deletion (see E-RESET-02).
 - RESET-05: `--force-with-lease` rejected, tip unchanged, refuses `cannot delete refs/aco/state on <remote> (lease <tip>): <detail>`, naming `still present`, fix `re-run aco reset --confirm` (see E-RESET-05).
@@ -62,12 +68,16 @@ documents. `<repo>`/`<sha>`/`<tip>`/`<remote>` are the runner's own values;
 
 ## A schema this aco cannot read
 
+Ruled by the operator.
+
 - RESET-14: `aco reset` over a state whose schema this aco cannot read prints `schema <n> not readable by this aco; live claims unknown (--confirm needs --force-unreadable)`, then CAS-39's lines (see E-RESET-06).
 - RESET-15: `aco reset --confirm` over that state refuses with RESET-14's own sentence, exit `2`, before any export or deletion (see E-RESET-06).
 - RESET-16: `aco reset --confirm --force-unreadable` over that state exports its tip, deletes it with the lease, clears stamps, and bootstraps, exactly as CAS-41..44 (see E-RESET-06).
 - RESET-17: `--force-unreadable` over a readable state changes nothing: a live claim still refuses as CAS-40 says, and a claim-free state resets as `--confirm` alone.
 
 ## The command's own argument shape
+
+Decided by the head.
 
 - RESET-10: `aco reset` followed by any argument outside `--confirm`/`--export-dir`/`--force-unreadable`, abbreviations included (OUT-09), is refused by the parser before any read, as BOOT-02.
 - RESET-11: `aco --repo OWNER/REPO reset` behaves exactly as with no `--repo`, forge-free like `aco bootstrap` (`docs/specs/bootstrap.spec.md` BOOT-03): a non-GitHub canonical remote is no error either.

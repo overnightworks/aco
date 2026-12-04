@@ -52,6 +52,8 @@ reason text.
 
 ## No `--json`
 
+Ruled by the operator.
+
 - BOARD-15 (retired).
 - BOARD-16 (retired).
 - BOARD-17 (retired).
@@ -96,6 +98,8 @@ reason text.
 
 ## The shared forge precondition
 
+Decided by the head.
+
 `aco next` and `aco rulings` reach this exact check the same way `board`
 does, before either reads a single issue -- cited there, not restated.
 
@@ -117,6 +121,8 @@ does, before either reads a single issue -- cited there, not restated.
 - BOARD-30 (retired).
 
 ## `--json`
+
+Ruled by the operator.
 
 - BOARD-11: `board --json` wraps OUT-nn (`reason: "projected"`) around `items`, `ready_now`, `stale`, `recovery`, `landings`, `uncut`, `requests` only, never `repository` (E-BOARD-04).
 - BOARD-43: `--json` on a dispatched refusal (BOARD-02, BOARD-42, BOARD-53) prints that envelope with the sentence as `message` and `reason` below, exit `2` (see E-BOARD-15).

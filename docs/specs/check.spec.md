@@ -66,6 +66,8 @@ vocabulary is `valid`, `malformed`, `incomplete` and `unavailable`.
 
 ## `--json`'s own envelope
 
+Decided by the head.
+
 - CHECK-01: `aco check <n> --json` against a pull request prints the envelope, `"kind": "pull_request", "number": <n>`, `reason`/`message` from the table below (see E-CHECK-01).
 - CHECK-05: `aco check <n> --json` against an issue prints the envelope, `"kind": "issue", "number": <n>`, `reason`/`message` below, `"blocked_by"` only with `reason: "blocked"` (see E-CHECK-05).
 - CHECK-19: `aco check - --json` prints the envelope, `reason` below and `"defects": [...]`, CHECK-18's ordered sentences, with no `kind`, `number` or `sha`; exit `0` on `valid`, else `2` (see E-CHECK-11).
@@ -97,10 +99,14 @@ vocabulary is `valid`, `malformed`, `incomplete` and `unavailable`.
 
 ## A number in neither space
 
+Decided by the head.
+
 - CHECK-02: `<n>` matching no issue and no pull request prints `REFUSED: #<n> does not exist in <repository>` on stderr, exit `2`, naming no kind word (see E-CHECK-02).
 - CHECK-03: The same read with `--json` prints the envelope, `"reason": "missing", "kind": "missing", "number": <n>, "message": "does not exist in <repository>"`, exit `2`.
 
 ## Issue mode: a body's own contract
+
+Decided by the head.
 
 `<body defect sentence>` and `<sections>` are `docs/specs/body-block.spec.md`'s
 own text (BODY-01..BODY-50, BODY-12).
@@ -113,6 +119,8 @@ own text (BODY-01..BODY-50, BODY-12).
 
 ## Trunk mode: a commit's own trailer
 
+Decided by the head.
+
 `<declaration>` and `<trunk defect sentence>` are
 `docs/specs/landing-grammar.spec.md`'s own text (LAND-48; LAND-03, LAND-57,
 LAND-58, LAND-60, LAND-68).
@@ -123,6 +131,8 @@ LAND-58, LAND-60, LAND-68).
 
 ## No checkout, no read
 
+Decided by the head.
+
 `<no-checkout sentence>` is `this command reads the repository's configuration
 from .aco/board.toml and needs a checkout (a shallow one
 is enough): <git detail>`.
@@ -131,6 +141,8 @@ is enough): <git detail>`.
 - CHECK-11: Under `storage = "state-ref"`, `--repo` with `<n>` or `<sha>` refuses the same sentence as `docs/specs/storage-pin.spec.md`'s PIN-04, `--json` `reason: "invalid_usage"`, exit `2` (see E-CHECK-07).
 
 ## A body from stdin
+
+Ruled by the operator.
 
 Every sentence below is `docs/specs/body-block.spec.md`'s own text; this file
 owns only the CLI-level framing around it.

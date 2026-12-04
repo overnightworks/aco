@@ -92,6 +92,8 @@ through git's trailer parsing with that block cut off (LAND-83, LAND-84).
 
 ## The trunk's own trailer block
 
+Decided by the head.
+
 - LAND-01: A merge or squash commit whose own trailer block carries `Work-Item: #10` marks #10 `code-landed` in `aco board`'s STAGE column, whether or not any pull request body also names it.
 - LAND-02: A trailer block repeating `Work-Item:` (a squash commit carrying `Work-Item: #11` and `Work-Item: #12`) marks every named item `code-landed`, unlike a pull request body, which allows only one.
 - LAND-03: A control-byte trailer value (`#12\x1f#13`) reads as one literal value: a defect that lands nothing (LAND-42), `aco board` exit `0`; `check <sha>` refuses the defect sentence, exit `2`.
@@ -103,6 +105,8 @@ through git's trailer parsing with that block cut off (LAND-83, LAND-84).
 - LAND-68: State-ref `check <sha>` refuses a `Work-Item:` number, `#` or bare, past `aco-ffffff`: `<sha> carries \`Work-Item:\` <number>, which names no state-ref item; an item id ends at aco-ffffff`, exit `2`.
 
 ## The pull request body's own grammar
+
+Ruled by the operator.
 
 A pull request body's `Work-Item:` value reads a narrower, stricter grammar
 than the trunk trailer's (above): only `OWNER/REPO#n` or `#n` -- never the
@@ -154,6 +158,8 @@ Issue-less refusal order: LAND-16, LAND-17, LAND-70, LAND-75/76, LAND-73, LAND-7
 
 ## Parent closing at the last open child
 
+Decided by the head.
+
 Parentage is GitHub's own sub-issue relation, read fresh for every `check`;
 the "parent" is the one recorded for the declared work item, and the acceptance criteria below assume
 the other classification checks pass. An uncut `[[slice]]` row is work left in
@@ -181,6 +187,8 @@ then LAND-79, LAND-92, LAND-96 and LAND-21, and only then LAND-19.
 - LAND-28: A recorded parent in another repository sets no parent requirement (LAND-21, LAND-22, LAND-24..LAND-27, LAND-79, LAND-92/93/96/97 do not apply): the landing neither must nor may close it, exit `0`.
 
 ## What `release --merged` requires
+
+Decided by the head.
 
 - LAND-29: `release <n> --merged <pr>` succeeds once the pull request merged into default and its merge commit's `Work-Item:` trailer names this item; LAND-55 closes an open one first unless REL-47.
 - LAND-69: A pull request's merge commit is the one GitHub recorded for its merge: a merge commit, `aco land`'s squash commit (LANDCMD-27) or `quality merge`'s; LAND-29, 62, and 64 read each alike.
@@ -213,6 +221,8 @@ then LAND-79, LAND-92, LAND-96 and LAND-21, and only then LAND-19.
 - LAND-40 (retired).
 
 ## The Landungen view
+
+Decided by the head.
 
 - LAND-41: `aco board` marks an item `code-landed` when a merged pull request carries a closing or landing keyword (`Lands`/`Implements` too) naming it — wider than `check`'s own closing reference.
 - LAND-42: `aco board` also marks an item `code-landed` from the trunk's own trailer block alone (LAND-01/LAND-02), independent of any pull request — one union, never two disagreeing sets.

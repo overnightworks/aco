@@ -72,6 +72,8 @@ line's 1-based index, `<repo>` a found repository's label, its forge name `owner
 
 ## Writing a decision
 
+Ruled by the operator.
+
 - ABRD-01 (retired).
 - ABRD-02: A card whose shown fields (an option line's `card_hash`, ABRD-35) changed since shown is refused on its fresh read `Diese Zeile hat sich geändert, bitte neu laden`, nothing written (E-ABRD-02).
 - ABRD-03: The board writes one decision at a time; a decision arriving meanwhile waits. Decisions on distinct lines are both stored; on the same line, the later one answers `already_ruled` (RULE-04).
@@ -96,11 +98,15 @@ The card key rules: `lines` is a non-empty list of objects, each with a positive
 
 ## Reading the lines
 
+Decided by the head.
+
 - ABRD-06: A page load reads one open-item listing per repo and shows open lines of items a member (owner, member, collaborator) wrote in RUL-03's order, one card per item (ABRD-82); no copy is kept.
 - ABRD-112: Under `storage = "state-ref"` every item counts as a member's: only a writer of the state ref can create one.
 - ABRD-07: An item whose block aco's grammar refuses, or that the store cannot read, is not listed, as RUL-20; its repository stays readable.
 
 ## Browser decision flow
+
+Ruled by the operator.
 
 - ABRD-28: The decision list groups open rows by repository under its name and count (ABRD-107); a row shows its state shape, an option card's name (ABRD-82) and its day (ABRD-106).
 - ABRD-29: Within a repository, option cards come in aco's order, with-head cards after (ABRD-61). First load selects the first row; desktop shows its card, phones the list until a row is tapped.
@@ -185,6 +191,8 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 
 ## Multiple repositories
 
+Ruled by the operator.
+
 - ABRD-14: `aco serve` serves each checkout directly under the config file's `root` tracking `.aco/board.toml`, labelled `owner/repo`, one per forge repository (first sorted path); it takes no `--repo`.
 - ABRD-15: `GET /api/board` answers once any repo's read succeeded; a repo whose read fails or times out carries its own sentence and no items (E-ABRD-06); the page shows it per ABRD-101.
 - ABRD-16: A decision or step answer naming a `repo` the scan does not find is refused `bad request: decision` (`bad request: step` for a step) before any forge request (see E-ABRD-07).
@@ -198,6 +206,8 @@ The browser proofs are `frontend/e2e/decide.spec.ts`,
 - ABRD-21: A card's fingerprint binds the `repo` it was read under; posted against another configured repo, identical content included, it is refused like a changed line (see E-ABRD-07).
 
 ## The JSON API
+
+Ruled by the operator.
 
 - ABRD-08: `GET /api/board` answers `{"root", "repos": [{"name", "error", "items", "progress", "steps"}]}`; `items`: RUL-03 rows (E-ABRD-03); `error`: a sentence or `null` (E-ABRD-06); `progress`: ABRD-131.
 - ABRD-09: `POST /api/rule` takes a card (ABRD-77); 200 `{"status", "message"}`, plus `"item"` (ABRD-08's row) once stored, and `"note"` (ABRD-129); else 400 `bad request: decision` (E-ABRD-04, -07, -12..15).
@@ -234,6 +244,8 @@ Each listed line is `aco rulings --json`'s line (RUL-10); an option line adds
 
 ## Progress
 
+Ruled by the operator.
+
 - ABRD-131: A repo's `progress` lists top-level containers with `closed`, `landed`, `planned`, `open`, `uncut`, `waiting`, `percent`, `lanes_left`, `estimate`, `closed_children` (ABRD-136 to ABRD-147; E-ABRD-20).
 - ABRD-132: `percent` (rounded down) is 100 only when nothing is open or uncut and `null` while nothing is planned; a repo's line sums its top-level containers, a container with a parent anywhere has none.
 - ABRD-133: `progress.waiting` counts the repo's items that wait on the operator, `aco inbox`'s steps (E-ABRD-20).
@@ -260,6 +272,8 @@ Each listed line is `aco rulings --json`'s line (RUL-10); an option line adds
 A closed child counts however it closed, not-planned included. A container whose own state is closed is not listed, so its children are not counted. Landed plus closed otherwise plus open plus uncut is planned.
 
 ## Steps
+
+Ruled by the operator.
 
 - ABRD-157: A repo's `steps` lists member items waiting on the operator with the keys of MCP-39, MCP-68 and MCP-109 and a `fingerprint` (ABRD-163); a failed repo has none.
 - ABRD-158: An item a non-member wrote, or one that waits on nobody, is no step.
@@ -294,6 +308,8 @@ Proofs: `tests/board/test_board_api_steps.py`, `tests/board/test_board_api_step_
 
 ## The SPA shell
 
+Ruled by the operator.
+
 - ABRD-22: `GET /` answers the committed shell and `GET /assets/**` its committed built files, no token needed; each refuses a method other than `GET` with 405 and `Allow: GET` (see E-ABRD-08).
 - ABRD-23: `GET /assets/**` answers only a regular file under the committed `static/` directory: a `..` segment, encoded or not, or an in-between symlink answers `not found`, like a missing file.
 - ABRD-24: Shell/assets CSP adds `script-src 'self'`, `style-src 'self'`, `font-src 'self'`, `img-src data:`, `media-src blob:` to ABRD-12, no nonce, inline or external source (E-ABRD-08).
@@ -311,6 +327,8 @@ Proofs: `tests/board/test_board_api_steps.py`, `tests/board/test_board_api_step_
 - ABRD-124: `GET /assets/**` answers a built `.woff2` file as `font/woff2`; the shell's stylesheets load Open Sans and Oswald from there and the board makes no request to another host (see E-ABRD-08).
 
 ## Logging
+
+Decided by the head.
 
 - ABRD-179: After the URL every stdout line is one JSON record: `server_listen.started` follows the URL, `server_process.finished` the stop on Ctrl-C or SIGTERM (ABRD-04 holds under both).
 - ABRD-180: Every answered request, HTTP-layer refusals included, writes one `request.ended` with `outcome`, `method`, `route`, `status`, `duration_ms`, `sub` (null), `ip`; 5xx is `failed`, else `ok`.
