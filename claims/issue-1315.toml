@@ -1,8 +1,0 @@
-claim_id = "ab48d14f090f4efa9a835264f4758ec0"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "558f9b804c073234d8203a39abcf7558ccb8f3ba"
-branch = "claude/issue-1315-tests-cite-the-claim-record-and-rescope"
-scope = ["quality/baseline.toml", "tests"]
-opened_commit = "2b9ff2f58dfdd4c673f18de828444463782d5f56"
-whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
