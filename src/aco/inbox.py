@@ -20,7 +20,6 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date
-from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
@@ -72,14 +71,6 @@ def waiting_rows(rows_read: Iterable[rulings.Row]) -> tuple[rulings.Row, ...]:
     return tuple(waiting)
 
 
-class StepForm(StrEnum):
-    """How a step shows: `PASTE` keeps the rules of the `step` tool, `OLD` is every other
-    step, which is read forgivingly and shown without a copy."""
-
-    PASTE = "paste"
-    OLD = "old"
-
-
 @dataclass(frozen=True)
 class Step:
     number: int
@@ -88,38 +79,27 @@ class Step:
     """The text of the item's operator `wait`."""
     since: date
     """The day the operator `wait` began."""
-    card: item_step.StoredStepCard | None = None
-    """The block's `step` table; `None` for a step marked without one."""
+    card: item_step.StepCard
+    """The block's `step` table."""
     url: str | None = None
     """The item's page, set by the listing; derived, so no part of the step's fingerprint."""
 
     @property
-    def form(self) -> StepForm:
-        """`PASTE` when the card holds a paste and it and the step line keep the rules."""
-        card = self.card
-        if isinstance(card, item_step.StepCard) and not item_step.step_rule_defects(
-            self.wait_text, card.purpose, card.paste, card.expected
-        ):
-            return StepForm.PASTE
-        return StepForm.OLD
-
-    @property
-    def paste_kind(self) -> item_step.PasteKind | None:
-        """What the paste is, `None` unless the step is of the paste form."""
-        card = self.card
-        if isinstance(card, item_step.StepCard) and self.form is StepForm.PASTE:
-            return item_step.paste_kind(card.paste)
-        return None
+    def paste_kind(self) -> item_step.PasteKind:
+        """What the paste is: a link to open only where the tool would accept it."""
+        return item_step.openable_paste_kind(self.card.paste)
 
 
 def step_in(number: int, title: str, item_body: str, *, storage: body.Storage) -> Step | None:
     """The step an item's body asks the operator for: `None` unless its `wait` names
-    the operator. The one reader of a step, for the listing and for the board's
-    answer to it, whose fingerprints must match."""
+    the operator and its block holds a `step` table with a `paste`. The one reader of a
+    step, for the listing and for the board's answer to it, whose fingerprints must match."""
     wait = body.parse_body(item_body, storage=storage).wait
     if not item_wait.waits_on_operator(wait):
         return None
     card = item_step.parse_step(body.locate_block(item_body).data)
+    if not isinstance(card, item_step.StepCard):
+        return None
     return Step(number, title, wait.step, wait.since, card)
 
 
@@ -135,7 +115,8 @@ def steps(
     issues: Iterable[workboard.Issue], *, repository: forge.RepositoryId, storage: body.Storage
 ) -> tuple[Step, ...]:
     """The members' readable items among `issues` whose `wait` names the
-    operator, newest `since` first, then by descending number."""
+    operator and whose `step` table holds a `paste`, newest `since` first, then by descending
+    number."""
     found = [
         replace(step, url=item_url(repository, issue.number, storage=storage))
         for issue in _readable_members(issues)
@@ -475,10 +456,9 @@ def read(discovery: repositories.Discovery, read_issues_of: IssueReader) -> Inbo
 
 
 def step_json(step: Step) -> dict[str, object]:
-    """The step as JSON, `since` as `YYYY-MM-DD`; a field the stored table lacks is `null`,
-    `paste_kind` is `null` unless the step is of the paste form, and `asked_by`, the role
-    that asked, is a key only when the table stores one."""
-    table = {} if step.card is None else item_step.step_table(step.card)
+    """The step as JSON, `since` as `YYYY-MM-DD`; `asked_by`, the role that asked, is a key
+    only when the table stores one."""
+    table = item_step.step_table(step.card)
     role = {item_step.ASKED_BY: table[item_step.ASKED_BY]} if item_step.ASKED_BY in table else {}
     return {
         "number": step.number,
@@ -486,13 +466,10 @@ def step_json(step: Step) -> dict[str, object]:
         "step": step.wait_text,
         "since": step.since.isoformat(),
         "url": step.url,
-        "form": step.form,
-        item_step.PURPOSE_KEY: table.get(item_step.PURPOSE_KEY),
-        item_step.PASTE_KEY: table.get(item_step.PASTE_KEY),
+        item_step.PURPOSE_KEY: table[item_step.PURPOSE_KEY],
+        item_step.PASTE_KEY: table[item_step.PASTE_KEY],
         "paste_kind": step.paste_kind,
-        item_step.EXPECTED_KEY: table.get(item_step.EXPECTED_KEY),
-        item_step.ACTIONS_KEY: table.get(item_step.ACTIONS_KEY),
-        item_step.ANSWER_KEY: table.get(item_step.ANSWER_KEY),
+        item_step.EXPECTED_KEY: table[item_step.EXPECTED_KEY],
         **role,
     }
 

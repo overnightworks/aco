@@ -71,7 +71,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | `read_attempts` with arguments | — | — | MCP-156 |
 | the description of `read_attempts` | — | — | MCP-157 |
 | an open item a member wrote whose block has an operator `wait` | — | — | MCP-39, MCP-41, MCP-94 |
-| an item labelled `needs-operator` without an operator `wait` | — | — | MCP-71 |
+| an item labelled `needs-operator` without an operator `wait` or without a `step` table with a `paste` | — | — | MCP-71 |
 | such an item a non-member wrote, or one the store could not read | — | — | MCP-42 |
 | several such items in one repository, or one that also has a waiting line | — | — | MCP-43 |
 | a step on an open item a member wrote | — | — | MCP-44, MCP-46 |
@@ -79,7 +79,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a step with a title that no open item holds | — | — | MCP-47 |
 | a step with a title that an open item a member wrote already holds with that step | — | — | MCP-48 |
 | a padded `step`, `title` or card field | — | — | MCP-49 |
-| a step with a `purpose`, `paste` and `expected` | — | — | MCP-66, MCP-67, MCP-68, MCP-89 |
+| a step with a `purpose`, `paste` and `expected` | — | — | MCP-66, MCP-67, MCP-68 |
 | the same step call with other card fields | — | — | MCP-69 |
 | a step whose `purpose`, `paste` or `expected` is missing or blank | — | — | MCP-70 |
 | a step that breaks a rule of its `step`, `purpose`, `paste` or `expected` | — | — | MCP-90, MCP-91, MCP-92, MCP-93 |
@@ -199,7 +199,7 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-37: `read_inbox` takes one optional argument, `repository` (MCP-161); any other argument is a tool error naming it, and no repository's items are read.
 - MCP-38: No tool schema has a top-level `oneOf`, `anyOf` or `allOf`; `record_answer` takes `repository`, `item`, `line`, `card_hash`, `option` or `other`, no `via`.
 - MCP-40 (retired).
-- MCP-39: A member's open, readable item whose `wait` names `operator` is a step: `steps` lists its `number`, `title`, `step`, `since`, `url`, `form` and card (MCP-67, MCP-89, MCP-94, MCP-109, E-MCP-11).
+- MCP-39: A member's open, readable item whose `wait` names `operator` is a step: `steps` lists its `number`, `title`, `step`, `since`, `url` and card (MCP-67, MCP-94, MCP-109, E-MCP-11).
 - MCP-41: `steps` is present in every repository that was read, an empty list when none waits; a repository listed with `unavailable` has no `steps`.
 - MCP-42: Only items a member of the repository wrote are steps, as for cards (MCP-14); an item the store could not read is no step.
 - MCP-43: Steps come newest `since` first, then by descending item number; an item with an operator wait and a waiting line is in `items` and `steps`; one listing of the open items serves both.
@@ -224,15 +224,15 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-55: An unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field is a tool error naming each; nothing is read or written (see E-MCP-17).
 - MCP-56: A `record_answer` that is written and verified touches the item's signal (WAIT-12), as `aco rule` does (RULE-44); `ask` and `step` never touch it.
 - MCP-67: `step` requires and stores `purpose`, `paste` and `expected` in the block's `step` table, replacing a table of either form; it takes no `actions` and no `answer` (MCP-55).
-- MCP-68: `steps` lists `purpose`, `paste`, `paste_kind`, `expected`, `actions` and `answer`, null where the stored table lacks the field; `answer`, only in a stored older step, is what it once asked to report.
+- MCP-68: `steps` lists `purpose`, `paste`, `paste_kind` and `expected`.
 - MCP-69: The same call with the same fields writes no body (MCP-45); other fields replace the `step` table and keep every other field of the block (MCP-46).
 - MCP-70: A missing, non-string or blank `purpose`, `paste` or `expected` is a tool error naming each field and, when missing, what it is for; nothing is read or written (see E-MCP-17).
-- MCP-89: A step has `form` `paste` when its table holds `paste` and the step line, `purpose`, `paste` and `expected` break none of MCP-90 to MCP-93; every other step has `form` `old`.
+- MCP-89 (retired).
 - MCP-90: `step`, `purpose` and `expected` are one line, `step` at most 15 words and the others at most 20; else the tool error says `<field> must be one line` or `<field> must be at most <n> words`.
 - MCP-91: `paste` is one line; else the tool error of E-MCP-22.
 - MCP-92: A `paste` starting `<scheme>://` is a link (`paste_kind` `link`) and must start `https://` or `http://127.0.0.1`, without spaces; else the tool error of E-MCP-22.
 - MCP-93: Any other `paste` is a command (`paste_kind` `command`) that, after an optional leading `cd <word> && `, holds no `&&`, `||`, `;`, `|`, `&`, `$(` or backtick; else the tool error of E-MCP-22.
-- MCP-71: An item labelled `needs-operator` whose block has no operator `wait` is no step: `steps` omits it.
+- MCP-71: An item labelled `needs-operator` whose block has no operator `wait`, or whose `step` table holds no `paste`, is no step: `steps` omits it.
 
 ## Recording that he had to explain again
 
@@ -456,10 +456,10 @@ Setup: `owner/a` holds item `#9` titled `Rotate the key`, whose block has `wait 
 
 ```text
 > {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_inbox"}}
-< {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[],"steps":[{"number":9,"title":"Rotate the key","step":"Rotate the deploy key in the host's settings.","since":"2026-11-01","url":"https://github.com/owner/a/issues/9","form":"paste","purpose":"The old key leaked.","paste":"make rotate-key","paste_kind":"command","expected":"A new key shows.","actions":null,"answer":null}]}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[],"steps":[{"number":9,"title":"Rotate the key","step":"Rotate the deploy key in the host's settings.","since":"2026-11-01","url":"https://github.com/owner/a/issues/9","purpose":"The old key leaked.","paste":"make rotate-key","paste_kind":"command","expected":"A new key shows."}]}],"unreadable":[]},"isError":false}}
 ```
 
-An item labelled `needs-operator` without an operator `wait` is not listed (MCP-71), and a step without a `[step]` table has `form` `old` and `purpose`, `paste`, `paste_kind`, `expected`, `actions` and `answer` null.
+An item labelled `needs-operator` without an operator `wait`, or whose block holds no `step` table with a `paste`, is not listed (MCP-71).
 
 ### E-MCP-12 -- a step marked on an open item
 
@@ -693,7 +693,7 @@ Setup: test-forge; the host started `aco mcp` in the checkout of `owner/a`; `own
 > {"jsonrpc":"2.0","id":39,"method":"tools/call","params":{"name":"read_inbox"}}
 < {"jsonrpc":"2.0","id":39,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[]},{"repository":"owner/b","count":{"lines":2,"steps":1}}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/b"}}}
-< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0}},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>","form":"paste"}]}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0}},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>"}]}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/x"}}}
 < {"jsonrpc":"2.0","id":41,"result":{"content":[{"type":"text","text":"no repository owner/x found; read_inbox lists them"}],"isError":true}}
 ```

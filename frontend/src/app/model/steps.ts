@@ -1,4 +1,4 @@
-import type { OldStepRead, PasteStepRead, RepoReading, StepRead, StepRequest } from '../../types';
+import type { RepoReading, StepRead, StepRequest } from '../../types';
 import { displayDate } from './optionCard';
 
 export const STEPS_TAB_LABEL = 'Steps';
@@ -8,23 +8,14 @@ export const COPY_LABEL = 'Copy';
 export const COPIED_LABEL = 'Copied';
 export const COPY_FAILED_LABEL = 'Copy failed, try again';
 export const OPEN_LABEL = 'Öffnen';
-export const OLD_FORM_LABEL = 'alte Form';
 const WAITING_SINCE_LABEL = 'wartet seit';
 
 /** How every step is answered (ABRD-159). */
 export const ANSWER_TEXT = 'Antwort: Ja / Nein';
 
 /** The paste to copy, or the link to open. */
-export function pasteOf(step: PasteStepRead): { command: string } | { link: string } {
+export function pasteOf(step: StepRead): { command: string } | { link: string } {
 	return step.paste_kind === 'link' ? { link: step.paste } : { command: step.paste };
-}
-
-/** What an old-form step stored besides its line, as plain text: purpose, actions or paste,
- * expected and answer, those it holds. */
-export function storedTexts(step: OldStepRead): string[] {
-	return [step.purpose, step.actions ?? step.paste, step.expected, step.answer].filter(
-		(text) => text !== null
-	);
 }
 
 /** Written once for each step: `wartet seit 01.11.2026`. */

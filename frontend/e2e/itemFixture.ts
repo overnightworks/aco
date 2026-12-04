@@ -81,10 +81,8 @@ export interface Item {
 	container?: ContainerChildren;
 	/** The item this one is a child of. */
 	parent?: number;
-	/** Whether the item waits on the operator. */
-	waiting?: true;
-	/** The step table of an item that waits on the operator; it waits without `waiting`. */
-	step?: StepTable | OldStepTable;
+	/** The step table of an item that waits on the operator; it waits once it holds one. */
+	step?: StepTable;
 	/** The day (`YYYY-MM-DD`) its wait on the operator began; the server's default day if left out. */
 	since?: string;
 }
@@ -233,13 +231,6 @@ interface StepTable {
 	expected: string;
 }
 
-interface OldStepTable {
-	purpose: string;
-	actions: string;
-	expected: string;
-	answer?: string;
-}
-
 /** One repository as `GET /api/board` lists it with nothing to show: `overrides` names what the
  * scenario changes, a failed read through `error`. */
 export function repoReading(
@@ -255,16 +246,6 @@ export function stepTable(overrides: Partial<StepTable> = {}): StepTable {
 	return {
 		purpose: 'Release the build.',
 		paste: 'make release',
-		expected: 'The page shows green.',
-		...overrides
-	};
-}
-
-/** A step table stored with `actions`, the older form. */
-export function oldStepTable(overrides: Partial<OldStepTable> = {}): OldStepTable {
-	return {
-		purpose: 'Release the build.',
-		actions: 'open https://example.test/run\nclick Run',
 		expected: 'The page shows green.',
 		...overrides
 	};
