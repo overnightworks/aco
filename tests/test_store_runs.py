@@ -271,6 +271,7 @@ def test_a_runs_file_of_a_claim_id_with_no_live_claim_is_carried_by_every_write(
 def test_a_release_removes_the_claims_runs_file_in_its_own_commit_and_runs_goes_with_the_last(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-84."""
     claimed_with_runs(worktree, bare_remote)
     assert "runs" in top_level_entries(bare_remote)
 

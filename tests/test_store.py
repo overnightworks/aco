@@ -1519,11 +1519,11 @@ def test_fetch_state_fails_loud_when_schema_toml_is_not_a_file(
 def test_fetch_state_fails_loud_when_a_blob_is_missing_from_the_object_database(
     monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
-    # `git archive` -- the bulk-read boundary -- is what notices a blob missing from the
-    # object database, not `ls-tree`, which happily lists a dangling entry; a real
-    # remote would re-supply the object on the next fetch, so the failure is forced at
-    # the `process` chokepoint.
-    """CAS-33."""
+    """CAS-33: `git archive` -- the bulk-read boundary -- is what notices a blob missing
+    from the object database, not `ls-tree`, which happily lists a dangling entry; a real
+    remote would re-supply the object on the next fetch, so the failure is forced at
+    the `process` chokepoint.
+    """
     push_custom_tree(
         bare_remote, worktree, parent=None, files={"schema.toml": _SCHEMA_TOML_VERSION_ONE}
     )
@@ -2670,7 +2670,7 @@ def test_commit_transition_item_edit_refuses_a_stale_expected_oid_without_clobbe
 def test_commit_transition_two_writers_different_item_ids_both_land(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-21: same shape as the two-racer claim test on different keys: two item creates on
+    """Same shape as the two-racer claim test on different keys: two item creates on
     distinct ids both land, because every attempt patches its own tip's `items/` children with
     only the ids it writes, never a copy of the parent tree's `items/` oid."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -2979,7 +2979,7 @@ def test_status_git_call_count_is_independent_of_claim_count(
     git_call_spy: Counter[str],
     claim_count: int,
 ) -> None:
-    """CAS-18: `status`'s two store reads -- `fetch_state` then `claim_ages` -- make a
+    """`status`'s two store reads -- `fetch_state` then `claim_ages` -- make a
     fixed number of git calls regardless of how many live claims the state
     tree holds: one `ls-tree`/`archive` pair for the claims
     plus one batched `log` walk for their ages, never one
