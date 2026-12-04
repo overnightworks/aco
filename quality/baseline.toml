@@ -32,7 +32,7 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2459
-"tests/test_state_board.py" = 5701
+"tests/test_state_board.py" = 5700
 "tests/test_store.py" = 3977
 
 [function_lines."src/aco/board_read.py"]
