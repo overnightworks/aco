@@ -142,7 +142,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-23: A head changing `storage` or `canonical_remote` in `<path>` refuses `pull request #<n> changes <setting> in <path>; aco land cannot release its claim across that change`, exit `2`.
 - LANDCMD-24: A head `<path>` the pin's own validator refuses prints `pull request #<n> carries an invalid <path>: <detail>`, exit `2`.
 - LANDCMD-08: A classified work item that is not open refuses `work item #<n> is not open; it cannot be landed`, exit `2`; an issue-less pull request skips this check.
-- LANDCMD-103: An Actions check run is ignored only when a newer run of its workflow and event on the head supersedes its workflow run (E-LANDCMD-103); LANDCMD-58's push filter applies first.
+- LANDCMD-103: An Actions check run is ignored exactly when a newer run of its workflow and event on the head supersedes its workflow run (E-LANDCMD-103); LANDCMD-58's push filter applies first.
 - LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
 - LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent or role, no coordinator override, refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.

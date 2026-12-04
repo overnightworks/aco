@@ -499,9 +499,9 @@ class GitHubForge:
 
     def commit_checks(self, sha: str, *, push_only: bool = False) -> tuple[forge.CheckRun, ...]:
         """Every check against `sha`: its check runs plus its combined commit status (SonarCloud
-        and the like); an Actions run counts only when it is the newest of its workflow and event,
-        and with `push_only` only among the runs a push started."""
-        counts = github_actions.counted_suites(
+        and the like); an Actions run counts unless a newer run of its workflow and event
+        supersedes it, and with `push_only` only among the runs a push started."""
+        counts = github_actions.suite_counts(
             lambda path, jq: self._listing(path, jq, "workflow run"),
             self.repository,
             sha,

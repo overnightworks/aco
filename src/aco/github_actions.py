@@ -22,7 +22,7 @@ def _integer(value: object) -> int:
     return value
 
 
-def counted_suites(
+def suite_counts(
     read: Callable[[str, str], tuple[object, ...]],
     repository: forge.RepositoryId,
     sha: str,
