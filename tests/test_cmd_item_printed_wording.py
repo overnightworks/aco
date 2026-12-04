@@ -3,6 +3,7 @@
 The case ids are the rows' ids. The forge is the only fake; `storage = "state-ref"` rows run
 on a real checkout and a bare `file://` remote."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -355,3 +356,24 @@ def test_the_command_prints_the_sentence_of_each_row(
 
     assert (result.status, result.stdout, result.stderr) == (row.status, row.stdout, row.stderr)
     assert (written() != before) == row.writes
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        pytest.param(["item", "new", "--title", "T", "--origin", "nope"], id="malformed-origin"),
+        pytest.param(["item", "new", "--title", " ", "--not-a-twin"], id="blank-title"),
+        pytest.param(["item", "show", "notanumber"], id="unreadable-item-reference"),
+    ],
+)
+def test_an_item_argument_refused_at_parse_prints_the_invalid_usage_envelope(
+    arguments: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ITEM-18: a malformed `--origin`, a blank `--title` and an item argument PIN-08 refuses
+    print the `ERROR:` line, exit `2`, and under `--json` the `invalid_usage` envelope."""
+    result = run_cli([*arguments, "--json"], capsys)
+
+    envelope = json.loads(result.stdout)
+    assert result.status == 2
+    assert (envelope["ok"], envelope["reason"]) == (False, "invalid_usage")
+    assert result.stderr == f"ERROR: {envelope['message']}\n"

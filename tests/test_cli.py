@@ -9927,28 +9927,6 @@ def test_a_refused_parse_under_json_prints_the_invalid_usage_envelope(
 
 
 @pytest.mark.parametrize(
-    "arguments",
-    [
-        pytest.param(["item", "new", "--title", "T", "--origin", "nope"], id="malformed-origin"),
-        pytest.param(["item", "new", "--title", " ", "--not-a-twin"], id="blank-title"),
-        pytest.param(["item", "show", "notanumber"], id="unreadable-item-reference"),
-    ],
-)
-def test_an_item_argument_refused_at_parse_prints_the_invalid_usage_envelope(
-    arguments: list[str], capsys: pytest.CaptureFixture[str]
-) -> None:
-    """ITEM-18: a malformed `--origin`, a blank `--title` and an item argument PIN-08 refuses
-    print the `ERROR:` line, exit `2`, and under `--json` the `invalid_usage` envelope."""
-    status = issue_claim.main([*arguments, "--json"])
-
-    captured = capsys.readouterr()
-    envelope = json.loads(captured.out)
-    assert status == 2
-    assert (envelope["ok"], envelope["reason"]) == (False, "invalid_usage")
-    assert captured.err == f"ERROR: {envelope['message']}\n"
-
-
-@pytest.mark.parametrize(
     ("arguments", "message"), [*ARGPARSE_USAGE_REFUSALS, ABBREVIATED_RESET_FLAGS_REFUSAL]
 )
 def test_a_refused_parse_without_json_keeps_the_usage_text(

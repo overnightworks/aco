@@ -51,13 +51,7 @@ from cli_fixtures import (
     worktrees_and_branches,
 )
 from github_fixtures import FakeForge
-from item_base import (
-    CURRENT_BASE,
-    edit_item,
-    edit_with_base,
-    shown_body_hash,
-    with_current_base,
-)
+from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
     LANE_BRANCH,
@@ -3628,13 +3622,11 @@ class TestCliStateRefForge:
         neighbours: dict[str, bytes],
     ) -> None:
         """ITEM-37, ITEM-53: An item with an empty title, planted by hand beside `neighbours`,
-        does not stop `item new` or
-        `item show` of any other item -- its own child included, whose
-        header needs only the parent's id -- nor (ITEM-53,
-        ITEM-54, PIN-29), `item close` of an item it is neither, nor the
-        parent or a child of, nor `item edit --kind` of any item it is not a
-        child of: its readable record names no parent, so no Container
-        counts it as a child."""
+        does not stop `item new` or `item show` of any other item -- its own child included,
+        whose header needs only the parent's id -- nor (ITEM-53, ITEM-54, PIN-29), `item close`
+        of an item it is neither, nor the parent or a child of, nor `item edit --kind` of any
+        item it is not a child of: its readable record names no parent, so no Container counts
+        it as a child."""
         item_files = {**neighbours, f"{planted}.md": _blank_title_item()}
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
 
@@ -4374,13 +4366,14 @@ class TestCliStateRefForge:
         hostile_record = item_record(
             title="Renamed via edit",
             state="closed",
-            kind="task",
+            kind="container",
             parent=CHILD_A_ID,
             labels=("urgent",),
             blocked_by=(),
             closed_at="2020-01-01T00:00:00Z",
         )
         hostile_record["created_at"] = "2020-01-01T00:00:00Z"
+        hostile_record["origin"] = "gitlab#42"
         delivered_body = _state_ref_body(_CHILD_B_PROJECTION, hostile_record)
         edited = edit_item(str(CHILD_B_NUMBER), capsys, stdin=delivered_body)
 
@@ -4393,9 +4386,8 @@ class TestCliStateRefForge:
         assert after.title == "Renamed via edit"
         assert after.labels == ("urgent",)
         assert after.blocked_by == ()
-        assert after.state == before.state
-        assert after.parent == before.parent
-        assert after.created_at == before.created_at
+        stored = ("state", "parent", "created_at", "kind", "origin", "closed_at")
+        assert [getattr(after, f) for f in stored] == [getattr(before, f) for f in stored]
 
     def test_item_edit_sets_blocked_by_and_aco_next_skips_then_frees_it(
         self,
