@@ -22,9 +22,9 @@
 "src/aco/store.py" = 1498
 "src/aco/workboard.py" = 2538
 "tests/support/cli_fixtures.py" = 888
-"tests/test_board.py" = 3308
+"tests/test_board.py" = 3299
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11707
+"tests/test_cli.py" = 11706
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -32,7 +32,7 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2459
-"tests/test_state_board.py" = 5703
+"tests/test_state_board.py" = 5702
 "tests/test_store.py" = 3977
 
 [function_lines."src/aco/board_read.py"]
@@ -242,7 +242,6 @@ uncited = [
     "CLM-20",
     "CLM-26",
     "CLM-30",
-    "CLM-31",
     "CLM-34",
     "CUT-26",
     "CUT-27",
@@ -352,28 +351,6 @@ uncited = [
     "NEXT-61",
     "OUT-07",
     "OUT-08",
-    "PIN-02",
-    "PIN-03",
-    "PIN-06",
-    "PIN-07",
-    "PIN-08",
-    "PIN-16",
-    "PIN-18",
-    "PIN-19",
-    "PIN-20",
-    "PIN-21",
-    "PIN-22",
-    "PIN-25",
-    "PIN-27",
-    "PIN-29",
-    "PIN-30",
-    "PIN-33",
-    "PIN-37",
-    "PIN-40",
-    "PIN-42",
-    "PIN-44",
-    "PIN-48",
-    "PIN-49",
     "REL-01",
     "REL-05",
     "REL-06",
@@ -403,24 +380,6 @@ uncited = [
     "RESC-04",
     "RESC-09",
     "RESC-11",
-    "START-02",
-    "START-04",
-    "START-05",
-    "START-07",
-    "START-08",
-    "START-09",
-    "START-10",
-    "START-11",
-    "START-12",
-    "START-13",
-    "START-14",
-    "START-15",
-    "START-16",
-    "START-17",
-    "START-20",
-    "START-27",
-    "START-30",
-    "START-31",
     "STATS-21",
 ]
 

@@ -41,7 +41,7 @@ def test_show_names_the_recorded_parent_or_refuses_one_items_lacks(
     parent: str,
     refusal: str | None,
 ) -> None:
-    """ITEM-82."""
+    """ITEM-82, PIN-16."""
     files = {f"{PARENT_ID}.md": _item_file(None), f"{CHILD_ID}.md": _item_file(parent)}
     seed_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, files)
 

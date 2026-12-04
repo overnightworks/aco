@@ -1445,6 +1445,7 @@ def test_slug_from_title_truncates_to_forty_characters_with_no_trailing_hyphen()
 
 
 def test_slug_from_title_refuses_when_nothing_survives() -> None:
+    """START-02: a title with no usable slug refuses."""
     with pytest.raises(ClaimError, match="no usable slug"):
         checkout.slug_from_title("!!! ??? ...")
 
@@ -1465,6 +1466,7 @@ def test_validate_slug_accepts_a_value_matching_the_derived_shape() -> None:
     ],
 )
 def test_validate_slug_refuses_a_value_the_derived_rule_would_never_produce(slug: str) -> None:
+    """START-12: an explicit slug off the derived shape refuses."""
     with pytest.raises(ClaimError, match="--slug must be"):
         checkout.validate_slug(slug)
 
@@ -1506,17 +1508,15 @@ def test_branch_prefix_for_identity_reads_the_same_precedence_as_resolved_agent(
 def test_branch_prefix_for_identity_refuses_an_identity_claim_would_refuse(
     monkeypatch: pytest.MonkeyPatch, environ: dict[str, str], refusal: str
 ) -> None:
-    """START-03: `start` refuses before any worktree exists whatever the
-    `claim` inside it would refuse, with the same sentence."""
+    """START-03: `start` refuses as `claim` would, with its sentence, before any worktree exists."""
     set_agent_identity_env(monkeypatch, environ)
 
     with pytest.raises(ClaimError, match=refusal):
         checkout.branch_prefix_for_identity()
 
 
-def test_refuse_unsafe_start_branch_names_the_identity_word(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_refuse_unsafe_start_branch_names_the_identity_word() -> None:
+    """START-14: an unsafe branch prefix refuses naming the identity."""
     with pytest.raises(ClaimError, match="agent identity '-bad' is not usable"):
         checkout.refuse_unsafe_start_branch("-bad/issue-1-widget", prefix="-bad")
 
@@ -1526,12 +1526,7 @@ def test_refuse_unsafe_start_branch_accepts_a_safe_branch() -> None:
 
 
 def test_refuse_unsafe_start_branch_refuses_an_overlong_identity_prefix() -> None:
-    """A syntactically safe but overlong
-    `ACO_AGENT` first word must still be refused before any git write,
-    exactly as the claim machinery's own `BRANCH_NAME_MAX_LENGTH` bound on a
-    stored claim marker refuses it -- one predicate, not a shape check that
-    happens to cap length only by coincidence of an unrelated regex
-    quantifier."""
+    """START-14: an overlong prefix refuses before any git write, by the claim's length bound."""
     prefix = "a" * 300
     branch = f"{prefix}/issue-1-widget"
 
@@ -1603,6 +1598,7 @@ def test_create_linked_worktree_builds_a_repository_nested_in_an_outer_working_t
 def test_existing_start_worktree_refuses_a_dirty_resume(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """START-10: a dirty worktree at the computed path refuses."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
     branch = "codex/issue-9-widget"
@@ -1617,6 +1613,7 @@ def test_existing_start_worktree_refuses_a_dirty_resume(
 def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_item(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """START-08: a branch name taken elsewhere refuses."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     branch = "codex/issue-9-widget"
     real_git(repo, "branch", branch)
@@ -1630,7 +1627,7 @@ def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_i
 def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An ordinary directory at the target path, empty or not, is refused outright
+    """START-15: an ordinary directory at the target path, empty or not, is refused outright
     rather than left for `git worktree add` to adopt."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     branch = "codex/issue-9-widget"
@@ -1656,6 +1653,7 @@ EVERY_NAMING = pytest.mark.parametrize(
 def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
+    """START-09: a worktree on a different branch refuses."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
     worktree.parent.mkdir(parents=True)
@@ -1670,6 +1668,7 @@ def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
 def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
+    """START-13: a worktree of a foreign repository refuses by name."""
     caller = _scratch_git_repository(tmp_path)
     foreign_root = tmp_path / "foreign"
     foreign_root.mkdir()
@@ -1697,6 +1696,7 @@ def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itse
 def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
+    """START-13: the repository's own main checkout refuses by name."""
     caller = _scratch_git_repository(tmp_path)
     monkeypatch.chdir(caller)
 
