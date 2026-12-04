@@ -144,6 +144,12 @@ def paste_kind(text: str) -> PasteKind:
     return PasteKind.LINK if _SCHEME_AND_SLASHES.match(text) else PasteKind.COMMAND
 
 
+def openable_paste_kind(paste: str) -> PasteKind:
+    """`LINK` only for a link the `step` tool accepts; any other paste, a foreign scheme
+    included, is shown as a command."""
+    return PasteKind.LINK if _ALLOWED_LINK.fullmatch(paste) else PasteKind.COMMAND
+
+
 def _line_reasons(field: str, text: str, maximum_words: int) -> list[str]:
     reasons: list[str] = []
     if word_count(text) > maximum_words:

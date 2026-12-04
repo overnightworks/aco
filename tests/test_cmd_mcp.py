@@ -39,10 +39,7 @@ from aco import body_fence, cli, expectations, forge, repositories, session
 from aco.board.aco_source import AcoSource
 
 _WAIT_SECONDS = 30
-_NO_CARD = {
-    **dict.fromkeys(("purpose", "paste", "paste_kind", "expected", "actions", "answer")),
-    "form": "old",
-}
+_CARD = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
 
 
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
@@ -254,7 +251,9 @@ def test_a_step_shows_in_the_inbox_read_and_each_repository_is_listed_once(
 ) -> None:
     """Spec: MCP-39, MCP-94"""
     here = repository_with_card(root / "here", 1, "Here")
-    waiting = complete_contract("Work.", wait={**OPERATOR_WAIT, "operator": "Rotate the key."})
+    waiting = complete_contract(
+        "Work.", wait={**OPERATOR_WAIT, "operator": "Rotate the key."}, step=_CARD
+    )
     here.put_item(2, waiting, title="Key")
     here.put_item(3, complete_contract("Not a step."), title="Plain")
     elsewhere = repository_with_card(root / "elsewhere", 4, "Elsewhere")
@@ -283,7 +282,8 @@ def test_a_step_shows_in_the_inbox_read_and_each_repository_is_listed_once(
     assert exit_code == 0
     assert entries["board-forge/here"]["steps"] == [
         {
-            **_NO_CARD,
+            **_CARD,
+            "paste_kind": "command",
             "number": 2,
             "title": "Key",
             "step": "Rotate the key.",

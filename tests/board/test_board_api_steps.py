@@ -29,41 +29,20 @@ def _repo(board: BoardClient) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("table", "listed"),
     [
-        pytest.param(
-            STEP_TABLE,
-            {**STEP_TABLE, "form": "paste", "paste_kind": "command", "actions": None},
-            id="command",
-        ),
+        pytest.param(STEP_TABLE, {"paste_kind": "command"}, id="command"),
         pytest.param(
             {**STEP_TABLE, "paste": "https://example.test/run"},
-            {
-                **STEP_TABLE,
-                "paste": "https://example.test/run",
-                "form": "paste",
-                "paste_kind": "link",
-                "actions": None,
-            },
+            {"paste": "https://example.test/run", "paste_kind": "link"},
             id="link",
         ),
         pytest.param(
             {**STEP_TABLE, "paste": "make a; make b"},
-            {
-                **STEP_TABLE,
-                "paste": "make a; make b",
-                "form": "old",
-                "paste_kind": None,
-                "actions": None,
-            },
-            id="stored-paste-breaking-a-rule",
-        ),
-        pytest.param(
-            OLD_STEP_TABLE,
-            {**OLD_STEP_TABLE, "form": "old", "paste": None, "paste_kind": None},
-            id="actions",
+            {"paste": "make a; make b", "paste_kind": "command"},
+            id="long-command",
         ),
     ],
 )
-def test_a_step_with_its_table_lists_its_form_and_every_stored_field(
+def test_a_step_with_its_table_lists_every_stored_field(
     repository: BoardForge, board: BoardClient, table: dict[str, str], listed: dict[str, object]
 ) -> None:
     """Spec: ABRD-157, MCP-39, MCP-94"""
@@ -80,7 +59,7 @@ def test_a_step_with_its_table_lists_its_form_and_every_stored_field(
         "step": OPERATOR_WAIT["operator"],
         "since": "2026-08-31",
         "url": "https://github.com/board-forge/repository/issues/7",
-        "answer": None,
+        **STEP_TABLE,
         **listed,
     }
 
@@ -94,8 +73,6 @@ def test_a_step_lists_a_fingerprint_that_follows_its_text_its_since_and_every_fi
         ({**OPERATOR_WAIT, "operator": "Another."}, STEP_TABLE),
         ({**OPERATOR_WAIT, "since": date(2026, 9, 1)}, STEP_TABLE),
         *((OPERATOR_WAIT, {**STEP_TABLE, key: "Other."}) for key in STEP_TABLE),
-        (OPERATOR_WAIT, OLD_STEP_TABLE),
-        (OPERATOR_WAIT, {**OLD_STEP_TABLE, "answer": "the report"}),
     ]
     fingerprints: list[str] = []
     for wait, table in variants:
@@ -116,47 +93,21 @@ def test_a_step_listed_again_unchanged_keeps_its_fingerprint(
     assert board.listed_step(7)["fingerprint"] == first
 
 
-def test_a_step_with_an_answer_lists_it(repository: BoardForge, board: BoardClient) -> None:
-    """ABRD-157."""
-    repository.put_item(
-        7,
-        complete_contract(
-            "Run it.", wait=OPERATOR_WAIT, step={**OLD_STEP_TABLE, "answer": "the report"}
-        ),
-    )
-
-    (step,) = _repo(board)["steps"]
-
-    assert (step["number"], step["answer"]) == (7, "the report")
-
-
-def test_a_step_without_a_table_lists_null_purpose_and_actions_and_the_old_form(
-    repository: BoardForge, board: BoardClient
+@pytest.mark.parametrize(
+    "table",
+    [
+        pytest.param(None, id="no-table"),
+        pytest.param(OLD_STEP_TABLE, id="actions"),
+    ],
+)
+def test_an_item_without_a_paste_table_lists_no_step(
+    repository: BoardForge, board: BoardClient, table: dict[str, str] | None
 ) -> None:
-    """Spec: ABRD-157, MCP-94"""
-    repository.put_item(
-        8, complete_contract("Run it.", wait={"operator": "Old.", "since": date(2026, 8, 31)})
-    )
+    """Spec: ABRD-157, MCP-71"""
+    fields: dict[str, Any] = {} if table is None else {"step": table}
+    repository.put_item(8, complete_contract("Run it.", wait=OPERATOR_WAIT, **fields))
 
-    (step,) = _repo(board)["steps"]
-
-    assert (
-        step["number"],
-        step["step"],
-        step["purpose"],
-        step["actions"],
-        step["form"],
-        step["since"],
-        step["url"],
-    ) == (
-        8,
-        "Old.",
-        None,
-        None,
-        "old",
-        "2026-08-31",
-        "https://github.com/board-forge/repository/issues/8",
-    )
+    assert _repo(board)["steps"] == []
 
 
 def test_steps_come_newest_since_first_then_by_descending_number_in_the_board_read(
@@ -165,7 +116,8 @@ def test_steps_come_newest_since_first_then_by_descending_number_in_the_board_re
     """Spec: MCP-43"""
     for number, day in ((3, date(2026, 9, 2)), (4, date(2026, 9, 1)), (5, date(2026, 9, 2))):
         repository.put_item(
-            number, complete_contract("Run it.", wait={**OPERATOR_WAIT, "since": day})
+            number,
+            complete_contract("Run it.", wait={**OPERATOR_WAIT, "since": day}, step=STEP_TABLE),
         )
 
     assert [step["number"] for step in _repo(board)["steps"]] == [5, 3, 4]
