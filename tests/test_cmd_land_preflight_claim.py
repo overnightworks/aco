@@ -291,7 +291,9 @@ class TestLandClassification:
                 ClaimCase(
                     "pull request #12 targets 'develop', not the default branch 'main'",
                     pull_request=landing_pull_request(
-                        body="Work-Item: #72\n\nCloses #72", base_ref_name="develop"
+                        body="Work-Item: #72\n\nCloses #72",
+                        base_ref_name="develop",
+                        default_branch="main",
                     ),
                     item_reads=(),
                     file_reads=(),
