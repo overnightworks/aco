@@ -125,7 +125,7 @@ def asked_by_defect(value: object) -> str | None:
         isinstance(value, str)
         and is_one_line_text(value)
         and value == value.strip()
-        and len(value) <= ASKED_BY_MAXIMUM_LENGTH
+        and ASKED_BY_MINIMUM_LENGTH <= len(value) <= ASKED_BY_MAXIMUM_LENGTH
     ):
         return None
     return f"must be one unpadded non-empty line of at most {ASKED_BY_MAXIMUM_LENGTH} characters"

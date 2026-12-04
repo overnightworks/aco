@@ -124,6 +124,7 @@ def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_ot
         pytest.param("asked_on", "2026-12-1", id="day-without-padding"),
         pytest.param("asked_on", "2026-12-01\n", id="day-with-a-newline"),
         pytest.param("asked_on", "x2026-12-01y", id="day-inside-other-text"),
+        pytest.param("asked_on", "x2026-12-01", id="day-with-a-prefix"),
         pytest.param("asked_on", 20261201, id="day-a-number"),
     ],
 )
