@@ -1,7 +1,0 @@
-claim_id = "d170a545beda4b2589454eca15193cc3"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
-branch = "fix/coverage-floor-in-config"
-scope = [".github/workflows/ci.yml", "pyproject.toml"]
-opened_commit = "781952f8d320a378d041bda33876237257847e45"
