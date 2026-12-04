@@ -12,7 +12,7 @@ function picturelessCard() {
 	});
 }
 
-test('a card without a Today picture shows no Today row and no picture', () => {
+test('ABRD-43: a card without a Today picture shows no Today row and no picture', () => {
 	render(OptionRows, { repo: 'songmaker', item: 1843, line: picturelessCard() });
 
 	const labels = screen.getAllByRole('term').map((term) => term.textContent);

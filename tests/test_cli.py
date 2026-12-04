@@ -423,9 +423,8 @@ def test_board_projects_fixture_json_without_github_writes(
 def test_board_json_pins_the_raw_envelope_text_for_a_single_item(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """The raw bytes `board` prints on success (OUT-nn's own key order,
-    `ok`/`reason` first, and its trailing newline), not just the parsed dict
-    `test_board_projects_fixture_json_without_github_writes` already covers."""
+    """BOARD-11: The raw bytes `board` prints on success: OUT-nn's key order, no `repository`, a
+    trailing newline; `test_board_projects_fixture_json_without_github_writes` has the dict."""
     _single_item_board_environment(monkeypatch, tmp_path)
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
@@ -521,7 +520,7 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
 def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under `github`, a trunk-trailer landing (#10)
+    """BOARD-12: Under `github`, a trunk-trailer landing (#10)
     and an older-style squash pull request with no trailer of its own (#11)
     both show as one row each in `board --json`'s `landings` array -- the
     trailer path winning for #10 even though pull request #89 also plainly
@@ -6050,6 +6049,7 @@ def test_next_takes_the_configured_idea_label_instead_of_the_default(
 def test_board_json_marks_a_labelled_item_as_an_idea_that_is_not_actionable(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    """BOARD-57: an idea label alone marks the item an idea and not actionable."""
     idea = board_issue(10, "Operator idea", complete_contract("Build it."), labels=("idea",))
     _configured_board_client(monkeypatch, tmp_path, open_issues=(idea,))
 
@@ -6151,7 +6151,7 @@ def test_cli_board_family_reports_invalid_usage_when_repo_is_given_under_state_r
     empty_checkout: Path,
     command: list[str],
 ) -> None:
-    """Spec: BOARD-42, PIN-04, RUL-09 -- state-ref refuses --repo. Example: E-RUL-06.
+    """Spec: BOARD-42, BOARD-43, PIN-04, RUL-09 -- state-ref refuses --repo. Example: E-RUL-06.
 
     PIN-04, cited by BOARD-01/02 (`docs/specs/board.spec.md`) and reused by
     `rulings`/`next`: all three resolve the same `RunContext.forge`
@@ -10253,7 +10253,7 @@ def test_an_untrusted_board_config_refuses_every_store_command_by_name(
     config_on_disk: bool,
     refusal: str,
 ) -> None:
-    """A `.aco/board.toml` that is not tracked
+    """BOARD-01: A `.aco/board.toml` that is not tracked
     never reads as `storage = "github"`'s silent default -- every store
     command, `land` included, refuses before any other work and writes
     nothing. A file present but untracked or ignored names the `git add -f`

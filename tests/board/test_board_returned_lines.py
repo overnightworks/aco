@@ -34,6 +34,7 @@ def _returned_entry(note: str | None) -> dict[str, object]:
 def test_a_returned_open_line_is_listed_with_its_date_and_note(
     repository: BoardForge, board: BoardClient, returned_note: str | None
 ) -> None:
+    """ABRD-62."""
     repository.put_item(12, item_body(_returned_entry(returned_note)), title="Song jump")
 
     listed = _listed_line(board)

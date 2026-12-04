@@ -150,6 +150,7 @@ def test_only_a_parentless_container_stays_top_level_beside_a_nested_one() -> No
     ],
 )
 def test_only_a_members_counted_container_is_shown(arranged: Arranged) -> None:
+    """ABRD-138."""
     shown = _shown(_read([arranged]))
 
     assert shown.containers == ()
@@ -162,6 +163,7 @@ def test_the_operator_waiting_count_is_carried_per_repository() -> None:
 
 
 def test_a_container_counts_from_its_sub_issue_list_not_from_its_summary() -> None:
+    """ABRD-138."""
     issue, children = _container(10, closed=2, open_count=1)
 
     shown = _shown(_read([(replace(issue, children_closed=0, children_total=9), children)]))
@@ -170,6 +172,7 @@ def test_a_container_counts_from_its_sub_issue_list_not_from_its_summary() -> No
 
 
 def test_a_closed_child_a_trunk_commit_names_is_landed_apart_from_other_closes() -> None:
+    """ABRD-136."""
     arranged = [_container(10, closed=3)]
 
     shown = _shown(_read(arranged, landed=frozenset({CLOSED_CHILD, CLOSED_CHILD + 2})))
@@ -179,6 +182,7 @@ def test_a_closed_child_a_trunk_commit_names_is_landed_apart_from_other_closes()
 
 
 def test_an_open_child_a_trunk_commit_names_is_not_landed() -> None:
+    """ABRD-136."""
     arranged = [_container(10, closed=0, open_count=1)]
 
     shown = _shown(_read(arranged, landed=frozenset({1})))
@@ -187,6 +191,7 @@ def test_an_open_child_a_trunk_commit_names_is_not_landed() -> None:
 
 
 def test_a_closed_child_in_another_repository_is_never_landed() -> None:
+    """ABRD-136."""
     issue, _children = _container(10, closed=0)
     foreign = workboard.ForeignChild(
         workboard.IssueReference("owner/other", CLOSED_CHILD), workboard.ChildState.CLOSED
@@ -239,6 +244,8 @@ def test_a_nested_container_reads_no_children() -> None:
 
 
 def test_a_failed_child_read_is_a_visible_state_not_a_number() -> None:
+    """ABRD-138."""
+
     def failing_children(number: int) -> workboard.ChildList:
         raise forge.ForgeTransientError(f"no children of #{number}")
 

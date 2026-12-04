@@ -104,8 +104,7 @@ def test_parse_body_refuses_a_non_string_expectation_question() -> None:
 
 
 def test_parse_body_refuses_a_non_string_expectation_picture() -> None:
-    """`picture` must be a string; a stored non-string value
-    is refused before any SVG-shape check runs."""
+    """`picture` must be a string; a stored non-string value is refused before any SVG check."""
     toml_text = f'{MINIMAL_BLOCK_TOML}[[expectation]]\ntext = "E"\n{RULED_YES_NO_KEYS}picture = 1\n'
 
     parsed = parse_body(block_body(toml_text))
@@ -471,8 +470,7 @@ def test_oldest_created_at_is_the_earliest_filing_in_utc(
 
 
 def test_a_fresh_unfilled_block_is_an_incomplete_contract_with_no_defects() -> None:
-    """A fresh block with no fields written keeps every projection key
-    present and empty: valid, but incomplete."""
+    """A fresh block with no fields written keeps every projection key, empty: incomplete."""
     parsed = parse_body(unfilled_block_body())
 
     assert parsed.read_state is BodyReadState.VALID
@@ -1355,6 +1353,7 @@ def test_board_json_reports_uncut_slice_rows(
     expected_uncut: tuple[SliceRow, ...],
     expected_json_rows: list[dict[str, object]],
 ) -> None:
+    """BOARD-14: a row carries `scope` only when it has one of its own, never `null`."""
     container = workboard.Issue(
         item,
         "Container",
@@ -2080,8 +2079,7 @@ def test_bounded_whole_reason_accepts_the_boundary() -> None:
 
 
 def test_parse_body_reads_a_valid_whole() -> None:
-    """`whole` is a plain top-level block field -- `claim`/
-    `start`'s own fallback for `--whole` when the call itself names none."""
+    """`whole` is a plain top-level block field, `claim`/`start`'s fallback for `--whole`."""
     reason = "the four adapters share one lock"
     parsed = parse_body(block_body(f'{MINIMAL_BLOCK_TOML}whole = "{reason}"\n'))
 
@@ -2415,7 +2413,7 @@ def test_board_reports_open_local_and_foreign_dependencies_as_blockers() -> None
 
 
 def test_board_json_splits_local_and_foreign_blockers() -> None:
-    """`open_blockers` keeps its local-int-only shape;
+    """BOARD-13: `open_blockers` keeps its local-int-only shape;
     `foreign_blockers` is a separate key."""
     issue = board_issue(300, "Depends on two", block_body(MINIMAL_BLOCK_TOML))
     dependencies = {
@@ -2522,6 +2520,7 @@ def test_the_idea_label_alone_decides_over_freeze_claim_and_blocker(
     claims: tuple[ClaimRequest, ...],
     dependencies: tuple[workboard.IssueDependency, ...],
 ) -> None:
+    """BOARD-57: an idea is not actionable whatever its body, freeze, claim or blocker."""
     wish = "## Wunsch\nMake the board clearer.\n\n"
     block_entries: dict[str, object] = {} if wait is None else {"wait": wait}
     idea = board_issue(
@@ -3026,6 +3025,7 @@ def test_trunk_commit_classification_refuses_a_contradictory_trailer_block(
     [pytest.param(None, None, id="no-size"), pytest.param("M", "M", id="medium")],
 )
 def test_board_json_carries_an_items_own_size(size: str | None, expected: str | None) -> None:
+    """BOARD-26: an item carries its own `size`, `null` when it has none."""
     entries = {} if size is None else {"size": size}
     issue = board_issue(200, "Item 200", complete_contract("Do it.", **entries))
 

@@ -169,6 +169,7 @@ def test_a_stalled_request_is_dropped_after_the_deadline_without_a_traceback(
 def test_a_body_ending_before_its_declared_length_answers_408_and_rules_nothing(
     repository: BoardForge, board: BoardClient, port: RecordedPort, truncate: bool
 ) -> None:
+    """ABRD-11."""
     repository.put_item(42, _OPEN_CARD, title="Share page")
     decision = _decision_json(board)
     body = decision[: len(decision) // 2] if truncate else decision

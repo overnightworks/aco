@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { progressContainer, progressRead, repo } from '../test-support/board';
 import ProgressView from './ProgressView.svelte';
 
-test('ABRD-135: a repo shows its figure, bar, counts and each top-level container', () => {
+test('ABRD-135, ABRD-139: a repo shows its figure, bar, counts and each top-level container', () => {
 	render(ProgressView, {
 		repos: [repo({ name: 'songmaker', progress: progressRead() })]
 	});
@@ -20,7 +20,7 @@ test('ABRD-135: a repo shows its figure, bar, counts and each top-level containe
 	expect(screen.getAllByRole('progressbar')[1]).toHaveAttribute('aria-valuetext', '7/48 · 14 %');
 });
 
-test('ABRD-135: a repo with no container says so and shows no percent', () => {
+test('ABRD-135, ABRD-139: a repo with no container says so and shows no percent', () => {
 	render(ProgressView, {
 		repos: [
 			repo({
