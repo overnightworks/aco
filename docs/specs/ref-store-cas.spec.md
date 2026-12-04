@@ -309,7 +309,7 @@ exit 0
 Setup: bare-remote, bootstrapped, a rejected push whose commit actually landed, and one commit in the retry's own search range whose object is missing from the local repository (a corrupted or pruned object store)
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
 2> ERROR: cannot read commit <sha> while searching for operation_id <id>: <detail>
 exit 2
 ```
