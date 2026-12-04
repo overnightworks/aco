@@ -181,21 +181,22 @@ def workflow_run(run_id: int, workflow: int, event: str, suite: int) -> dict[str
 
 def checks_client(
     check_runs: Sequence[dict[str, object]],
-    workflow_runs: Sequence[dict[str, object]] | forge.ForgeError | str,
+    workflow_runs: Sequence[dict[str, object]] | forge.ForgeError | str = (),
 ) -> GitHubForge:
     """The adapter when GitHub answers `check-runs` with `check_runs` and `actions/runs` with
-    `workflow_runs` (rows, a raw body, or an error it raises), and any other read as pending."""
+    `workflow_runs` (rows, a raw body, or an error it raises), page by page as the request's
+    `per_page` selects, and any other read as pending."""
 
     def transport(arguments: list[str], *, input_data: bytes | None = None) -> str:
         path = arguments[1]
         if "check-runs" in path:
-            return listing_answer(arguments, "\n".join(json.dumps(row) for row in check_runs))
+            return paged_listing(arguments, check_runs)
         if "actions/runs" in path:
             if isinstance(workflow_runs, forge.ForgeError):
                 raise workflow_runs
             if isinstance(workflow_runs, str):
                 return listing_answer(arguments, workflow_runs)
-            return listing_answer(arguments, "\n".join(json.dumps(row) for row in workflow_runs))
+            return paged_listing(arguments, workflow_runs)
         return json.dumps({"state": "pending", "total": 0})
 
     return GitHubForge(github.repository_id(REPOSITORY), run=transport)

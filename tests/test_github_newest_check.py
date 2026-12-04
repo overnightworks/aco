@@ -1,34 +1,10 @@
 """The GitHub adapter's check-run read keeps the newest run of each check name."""
 
-import json
-
 import pytest
-from board_fixtures import REPOSITORY
 from github_fixtures import MERGE_COMMIT_SHA
-from github_pages import paged_listing
+from github_pages import checks_client
 
 from aco import forge, github
-from aco.github import GitHubForge
-
-CHECK_RUNS_PATH = f"repos/{REPOSITORY}/commits/{MERGE_COMMIT_SHA}/check-runs"
-STATUS_PATH = f"repos/{REPOSITORY}/commits/{MERGE_COMMIT_SHA}/status"
-WORKFLOW_RUNS_PATH = f"repos/{REPOSITORY}/actions/runs"
-
-
-def check_run_forge(runs: list[dict[str, object]]) -> GitHubForge:
-    """A real adapter whose transport answers `check-runs` with `runs`, page by page as the
-    request's `per_page` selects, and reports no workflow run and no combined-status context."""
-
-    def fake_run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        path = arguments[1]
-        if path.startswith(CHECK_RUNS_PATH):
-            return paged_listing(arguments, runs)
-        if path.startswith(WORKFLOW_RUNS_PATH):
-            return paged_listing(arguments, [])
-        assert path == STATUS_PATH
-        return json.dumps({"state": "pending", "total": 0})
-
-    return GitHubForge(github.repository_id(REPOSITORY), run=fake_run)
 
 
 def run_row(run_id: int, name: str, conclusion: str | None) -> dict[str, object]:
@@ -78,7 +54,7 @@ def test_check_read_keeps_the_newest_run_of_each_name(
     runs: list[dict[str, object]], expected: list[tuple[str, str | None]]
 ) -> None:
     """Spec: LANDCMD-56."""
-    client = check_run_forge(runs)
+    client = checks_client(runs)
 
     checks = client.commit_checks(MERGE_COMMIT_SHA)
 
@@ -88,7 +64,7 @@ def test_check_read_keeps_the_newest_run_of_each_name(
 def test_check_read_compares_runs_across_pages(monkeypatch: pytest.MonkeyPatch) -> None:
     """Spec: LANDCMD-56."""
     monkeypatch.setattr(github, "ISSUES_PER_PAGE", 1)
-    client = check_run_forge([run_row(1, "pr-check", "failure"), run_row(2, "pr-check", "success")])
+    client = checks_client([run_row(1, "pr-check", "failure"), run_row(2, "pr-check", "success")])
 
     checks = client.commit_checks(MERGE_COMMIT_SHA)
 
@@ -98,7 +74,7 @@ def test_check_read_compares_runs_across_pages(monkeypatch: pytest.MonkeyPatch) 
 @pytest.mark.parametrize("run_id", [None, "7"])
 def test_check_read_refuses_a_run_without_an_integer_id(run_id: object) -> None:
     """Spec: LANDCMD-56."""
-    client = check_run_forge([{"id": run_id, "name": "build", "conclusion": "success"}])
+    client = checks_client([{"id": run_id, "name": "build", "conclusion": "success"}])
 
     with pytest.raises(forge.ForgeMalformedResponseError, match="malformed check run"):
         client.commit_checks(MERGE_COMMIT_SHA)
