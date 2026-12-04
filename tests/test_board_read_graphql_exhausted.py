@@ -64,6 +64,7 @@ def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
 def test_a_board_read_with_a_recovery_candidate_succeeds_while_graphql_is_refused(
     gh_server: FakeGh, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """BOARD-77."""
     serve_rest(
         gh_server,
         {

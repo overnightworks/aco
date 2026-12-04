@@ -623,8 +623,8 @@ def test_board_asks_for_the_relations_only_of_items_whose_listing_counts_one(
     issues: tuple[workboard.Issue, ...],
     expected_asked: list[int],
 ) -> None:
-    """An item whose own count says 0 never pays for a relations lookup, and a board with
-    no relation to read makes none."""
+    """BOARD-77. An item whose own count says 0 never pays for a relations lookup, and a board
+    with no relation to read makes none."""
     client = FakeForge()
     client.board_issues = issues
     client.children[30] = (ChildItem(31, ChildState.OPEN, "Child"),)
