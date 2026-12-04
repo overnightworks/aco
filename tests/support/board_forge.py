@@ -426,7 +426,10 @@ class BoardForge:
     def landing(self, number: int) -> forge.Landing:
         _unsupported("landing")
 
-    def pull_request_changes(self, number: int) -> forge.PullRequestChanges:
+    def find_landing(self, number: int) -> forge.Landing | None:
+        _unsupported("find_landing")
+
+    def pull_request_changes(self, detail: forge.Landing) -> forge.PullRequestChanges:
         _unsupported("pull_request_changes")
 
     def parent_issue(self, number: int) -> workboard.ParentIssue | None:

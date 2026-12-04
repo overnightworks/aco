@@ -195,7 +195,7 @@ class _MinimalForgeReader:
     def _unsupported(self, *_arguments: object, **_keywords: object) -> NoReturn:
         raise NotImplementedError
 
-    landing = pull_request_changes = file_at_commit = _unsupported
+    landing = find_landing = pull_request_changes = file_at_commit = _unsupported
 
     def list_open_board_issues(self) -> tuple[Issue, ...]:
         return self.open_issues

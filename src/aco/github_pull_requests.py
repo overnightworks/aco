@@ -185,15 +185,34 @@ def _merge_commit(pull: dict[str, object]) -> str | None:
     return sha
 
 
+def _changed_files(pull: dict[str, object]) -> int:
+    count = pull.get("changed_files")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+        raise _malformed(MALFORMED_PULL_REQUEST)
+    return count
+
+
+def _base(pull: dict[str, object]) -> tuple[str, str]:
+    """The target branch and the default branch of the base repository."""
+    base = _object(pull.get("base"), MALFORMED_PULL_REQUEST)
+    repository = _object(base.get("repo"), MALFORMED_PULL_REQUEST)
+    target, default_branch = base.get("ref"), repository.get("default_branch")
+    if (
+        not isinstance(target, str)
+        or not isinstance(default_branch, str)
+        or not protocol.is_safe_branch_name(default_branch)
+    ):
+        raise _malformed(MALFORMED_PULL_REQUEST)
+    return target, default_branch
+
+
 def landing(value: object, source_repository: SourceRepository) -> forge.Landing:
     pull = _object(value, MALFORMED_PULL_REQUEST)
     branch, head_sha, source = _head(pull, source_repository)
     number, title, body = _number_title_body(pull, MALFORMED_PULL_REQUEST)
-    target = _object(pull.get("base"), MALFORMED_PULL_REQUEST).get("ref")
+    target, default_branch = _base(pull)
     login = _author_login(pull)
     merge_commit = _merge_commit(pull)
-    if not isinstance(target, str):
-        raise _malformed(MALFORMED_PULL_REQUEST)
     return forge.Landing(
         number,
         login,
@@ -206,6 +225,8 @@ def landing(value: object, source_repository: SourceRepository) -> forge.Landing
         title,
         head_sha,
         github_issue_payload.is_dependency_bot(login),
+        _changed_files(pull),
+        default_branch,
     )
 
 

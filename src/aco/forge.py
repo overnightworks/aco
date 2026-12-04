@@ -366,7 +366,8 @@ class Landing:
     landed. `title` heads the squash commit `aco land` composes.
     `head_sha` is the pull request's head commit; once `merged`, the
     forge keeps it at the head that landed, the one tip a squashed lane is
-    cleaned up by.
+    cleaned up by. `changed_files` is the count of changed files it reports and
+    `default_branch` the default branch of its base repository.
     """
 
     number: int
@@ -380,6 +381,12 @@ class Landing:
     title: str
     head_sha: str
     author_is_dependency_bot: bool
+    changed_files: int
+    default_branch: str
+
+    @property
+    def listing_reading(self) -> ListingReading:
+        return ListingReading(self.head_sha, self.changed_files)
 
 
 @dataclass(frozen=True)
@@ -530,7 +537,12 @@ class ForgeReader(BoardSource, Protocol):
 
     def landing(self, number: int) -> Landing: ...
 
-    def pull_request_changes(self, number: int) -> PullRequestChanges: ...
+    def find_landing(self, number: int) -> Landing | None:
+        """The pull request numbered `number`, `None` when the repository has none (an issue, or
+        no such number)."""
+        ...
+
+    def pull_request_changes(self, detail: Landing) -> PullRequestChanges: ...
 
     def parent_issue(self, number: int) -> workboard.ParentIssue | None: ...
 

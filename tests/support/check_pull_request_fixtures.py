@@ -64,6 +64,7 @@ class PullRequestWorld:
     ahead_of_caller: str | None = None
     author: str = "ada"
     author_is_dependency_bot: bool = False
+    merged: bool = False
 
     def landing(self, body: str) -> forge.Landing:
         return landing_pull_request(
@@ -71,6 +72,8 @@ class PullRequestWorld:
             head_ref_name=self.head_branch,
             head_repository=self.head_repository,
             base_ref_name=self.target_branch,
+            default_branch=self.default_branch,
+            merged=self.merged,
             author=self.author,
             author_is_dependency_bot=self.author_is_dependency_bot,
         )
@@ -342,7 +345,9 @@ def check_pull_request(
             FakeForge(
                 landings={12: case.world.landing(case.body)},
                 changes_by_number={12: case.world.listing},
-                default_branch_name=case.world.default_branch,
+                default_branch_error=forge.ForgeError(
+                    "check reads the default branch off the pull request"
+                ),
                 head_list=case.world.ahead_of_caller,
                 parents=parent_of_work_item(case.world.parent),
                 children=children_of_parent(case.world.parent),
@@ -368,10 +373,10 @@ def check_pull_request(
 
 
 def accepted_with_parent(body: str, parent: ParentWorld) -> PullRequestCase:
-    return declares(body, f"Work-Item: {WORK_ITEM}", 5, PullRequestWorld(parent=parent))
+    return declares(body, f"Work-Item: {WORK_ITEM}", 3, PullRequestWorld(parent=parent))
 
 
 def refused_with_parent(
-    body: str, message: str, parent: ParentWorld, forge_requests: int = 5
+    body: str, message: str, parent: ParentWorld, forge_requests: int = 3
 ) -> PullRequestCase:
     return refused(body, message, forge_requests, PullRequestWorld(parent=parent))

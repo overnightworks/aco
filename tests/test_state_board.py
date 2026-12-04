@@ -50,7 +50,7 @@ from cli_fixtures import (
     terminal_on_stdin,
     worktrees_and_branches,
 )
-from github_fixtures import FakeForge
+from github_fixtures import FakeForge, landing_pull_request
 from item_base import CURRENT_BASE, edit_item, edit_with_base, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
@@ -987,7 +987,7 @@ class TestStateRefBoardMethods:
                 lambda adapter: adapter.landing(CHILD_A_NUMBER), "request landings", id="landing"
             ),
             pytest.param(
-                lambda adapter: adapter.pull_request_changes(CHILD_A_NUMBER),
+                lambda adapter: adapter.pull_request_changes(landing_pull_request(body="")),
                 "no pull request file listings",
                 id="pull_request_changes",
             ),

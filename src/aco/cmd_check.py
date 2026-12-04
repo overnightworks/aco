@@ -48,10 +48,10 @@ def _checked_classification(
 class _CheckKind(StrEnum):
     """Which subject one `check` run read -- the `--json` discriminator.
 
-    The number space holds three of them, because that is what the one
-    dispatch request actually distinguishes: GitHub gives issues and pull
-    requests a single number space, so a number that is not there was never
-    proven to be either. A trunk commit is the fourth: named by its `sha`,
+    The number space holds three of them, because that is what reading a
+    number as a pull request and then as an issue distinguishes: GitHub gives
+    issues and pull requests a single number space, so a number that is not
+    there was never proven to be either. A trunk commit is the fourth: named by its `sha`,
     read from local history instead of that number space.
     """
 
@@ -154,10 +154,9 @@ def _pull_request_check(
     run: RunContext,
     claims: tuple[protocol.ActiveClaim, ...],
     repository: str,
-    number: int,
+    detail: forge.Landing,
     storage: body.Storage,
 ) -> _CheckOutcome:
-    detail = run.forge.landing(number)
     context = policy.LandingCheckContext(run, repository, storage)
     checked = _checked_classification(context, claims, detail)
     if isinstance(checked, workboard.ClassificationDefect):
@@ -277,11 +276,32 @@ def _check_piped_body(parsed: argparse.Namespace, context: RunContext) -> int:
     return _body_check_report(check, as_json=parsed.json)
 
 
+def _number_check(context: RunContext, number: int) -> _CheckOutcome:
+    """`number` read as a pull request first, then as an issue: a pull request is judged from
+    that one read alone, any other number is read as the issue it names or as missing."""
+    client = context.forge
+    repository = client.repository.path
+    storage = context.config.storage
+    detail = client.find_landing(number)
+    if detail is None:
+        reference = client.item_reference(number)
+        if reference.state is forge.ItemState.MISSING:
+            return _missing_number(repository, number, storage)
+        if not reference.is_landing:
+            return _issue_check(client, repository, reference.body or "", number, storage=storage)
+        # The two reads disagree on what the number is: `landing` answers as it always has.
+        detail = client.landing(number)
+    return _pull_request_check(
+        context, tuple(context.observation.claims.values()), repository, detail, storage
+    )
+
+
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
-    """One number or trunk commit, one dispatch request into one of four
-    answers: a pull request to classify, an issue whose body contract to
-    read, a trunk commit to classify from its own trailer block
-    (LAND-48), or a number that is in neither number space. Only the
+    """One number or trunk commit, read into one of four answers: a pull
+    request to classify, an issue whose body contract to read, a trunk
+    commit to classify from its own trailer block (LAND-48), or a number
+    that is in neither number space. A number is read as a pull request
+    first and as an issue only when no pull request carries it. Only the
     pull-request side needs the live claims, so the issue side never
     fetches the state ref. `-` is a fifth: a body piped on stdin, judged
     without any read of the forge."""
@@ -291,29 +311,11 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
             return _check_piped_body(parsed, context)
         if isinstance(parsed.number, str):
             return _check_trunk_commit(parsed, context)
-        number = int(parsed.number)
-        client = context.forge
-        # Every forge read (the reference itself, the PR/issue body it
-        # dispatches to) stays inside this handler, so a forge failure
-        # anywhere on the check path reports `unavailable` through the
-        # shared envelope rather than the plain sentence alone.
-        config = context.config
-        repository = client.repository.path
-        reference = client.item_reference(number)
-        if reference.state is forge.ItemState.MISSING:
-            outcome = _missing_number(repository, number, config.storage)
-        elif reference.is_landing:
-            outcome = _pull_request_check(
-                context,
-                tuple(context.observation.claims.values()),
-                repository,
-                number,
-                config.storage,
-            )
-        else:
-            outcome = _issue_check(
-                client, repository, reference.body or "", number, storage=config.storage
-            )
+        # Every forge read (the pull request, the issue it falls back to)
+        # stays inside this handler, so a forge failure anywhere on the
+        # check path reports `unavailable` through the shared envelope
+        # rather than the plain sentence alone.
+        outcome = _number_check(context, int(parsed.number))
     except RepoMeaninglessUnderStateRefError as error:
         return report.refuse(_CheckReason.INVALID_USAGE, error, as_json=as_json)
     except protocol.ClaimError as error:

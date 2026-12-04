@@ -346,11 +346,10 @@ class GitHubForge:
         )
         return github_relations.read_relations(self.repository, numbers, reads)
 
-    def landing(self, number: int) -> forge.Landing:
-        try:
-            raw = self._run(github_pull_requests.landing_request(self.repository, number))
-        except forge.ForgeNotFoundError as error:
-            raise forge.ForgeError(str(error)) from error
+    def _landing_answer(self, number: int) -> str:
+        return self._run(github_pull_requests.landing_request(self.repository, number))
+
+    def _landing_of(self, raw: str, number: int) -> forge.Landing:
         values = github_paging.json_values(raw, "pull request")
         if len(values) != 1:
             raise forge.ForgeMalformedResponseError(MALFORMED_PULL_REQUEST)
@@ -359,29 +358,19 @@ class GitHubForge:
             raise ClaimError(f"GitHub answered for pull request #{landing.number}, not #{number}")
         return landing
 
-    def _listing_reading(self, number: int) -> forge.ListingReading:
-        raw = self._run(
-            [
-                "api",
-                f"repos/{self.repository}/pulls/{number}",
-                "--jq",
-                "{headSha:.head.sha,changedFiles:.changed_files}",
-            ]
-        )
-        values = github_paging.json_values(raw, "pull request listing reading")
-        if len(values) != 1 or not isinstance(values[0], dict):
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed listing reading")
-        head = values[0].get("headSha")
-        count = values[0].get("changedFiles")
-        if (
-            not isinstance(head, str)
-            or protocol.COMMIT_PATTERN.fullmatch(head) is None
-            or not isinstance(count, int)
-            or isinstance(count, bool)
-            or count < 0
-        ):
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed listing reading")
-        return forge.ListingReading(head, count)
+    def landing(self, number: int) -> forge.Landing:
+        try:
+            raw = self._landing_answer(number)
+        except forge.ForgeNotFoundError as error:
+            raise forge.ForgeError(str(error)) from error
+        return self._landing_of(raw, number)
+
+    def find_landing(self, number: int) -> forge.Landing | None:
+        try:
+            raw = self._landing_answer(number)
+        except forge.ForgeNotFoundError:
+            return None
+        return self._landing_of(raw, number)
 
     def _changed_file(self, value: object) -> forge.ChangedFile:
         if not isinstance(value, dict):
@@ -397,19 +386,19 @@ class GitHubForge:
             raise forge.ForgeMalformedResponseError("GitHub returned a malformed changed file")
         return forge.ChangedFile(path, previous)
 
-    def pull_request_changes(self, number: int) -> forge.PullRequestChanges:
-        # The files endpoint has no revision pin: both readings belong to this listing.
-        before = self._listing_reading(number)
+    def pull_request_changes(self, detail: forge.Landing) -> forge.PullRequestChanges:
+        # The files endpoint has no revision pin: the read `detail` came from and the re-read
+        # after the listing bracket it.
         values = self._listing(
-            f"repos/{self.repository}/pulls/{number}/files?per_page=100",
+            f"repos/{self.repository}/pulls/{detail.number}/files?per_page=100",
             ".[] | {filename,previous_filename,status}",
             "changed files",
         )
-        after = self._listing_reading(number)
+        after = self.landing(detail.number).listing_reading
         files = tuple(map(self._changed_file, values))
         if len({file.path for file in files}) != len(files):
             raise forge.ForgeMalformedResponseError("GitHub returned duplicate changed files")
-        return forge.PullRequestChanges(before, after, files)
+        return forge.PullRequestChanges(detail.listing_reading, after, files)
 
     def _check_run(self, value: object) -> tuple[int, forge.CheckRun, object]:
         if not isinstance(value, dict):

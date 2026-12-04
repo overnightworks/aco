@@ -228,7 +228,7 @@ def _landing_listing(
 
     @cache
     def listing() -> workboard.ClassificationDefect | frozenset[str]:
-        return listed_paths(context.client.pull_request_changes(detail.number), expected_head)
+        return listed_paths(context.client.pull_request_changes(detail), expected_head)
 
     return listing
 
@@ -536,13 +536,10 @@ def unsafe_head_branch_defect(detail: forge.Landing) -> workboard.Classification
     return None
 
 
-def _target_branch_defect(
-    context: LandingCheckContext, detail: forge.Landing
-) -> workboard.ClassificationDefect | None:
-    default_branch = context.run.default_branch
-    if detail.target_branch != default_branch:
+def _target_branch_defect(detail: forge.Landing) -> workboard.ClassificationDefect | None:
+    if detail.target_branch != detail.default_branch:
         return workboard.ClassificationDefect(
-            f"targets {detail.target_branch!r}, not the default branch {default_branch!r}"
+            f"targets {detail.target_branch!r}, not the default branch {detail.default_branch!r}"
         )
     return None
 
@@ -567,7 +564,7 @@ def structural_classification(
         )
     if isinstance(classification, workboard.ClassificationDefect):
         return classification
-    target_branch = _target_branch_defect(context, detail)
+    target_branch = _target_branch_defect(detail)
     if target_branch is not None:
         return target_branch
     return classification
@@ -714,7 +711,7 @@ def adoption_body(
         return workboard.ClassificationDefect(
             f"body would not read No-Item: {kind} with the line added: {classification.message}"
         )
-    defect = _target_branch_defect(context, detail) or closing_reference_defect(
+    defect = _target_branch_defect(detail) or closing_reference_defect(
         prospective, context.repository
     )
     if defect is not None:
@@ -732,7 +729,7 @@ def _adoption_scope(
 
     @cache
     def listing() -> workboard.ClassificationDefect | frozenset[str]:
-        return listed_paths(context.client.pull_request_changes(detail.number), detail.head_sha)
+        return listed_paths(context.client.pull_request_changes(detail), detail.head_sha)
 
     if kind is workboard.NoItemKind.DEPS:
         dependency_defect = dependency_rule_defect(context.run.config, listing)

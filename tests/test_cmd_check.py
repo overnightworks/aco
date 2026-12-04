@@ -34,6 +34,7 @@ NEEDS_A_CHECKOUT = (
 )
 REPO_UNDER_STATE_REF = "--repo is meaningless under storage = state-ref"
 FORGE_FAILURE = "gh: simulated network failure"
+RATE_LIMIT = "GitHub's REST rate limit is reached"
 
 
 def dependency(
@@ -51,6 +52,7 @@ class IssueWorld:
     state: forge.ItemState = forge.ItemState.OPEN
     reference_failure: forge.ForgeError | None = None
     config: str = ""
+    names_a_pull_request: bool = False
 
 
 SOUND_ISSUE = IssueWorld()
@@ -117,11 +119,11 @@ def issue_answer(
 
 
 def sound(world: IssueWorld = SOUND_ISSUE) -> NumberCase:
-    return issue_answer(None, "valid", 0, 2, world)
+    return issue_answer(None, "valid", 0, 3, world)
 
 
 def malformed(body_text: str, defect: str) -> NumberCase:
-    return issue_answer(f"body malformed: {defect}", "malformed", 2, 1, IssueWorld(body_text))
+    return issue_answer(f"body malformed: {defect}", "malformed", 2, 2, IssueWorld(body_text))
 
 
 def incomplete(toml_text: str, empty_sections: str) -> NumberCase:
@@ -129,7 +131,7 @@ def incomplete(toml_text: str, empty_sections: str) -> NumberCase:
         f"body incomplete: {empty_sections}",
         "incomplete",
         2,
-        1,
+        2,
         IssueWorld(block_body(toml_text)),
     )
 
@@ -141,7 +143,7 @@ def blocked(
         f"blocked by {', '.join(labels)}",
         "blocked",
         3,
-        2,
+        3,
         IssueWorld(dependencies=dependencies),
         blocked_by=labels,
     )
@@ -152,7 +154,7 @@ def absent(number: int) -> NumberCase:
         f"does not exist in {REPOSITORY}",
         "missing",
         2,
-        1,
+        2,
         IssueWorld(body="", state=forge.ItemState.MISSING),
         number=number,
     )
@@ -216,7 +218,9 @@ def check_number(
             track_board_config(clone, world.config)
         assert real_git(clone, "show", f"HEAD:{workboard.CONFIG_PATH}").stdout == world.config
         if world.reference_failure is None:
-            reference = forge.ItemReference(world.state, "Work", world.body)
+            reference = forge.ItemReference(
+                world.state, "Work", world.body, world.names_a_pull_request
+            )
             served = ReaderOnlyForge(
                 issue_references={number: reference},
                 board_dependencies={number: world.dependencies},
@@ -285,6 +289,20 @@ REFUSALS_WITHOUT_ISSUE_VERDICT = {
         1,
         IssueWorld(reference_failure=forge.ForgeTransientError(FORGE_FAILURE)),
     ),
+    "rate-limited-first-read": unavailable(
+        ("check", str(ISSUE)),
+        RATE_LIMIT,
+        "unavailable",
+        1,
+        IssueWorld(reference_failure=forge.ForgeRateLimitedError(RATE_LIMIT)),
+    ),
+    "pull-request-the-search-did-not-find": unavailable(
+        ("check", str(ISSUE)),
+        f"GitHub has no pull request #{ISSUE}",
+        "unavailable",
+        3,
+        IssueWorld(names_a_pull_request=True),
+    ),
     "repo-under-state-ref": unavailable(
         ("--repo", "acme/items", "check", "258"),
         REPO_UNDER_STATE_REF,
@@ -295,9 +313,9 @@ REFUSALS_WITHOUT_ISSUE_VERDICT = {
 }
 
 
-# Requests read the dispatch reference; a sound or blocked issue also reads its
-# blocked_by relation. Malformed or incomplete bodies stop before it; context
-# refusals and trunk commits read no forge at all.
+# Requests read the number as a pull request, then as an issue; a sound or blocked issue
+# also reads its blocked_by relation. Malformed or incomplete bodies stop before it;
+# context refusals and trunk commits read no forge at all.
 ISSUE_ROWS = {**ISSUES, **MALFORMED, **INCOMPLETE, **BLOCKED}
 
 

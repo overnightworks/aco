@@ -1,7 +1,8 @@
 # `aco check`
 
-`aco check <n>`: one read that dispatches a bare number to one of three
-answers, since GitHub gives issues and pull requests the same number space.
+`aco check <n>`: reads a bare number as a pull request first, then as an
+issue, and answers one of three, since GitHub gives issues and pull requests
+the same number space.
 A pull request reads `docs/specs/landing-grammar.spec.md`'s own classification,
 closing, and parent grammar (LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-87..LAND-90, LAND-98..LAND-100, LAND-92..LAND-97); this file cites those IDs
 rather than restating them and owns only the command's own three-way
