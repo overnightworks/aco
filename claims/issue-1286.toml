@@ -1,0 +1,8 @@
+claim_id = "7a2ad24e80364000b19e3a81258e8238"
+agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
+role = "builder"
+base = "38ffb306789b169b0eb6a8c941ec65ba01fad1de"
+branch = "claude/issue-1286-superseded-run-checks"
+scope = ["docs/specs/land.spec.md", "quality/baseline.toml", "src/aco/github.py", "src/aco/github_actions.py", "tests"]
+opened_commit = "26c6cf678cff0ed7bf041166b9a1197576864c69"
+whole_reason = "The check selection, its spec sentence and the fake-gh proof change together."
