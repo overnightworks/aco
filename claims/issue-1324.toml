@@ -1,0 +1,8 @@
+claim_id = "42a0b70a7f624e57b6eb835d81f58900"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "5f4c20d3151cd002aa2abb37d0dbcc4b40a44fef"
+branch = "claude/issue-1324-spec-sections-name-who-decided-them-rese"
+scope = ["AGENTS.md", "docs/specs", "quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_reset.py", "src/aco/state_export.py", "tests/test_cmd_reset.py"]
+opened_commit = "b2372c05cb5d4701c33f289e9acb8475b907c3eb"
+whole_reason = "The authority lines span every spec file and must all be in place before the pin moves; the reset change is the ruling one of those lines records."
