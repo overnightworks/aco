@@ -187,7 +187,6 @@ _LANDING_COMMIT = protocol.ObjectId("1" * 40)
 
 
 def test_landed_release_reason_names_the_commit() -> None:
-    """A landed release reason names the landed commit."""
     assert protocol.LandedRelease(_LANDING_COMMIT).reason == f"landed {_LANDING_COMMIT}"
 
 
