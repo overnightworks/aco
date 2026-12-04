@@ -203,7 +203,7 @@ exit 2
 Setup: bare-remote, no `.aco/board.toml` in the checkout at all
 
 ```console
-$ aco claim 1 --scope README.md
+$ aco status
 2> ERROR: .aco/board.toml does not exist in this checkout; merge a pull request adding only .aco/board.toml into the default branch first, without aco (fetch first if the default branch may already carry it)
 exit 2
 ```
@@ -214,7 +214,7 @@ Setup: bare-remote, branch `lane` cut at `main`'s first commit, then a commit ad
 
 ```console
 $ cd <tmp>/lane
-$ aco claim 1 --scope README.md
+$ aco status
 2> ERROR: .aco/board.toml does not exist in this checkout, but origin/main tracks it; merge origin/main into this branch
 exit 2
 ```
@@ -225,7 +225,7 @@ Setup: E-PIN-33's, then `git remote remove origin`
 
 ```console
 $ cd <tmp>/lane
-$ aco claim 1 --scope README.md
+$ aco status
 2> ERROR: cannot determine the trunk: canonical remote 'origin' is not configured
 exit 2
 ```
@@ -236,7 +236,7 @@ Setup: E-PIN-33's, then `refs/remotes/origin/main` reset to `main`'s first commi
 
 ```console
 $ cd <tmp>/lane
-$ aco claim 1 --scope README.md
+$ aco status
 2> ERROR: .aco/board.toml does not exist in this checkout; merge a pull request adding only .aco/board.toml into the default branch first, without aco (fetch first if the default branch may already carry it)
 exit 2
 ```
@@ -247,7 +247,7 @@ Setup: E-PIN-33's, then in `<tmp>/lane` `git merge origin/main`, `git rm .aco/bo
 
 ```console
 $ cd <tmp>/lane
-$ aco claim 1 --scope README.md
+$ aco status
 2> ERROR: .aco/board.toml was removed on this branch; restore it with git checkout origin/main -- :/.aco/board.toml
 exit 2
 ```
@@ -258,7 +258,7 @@ Setup: E-PIN-36's, then a further commit pushed to `origin/main` and fetched, an
 
 ```console
 $ cd <tmp>/lane
-$ aco claim 1 --scope README.md
+$ aco status
 2> ERROR: .aco/board.toml was removed on this branch; restore it with git checkout origin/main -- :/.aco/board.toml
 exit 2
 $ cd docs

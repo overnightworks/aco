@@ -1,7 +1,7 @@
 """What `aco claim` leaves behind and prints, on real temporary git
-worktrees and the real state ref: a lane claim released again, the `--json`
-object of a claim made, and the `--json` refusal of a conflict and of a
-failed write. The forge is the only fake."""
+worktrees and the real state ref: a lane opened by start released again, the `--json`
+object of a claim made, and the `--json` refusal of a vanished target, of a
+conflict and of a failed write. The forge is the only fake."""
 
 import json
 from pathlib import Path
@@ -23,7 +23,7 @@ from claim_worktrees import (
 from cli_fixtures import set_agent_identity_env
 
 from aco import cli as issue_claim
-from aco import protocol, store
+from aco import forge, protocol, store
 
 JSON_SCOPE = ("src/widget.py", "docs/guide.md")
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "tests/c.py", "scripts/d.py")
@@ -40,12 +40,16 @@ def test_a_lane_claim_and_its_release_never_name_an_issue_number(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn
 ) -> None:
     """Spec: CLM-06, REL-03."""
-    standpoint = stand_in(branch=LANE_MODE_BRANCH)
+    standpoint = stand_in(at_main=True)
     set_agent_identity_env(monkeypatch, {"ACO_AGENT": "Codex Sol"})
 
-    claimed = claim("--role", "builder", scope=("docs/guide.md",), agent=None, issue=None)
+    claimed = issue_claim.main(
+        ["--repo", REPOSITORY, "start", "--branch", LANE_MODE_BRANCH, "--scope", "docs/guide.md"]
+    )
     [live] = standing_claims(standpoint)
-    released = issue_claim.main(["--repo", REPOSITORY, "release", "--abandoned", "stopped"])
+    released = issue_claim.main(
+        ["--repo", REPOSITORY, "release", "--branch", LANE_MODE_BRANCH, "--abandoned", "stopped"]
+    )
 
     assert (claimed, live.identity, live.branch, live.scope) == (
         0,
@@ -144,4 +148,44 @@ def test_claim_json_reports_unavailable_when_the_state_ref_cannot_be_written(
     captured = capsys.readouterr()
     assert status == 2
     assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
+    assert not standing_claims(standpoint)
+
+
+@pytest.mark.parametrize(
+    ("state", "check", "text"),
+    [
+        pytest.param(
+            forge.ItemState.CLOSED,
+            "closed-issue",
+            f"issue #{ISSUE} is closed",
+            id="closed",
+        ),
+        pytest.param(
+            forge.ItemState.MISSING,
+            "missing-issue",
+            f"issue #{ISSUE} does not exist here",
+            id="missing",
+        ),
+    ],
+)
+def test_claim_json_refuses_a_target_that_left_the_open_board_by_its_check(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    state: forge.ItemState,
+    check: str,
+    text: str,
+) -> None:
+    """Spec: CLM-12. The target leaves the open board between the claim's reads, and
+    the slice rules' own lookup finds it closed or missing."""
+    standpoint = stand_in()
+    served = serve_item(monkeypatch, ("docs",))
+    served.board_issues = ()
+    served.scripted_item_reads = [None, forge.ItemReference(state, None, None)]
+
+    status = claim("--json", scope=("docs",))
+
+    payload = json.loads(capsys.readouterr().out)
+    assert status == 2
+    assert [(each["check"], each["text"]) for each in payload["checks"]] == [(check, text)]
     assert not standing_claims(standpoint)

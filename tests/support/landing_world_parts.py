@@ -1,12 +1,13 @@
-"""Parts a landing world is assembled from: the forge's file listing, the merge observer and the
-land command with a lane record."""
+"""Parts a landing world is assembled from: the forge's file listing, its own merge, the merge
+observer and the land command with a lane record."""
 
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 from board_fixtures import REPOSITORY
-from cli_fixtures import pull_request_listing
+from cli_fixtures import pull_request_listing, real_git
 from lane_record_fixtures import land_arguments_with_record
 from store_fixtures import lineage_observation
 
@@ -43,3 +44,32 @@ def observe_merge_entry(
 
     monkeypatch.setattr(client, "merge_landing", observe_entry)
     return entry
+
+
+def merge_on_the_forge(
+    remote: Path,
+    default_branch: str,
+    source_branch: str,
+    message: str,
+    method: MergeMethod,
+) -> str:
+    """The commit a forge's own merge of `source_branch` into `default_branch` with `method`
+    pushes to the bare `remote` -- a merge commit, or one squashed single-parent commit -- built
+    in a clone of it beside `remote` so no landing checkout moves with it."""
+    clone = remote.parent / "forge-merge"
+    real_git(remote.parent, "clone", "-q", "-b", default_branch, str(remote), str(clone))
+    # `merge` and `commit` start detached maintenance that may still write
+    # into `.git/objects` while `rmtree` removes the clone.
+    real_git(clone, "config", "maintenance.auto", "false")
+    real_git(clone, "config", "user.name", "Forge")
+    real_git(clone, "config", "user.email", "forge@example.com")
+    real_git(clone, "config", "commit.gpgsign", "false")
+    if method is MergeMethod.SQUASH:
+        real_git(clone, "merge", "-q", "--squash", f"origin/{source_branch}")
+        real_git(clone, "commit", "-q", "-m", message)
+    else:
+        real_git(clone, "merge", "-q", "--no-ff", "-m", message, f"origin/{source_branch}")
+    real_git(clone, "push", "-q", "origin", f"HEAD:{default_branch}")
+    merge = real_git(clone, "rev-parse", "HEAD").stdout.strip()
+    shutil.rmtree(clone)
+    return merge

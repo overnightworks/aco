@@ -259,21 +259,27 @@ exit 0
 
 ### E-CAS-03 — a stuck lock exhausts a live transition's retries
 
-Setup: bare-remote, bootstrapped, `refs/aco/state.lock` held on `origin` for the whole run
+Setup: bare-remote, bootstrapped, `refs/aco/state.lock` held on `origin` for the whole run; issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 2> ERROR: refs/aco/state rejected 32 pushes to origin without the ref ever moving: a stale lock or missing push rights, not a race -- check origin's refs/aco/state.lock (delete it if stale) and push permissions; if the ref itself is stuck, run `aco reset`, whose `--confirm` exports the state into a bundle by default before it deletes anything
+2> removed worktree /work/agent-coordination-worktrees/issue-42-tidy and branch 'ada/issue-42-tidy' this start created
 exit 2
 ```
 
 ### E-CAS-04 — a race lands once, then the lock sticks
 
-Setup: bare-remote, bootstrapped, a competing writer lands one push to `refs/aco/state`, then `refs/aco/state.lock` stays held on `origin` for the rest of the run
+Setup: bare-remote, bootstrapped, a competing writer lands one push to `refs/aco/state`, then `refs/aco/state.lock` stays held on `origin` for the rest of the run; issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 2> ERROR: refs/aco/state moved 1 time while retrying, then rejected 31 pushes to origin without the ref moving after it last moved: another writer landed first, then a stale lock or missing push rights took over -- check origin's refs/aco/state.lock (delete it if stale) and push permissions; retrying the command only helps once that clears
+2> removed worktree /work/agent-coordination-worktrees/issue-42-tidy and branch 'ada/issue-42-tidy' this start created
 exit 2
 ```
 
@@ -303,7 +309,7 @@ exit 0
 Setup: bare-remote, bootstrapped, a rejected push whose commit actually landed, and one commit in the retry's own search range whose object is missing from the local repository (a corrupted or pruned object store)
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
 2> ERROR: cannot read commit <sha> while searching for operation_id <id>: <detail>
 exit 2
 ```

@@ -122,8 +122,7 @@ again for that claim.
 
 Both storages judge REL-48 and REL-53 alike, before anything is written, closed or removed.
 
-Residual: a same-branch claim based off the trunk, such as START-11 or
-`aco claim` in a lane worktree still standing, passes both REL-48 and REL-53; a rerun releases that
+Residual: a same-branch claim based off the trunk, such as START-11's, passes both REL-48 and REL-53; a rerun releases that
 claim and closes its reopened item.
 
 ## What a `--merged` release verifies and never checks
@@ -244,14 +243,16 @@ needs no fake `gh` at all (REL-21).
 
 ### E-REL-01 — an abandoned lane release, no forge in sight
 
-Setup: bare-remote, bootstrapped, a linked worktree on `docs/tidy-readme`
+Setup: bare-remote, bootstrapped, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim --scope README.md
+$ aco start --branch docs/tidy-readme --scope README.md
+worktree: /work/agent-coordination-worktrees/docs-tidy-readme
+branch: docs/tidy-readme
 CLAIMED lane docs/tidy-readme: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
-$ aco release --abandoned "stopped for the day"
+$ aco release --branch docs/tidy-readme --abandoned "stopped for the day"
 RELEASED lane docs/tidy-readme: <claim-id>
 exit 0
 ```
@@ -627,7 +628,7 @@ The claim stays live and nothing is read from the forge.
 ### E-REL-28 — an adopted lane rebased by the bot is removed on its claim's base
 
 Setup: `storage = "github"`, pull request `#45` adopted from `dependabot/uv/x` by `Ada`, so the
-lane claim's `base` is the head `aco adopt` built, `0a5d32f`; the bot then force-pushed `#45` to
+lane claim's `base` is the head `aco start --pr` built, `0a5d32f`; the bot then force-pushed `#45` to
 `7be19c4`; this checkout holds a clean linked worktree on `dependabot/uv/x` still at `0a5d32f`,
 run from its main checkout
 

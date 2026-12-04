@@ -1,10 +1,9 @@
-"""The scope `aco claim` takes from the item's own body, on real temporary git
+"""The scope `aco start` takes from the item's own body, on real temporary git
 worktrees and the real state ref: what an omitted `--scope` derives, what a
 differing one refuses, what the claimed line costs, and the refusals that name
 a malformed body, a missing target and a forge outage. The forge is the only
 fake."""
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,12 +18,12 @@ from claim_worktrees import (
     make_stand_in,
     serve_body,
     standing_claims,
+    start,
 )
 
 from aco import forge
 
 TRUNK_FILES = ("src/widget.py", "src/other.py", "tests/test_widget.py")
-CLAIM_ID = "cli-claim"
 WIDE_SCOPE = ("a.py", "b.py", "c.py", "d.py")
 WIDE_REFUSAL = "scope is wide: 4 paths exceeds three; pass --whole REASON or set whole in the body"
 
@@ -45,7 +44,7 @@ class DerivationCase:
     claimed_scope: tuple[str, ...] = ()
     flags: tuple[str, ...] = ()
     trunk: tuple[str, ...] = ()
-    cost: tuple[int, int, float] | None = None
+    cost: str | None = None
 
 
 DERIVATIONS = [
@@ -56,7 +55,7 @@ DERIVATIONS = [
             0,
             claimed_scope=("src/work.py",),
             trunk=("src/work.py",),
-            cost=(1, 5, 1 / 5),
+            cost="1 of 5 versioned files (20%); overlaps no other open claims",
         ),
         id="omitted-takes-the-items-own-scope",
     ),
@@ -80,7 +79,7 @@ DERIVATIONS = [
             0,
             claimed_scope=("a.py", "b.py"),
             trunk=("a.py", "b.py"),
-            cost=(2, 6, 2 / 6),
+            cost="2 of 6 versioned files (33%); overlaps no other open claims",
         ),
         id="the-same-set-in-a-different-order-is-accepted",
     ),
@@ -96,7 +95,7 @@ DERIVATIONS = [
             claimed_scope=WIDE_SCOPE,
             flags=("--whole", "spans the whole review pass"),
             trunk=WIDE_SCOPE,
-            cost=(4, 8, 4 / 8),
+            cost="4 of 8 versioned files (50%); overlaps no other open claims",
         ),
         id="a-derived-wide-scope-is-accepted-with-whole",
     ),
@@ -107,7 +106,7 @@ DERIVATIONS = [
             0,
             claimed_scope=("docs/report,v2.md",),
             trunk=("docs/report,v2.md",),
-            cost=(1, 5, 1 / 5),
+            cost="1 of 5 versioned files (20%); overlaps no other open claims",
         ),
         id="a-comma-inside-a-derived-path-grounds-and-is-kept-whole",
     ),
@@ -136,16 +135,15 @@ def test_the_claimed_line_prints_identically_for_an_explicit_and_a_derived_scope
 ) -> None:
     """Spec: CLAIM-53. The board fetch a derived scope costs is never a
     silent, unprinted detour."""
-    stand_in()
+    stand_in(at_main=True)
     serve_body(monkeypatch, complete_contract("Ship it.", scope=["src/widget.py"]))
 
-    status = claim("--claim-id", CLAIM_ID, scope=requested_scope)
+    status = start(monkeypatch, scope=requested_scope)
 
     assert status == 0
-    assert capsys.readouterr().out == (
-        f"CLAIMED issue #{ISSUE}: {CLAIM_ID}\n"
-        "1 of 4 versioned files (25%); overlaps no other open claims\n"
-    )
+    claimed, cost = capsys.readouterr().out.splitlines()[-2:]
+    assert claimed.startswith(f"CLAIMED issue #{ISSUE}: ")
+    assert cost == "1 of 4 versioned files (25%); overlaps no other open claims"
 
 
 @pytest.mark.parametrize("case", DERIVATIONS)
@@ -160,8 +158,8 @@ def test_scope_derivation_against_the_items_own_body(
     set in another order is accepted. A derived scope is as wide, by the same
     rule, as one passed on `--scope`, and a comma inside a derived path is
     grounded like one on `--scope`. Every row reads the open board exactly
-    once and never the single-item lookup."""
-    standpoint = stand_in(more_trunk_files=case.trunk)
+    once; the one single-item lookup is `start`'s title for the slug."""
+    standpoint = stand_in(at_main=True, more_trunk_files=case.trunk)
     body = (
         complete_contract("Ship it.")
         if case.item_scope is None
@@ -177,19 +175,16 @@ def test_scope_derivation_against_the_items_own_body(
 
     monkeypatch.setattr(served, "list_open_board_issues", counted_board_read)
 
-    status = claim(*case.flags, "--json", scope=case.requested_scope)
+    status = start(monkeypatch, *case.flags, scope=case.requested_scope)
 
     captured = capsys.readouterr()
-    assert (status, len(board_reads), served.issue_reference_lookups) == (case.status, 1, [])
+    assert (status, len(board_reads), served.issue_reference_lookups) == (case.status, 1, [ISSUE])
     if case.refusal is not None:
         assert captured.err == f"ERROR: {case.refusal}\n"
         assert standing_claims(standpoint) == []
         return
-    payload = json.loads(captured.out)
-    assert payload["scope"] == list(case.claimed_scope)
     assert list(claimed_here(standpoint).scope) == list(case.claimed_scope)
-    cost = (payload["versioned_files"], payload["versioned_files_total"], payload["share"])
-    assert cost == case.cost
+    assert captured.out.splitlines()[-1] == case.cost
 
 
 @pytest.mark.parametrize(

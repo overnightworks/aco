@@ -23,8 +23,8 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 | same claim id, same fields | CLAIM-13 | — | — |
 | claim id active or released | CLAIM-14, CLAIM-15 | — | — |
 | lane claim beside an issue claim | CLAIM-10 | — | — |
-| `aco adopt`'s exclusive claim on a held branch | CLAIM-71 | — | — |
-| `aco adopt`'s exclusive claim replayed | CLAIM-72 | — | — |
+| `aco start --pr`'s exclusive claim on a held branch | CLAIM-71 | — | — |
+| `aco start --pr`'s exclusive claim replayed | CLAIM-72 | — | — |
 | a live item claim taken over by `aco handover` | CLAIM-76 | CLAIM-76 | CLAIM-37, CLAIM-38 |
 | scope path outside the repository | CLAIM-19 | — | — |
 | scope path not canonical | CLAIM-20, CLAIM-21 | — | — |
@@ -180,15 +180,17 @@ produced, and `<worktree>` the runner's own linked-worktree directory.
 
 ### E-CLAIM-01 — the golden claim, seen in the state ref
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`
+Setup: bare-remote, bootstrapped, issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 CLAIMED issue #42: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
 $ aco status
-CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id> 0h 0m
+CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42-tidy claim=<claim-id> 0h 0m
   README.md
 exit 0
 $ git fetch --quiet origin refs/aco/state && git ls-tree --name-only FETCH_HEAD claims/
@@ -198,10 +200,12 @@ exit 0
 
 ### E-CLAIM-02 — a lane claim's key percent-encodes its branch
 
-Setup: bare-remote, bootstrapped, a linked worktree on `docs/tidy-readme`
+Setup: bare-remote, bootstrapped, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim --scope README.md
+$ aco start --branch docs/tidy-readme --scope README.md
+worktree: /work/agent-coordination-worktrees/docs-tidy-readme
+branch: docs/tidy-readme
 CLAIMED lane docs/tidy-readme: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
@@ -215,25 +219,27 @@ exit 0
 Setup: bare-remote, bootstrapped, issue `#42` held by `Ada (builder)` on `ada/issue-42`
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
 2> ERROR: issue <label> is claimed by Ada (builder) on issue <label> branch ada/issue-42
 exit 2
 ```
 
 ### E-CLAIM-04 — a wide scope, refused and then admitted
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`
+Setup: bare-remote, bootstrapped, issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim 42 --scope docs
+$ aco start 42 --scope docs
 2> ERROR: scope is wide: 1 directory in scope (docs); pass --whole REASON or set whole in the body
 exit 2
-$ aco claim 42 --scope docs --whole "the guide and its pages move together"
+$ aco start 42 --scope docs --whole "the guide and its pages move together"
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 CLAIMED issue #42: <claim-id>
 3 of 6 versioned files (50%); overlaps no other open claims
 exit 0
 $ aco status
-CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id> 0h 0m
+CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42-tidy claim=<claim-id> 0h 0m
   docs
   whole: the guide and its pages move together
 exit 0
@@ -254,16 +260,20 @@ CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id>
 exit 0
 ```
 
-### E-CLAIM-06 — an omitted `--scope` takes the item's own scope, then replays from the record
+### E-CLAIM-06 — an omitted `--scope` takes the item's own scope, then reprints from the record
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, item `#42`'s body carries `scope = ["AGENTS.md", "README.md"]`
+Setup: bare-remote, bootstrapped, issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`, item `#42`'s body carries `scope = ["AGENTS.md", "README.md"]`
 
 ```console
-$ aco claim 42
+$ aco start 42
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 CLAIMED issue #42: <claim-id>
 2 of 6 versioned files (33%); overlaps no other open claims
 exit 0
-$ aco claim 42 --claim-id <claim-id>
+$ aco start 42
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 CLAIMED issue #42: <claim-id>
 2 of 6 versioned files (33%); overlaps no other open claims
 exit 0
@@ -281,15 +291,17 @@ exit 2
 
 ### E-CLAIM-08 — a touched path meets a scope without a rescope
 
-Setup: bare-remote, bootstrapped; issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `AGENTS.md`, whose branch commits a change to `README.md`; a linked worktree on `ada/issue-42`
+Setup: bare-remote, bootstrapped; issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `AGENTS.md`, whose branch commits a change to `README.md`; issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 CLAIMED issue #42: <claim-id>
 1 of 6 versioned files (17%); overlaps issue #55 on README.md
 exit 0
 $ aco status
-CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id> 0h 0m
+CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42-tidy claim=<claim-id> 0h 0m
   README.md
   overlaps issue #55 (<claim-id-55>)
 CLAIMED issue #55: Bob (builder) base=<sha> branch=bob/issue-55 claim=<claim-id-55> 0h 0m
@@ -300,16 +312,18 @@ exit 0
 
 ### E-CLAIM-09 — an unread branch warns and counts its scope alone
 
-Setup: bare-remote, bootstrapped; issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `AGENTS.md`, whose branch is an orphan commit `<oid>` sharing no history with `main`; a linked worktree on `ada/issue-42`
+Setup: bare-remote, bootstrapped; issue `#55` held by `Bob (builder)` on `bob/issue-55`, scoped to `AGENTS.md`, whose branch is an orphan commit `<oid>` sharing no history with `main`; issue `#42` titled `Tidy`, `ACO_AGENT` set to `Ada`
 
 ```console
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
+worktree: /work/agent-coordination-worktrees/issue-42-tidy
+branch: ada/issue-42-tidy
 WARNING: issue #55's branch is unread, so it overlaps on its scope alone: fatal: refs/remotes/origin/main...<oid>: no merge base
 CLAIMED issue #42: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
 $ aco status
-CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42 claim=<claim-id> 0h 0m
+CLAIMED issue #42: Ada (builder) base=<sha> branch=ada/issue-42-tidy claim=<claim-id> 0h 0m
   README.md
 CLAIMED issue #55: Bob (builder) base=<sha> branch=bob/issue-55 claim=<claim-id-55> 0h 0m
   AGENTS.md

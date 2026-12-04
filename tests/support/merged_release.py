@@ -13,9 +13,9 @@ from github_fixtures import (
     WORK_ITEM_ISSUE,
     FakeForge,
     landing_pull_request,
-    merge_on_the_forge,
     serve_forge,
 )
+from landing_world_parts import merge_on_the_forge
 from store_fixtures import claim_intent, item_record, publish_claims_from_a_second_clone
 
 from aco import body, items, protocol, store

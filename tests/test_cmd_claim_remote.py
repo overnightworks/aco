@@ -1,4 +1,4 @@
-"""`aco claim`, `aco rescope` and `aco release` against the remote that holds
+"""`aco start`, `aco claim`, `aco rescope` and `aco release` against the remote that holds
 the state ref, on real temporary git worktrees: a state ref that does not
 exist, a forge target that names another repository than the canonical
 remote, and a remote no forge adapter serves. The forge is the only fake."""
@@ -14,12 +14,14 @@ from claim_worktrees import (
     make_stand_in,
     serve_item,
     standing_claims,
+    start,
+    started_worktree,
 )
-from cli_fixtures import forbid_forge_resolution, real_git
+from cli_fixtures import forbid_forge_resolution, real_git, set_agent_identity_env
 from store_fixtures import state_ref_tip
 
+from aco import checkout, protocol, store
 from aco import cli as issue_claim
-from aco import protocol, store
 
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "README.md")
 
@@ -42,12 +44,11 @@ def test_claim_refuses_a_missing_state_ref_and_json_names_it_unavailable(
     json_flag: bool,
 ) -> None:
     """Spec: CAS-03, CLM-27, OUT-03."""
-    stand_in()
+    stand_in(at_main=not json_flag)
     serve_item(monkeypatch, ("src",))
     real_git(bare_remote, "update-ref", "-d", store.STATE_REF)
-    json_flags = ("--json",) if json_flag else ()
 
-    status = claim(*json_flags, agent="Ada")
+    status = claim("--json", agent="Ada") if json_flag else start(monkeypatch, agent="Ada")
 
     captured = capsys.readouterr()
     assert status == 2
@@ -71,14 +72,14 @@ def test_claim_refuses_a_forge_target_that_is_not_the_canonical_remote_and_write
     json_flag: bool,
 ) -> None:
     """Spec: CLM-27, OUT-03, PIN-53."""
-    standpoint = stand_in()
+    standpoint = stand_in(at_main=not json_flag)
     serve_item(monkeypatch, ("src",))
     other = "git@github.com:other/repo.git"
     real_git(github_clone, "config", "--add", f"url.{bare_remote}.insteadOf", other)
     real_git(github_clone, "remote", "set-url", "origin", other)
     tip_before = state_ref_tip(bare_remote)
 
-    status = claim(*(("--json",) if json_flag else ()), agent="Ada")
+    status = claim("--json", agent="Ada") if json_flag else start(monkeypatch, agent="Ada")
 
     captured = capsys.readouterr()
     assert status == 2
@@ -103,11 +104,14 @@ def test_a_lane_claim_rescope_and_release_resolve_no_forge_against_a_bare_path_r
 ) -> None:
     """Spec: CLAIM-03, CLM-06, RESC-12, REL-33, LAND-39."""
     place = make_stand_in(monkeypatch, tmp_path, clone, bare_remote, TRUNK_FILES)
-    standpoint = place(branch=LANE_MODE_BRANCH)
+    standpoint = place(at_main=True)
     forbid_forge_resolution(monkeypatch)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
 
-    claimed = issue_claim.main(["claim", "--role", "builder", "--scope", "docs/guide.md"])
-    rescoped = issue_claim.main(["rescope", "--add", str(standpoint.directory / "README.md")])
+    claimed = issue_claim.main(["start", "--branch", LANE_MODE_BRANCH, "--scope", "docs/guide.md"])
+    lane = started_worktree(capsys.readouterr().out)
+    monkeypatch.chdir(lane)
+    rescoped = issue_claim.main(["rescope", "--add", str(lane / "README.md")])
     [live] = standing_claims(standpoint)
     released = issue_claim.main(["release", "--abandoned", "stopped"])
 

@@ -144,7 +144,7 @@ def test_an_issue_less_lane_without_a_record_file_refuses_and_names_its_claim_id
 def test_an_adopted_lane_without_a_record_file_refuses_before_any_write(
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-102, LANREC-100 -- `aco adopt --no-item` stores no run."""
+    """Spec: LANREC-102, LANREC-100 -- `aco start --pr --no-item` stores no run."""
     world.forge.merge_remote = world.remote
     adopt(capsys).expect_success()
     the_forge_reads_the_branch_ready(world)
