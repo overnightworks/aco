@@ -47,6 +47,8 @@ object. A refusal reaching the shared collection point prints
 
 ## The four sections, always in this order
 
+Decided by the head.
+
 - BRIEF-01: `aco brief <item>` prints the body (as BRIEF-29 to BRIEF-31 show it), a blank line, `CLAIM`, a blank line, `TIP`, a blank line, `TOUCHED` -- always these four headings in order (see E-BRIEF-01).
 - BRIEF-02: Under a live issue claim, `CLAIM` is followed by one line `<agent> (<role>) branch=<branch> base=<base>[ <age>]`, branch before base (see E-BRIEF-01).
 - BRIEF-11: That claim line's indented lines are one per scope path, then `  whole: <reason>` only when the claim carries one (see E-BRIEF-01).
@@ -66,6 +68,8 @@ object. A refusal reaching the shared collection point prints
 
 ## `--json`
 
+Decided by the head.
+
 - BRIEF-06: `aco brief <item> --json` prints `docs/specs/output.spec.md`'s envelope, `reason: "composed"`, `"body", "claim", "tip", "touched"` (as `TOUCHED`), `"claim"` null without a live claim (see E-BRIEF-14).
 - BRIEF-27 (retired).
 - BRIEF-32: `"touched_surfaces"`, after `"touched"`, lists each touched path, in order, that a `surface_paths` entry (PIN-63) covers, `[]` when none does or no claim is live (see E-BRIEF-20).
@@ -74,6 +78,8 @@ object. A refusal reaching the shared collection point prints
 - BRIEF-10: A non-`null` `"claim"` object is `{"agent", "role", "branch", "base", "scope", "whole", "age"}` then STAT-22's keys, `"whole"` `null` without one (see E-BRIEF-04).
 
 ## `--step`
+
+Decided by the head.
 
 | state \ trigger | `aco brief <item> --step <step>` (text) | `aco brief <item> --step <step> --json` |
 |---|---|---|
@@ -90,6 +96,8 @@ object. A refusal reaching the shared collection point prints
 
 ## Forge resolution
 
+Decided by the head.
+
 - BRIEF-07: `aco brief <item>` on a canonical remote whose host has no forge adapter refuses `no forge adapter for host <host>`, exit `2`, before any forge resolution (see E-BRIEF-05).
 - BRIEF-09: Under `storage = "state-ref"`, `aco brief <item>` resolves the state-ref forge like `item show`/`edit`/`close`; `--repo` there refuses the same as those (PIN-04, PIN-05).
 - BRIEF-17: `--json` on a dispatched refusal (see BRIEF-07/09/15/18/19/20/24) prints `docs/specs/output.spec.md`'s envelope, the sentence as `message`, `reason` from the table below (see E-BRIEF-11).
@@ -104,6 +112,8 @@ object. A refusal reaching the shared collection point prints
 | BRIEF-19 (the item read fails because the forge could not be reached or refused under a rate limit, OUT-12) | `unreachable` |
 
 ## Never
+
+Decided by the head.
 
 - The trunk is never guessed from `<remote>/main` or `<remote>/master` because git failed to read `<remote>/HEAD`: only a remote that records no resolving `HEAD` (absent, dangling or a plain non-symbolic ref) guesses on; a failed read refuses with git's own detail.
 - `aco brief` never refuses for an `<item>` naming no item at all: the forge's own `MISSING` reference carries no body, so `aco brief` prints one empty first line and proceeds through every other section exactly as BRIEF-01..06 describe (see E-BRIEF-06).

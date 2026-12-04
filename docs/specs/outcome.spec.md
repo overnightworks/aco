@@ -15,6 +15,8 @@ item's own number, a printed `#<n>` its `storage = "github"` form and the item i
 
 ## Behavior table
 
+Decided by the head.
+
 | state \ trigger | `aco outcome ITEM OUTCOME …` | `--json` |
 |---|---|---|
 | an open attempt, `OUTCOME` one of `taken_back`, `dropped`, `replaced` | OUTCOME-01, OUTCOME-03, OUTCOME-10, OUTCOME-14 | OUTCOME-12 |

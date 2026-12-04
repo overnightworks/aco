@@ -48,6 +48,8 @@ including the surviving refusal, is `docs/specs/landing-grammar.spec.md`'s own
 
 ## The pin and its precondition
 
+Decided by the head.
+
 - PIN-32: Without `<path>`, a store command refuses removal while this branch's merge base with `<trunk>` and `<trunk>` itself track `<path>`, merge while `<trunk>` alone does, else adoption (sentences below).
 
 It writes nothing (see E-PIN-32, E-PIN-33, E-PIN-36, E-PIN-37). The merge
@@ -79,6 +81,8 @@ parenthesis names that fetch, since no fetch runs here (see E-PIN-35).
 
 ## `lane_shared`, the paths a lane's changes never count as outside its claim or as meeting another
 
+Decided by the head.
+
 `lane_shared` names repository files that follow every code change
 mechanically -- a dead-code whitelist -- and directories such as the tests, so
 no lane can know in advance whether it needs one. `status` and `brief` list
@@ -93,6 +97,8 @@ them.
 - PIN-42: A trunk copy that refuses costs only the lane-shared answer: `status` and `brief` name its defect (STAT-21).
 
 ## Dependency paths
+
+Ruled by the operator.
 
 - PIN-44: A tracked `<path>` may name `dependency_paths = ["<entry>", ...]`: an entry ending `/` covers every path below it, any other exactly one path; absent, none is a dependency path.
 - PIN-48: A listed path CLAIM-19 or CLAIM-20 would refuse as a scope, or one not in normal form, is covered by no entry.
@@ -121,10 +127,14 @@ In PIN-59..62 `<entry>` is `board configuration <path> audit entry <i>`, `<i>` c
 
 ## `storage = "state-ref"` is forge-free
 
+Decided by the head.
+
 - PIN-04: Under `storage = "state-ref"`, a forge command refuses an OWNER/REPO `--repo` with `--repo is meaningless under storage = state-ref`, bar PIN-57's `item new`; other `--repo`s refuse first (OUT-08).
 - PIN-05: Under `storage = "state-ref"`, that command without a resolvable canonical `<remote>/HEAD` refuses `cannot resolve the default branch; run aco from a checkout with <remote>/HEAD set`.
 
 ## Item identity: `aco-xxxxxx` versus `#n`
+
+Decided by the head.
 
 - PIN-06: `aco item new --title TITLE` under `storage = "state-ref"` prints exactly one line, the minted id `aco-` plus six lowercase hex characters, exit `0` (see E-PIN-03).
 - PIN-07: `aco item new --title TITLE --json` prints `docs/specs/output.spec.md`'s envelope: `{"ok": true, "reason": "created", "item": "aco-xxxxxx", "number": n}`.
@@ -136,12 +146,16 @@ PIN-30's two exceptions keep `#<n>`: `item show`'s header (ITEM-07), which print
 
 ## Commands refused by the wrong pin
 
+Decided by the head.
+
 - PIN-09 (retired).
 - PIN-10 (retired).
 - PIN-11: `aco item close ITEM` under `storage = "github"` refuses `the forge closes its issues; aco never governs them`.
 - PIN-12 (retired).
 
 ## The state-ref item file, one layer above the block
+
+Ruled by the operator.
 
 - PIN-13: An `items/` entry whose file name is not `aco-` plus six lowercase hex characters plus `.md` makes a whole-store read refuse `items/<name> is not a valid item file name` (E-PIN-39).
 - PIN-35: A command on one item goes past such an entry, which stays byte for byte (CAS-61): `item show`, `item edit`, `item close`, `rule`, `brief`, `check`, and `start` up to its fresh claim (PIN-36).
@@ -156,12 +170,16 @@ PIN-30's two exceptions keep `#<n>`: `item show`'s header (ITEM-07), which print
 
 ## Writing a fresh state-ref item
 
+Decided by the head.
+
 - PIN-18: `aco item new --title TITLE --parent PARENT` against a `PARENT` no `items/` entry carries refuses `<parent-id> does not exist`, before any write.
 - PIN-19: Three failed random-hex mint attempts against an already-full six-character neighbourhood refuse `could not mint a fresh item id in 3 attempts; retry`, before any write.
 - PIN-20: `aco item new --title TITLE --origin gitlab#42` stores that reference in `record.origin`, so `aco item show <item-id>` ends its header `origin gitlab#42`, never `origin none`.
 - PIN-21: `aco item new` under `storage = "state-ref"` writes through the same one CAS write path `aco cut`'s own child creation uses (`docs/specs/ref-store-cas.spec.md`, CAS-19..CAS-21).
 
 ## Editing and closing a state-ref item
+
+Decided by the head.
 
 - PIN-22: `aco item edit ITEM --base HASH < body.md` under `storage = "state-ref"` replaces the item's stored body (ITEM-71) and prints `EDITED aco-xxxxxx`, exit `0` (see E-PIN-08).
 - PIN-23: `aco item edit ITEM --base HASH` against an `ITEM` no `items/` entry carries refuses `<item-id> does not exist in <repository>` (`<repository>`: PIN-28).

@@ -37,12 +37,16 @@ shared sink `docs/specs/ref-store-cas.spec.md`'s own preamble already documents.
 
 ## The empty repository and an unclaimed issue
 
+Decided by the head.
+
 - STAT-01: `aco status` with no issue argument, against no live claims, prints `UNCLAIMED repository`, exit `0` (see E-STAT-02).
 - STAT-02: `aco status <n>` against an issue with no live claim prints `UNCLAIMED issue <label>`, `<label>` the storage-aware form STAT-14 owns, exit `0`.
 - STAT-03: `aco status --json` against no matching claims prints the envelope, `reason: "unclaimed"`, then `"issue": <n-or-null>, "tip": <tip-or-null>, "claims": []`, then STAT-22's keys.
 - STAT-17: `aco status --json` against a matching, non-conflicting claim reports `reason: "claimed"`, `ok: true`, exit `0`.
 
 ## `CONFLICT`, status's own read of two claims on one identity
+
+Decided by the head.
 
 Reached only through a `claims/` tree pairing two entries whose decoded
 identity coincides -- no command here writes that state; a live claim
@@ -53,6 +57,8 @@ CLAIM-11/CLAIM-12).
 - STAT-05: The same pair under `--json` reports `reason: "conflict"`, `ok: false`, and each claim's own `"state": "CONFLICT"`, exit `2`.
 
 ## Status's own overlap note
+
+Decided by the head.
 
 The cost-and-overlap line `aco claim` prints at claim time is that
 command's own fact; `aco status` renders overlap separately as one line per
@@ -66,6 +72,8 @@ the peer and its claim id, never the meeting paths.
 
 ## The lane-shared paths
 
+Decided by the head.
+
 - STAT-19: Text `aco status` over a claim ends with one line `lane-shared: <entry>, <entry>`, each trunk-committed `lane_shared` entry (PIN-37); none configured or no trunk (STAT-31), no such line.
 - STAT-20: An entry naming no tracked path (PIN-41) shows as `<entry> (names no tracked path)`, never as a bare grant (see E-STAT-06).
 - STAT-21: A trunk copy whose content refuses (an unknown key, PIN-38, PIN-39) shows `lane-shared: unavailable (<sentence>)` instead; the claims still print, exit unchanged (see E-STAT-06).
@@ -74,6 +82,8 @@ the peer and its claim id, never the meeting paths.
 - STAT-23 (retired).
 
 ## `--json`'s claim object, beside the fields `claim-record.spec.md` owns
+
+Decided by the head.
 
 - STAT-07: `aco status --json`'s `claims[]` object carries `"whole"`, only when the claim holds a reason (CLAIM-29), beside CLAIM-69's own fields.
 - STAT-09: `aco status --json`'s `claims[]` object carries `"age"` (CLAIM-47's own rendered text) and `"old"` (CLAIM-48's own boolean), so a caller never re-derives either from a timestamp.
@@ -88,14 +98,20 @@ the peer and its claim id, never the meeting paths.
 
 ## Storage-aware labels
 
+Decided by the head.
+
 - STAT-14: Under `storage = "state-ref"`, `aco status <item-id>`'s subject reads the `<label>` form `docs/specs/landing-grammar.spec.md` owns: `issue aco-xxxxxx`, never `issue #<n>`.
 - STAT-15: `aco status --json`'s `"issue"` field is always the bare item number under either storage pin, never `aco-xxxxxx`, the convention `docs/specs/landing-grammar.spec.md` states.
 
 ## Forge-free
 
+Decided by the head.
+
 - STAT-16: `aco status` resolves no item forge and reads no remote URL beyond its board-config check; an OWNER/REPO `--repo` and a non-GitHub remote are no error, in text or `--json` (see E-STAT-04).
 
 ## Every other refusal
+
+Decided by the head.
 
 - STAT-18: A lineage break (STAT-29, STAT-30) or a malformed claim record reports through the shared sink and, under `--json`, `reason: "unavailable"`, exit `2`, never `invalid_usage` (STAT-16).
 - STAT-29: `aco status` over a claim whose `opened_commit` the fetched tip does not reach refuses with CLAIM-50's sentence.

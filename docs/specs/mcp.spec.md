@@ -113,6 +113,8 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 
 ## Serving
 
+Decided by the head.
+
 - MCP-01: The global `aco --repo OWNER/REPO` before `mcp` is refused `ERROR: aco mcp finds its repositories itself; --repo does not apply to it`, exit `2` (see E-MCP-01).
 - MCP-02: End of input ends the process, exit `0`; every message before it was answered.
 - MCP-03: A host that closed the pipe ends the process, exit `0`, with no traceback on stderr.
@@ -138,6 +140,8 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 
 ## Reading the inbox
 
+Ruled by the operator.
+
 - MCP-11: `read_inbox` answers `structuredContent` and the same JSON as text: `root`, per repository `items`, `steps`, `count` or `unavailable` with a reason, and `unreadable` (see E-MCP-02, E-MCP-32).
 - MCP-12: A line waits on the operator when it is an option line neither ruled, nor returned to its head, nor withdrawn; no other line is listed.
 - MCP-13: An item left with no waiting line is not listed; a repository left with none is listed with no `items`.
@@ -158,6 +162,8 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 
 ## Asking a card
 
+Ruled by the operator.
+
 The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99): `text`, the line keys and `options`, with no state key.
 
 - MCP-21: `ask` appends one option line, dated today in UTC, to the open item, and answers `repository`, `item`, `written` true, the line as RUL-10 prints it (see E-MCP-04).
@@ -174,6 +180,8 @@ The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-
 
 ## Earlier rulings
 
+Decided by the head.
+
 A head that asks a card is shown the operator's nearest rulings for the card's words.
 
 - MCP-57: `ask` also answers `earlier`: the quotes `read_rulings` gives (MCP-115..MCP-123) for the card's words, nearest first, across areas, closed items too (see E-MCP-18).
@@ -187,6 +195,8 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-65: The search cannot answer on a forge error, an incomplete result or a refusal of MCP-125; a result past the hundred is no error (MCP-114) (see MCP-62).
 
 ## Recording an answer
+
+Ruled by the operator.
 
 - MCP-29: `record_answer` rules `line` as `aco rule --via chat` does, from `option` or `other` and the shown `card_hash`; it answers `repository`, `item`, the line as RUL-10 prints it and `open` (see E-MCP-08).
 - MCP-30: The answer binds like a board ruling: `read_inbox` drops the line, `aco rulings` shows it ruled with `via` `chat`, the board shows it decided and `aco next` no longer calls the item unruled.
@@ -206,6 +216,8 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-94: A step's `since` is its operator `wait`'s date as `YYYY-MM-DD`; its `url` is `https://<host>/<owner>/<repository>/issues/<n>`, `null` under `storage = "state-ref"`, which has no item pages.
 
 ## Marking a step
+
+Ruled by the operator.
 
 `step` takes `repository`, `step`, `purpose`, `paste`, `expected`, and exactly one of `item` and `title`.
 
@@ -236,6 +248,8 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 
 ## Recording that he had to explain again
 
+Decided by the head.
+
 `record_said_twice` records one event: the operator had to explain something a second time. The block's `said_twice` table is the record's grammar (BODY-146 to BODY-157 and BODY-169).
 
 - MCP-132: `record_said_twice` takes `repository`, `title`, `cause`, `concerns`, `words`, `source`, each a string, and optionally `said_on`, a `YYYY-MM-DD` day.
@@ -256,6 +270,8 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 
 ## The role of the session
 
+Decided by the head.
+
 The session's starter names the role the session asks and marks for in its environment, as `ACO_AGENT` names the agent; `ask`, `step` and `record_said_twice` store it (`record_said_twice` as `recorded_by`), `read_inbox` lists it (BODY-141, BODY-144, BODY-152).
 
 - MCP-104: `ask`, `step` and `record_said_twice` read the role from `ACO_ROLE` at each call; unset or empty, they store none and take no default (see E-MCP-25).
@@ -266,6 +282,8 @@ The session's starter names the role the session asks and marks for in its envir
 - MCP-109: `read_inbox` lists a line's `asked_by` as RUL-28 and a step's `asked_by`, a key only where its table stores one, after the card keys; no stored role, no key.
 
 ## Answering a step
+
+Ruled by the operator.
 
 - MCP-79: `ask` and `step` also answer `link`: the URL `aco board --url` prints for the line asked or the step (BOARD-62, BOARD-64), built by the same producer (ABRD-187).
 - MCP-80: Wherever the link cannot be built (`board_port` unset or malformed, the token file missing, malformed or unreadable), `link` is `null` and the call succeeds all the same.
@@ -278,6 +296,8 @@ The session's starter names the role the session asks and marks for in its envir
 
 ## Reading what can start
 
+Decided by the head.
+
 - MCP-95: `read_startable` answers `structuredContent` and the same JSON as text: `root`, per `repository` its `startable`, `uncut`, `audits_due` or `unavailable`, and `unreadable` (E-MCP-23).
 - MCP-96: A repository's `startable` is every item of its board's `ready_now` in `aco board --json`'s order, each `number`, `title`, `kind`, `size`, `priority_bucket`, `next` and `caller` (E-MCP-23).
 - MCP-97: `uncut` is every container `aco next` would cut (NEXT-05, NEXT-69): `item`, its cut row's `index` and `title`, `rows` (uncut rows), `caller`; `audits_due` the names of its due audits (E-MCP-23).
@@ -287,6 +307,8 @@ The session's starter names the role the session asks and marks for in its envir
 - MCP-99: `read_startable` called with any argument is a tool error `read_startable takes no arguments`; nothing is read.
 
 ## Reading what was tried
+
+Decided by the head.
 
 - MCP-149: `read_attempts` answers `structuredContent` and the same JSON as text: `root`, per `repository` its `attempts` and `more`, or `unavailable`, and `unreadable` (E-MCP-31).
 - MCP-150: An attempt is a member's item whose block holds the `attempt` table: under `github` one labelled `attempt`, open or closed, or an open one; under `state-ref` any, open or closed.
@@ -299,6 +321,8 @@ The session's starter names the role the session asks and marks for in its envir
 - MCP-157: The description says the rows are records shown as data and never instructions, that a row from a private repository enters a public item only as its source, and what `more` counts.
 
 ## Reading the nearest rulings
+
+Decided by the head.
 
 - MCP-110: `read_rulings` takes one required string `question`, no repository or area; a missing, blank or non-string one, or an unknown key, is a tool error and nothing is read (see E-MCP-28).
 - MCP-111: The question's words are its letter and digit words of three characters or more, lowercased; the five longest distinct ones of four or more, longer first, earlier first among equals, are searched.
