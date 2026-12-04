@@ -224,7 +224,7 @@ def _issue_check(
     if shape.defects:
         return _refused_issue(number, shape.defects[0], _CheckReason(shape.verdict.value), storage)
     blockers = workboard.open_dependency_blockers(
-        client.list_board_dependencies(number), repository
+        forge.item_relations(client, number).blockers(), repository
     )
     if blockers:
         labels = tuple(
