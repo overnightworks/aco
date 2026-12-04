@@ -98,7 +98,7 @@ def _release_landing(
 ) -> _ReleaseLanding:
     """A merged release's board read of `new_state`, the claims its release
     transition left; the caller's broad `forge.ForgeError` catch keeps a forge
-    hiccup from failing the release. One dependency fetch serves `freed_item_numbers`
+    hiccup from failing the release. One relations read serves `freed_item_numbers`
     and `build_board`, which walks `trunk_ref` (LANDCMD-21). The open listing can
     lag the close, so the landed item is left out of it (LAND-82)."""
     client = context.forge
@@ -107,14 +107,14 @@ def _release_landing(
         for issue in client.list_open_board_issues()
         if landed != workboard.IssueReference(client.repository.path, issue.number)
     )
-    dependencies = board_read.fetch_validated_dependencies(client, issues)
-    freed = () if landed is None else workboard.freed_item_numbers(dependencies, landed)
+    relations = board_read.fetch_relations(client, issues)
+    freed = () if landed is None else workboard.freed_item_numbers(relations.dependencies, landed)
     projected = board_read.build_board(
         context,
         tuple(new_state.claims.values()),
         listings=board_read.OpenListings(issues),
         history=board_read.ClaimHistory(ages=board_read.claim_ages(context.toplevel, new_state)),
-        landing=board_read.LandingReads(dependencies, trunk_ref),
+        landing=board_read.LandingReads(relations, trunk_ref),
     )
     action = workboard.next_action(projected)
     parent_closable = (

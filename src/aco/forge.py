@@ -471,6 +471,23 @@ class LandingReadiness:
     checks: tuple[CheckRun, ...]
 
 
+@dataclass(frozen=True)
+class ItemRelations:
+    """The relations the forge records around one item: the issues that block it and its
+    sub-issues, open or closed, in this repository or another. An adapter may hold the refusal
+    of a stored blocker list it cannot read in place of the list, so a reader of the children
+    alone never meets it (the state-ref adapter does) and no reader of the blockers sees an
+    empty list in its place; a malformed forge answer refuses the whole read."""
+
+    _blockers: tuple[workboard.IssueDependency, ...] | ClaimError = ()
+    children: workboard.ChildList = ()
+
+    def blockers(self) -> tuple[workboard.IssueDependency, ...]:
+        if isinstance(self._blockers, ClaimError):
+            raise self._blockers
+        return self._blockers
+
+
 class BoardSource(Protocol):
     """The read surface `board_read.build_board` actually calls: the repository identity, whether
     it lists pull requests, and the board list operations, not every
@@ -497,15 +514,16 @@ class BoardSource(Protocol):
 
     def list_open_board_issues(self) -> tuple[workboard.Issue, ...]: ...
 
-    def list_board_dependencies(self, number: int) -> tuple[workboard.IssueDependency, ...]: ...
-
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]: ...
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
     ) -> tuple[workboard.PullRequest, ...]: ...
 
-    def list_children(self, number: int) -> workboard.ChildList: ...
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, ItemRelations]:
+        """The blockers and sub-issues of each of `numbers`; every number is answered, none
+        dropped silently. Nothing asked costs no round trip."""
+        ...
 
     def reopened_at(self, numbers: Iterable[int]) -> Mapping[int, datetime | None]:
         """When each of `numbers` was last reopened, `None` for one never
@@ -579,3 +597,8 @@ class ForgeWriter(ForgeReader, Protocol):
         and `item edit --kind`; raises when the forge did not
         take the type."""
         ...
+
+
+def item_relations(source: BoardSource, number: int) -> ItemRelations:
+    """The relations of the one item `number`, read as a board read of one."""
+    return source.board_relations([number])[number]

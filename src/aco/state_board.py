@@ -508,9 +508,16 @@ class StateRefBoard:
         parent = self._items[parent_id]
         return workboard.ParentIssue(reference, parent.body, _item_kind(parent.record.kind))
 
-    def list_children(self, number: int) -> tuple[workboard.ChildItem, ...]:
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        return {number: self._relations(number) for number in dict.fromkeys(numbers)}
+
+    def _relations(self, number: int) -> forge.ItemRelations:
         item_id = self._by_number.get(number)
-        return () if item_id is None else self._children(item_id)
+        children = () if item_id is None else self._children(item_id)
+        try:
+            return forge.ItemRelations(self._blocked_by(number), children)
+        except MalformedStateTreeError as refusal:
+            return forge.ItemRelations(refusal, children)
 
     def _children(self, item_id: str) -> tuple[workboard.ChildItem, ...]:
         """`item_id`'s children, every unreadable item that may be one counted open: its state
@@ -596,7 +603,7 @@ class StateRefBoard:
             ),
         )
 
-    def list_board_dependencies(self, number: int) -> tuple[workboard.IssueDependency, ...]:
+    def _blocked_by(self, number: int) -> tuple[workboard.IssueDependency, ...]:
         decoded = self._decoded(number)
         if decoded is None:
             return ()
@@ -616,25 +623,16 @@ class StateRefBoard:
             closed_at = None
             if blocker.record.closed_at is not None:
                 closed_at = datetime.fromisoformat(blocker.record.closed_at).astimezone(UTC)
-            dependencies.append(
-                workboard.IssueDependency(
-                    workboard.IssueReference(self.repository.path, blocker.record.number),
-                    workboard.BlockerState(blocker.record.state.value),
-                    False,
-                    closed_at,
-                )
-            )
+            reference = workboard.IssueReference(self.repository.path, blocker.record.number)
+            state = workboard.BlockerState(blocker.record.state.value)
+            dependencies.append(workboard.IssueDependency(reference, state, closed_at))
         return tuple(dependencies)
 
     def _unreadable_blocker(self, blocker_id: str) -> workboard.IssueDependency:
         """An unreadable blocker: its state does not read, so it
         keeps blocking until repaired, rather than refusing the whole board."""
-        return workboard.IssueDependency(
-            workboard.IssueReference(self.repository.path, items.item_number(blocker_id)),
-            workboard.BlockerState.OPEN,
-            False,
-            None,
-        )
+        reference = workboard.IssueReference(self.repository.path, items.item_number(blocker_id))
+        return workboard.IssueDependency(reference, workboard.BlockerState.OPEN, None)
 
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
         return ()

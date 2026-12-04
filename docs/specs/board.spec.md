@@ -49,6 +49,7 @@ reason text.
 | an open item whose `[attempt]` ended or runs | — | BOARD-67, BOARD-68 |
 | an item with its own `[caller]`, under a container with one, or a non-member's | — | BOARD-69, BOARD-70, BOARD-71, BOARD-72, BOARD-73 |
 | an item's level, its source and its bucket | — | BOARD-74, BOARD-75, BOARD-76 |
+| items whose listing counts a blocker or a child | — | BOARD-77 |
 
 ## No `--json`
 
@@ -159,6 +160,7 @@ Ruled by the operator.
 - BOARD-74: Each item object carries `priority_level`, `critical`, `first` or `normal` (NEXT-78, NEXT-83), before `priority_category`.
 - BOARD-75: Each item object carries `priority_source` after `priority_level`: `head` when the label `priority:first` gave a `first` level, `caller` when the caller `operator` did, else `null`.
 - BOARD-76: `priority_bucket` is the item's critical label or `bug` when its own label or kind is critical, else `blocker`, `last-child` or `unlabelled`.
+- BOARD-77: A board reads the blockers and children of items whose listing counts one over GraphQL, one read per repository per 100 items; a GraphQL rate limit refuses the board (OUT-13), exit `2`.
 
 ## Never
 
