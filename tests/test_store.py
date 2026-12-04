@@ -3235,28 +3235,6 @@ def test_apply_claim_intent_replays_idempotently_for_a_lane_identity() -> None:
     assert replayed == once
 
 
-def test_apply_claim_intent_refuses_a_second_claim_on_a_claimed_lane_branch() -> None:
-    """Spec: CLAIM-12."""
-    branch = "docs/tidy-readme"
-    ledger = protocol.apply(
-        STATE_WITH_TIP, claim_intent(identity=protocol.LaneIdentity(), branch=branch)
-    )
-    second = claim_intent(
-        identity=protocol.LaneIdentity(),
-        agent="Grace",
-        claim_id="a2",
-        branch=branch,
-        operation_id="op-2",
-    )
-
-    with pytest.raises(protocol.ClaimUnavailableError) as refused:
-        protocol.apply(ledger, second)
-
-    assert str(refused.value) == (
-        f"lane '{branch}' is claimed by Ada (builder) on lane '{branch}' branch {branch}"
-    )
-
-
 @pytest.mark.parametrize(
     ("released_first", "refused_intent", "message"),
     [

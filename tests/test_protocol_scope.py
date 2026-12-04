@@ -8,6 +8,13 @@ from aco import protocol
 from aco.protocol import InvalidClaimMarkerError
 
 
+def test_claim_scope_admits_exactly_the_maximum_number_of_entries() -> None:
+    """Spec: CLAIM-23 -- 256 entries still claim."""
+    scope = [f"src/file{index:03}.py" for index in range(protocol.MAX_SCOPE_ENTRIES)]
+
+    assert protocol.valid_scope(scope) == tuple(scope)
+
+
 @pytest.mark.parametrize(
     ("scope", "match"),
     [

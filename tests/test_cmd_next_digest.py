@@ -411,7 +411,7 @@ def test_nothing_to_digest_prints_exactly_what_plain_next_prints(
 def test_a_landed_but_open_item_is_named_after_the_claim_block(
     digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LAND-53, NEXT-89."""
+    """Spec: LAND-53, NEXT-89, CLAIM-52 (RECOVERY lists an open landed item)."""
     landed = 90
     digest_world.served.board_issues += (
         board_issue(landed, "Landed but open", complete_contract("Close it.")),

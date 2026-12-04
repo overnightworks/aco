@@ -110,6 +110,9 @@ def _claim_toml_content(**overrides: str) -> str:
     [
         pytest.param({"agent": "123"}, "must be non-empty text", id="agent-not-text"),
         pytest.param({"agent": '""'}, "must be non-empty text", id="agent-empty"),
+        pytest.param({"role": '""'}, "must be non-empty text", id="role-empty"),
+        pytest.param({"branch": '""'}, "must be non-empty text", id="branch-empty"),
+        pytest.param({"opened_commit": "5"}, "must be", id="opened-commit-not-text"),
         pytest.param({"scope": "[]"}, "non-empty list of text", id="scope-empty"),
         pytest.param({"scope": "[1]"}, "non-empty list of text", id="scope-not-text"),
         pytest.param({"claim_id": '"not valid!"'}, "invalid claim id", id="claim-id-invalid"),

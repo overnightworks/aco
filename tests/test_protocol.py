@@ -391,7 +391,7 @@ def test_a_claim_conflict_names_its_item_in_the_state_ref_form_the_cli_asks_for(
     forge_sentence: str,
     named_sentence: str,
 ) -> None:
-    """A claim-ledger refusal's own text names an item `#<n>`,
+    """Spec: CLAIM-11, CLAIM-12. A claim-ledger refusal's own text names an item `#<n>`,
     and `named` with the renderer the CLI hands it under `storage =
     "state-ref"` names it `aco-xxxxxx`; a lane names no item, so both read
     alike. A stored holder past `aco-ffffff` keeps `#<n>` (PIN-30's second exception)
