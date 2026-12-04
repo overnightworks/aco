@@ -91,6 +91,14 @@ ROWS = {
         (*NEW, "--scope", "/etc/passwd"),
         refused("claim scope must be repository-relative: '/etc/passwd'"),
     ),
+    "ITEM-05-parent": Row(
+        (*NEW, "--scope", ".."),
+        refused("claim scope must be repository-relative: '..'"),
+    ),
+    "ITEM-05-home": Row(
+        (*NEW, "--scope", "~x"),
+        refused("claim scope must be repository-relative: '~x'"),
+    ),
     "ITEM-05-duplicate": Row(
         (*NEW, "--scope", "src/a.py", "--scope", "src/a.py"),
         refused("claim scope contains duplicate paths"),
