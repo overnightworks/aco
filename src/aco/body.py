@@ -294,7 +294,7 @@ def _block_version_defect(data: dict[str, object]) -> ContractDefect | None:
     if "version" not in data:
         return ContractDefect("version", "version is required and must be 1")
     value = data["version"]
-    if isinstance(value, bool) or value != BLOCK_VERSION:
+    if type(value) is not int or value != BLOCK_VERSION:
         return ContractDefect("version", f"version must be exactly {BLOCK_VERSION}")
     return None
 
