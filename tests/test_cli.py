@@ -7006,7 +7006,7 @@ def test_landing_intent_survives_an_unrelated_ref_move_with_no_half_state(
 def test_item_close_refuses_a_claim_that_lands_between_its_first_attempt_and_the_retry(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A claim lands on the item after the close read an
+    """CAS-52: A claim lands on the item after the close read an
     unclaimed state and before its first push, so that push is rejected; the
     retry re-applies the close to the fresh state, meets the live claim, and
     refuses with PIN-26's sentence -- the item stays open, the claim stays."""
@@ -11625,7 +11625,7 @@ def test_a_command_reads_its_static_facts_and_the_state_ref_once_per_directory(
     pipe_onto_stdin: Callable[[str], None],
     arrange: Callable[[pytest.MonkeyPatch, Path], _CountedRun],
 ) -> None:
-    """A run's static facts are read the first time a
+    """CAS-54: A run's static facts are read the first time a
     command asks and held after that -- one toplevel and one board
     configuration read per directory the command works in, however many of
     its steps ask again, unless the command itself wrote that directory's

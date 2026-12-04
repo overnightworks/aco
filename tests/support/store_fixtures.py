@@ -12,7 +12,14 @@ from unittest.mock import patch
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, write_repository_config
-from cli_fixtures import fresh_observation, head_sha, real_git, run_cli, stub_board_config_tracked
+from cli_fixtures import (
+    FROZEN_CLI_NOW,
+    fresh_observation,
+    head_sha,
+    real_git,
+    run_cli,
+    stub_board_config_tracked,
+)
 
 from aco import body, items, lineage_stamp, process, protocol, store
 
@@ -547,3 +554,9 @@ def release_message(trailers: tuple[str, ...]) -> str:
 def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
     result = run_cli(["stats", *arguments], capsys)
     return result.status, result.stdout, result.stderr
+
+
+def expected_reset_bundle(export_dir: Path, clone: Path, tip: str) -> Path:
+    return export_dir / (
+        f"aco-state-{clone.name}-{FROZEN_CLI_NOW.date().isoformat()}-{tip[:12]}.bundle"
+    )
