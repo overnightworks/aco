@@ -8201,7 +8201,7 @@ def test_cli_release_json_prints_effective_posted_identity(
     role: str,
     outcome: str,
 ) -> None:
-    """Spec: REL-14, REL-19, REL-36."""
+    """Spec: REL-14, REL-19, REL-21, REL-36."""
     lane = not issue_argument
     standing = request(
         "mine", "Ada", issue=72, lane=lane, role=standing_role, branch=branch, scope=("src",)
