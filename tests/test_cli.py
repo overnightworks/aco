@@ -4088,13 +4088,25 @@ def test_next_prints_a_cut_command_cut_accepts_for_a_differing_next_line(
     } == {"Build this slice; claim it with aco start."}
 
 
+@pytest.mark.parametrize(
+    ("state", "title", "check", "text"),
+    [
+        (forge.ItemState.CLOSED, "Title", "closed-issue", "issue #72 is closed"),
+        (forge.ItemState.MISSING, None, "missing-issue", "issue #72 does not exist here"),
+    ],
+    ids=["closed", "missing"],
+)
 def test_claim_json_refusal_carries_refused_issue_and_checks(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
+    state: forge.ItemState,
+    title: str | None,
+    check: str,
+    text: str,
 ) -> None:
     _configured_board_client(monkeypatch, tmp_path)
-    _stub_issue_reference(monkeypatch, {72: (forge.ItemState.CLOSED, "Title", "")})
+    _stub_issue_reference(monkeypatch, {72: (state, title, "")})
     _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=72).branch)
 
     exit_code = issue_claim.main(
@@ -4120,8 +4132,8 @@ def test_claim_json_refusal_carries_refused_issue_and_checks(
         "checks": [
             {
                 "level": "error",
-                "check": "closed-issue",
-                "text": "issue #72 is closed",
+                "check": check,
+                "text": text,
                 "slice": None,
                 "issue": 72,
             }
