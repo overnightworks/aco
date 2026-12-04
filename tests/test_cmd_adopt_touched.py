@@ -1,4 +1,4 @@
-"""`aco adopt` beside a live claim whose branch changed paths outside its scope: the
+"""`aco start --pr` beside a live claim whose branch changed paths outside its scope: the
 overlap such a path makes with the adopted listing, and the warning an unread branch
 leaves while the adoption goes on."""
 

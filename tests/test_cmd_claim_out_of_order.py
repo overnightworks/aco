@@ -1,5 +1,5 @@
-"""`aco claim` beside a higher-ranked item or an open blocker, on real temporary
-git worktrees and the real state ref: the out-of-order refusal and its
+"""`aco start` (`aco claim` for its replay and `--json`) beside a higher-ranked item or an open
+blocker, on real temporary git worktrees and the real state ref: the out-of-order refusal and its
 downgrade, the items that do not rank, and the replay that skips the check.
 The forge is the only fake."""
 
@@ -16,7 +16,7 @@ from board_fixtures import (
     complete_contract,
     container_with_children,
 )
-from claim_worktrees import StandIn, Standpoint, claim, make_stand_in, standing_claims
+from claim_worktrees import StandIn, Standpoint, claim, make_stand_in, standing_claims, start
 from github_fixtures import FakeForge, serve_forge
 from option_cards import returned_option_entry
 
@@ -95,10 +95,10 @@ def test_claim_refuses_out_of_order_without_a_reason_before_mutating(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, issues_behind_a_top_item(), dependencies=dependency_of_the_dependent())
 
-    status = claim(scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 2
     err = capsys.readouterr().err
@@ -112,10 +112,12 @@ def test_claim_allows_out_of_order_with_a_reason_and_records_it(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-09."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, issues_behind_a_top_item(), dependencies=dependency_of_the_dependent())
 
-    status = claim("--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10)
+    status = start(
+        monkeypatch, "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10
+    )
 
     assert status == 0
     output = capsys.readouterr().out
@@ -127,7 +129,7 @@ def test_claim_refuses_when_the_higher_priority_item_needs_refining(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     unruled = board_issue(
         11,
         "Needs rulings",
@@ -147,7 +149,7 @@ def test_claim_refuses_when_the_higher_priority_item_needs_refining(
         dependencies=waiting_dependencies,
     )
 
-    status = claim(scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 2
     err = capsys.readouterr().err
@@ -164,7 +166,7 @@ def test_claim_refuses_for_a_higher_priority_item_even_at_a_lower_score(
     unlabelled item even when the blocker scores lower; the refusal must agree,
     or claiming the unlabelled item would silently skip past the very item
     `next` would have named."""
-    standpoint = stand_in(branch=lane_branch(51))
+    standpoint = stand_in(at_main=True)
     blocker = board_issue(
         50,
         "Prerequisite the operator prioritized",
@@ -183,7 +185,7 @@ def test_claim_refuses_for_a_higher_priority_item_even_at_a_lower_score(
         pull_requests=(open_pull_request,),
     )
 
-    status = claim(scope=CLAIMED_SCOPE, issue=51)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=51)
 
     assert status == 2
     err = capsys.readouterr().err
@@ -224,7 +226,7 @@ def test_claim_allows_an_open_dependency_with_out_of_order(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-10, CLM-09."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     blocker = board_issue(9, "Blocker 9", complete_contract("Claim #9."))
     blocked = board_issue(
         10,
@@ -236,7 +238,7 @@ def test_claim_allows_an_open_dependency_with_out_of_order(
     serve_board(monkeypatch, (blocked, blocker), dependencies={10: (block_dependency(9),)})
     reason = "Blocker #9 is stuck on review; unblocking manually."
 
-    status = claim("--out-of-order", reason, scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, "--out-of-order", reason, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 0
     assert "WARNING: #10 is blocked by #9 (open)" in capsys.readouterr().out
@@ -291,11 +293,11 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
     reason: str | None,
 ) -> None:
     """Spec: CLM-39, CLM-40."""
-    standpoint = stand_in(branch=lane_branch(claimed))
+    standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, issues).children.update(children)
     flags = () if reason is None else ("--out-of-order", reason)
 
-    status = claim(*flags, scope=CLAIMED_SCOPE, issue=claimed)
+    status = start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=claimed)
 
     captured = capsys.readouterr()
     assert status == 0
@@ -351,10 +353,10 @@ def test_claim_refuses_for_an_item_ahead_by_score_or_critical_label(
     score: int,
 ) -> None:
     """Spec: CLM-08, CLM-39."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, issues)
 
-    status = claim(scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 2
     assert f"{HIGHER_PRIORITY} (score {score})" in capsys.readouterr().err
@@ -365,10 +367,10 @@ def test_claim_does_not_require_out_of_order_for_the_top_ranked_item(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, (claimable(10, "Top work"), top_item("Lower work", open_dependents=0)))
 
-    status = claim(scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 0
     assert "WARNING: higher-priority actionable item" not in capsys.readouterr().out
@@ -379,7 +381,7 @@ def test_claim_does_not_require_out_of_order_past_a_higher_ranked_labelled_idea(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     idea = board_issue(
         11,
         "Higher-ranked idea",
@@ -388,7 +390,7 @@ def test_claim_does_not_require_out_of_order_past_a_higher_ranked_labelled_idea(
     )
     serve_board(monkeypatch, (claimable(10, "Regular work"), idea))
 
-    status = claim(scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 0
     assert "higher-priority actionable item" not in capsys.readouterr().err
@@ -433,10 +435,10 @@ def test_claim_does_not_warn_about_a_higher_scored_item_no_agent_can_pull(
     higher: workboard.Issue,
 ) -> None:
     """Spec: CLM-08, CLM-23, CLM-35."""
-    standpoint = stand_in(branch=lane_branch(10))
+    standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, (higher, claimable(10, "Lower work")))
 
-    status = claim(scope=CLAIMED_SCOPE, issue=10)
+    status = start(monkeypatch, scope=CLAIMED_SCOPE, issue=10)
 
     assert status == 0
     assert "WARNING" not in capsys.readouterr().out

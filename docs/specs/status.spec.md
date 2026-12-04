@@ -119,7 +119,7 @@ set to `Ada`; `<sha>`, `<tip>`, and `<claim-id>` are the runner's own values.
 
 ### E-STAT-01 -- a live claim, text and `--json`
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built
 
 ```console
 $ aco status
@@ -160,9 +160,9 @@ exit 0
 ### E-STAT-05 -- overlap, under `storage = "state-ref"`
 
 Setup: bare-remote, `storage = "state-ref"` tracked, bootstrapped, two items `<item-a>`
-and `<item-b>` open (`aco item new`), a linked worktree on `ada/issue-a` already
-`aco claim <item-a> --scope README.md --scope docs/PRODUCT.md`, a second linked
-worktree on `ada/issue-b` already `aco claim <item-b> --scope docs/PRODUCT.md`
+and `<item-b>` open (`aco item new`), a linked worktree on `ada/issue-a` that
+`aco start <item-a> --scope README.md --scope docs/PRODUCT.md` built, a second linked
+worktree on `ada/issue-b` that `aco start <item-b> --scope docs/PRODUCT.md` built
 
 ```console
 $ aco status
@@ -180,7 +180,7 @@ exit 0
 
 Setup: bare-remote, bootstrapped, the trunk's committed `.aco/board.toml` naming
 `lane_shared = ["scripts/registry.txt", "src", "tests/"]` beside a tracked
-`scripts/registry.txt` and a tracked `tests/test_one.py`, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`
+`scripts/registry.txt` and a tracked `tests/test_one.py`, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built
 
 ```console
 $ aco status

@@ -126,7 +126,7 @@ setup precondition.
 ### E-BRIEF-01 -- a live claim, its lane tip, and the files it touches
 
 Setup: bare-remote, fake `gh`, issue `#42` body `The item's own body.`, a
-linked worktree on `ada/issue-42` already `aco claim 42 --scope README.md
+linked worktree on `ada/issue-42` built by `aco start 42 --scope README.md
 --whole "lane touches too much to split"`, one commit on `ada/issue-42`
 past `<base>` touching `README.md`, pushed to `origin`
 
@@ -188,7 +188,7 @@ exit 0
 ### E-BRIEF-04 -- `--json`
 
 Setup: bare-remote, fake `gh`, issue `#42` body `The item's own body.`, a
-linked worktree on `ada/issue-42` already `aco claim 42 --scope README.md`,
+linked worktree on `ada/issue-42` built by `aco start 42 --scope README.md`,
 one commit on `ada/issue-42` past `<base>` touching `README.md`, pushed to
 `origin`
 
@@ -228,7 +228,7 @@ exit 0
 ### E-BRIEF-07 -- `--step` prints this repository's own rules and checks
 
 Setup: bare-remote, fake `gh`, issue `#42` body `The item's own body.`, a
-linked worktree on `ada/issue-42` already `aco claim 42 --scope README.md`,
+linked worktree on `ada/issue-42` built by `aco start 42 --scope README.md`,
 one commit on `ada/issue-42` past `<base>` touching `README.md`, pushed to
 `origin`, `.aco/brief.toml` tracked with:
 

@@ -30,6 +30,7 @@ from board_fixtures import (
     unfilled_block_body,
     write_repository_config,
 )
+from claim_worktrees import started_worktree
 from cli_fixtures import (
     arguments_bash_hands_aco,
     body_file_on_stdin,
@@ -43,6 +44,7 @@ from cli_fixtures import (
     piping,
     real_git,
     run_cli,
+    set_agent_identity_env,
     set_git_identity,
     stub_board_config_tracked,
     terminal_on_stdin,
@@ -1911,6 +1913,13 @@ class TestCliStateRefForge:
     lazy-forge test in `test_cli.py` builds the real empty board and only
     forbids a `github.GitHubForge`."""
 
+    @staticmethod
+    def _start_proof_lane(monkeypatch: pytest.MonkeyPatch, item: str, *flags: str) -> int:
+        """`aco start` on `item` over `README` as Codex Sol, the lane a proof needs only a
+        live claim from."""
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        return issue_claim.main(["start", item, "--slug", "proof", "--scope", "README", *flags])
+
     def _enter_pinned_checkout(
         self, monkeypatch: pytest.MonkeyPatch, worktree: Path, *, canonical_remote: str = "origin"
     ) -> None:
@@ -1994,7 +2003,7 @@ class TestCliStateRefForge:
         cell: int,
         operation: str,
     ) -> None:
-        """Spec: CLM-37, PIN-15, NEXT-36, ITEM-38, ITEM-52. T6: matrix refusals."""
+        """Spec: CLM-37, CLAIM-73, PIN-15, NEXT-36, ITEM-38, ITEM-52. T6: matrix refusals."""
         valid = _whole_state_item("ok", wide=operation == "replay-wide")
         invalid = _whole_state_item("x" * 513, wide=operation == "replay-wide")
         self._live_state_ref_checkout(
@@ -2121,22 +2130,22 @@ class TestCliStateRefForge:
         ("command", "reason"),
         [
             pytest.param(["cut", MALFORMED_ID, "--title", "X"], "precondition_failed", id="cut"),
-            pytest.param(["claim", MALFORMED_ID], "unavailable", id="claim-derived"),
-            pytest.param(["claim", MALFORMED_ID, "--scope", "a.py"], "unavailable", id="narrow"),
+            pytest.param(["start", MALFORMED_ID], None, id="derived"),
+            pytest.param(["start", MALFORMED_ID, "--scope", "a.py"], None, id="narrow"),
             pytest.param(
                 [
-                    "claim",
+                    "start",
                     MALFORMED_ID,
                     *[part for path in "abcd" for part in ("--scope", f"{path}.py")],
                     "--whole",
                     "ok",
                 ],
-                "unavailable",
+                None,
                 id="wide-whole",
             ),
         ],
     )
-    def test_cut_and_claim_refuse_a_malformed_item_by_its_repair(
+    def test_cut_and_start_refuse_a_malformed_item_by_its_repair(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -2144,37 +2153,29 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
         command: list[str],
-        reason: str,
+        reason: str | None,
         content: bytes,
         problem: str,
     ) -> None:
-        """Spec: CUT-40, CLAIM-73, PIN-14, PIN-15, PIN-43, ITEM-38. Example: E-CUT-10.
+        """Spec: CUT-40, PIN-14, PIN-15, PIN-43, ITEM-38. Example: E-CUT-10.
         E2: matrix B cells 1 to 9."""
         self._live_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": content}
         )
-        head = enter_claim_lane(monkeypatch, worktree, "codex/b")
+        enter_claim_lane(monkeypatch, worktree, "codex/b")
         monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
         remote = f"file://{bare_remote}"
-        arguments = [
-            *command,
-            *(
-                ["--agent", "Codex Sol", "--branch", "codex/b", "--base", head]
-                if command[0] == "claim"
-                else []
-            ),
-        ]
         before = store.fetch_state(worktree=worktree, remote=remote)
         checkout_before = worktrees_and_branches(worktree)
 
-        text = run_cli(arguments, capsys)
-        as_json = run_cli([*arguments, "--json"], capsys)
-
+        text = run_cli(command, capsys)
         refusal = _malformed_item_refusal(problem)
         assert (text.status, text.stdout, text.stderr) == (2, "", f"ERROR: {refusal}\n")
-        assert as_json.status == 2
-        payload = json.loads(as_json.stdout)
-        assert (payload["reason"], payload["message"]) == (reason, refusal)
+        if reason is not None:
+            as_json = run_cli([*command, "--json"], capsys)
+            assert as_json.status == 2
+            payload = json.loads(as_json.stdout)
+            assert (payload["reason"], payload["message"]) == (reason, refusal)
         after = store.fetch_state(worktree=worktree, remote=remote)
         assert (after.claims, after.items) == (before.claims, before.items)
         assert worktrees_and_branches(worktree) == checkout_before
@@ -2287,25 +2288,7 @@ class TestCliStateRefForge:
         assert rulings_out.splitlines()[0].startswith(f"{RULABLE_ID} ")
         assert f"#{RULABLE_NUMBER}" not in rulings_out
 
-        head = enter_claim_lane(monkeypatch, worktree)
-        claimed = issue_claim.main(
-            [
-                "claim",
-                str(RULABLE_NUMBER),
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
-        )
+        claimed = self._start_proof_lane(monkeypatch, str(RULABLE_NUMBER))
         assert claimed == 0
         capsys.readouterr()
 
@@ -2325,29 +2308,10 @@ class TestCliStateRefForge:
     ) -> None:
         """`aco claim` against a state-ref item runs its
         slice rules from `StateRefBoard`'s own reads alone, and `aco check`
-        reads the same item back -- neither ever resolves `gh`. The claim
-        is made from a real linked worktree on its branch."""
+        reads the same item back -- neither ever resolves `gh`. `start`
+        builds the lane's linked worktree and branch itself."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
-        head = enter_claim_lane(monkeypatch, worktree)
-
-        claimed = issue_claim.main(
-            [
-                "claim",
-                str(CHILD_A_NUMBER),
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
-        )
+        claimed = self._start_proof_lane(monkeypatch, str(CHILD_A_NUMBER))
         assert claimed == 0
         capsys.readouterr()
 
@@ -3563,26 +3527,11 @@ class TestCliStateRefForge:
         edited = edit_item(printed, capsys, stdin=filled_body)
         assert edited.status == 0
 
-        head = enter_claim_lane(monkeypatch, worktree)
-        claimed = issue_claim.main(
-            [
-                "claim",
-                printed,
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "origin-claim",
-                "--out-of-order",
-                "proving claim works on an item carrying an origin",
-            ]
+        claimed = self._start_proof_lane(
+            monkeypatch,
+            printed,
+            "--out-of-order",
+            "proving claim works on an item carrying an origin",
         )
         assert claimed == 0
 
@@ -3741,7 +3690,7 @@ class TestCliStateRefForge:
                     ("item-new", ["item", "new", "--title", "Fresh"]),
                     ("item-new-not-a-twin", ["item", "new", "--title", "Fresh", "--not-a-twin"]),
                     ("cut", ["cut", CONTAINER_ID, "--title", "Slice C"]),
-                    ("claim", ["claim", CHILD_B_ID, "--agent", "Codex Sol", "--scope", "README"]),
+                    ("start", ["start", CHILD_B_ID, "--scope", "README"]),
                 )
             ),
         ],
@@ -3770,6 +3719,7 @@ class TestCliStateRefForge:
         over it -- a minted id, a fresh claim -- `--not-a-twin` included."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
         enter_claim_lane(monkeypatch, worktree, "codex/unreadable")
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
         stdin_source = closed_stdin if piped_body is None else piping(piped_body)
         remote_url = f"file://{bare_remote}"
         before = store.fetch_state(worktree=worktree, remote=remote_url)
@@ -4132,26 +4082,7 @@ class TestCliStateRefForge:
         in this class already exercises."""
         item_files = {**_item_files(), **_rulable_item_files()}
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
-        head = enter_claim_lane(monkeypatch, worktree)
-
-        claimed = issue_claim.main(
-            [
-                "claim",
-                CHILD_A_ID,
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
-        )
+        claimed = self._start_proof_lane(monkeypatch, CHILD_A_ID)
         assert claimed == 0
         capsys.readouterr()
 
@@ -5103,24 +5034,10 @@ class TestCliStateRefForge:
         self._live_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, _close_scenario_item_files()
         )
-        head = enter_claim_lane(monkeypatch, worktree)
+        enter_claim_lane(monkeypatch, worktree)
+        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
         claimed = issue_claim.main(
-            [
-                "claim",
-                str(CLOSE_BLOCKER_NUMBER),
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
+            ["start", str(CLOSE_BLOCKER_NUMBER), "--slug", "blocker", "--scope", "README"]
         )
         assert claimed == 0
         capsys.readouterr()
@@ -5135,8 +5052,6 @@ class TestCliStateRefForge:
                 str(CLOSE_BLOCKER_NUMBER),
                 "--agent",
                 "Codex Sol",
-                "--claim-id",
-                "state-ref-claim",
                 "--abandoned",
                 "stopped",
             ]
@@ -5208,23 +5123,14 @@ class TestCliStateRefForge:
         ("arguments", "expected"),
         [
             pytest.param(
-                [
-                    "claim",
-                    "{item}",
-                    "--agent",
-                    "Codex Sol",
-                    "--branch",
-                    "codex/issue-fresh",
-                    "--scope",
-                    "README",
-                ],
+                ["start", "{item}", "--scope", "README"],
                 "{item} body incomplete: ",
-                id="claim",
+                id="start",
             ),
             pytest.param(
-                ["claim", "{item}", "--agent", "Codex Sol", "--scope", "README"],
+                ["start", "{item}", "--scope", "README"],
                 f"looks like slice 2 of {CONTAINER_ID} but is no sub-issue of {CONTAINER_ID};",
-                id="claim-slice-title",
+                id="start-slice-title",
             ),
             pytest.param(["check", "{item}"], "ISSUE {item} body incomplete: ", id="check"),
             pytest.param(["next"], "{item}: body incomplete: ", id="next"),
@@ -5253,9 +5159,9 @@ class TestCliStateRefForge:
                 id="item-new-parent-past-the-id-space",
             ),
             pytest.param(
-                ["claim", str(PAST_THE_ID_SPACE), "--agent", "Codex Sol", "--scope", "README"],
+                ["start", str(PAST_THE_ID_SPACE), "--scope", "README"],
                 PAST_THE_ID_SPACE_REFUSAL,
-                id="claim-past-the-id-space",
+                id="start-past-the-id-space",
             ),
             pytest.param(
                 ["check", str(PAST_THE_ID_SPACE)],
@@ -5286,12 +5192,11 @@ class TestCliStateRefForge:
         as `aco-xxxxxx` -- the form it takes back -- never as `#<n>` or a
         quoted string of the id's own decimal value. The fresh item's title
         is slice-shaped, naming `CONTAINER` as its parent without recording
-        it, so `claim` also warns about that parent by its id. A number past
+        it, so `start` also warns about that parent by its id. A number past
         `aco-ffffff` refuses by PIN-31 before any lookup, and
         no output ever prints an id wider than six hex digits."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
-        if arguments[0] == "claim":
-            enter_claim_lane(monkeypatch, worktree, "codex/issue-fresh")
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
         fresh_title = f"Fresh work (#{items.item_number(CONTAINER_ID)} slice 2)"
         item_id = run_cli(["item", "new", "--title", fresh_title], capsys).expect_success().strip()
         named = {"item": item_id, "seeded": CHILD_A_ID}
@@ -5314,15 +5219,15 @@ class TestCliStateRefForge:
         worktree: Path,
     ) -> None:
         """CLM-28: a title's `#16777216` names no
-        state-ref item -- six hex digits end at 16777215 -- so `claim` has no
+        state-ref item -- six hex digits end at 16777215 -- so `start` has no
         parent to warn about and never prints an id it cannot take back."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
-        enter_claim_lane(monkeypatch, worktree, "codex/past-the-id-space")
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
         item_id = run_cli(
             ["item", "new", "--title", "Fresh work (#16777216 slice 2)"], capsys
         ).expect_success()
 
-        issue_claim.main(["claim", item_id.strip(), "--agent", "Codex Sol", "--scope", "README"])
+        issue_claim.main(["start", item_id.strip(), "--scope", "README"])
 
         captured = capsys.readouterr()
         assert "looks like slice" not in captured.out + captured.err
@@ -5340,23 +5245,21 @@ class TestCliStateRefForge:
         command takes back, never `issue #<n>`."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         self._claim_child_a(monkeypatch, worktree, capsys)
-        enter_claim_lane(monkeypatch, worktree, "docs/overlap", name="overlap-lane")
 
         overlapping = run_cli(
-            ["claim", "--branch", "docs/overlap", *self._CLAIMANT], capsys
+            ["start", "--branch", "docs/overlap", "--scope", "README"], capsys
         ).expect_success()
 
         assert re.search(rf"overlaps issue {CHILD_A_ID} on (\S+, )*README(?![\w./])", overlapping)
         assert f"#{CHILD_A_NUMBER}" not in overlapping
 
     _CHILD_A_BRANCH = "codex/issue-2-slice-a"
-    _CLAIMANT = ("--agent", "Codex Sol", "--scope", "README")
 
     @pytest.mark.parametrize(
         ("arguments", "refusal"),
         [
             pytest.param(
-                ["claim", CHILD_A_ID, "--branch", "codex/second", *_CLAIMANT],
+                ["start", CHILD_A_ID, "--slug", "second", "--scope", "README"],
                 f"issue {CHILD_A_ID} is claimed by Codex Sol (builder) on issue {CHILD_A_ID} "
                 f"branch {_CHILD_A_BRANCH}",
                 id="claim",
@@ -5429,10 +5332,9 @@ class TestCliStateRefForge:
         """A standing claim on the seeded actionable `CHILD_A`, scoped to
         `README`, made from its own linked worktree -- the one claim the
         overlap, refusal and rescope proofs share."""
-        enter_claim_lane(monkeypatch, worktree, self._CHILD_A_BRANCH)
-        run_cli(
-            ["claim", CHILD_A_ID, "--branch", self._CHILD_A_BRANCH, *self._CLAIMANT], capsys
-        ).expect_success()
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        started = run_cli(["start", CHILD_A_ID, "--scope", "README"], capsys).expect_success()
+        self._enter_pinned_checkout(monkeypatch, started_worktree(started))
 
     def test_readme_week_without_a_forge_runs_end_to_end_against_a_fresh_bare_remote(
         self,

@@ -719,6 +719,7 @@ def _configured_board_client(
     open_issues: tuple[Issue, ...] = (),
     open_pull_requests: tuple[workboard.PullRequest, ...] = (),
     dependencies: Mapping[int, tuple[IssueDependency, ...]] = MappingProxyType({}),
+    lane_worktree: bool = True,
 ) -> FakeForge:
     """A `FakeForge` client wired the way every board-reading claim test needs."""
     client = FakeForge()
@@ -728,9 +729,32 @@ def _configured_board_client(
     client.board_dependencies = dict(dependencies)
     monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
-    _fake_lane_worktree_git(monkeypatch, tmp_path)
+    if lane_worktree:
+        _fake_lane_worktree_git(monkeypatch, tmp_path)
     monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
     _patch_store_write(monkeypatch)
+    return client
+
+
+def _configured_start_board_client(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    open_issues: tuple[Issue, ...] = (),
+    dependencies: Mapping[int, tuple[IssueDependency, ...]] = MappingProxyType({}),
+) -> FakeForge:
+    """`_configured_board_client` over the real repository `start` builds its worktree in."""
+    _start_scenario(monkeypatch, tmp_path)
+    client = _configured_board_client(
+        monkeypatch,
+        tmp_path,
+        open_issues=open_issues,
+        dependencies=dependencies,
+        lane_worktree=False,
+    )
+    for issue in open_issues:
+        reference = forge.ItemReference(forge.ItemState.OPEN, issue.title, issue.body)
+        client.issue_references[issue.number] = reference
     return client
 
 
@@ -3317,24 +3341,21 @@ def test_start_under_state_ref_checks_the_item_as_it_stands_after_the_fetch(
     assert protocol.claim_key(protocol.IssueIdentity(314), _START_BRANCH) not in live
 
 
-def test_claim_accepts_an_item_with_no_dependencies(
+def test_start_accepts_an_item_with_no_dependencies(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
     issue = board_issue(10, "Work", complete_contract("Claim #10."), labels=("security",))
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,))
 
     assert (
         issue_claim.main(
             [
                 "--repo",
                 REPOSITORY,
-                "claim",
+                "start",
                 "10",
-                "--agent",
-                "Codex Sol",
                 "--scope",
                 "src/work.py",
             ]
@@ -3365,7 +3386,7 @@ def test_claim_accepts_an_item_with_no_dependencies(
         ),
     ],
 )
-def test_claim_refuses_an_open_dependency_before_mutation(
+def test_start_refuses_an_open_dependency_before_mutation(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -3373,18 +3394,17 @@ def test_claim_refuses_an_open_dependency_before_mutation(
     expected_blockers: str,
 ) -> None:
     issue, blocked_by = blocked_issue(10, "Work", *dependencies, labels=("security",))
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by)
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
+    _configured_start_board_client(
+        monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by
+    )
 
     assert (
         issue_claim.main(
             [
                 "--repo",
                 REPOSITORY,
-                "claim",
+                "start",
                 "10",
-                "--agent",
-                "Codex Sol",
                 "--scope",
                 "src/work.py",
             ]
@@ -3399,7 +3419,7 @@ def test_claim_refuses_an_open_dependency_before_mutation(
     )
 
 
-def test_claim_ignores_a_closed_dependency(
+def test_start_ignores_a_closed_dependency(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -3408,18 +3428,17 @@ def test_claim_ignores_a_closed_dependency(
         9, state=BlockerState.CLOSED, closed_at=datetime(2026, 8, 20, tzinfo=UTC)
     )
     issue, blocked_by = blocked_issue(10, "Work", closed, labels=("security",))
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by)
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
+    _configured_start_board_client(
+        monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by
+    )
 
     assert (
         issue_claim.main(
             [
                 "--repo",
                 REPOSITORY,
-                "claim",
+                "start",
                 "10",
-                "--agent",
-                "Codex Sol",
                 "--scope",
                 "src/work.py",
             ]
@@ -3471,7 +3490,7 @@ def test_claim_refuses_a_malformed_block_before_mutation(
     ]
 
 
-def test_claim_ignores_body_size_and_closed_next_references(
+def test_start_ignores_body_size_and_closed_next_references(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     issue = board_issue(
@@ -3479,23 +3498,20 @@ def test_claim_ignores_body_size_and_closed_next_references(
         "Work",
         complete_contract("#9 follow up.") + "\n\n" + "x" * 50_000,
     )
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,))
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,))
     monkeypatch.setattr(
         board_read,
         "fetch_issue_reference",
-        lambda _client, _number: pytest.fail("claim must not inspect Next references"),
+        lambda _client, _number: pytest.fail("start must not inspect Next references"),
     )
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
 
     assert (
         issue_claim.main(
             [
                 "--repo",
                 REPOSITORY,
-                "claim",
+                "start",
                 "10",
-                "--agent",
-                "Codex Sol",
                 "--scope",
                 "src/work.py",
             ]
@@ -3723,7 +3739,7 @@ def test_cli_claim_and_rescope_reject_the_removed_allow_directory_flag(
     ],
     ids=["closed", "missing"],
 )
-def test_claim_refuses_a_closed_or_missing_target(
+def test_start_refuses_a_closed_or_missing_target(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -3732,18 +3748,15 @@ def test_claim_refuses_a_closed_or_missing_target(
     check: str,
     expected_text: str,
 ) -> None:
-    _configured_board_client(monkeypatch, tmp_path)
-    _stub_issue_reference(monkeypatch, {72: (state, title, "")})
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=72).branch)
+    client = _configured_start_board_client(monkeypatch, tmp_path)
+    client.issue_references[72] = forge.ItemReference(state, title or "", "")
 
     exit_code = issue_claim.main(
         [
             "--repo",
             REPOSITORY,
-            "claim",
+            "start",
             "72",
-            "--agent",
-            "Codex Sol",
             "--scope",
             "src/work.py",
         ]
@@ -3755,7 +3768,7 @@ def test_claim_refuses_a_closed_or_missing_target(
     assert f"ERROR: {expected_text}" in captured.err
 
 
-def test_claim_refuses_a_container(
+def test_start_refuses_a_container(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -3771,17 +3784,14 @@ def test_claim_refuses_a_container(
         children_closed=0,
         children_total=0,
     )
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(container,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=72).branch)
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(container,))
 
     exit_code = issue_claim.main(
         [
             "--repo",
             REPOSITORY,
-            "claim",
+            "start",
             "72",
-            "--agent",
-            "Codex Sol",
             "--scope",
             "src/work.py",
         ]
@@ -3793,7 +3803,7 @@ def test_claim_refuses_a_container(
     assert "ERROR: #72 is a container; claim a child" in captured.err
 
 
-def test_claim_refuses_a_freshly_cut_childs_incomplete_skeleton(
+def test_start_refuses_a_freshly_cut_childs_incomplete_skeleton(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -3801,23 +3811,23 @@ def test_claim_refuses_a_freshly_cut_childs_incomplete_skeleton(
     """`cut`'s fresh child from a row without `done_when` (CUT-25) is
     defect-free but incomplete -- `now` and `next` filled, `done_when`
     empty -- so it is invisible to `next`, and refused here too, exactly as
-    ruled: `claim` requires a complete projection."""
+    ruled: `start` requires a complete projection."""
     row_without_done_when = f'{MINIMAL_BLOCK_TOML}[[slice]]\nindex = 1\ntitle = "Scheibe 1"\n'
-    cut_child_body = _body_of_a_child_cut_from(
-        monkeypatch, capsys, tmp_path, 90, row_without_done_when
-    )
+    cutting_directory = tmp_path / "cut"
+    cutting_directory.mkdir()
+    with monkeypatch.context() as cutting:
+        cut_child_body = _body_of_a_child_cut_from(
+            cutting, capsys, cutting_directory, 90, row_without_done_when
+        )
     child = board_issue(101, "Scheibe 1", cut_child_body)
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(child,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=101).branch)
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(child,))
 
     exit_code = issue_claim.main(
         [
             "--repo",
             REPOSITORY,
-            "claim",
+            "start",
             "101",
-            "--agent",
-            "Codex Sol",
             "--scope",
             "src/work.py",
         ]
@@ -4164,7 +4174,7 @@ def test_claim_does_not_corridor_on_a_slice_list(
         pytest.param(f"Schema (#{'9' * 4301} Scheibe 21)", {}, False, id="parent_past_the_bound"),
     ],
 )
-def test_claim_checks_a_slice_shaped_title_for_its_recorded_parent(
+def test_start_checks_a_slice_shaped_title_for_its_recorded_parent(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -4173,18 +4183,15 @@ def test_claim_checks_a_slice_shaped_title_for_its_recorded_parent(
     expect_warning: bool,
 ) -> None:
     target = board_issue(1017, title, complete_contract("Claim #1017."))
-    client = _configured_board_client(monkeypatch, tmp_path, open_issues=(target,))
+    client = _configured_start_board_client(monkeypatch, tmp_path, open_issues=(target,))
     client.parents.update(parents)
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=1017).branch)
 
     exit_code = issue_claim.main(
         [
             "--repo",
             REPOSITORY,
-            "claim",
+            "start",
             "1017",
-            "--agent",
-            "Codex Sol",
             "--scope",
             "src/work.py",
         ]
@@ -4967,7 +4974,7 @@ def _rulings_of_titled(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, title: s
 
 
 def _claim_past_titled(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, title: str) -> list[str]:
-    """A claim of #10 past a higher-ranked #11 titled `title`, out of order."""
+    """A start of #10 past a higher-ranked #11 titled `title`, out of order."""
     lower = board_issue(10, "Lower work", complete_contract("Claim #10."))
     top = board_issue(
         11, title, complete_contract("Claim #11.", scope=["src/top.py"]), open_dependents=1
@@ -4975,18 +4982,15 @@ def _claim_past_titled(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, title: s
     dependent, dependent_blockers = blocked_issue(
         12, "Depends on top", block_dependency(11), next_step="Claim #12."
     )
-    _configured_board_client(
+    _configured_start_board_client(
         monkeypatch, tmp_path, open_issues=(lower, top, dependent), dependencies=dependent_blockers
     )
     reason = "hotfix first"
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
     return [
         "--repo",
         REPOSITORY,
-        "claim",
+        "start",
         "10",
-        "--agent",
-        "Codex Sol",
         "--scope",
         "src/lower.py",
         "--out-of-order",
@@ -5761,13 +5765,11 @@ def test_claim_names_a_defective_body_by_its_body_contract_check(
     )
 
 
-def test_board_shows_freed_from_a_sole_closed_local_dependency_and_claim_reaches_mutation(
+def test_board_shows_freed_from_a_sole_closed_local_dependency_and_start_reaches_mutation(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A complete block item whose sole dependency is closed passes body
-    checks and reaches claim mutation: FREED on the projection,
-    and `claim` (without `--out-of-order`) actually posts a claim comment
-    through the fake, not just a non-blocked projection."""
+    """A complete block item whose sole dependency is closed passes body checks and reaches
+    claim mutation: FREED on the projection, and `start` (without `--out-of-order`) claims it."""
     closed_dependency = (
         block_dependency(
             151, state=BlockerState.CLOSED, closed_at=datetime(2026, 8, 20, tzinfo=UTC)
@@ -5791,18 +5793,15 @@ def test_board_shows_freed_from_a_sole_closed_local_dependency_and_claim_reaches
         board_issue(301, "Freed by a closed dependency", block_body(MINIMAL_BLOCK_TOML)),
         blocked_by_count=1,
     )
-    client = _configured_board_client(monkeypatch, tmp_path, open_issues=(live_issue,))
+    client = _configured_start_board_client(monkeypatch, tmp_path, open_issues=(live_issue,))
     client.board_dependencies = {301: closed_dependency}
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=301).branch)
 
     exit_code = issue_claim.main(
         [
             "--repo",
             REPOSITORY,
-            "claim",
+            "start",
             "301",
-            "--agent",
-            "Ada",
             "--scope",
             "src/work.py",
         ]
@@ -5813,36 +5812,29 @@ def test_board_shows_freed_from_a_sole_closed_local_dependency_and_claim_reaches
     assert "ERROR:" not in capsys.readouterr().err
 
 
-def test_claim_reports_a_foreign_dependency_and_the_out_of_order_warning(
+def test_start_reports_a_foreign_dependency_and_the_out_of_order_warning(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     issue, blocked_by = blocked_issue(
         304, "Foreign blocked", block_dependency(9, repository="overnightworks/other-repo")
     )
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by)
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=304).branch)
-    arguments = ["--repo", REPOSITORY, "claim", "304", "--agent", "Codex Sol", "--scope", "src"]
+    _configured_start_board_client(
+        monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by
+    )
+    arguments = ["--repo", REPOSITORY, "start", "304", "--scope", "src"]
 
-    refused_status = issue_claim.main([*arguments, "--json"])
-    refusal = json.loads(capsys.readouterr().out)
+    refused_status = issue_claim.main(arguments)
+    refusal = capsys.readouterr().err
     warned_status = issue_claim.main([*arguments, "--out-of-order", "reason"])
     warned = capsys.readouterr()
     warning = warned.out + warned.err
 
-    assert (refused_status, refusal["checks"]) == (
+    assert (refused_status, refusal) == (
         2,
-        [
-            {
-                "level": "error",
-                "check": "blocked",
-                "text": "#304 is blocked by overnightworks/other-repo#9 (open); "
-                "pass --out-of-order REASON to claim it anyway",
-                "slice": None,
-                "issue": 304,
-            }
-        ],
+        "ERROR: #304 is blocked by overnightworks/other-repo#9 (open); "
+        "pass --out-of-order REASON to claim it anyway\n",
     )
-    assert (warned_status, warning.startswith("WARNING: #304 is blocked by")) == (0, True)
+    assert (warned_status, "WARNING: #304 is blocked by" in warning) == (0, True)
 
 
 def test_start_labels_a_local_dependency_under_the_state_ref_pin(
@@ -6068,16 +6060,13 @@ def test_board_json_marks_a_labelled_item_as_an_idea_that_is_not_actionable(
     assert (item["idea"], item["actionable"], item["actionable_reason"]) == (True, False, "idea")
 
 
-def test_claim_refuses_an_empty_labelled_idea_as_an_incomplete_body(
+def test_start_refuses_an_empty_labelled_idea_as_an_incomplete_body(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     idea = board_issue(10, "Operator idea", idea_body("Make it clearer."), labels=("idea",))
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(idea,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(idea,))
 
-    exit_code = issue_claim.main(
-        ["--repo", REPOSITORY, "claim", "10", "--agent", "Codex Sol", "--scope", "src/work.py"]
-    )
+    exit_code = issue_claim.main(["--repo", REPOSITORY, "start", "10", "--scope", "src/work.py"])
 
     assert exit_code == 2
     assert "body incomplete: Now, Next, Done when" in capsys.readouterr().err
@@ -7901,9 +7890,9 @@ def _patch_status_store(
     ("arguments", "expected"),
     [
         pytest.param(
-            ["claim", "10", "--agent", "Codex Sol", "--scope", "src/work.py"],
+            ["start", "10", "--scope", "src/work.py"],
             "ERROR: #10 body incomplete: ",
-            id="claim",
+            id="start",
         ),
         pytest.param(["check", "10"], "ISSUE #10 body incomplete: ", id="check"),
         pytest.param(["next"], "#10: body incomplete: ", id="next"),
@@ -7927,16 +7916,12 @@ def test_every_output_names_a_github_item_by_its_number(
     incomplete = board_issue(10, "Fresh work", unfilled_body)
     actionable = board_issue(11, "Slice A", complete_contract("Ship slice A."))
     blocked, dependencies = blocked_issue(12, "Slice B", block_dependency(11))
-    client = _configured_board_client(
+    _configured_start_board_client(
         monkeypatch,
         tmp_path,
         open_issues=(incomplete, actionable, blocked),
         dependencies=dependencies,
     )
-    client.issue_references[10] = forge.ItemReference(
-        forge.ItemState.OPEN, "Fresh work", unfilled_body
-    )
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
 
     issue_claim.main(["--repo", REPOSITORY, *arguments])
 
@@ -10423,7 +10408,7 @@ def test_a_checkout_without_the_pin_is_told_its_pin_32_repair(
     monkeypatch.setattr(checkout, "path_is_tracked", _LIVE_PATH_IS_TRACKED)
     _ask_git_which_remotes_are_configured(monkeypatch)
 
-    status = issue_claim.main(["claim", "1", "--scope", "README.md"])
+    status = issue_claim.main(["status"])
 
     assert (status, capsys.readouterr().err) == (2, refusal)
     assert real_git(remote, "for-each-ref", "refs/aco").stdout == ""
@@ -10477,7 +10462,7 @@ def test_main_refuses_a_malformed_item_reference_before_ever_dispatching(
     """`workboard.parse_item_reference` runs as an argparse `type=` inside
     `parse_args`, so its refusal must reach `cli.main`'s own error rendering
     rather than an argparse usage error or an unhandled exception."""
-    status = issue_claim.main(["claim", "not-an-item", "--scope", "README"])
+    status = issue_claim.main(["start", "not-an-item", "--scope", "README"])
 
     assert status == 2
     assert "is not an item reference" in capsys.readouterr().err

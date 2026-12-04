@@ -22,8 +22,9 @@ from claim_worktrees import (
     rescope_arguments,
     serve_body,
     standing_claims,
+    started_worktree,
 )
-from cli_fixtures import real_git, run_cli
+from cli_fixtures import real_git, run_cli, set_agent_identity_env
 from github_fixtures import (
     LANDING_BRANCH,
     FakeForge,
@@ -32,7 +33,7 @@ from github_fixtures import (
 )
 from store_fixtures import fail_every_state_ref_push, state_ref_tip
 
-from aco import body, forge, item_handover, protocol, store
+from aco import body, checkout, forge, item_handover, protocol, store
 from aco.protocol import ClaimError
 
 TRUNK_FILES = ("src/widget.py",)
@@ -332,17 +333,20 @@ def test_the_new_holder_lands_the_pull_request_the_predecessor_left(
 
 
 def test_a_handover_under_state_ref_storage_records_on_the_item_and_repeats(
-    stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+    stand_in: StandIn, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: HANDOVER-04, HANDOVER-05, HANDOVER-10 under `storage = "state-ref"`."""
-    stand_in(board_config=f'storage = "{body.Storage.STATE_REF.value}"\n')
+    stand_in(board_config=f'storage = "{body.Storage.STATE_REF.value}"\n', at_main=True)
     minted = run_cli(
         ["item", "new", "--title", "Takeover"],
         capsys,
         stdin=complete_contract("Build it.", scope=["src"], whole="the scenario claims it as one"),
     )
     item = minted.stdout.strip()
-    run_cli(["claim", item, "--agent", PREDECESSOR, "--scope", "src"], capsys)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    started = run_cli(["start", item, "--scope", "src"], capsys).expect_success()
+    monkeypatch.chdir(started_worktree(started))
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: SUCCESSOR})
     handover = ["handover", item, "--from", PREDECESSOR, "--reason", REASON]
 
     taken = run_cli(handover, capsys)

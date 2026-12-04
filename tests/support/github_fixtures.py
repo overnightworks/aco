@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import shutil
 import threading
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
@@ -21,7 +20,7 @@ from cli_fixtures import (
     real_git,
     worktrees_and_branches,
 )
-from landing_world_parts import landing_listing, observe_merge_entry
+from landing_world_parts import landing_listing, merge_on_the_forge, observe_merge_entry
 from lane_run_entries import seed_landing_claim
 from store_fixtures import (
     claim_intent,
@@ -111,35 +110,6 @@ def scripted_gh(*rows: str) -> Callable[..., str]:
     return run
 
 
-def merge_on_the_forge(
-    remote: Path,
-    default_branch: str,
-    source_branch: str,
-    message: str,
-    method: MergeMethod,
-) -> str:
-    """The commit a forge's own merge of `source_branch` into `default_branch` with `method`
-    pushes to the bare `remote` -- a merge commit, or one squashed single-parent commit -- built
-    in a clone of it beside `remote` so no landing checkout moves with it."""
-    clone = remote.parent / "forge-merge"
-    real_git(remote.parent, "clone", "-q", "-b", default_branch, str(remote), str(clone))
-    # `merge` and `commit` start detached maintenance that may still write
-    # into `.git/objects` while `rmtree` removes the clone.
-    real_git(clone, "config", "maintenance.auto", "false")
-    real_git(clone, "config", "user.name", "Forge")
-    real_git(clone, "config", "user.email", "forge@example.com")
-    real_git(clone, "config", "commit.gpgsign", "false")
-    if method is MergeMethod.SQUASH:
-        real_git(clone, "merge", "-q", "--squash", f"origin/{source_branch}")
-        real_git(clone, "commit", "-q", "-m", message)
-    else:
-        real_git(clone, "merge", "-q", "--no-ff", "-m", message, f"origin/{source_branch}")
-    real_git(clone, "push", "-q", "origin", f"HEAD:{default_branch}")
-    merge = real_git(clone, "rev-parse", "HEAD").stdout.strip()
-    shutil.rmtree(clone)
-    return merge
-
-
 @dataclass
 class FakeForge:
     board_issues: tuple[workboard.Issue, ...] = ()
@@ -182,7 +152,9 @@ class FakeForge:
     update_item_body_lands_before_error: bool = False
     body_writes: list[tuple[int, str]] = field(default_factory=list)
     body_replacings: list[str] = field(default_factory=list)
-    scripted_item_reads: list[str | forge.ForgeError | None] = field(default_factory=list)
+    scripted_item_reads: list[str | forge.ItemReference | forge.ForgeError | None] = field(
+        default_factory=list
+    )
     fail_create_child_relation: bool = False
     fail_set_item_kind: bool = False
     lists_pull_requests: bool = True
@@ -436,14 +408,17 @@ class FakeForge:
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:
-        """`scripted_item_reads` answers the next reads in order -- a body, a
-        failure, or `None` for the served reference -- before the served one."""
+        """`scripted_item_reads` answers the next reads in order -- a body, a whole
+        reference, a failure, or `None` for the served reference -- before the
+        served one."""
         self._run()
         self.issue_reference_lookups.append(number)
         served = self._item_reference_value(number)
         scripted = self.scripted_item_reads.pop(0) if self.scripted_item_reads else None
         if isinstance(scripted, forge.ForgeError):
             raise scripted
+        if isinstance(scripted, forge.ItemReference):
+            return scripted
         return served if scripted is None else replace(served, body=scripted)
 
     def item_references(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemReference]:

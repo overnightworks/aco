@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY, board_issue, complete_contract
-from cli_fixtures import real_git, track_board_config
+from cli_fixtures import real_git, set_agent_identity_env, track_board_config
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
+from aco import checkout, forge, protocol, store
 from aco import cli as issue_claim
-from aco import forge, protocol, store
 
 ISSUE = 72
 LANE_BRANCH = "codex/issue-72-claims"
@@ -69,7 +69,8 @@ def make_stand_in(
     trunk_files: tuple[str, ...],
 ) -> StandIn:
     """Where a command is made: a linked worktree on `branch`, or, unlinked,
-    the repository's own checkout switched to it. The trunk carries
+    the repository's own checkout switched to it, or, `at_main`, the checkout
+    left on `main`, where `aco start` builds its own lane. The trunk carries
     `trunk_files` and is pushed, so `origin/HEAD` names `main`; `place` may
     commit more trunk files, or a board configuration, before it publishes
     the standing claims."""
@@ -79,6 +80,7 @@ def make_stand_in(
         *,
         branch: str = LANE_BRANCH,
         linked: bool = True,
+        at_main: bool = False,
         standing: tuple[Standing, ...] = (),
         more_trunk_files: tuple[str, ...] = (),
         board_config: str | None = None,
@@ -91,6 +93,8 @@ def make_stand_in(
         intents = tuple(held.intent(f"held-{position}") for position, held in enumerate(standing))
         publish_claims_from_a_second_clone(github_clone, bare_remote, intents)
         directory = github_clone
+        if at_main:
+            branch, linked = "main", False
         if linked:
             directory = tmp_path / "lane"
             real_git(github_clone, "worktree", "add", "-q", "-b", branch, str(directory))
@@ -143,6 +147,27 @@ def claim(
     return issue_claim.main(
         ["--repo", REPOSITORY, "claim", *number, *agent_flags, *scope_flags, *flags]
     )
+
+
+def start(
+    monkeypatch: pytest.MonkeyPatch,
+    *flags: str,
+    scope: tuple[str, ...] = ("src",),
+    agent: str = "Codex Sol",
+    issue: int = ISSUE,
+) -> int:
+    """`aco start` as an agent runs it: the item `issue`, `agent` as the
+    environment names it and `scope`; the lane's worktree is built beside the
+    checkout the scenario stands in."""
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: agent})
+    scope_flags = [part for path in scope for part in ("--scope", path)]
+    return issue_claim.main(["--repo", REPOSITORY, "start", str(issue), *scope_flags, *flags])
+
+
+def started_worktree(output: str) -> Path:
+    """The lane worktree an `aco start` printed."""
+    [line] = [line for line in output.splitlines() if line.startswith("worktree: ")]
+    return Path(line.removeprefix("worktree: "))
 
 
 def release(*flags: str) -> int:
