@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
-from claim_worktrees import LANE_BRANCH, Standing, make_stand_in
+from claim_worktrees import Standing, make_stand_in
 from cli_fixtures import real_git, set_agent_identity_env
 from lane_record_fixtures import lane_record_object, write_lane_record_file
 from lane_record_runs_world import (
@@ -39,6 +39,7 @@ def world(
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     return state_ref_runs_world(
+        monkeypatch,
         stand_in,
         bare_remote,
         scratch,
@@ -63,6 +64,7 @@ def test_item_and_lane_claims_print_without_a_pull_request_line_or_a_trunk_line(
 ) -> None:
     """Spec: NEXT-89, NEXT-90, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-98 -- E-NEXT-30."""
     head = real_git(world.directory, "rev-parse", "HEAD").stdout.strip()
+    lane_branch = real_git(world.directory, "branch", "--show-current").stdout.strip()
     store_a_run(world, capsys, head)
     tip = world.state_tip()
     plain = world.run(capsys, "next")
@@ -71,8 +73,8 @@ def test_item_and_lane_claims_print_without_a_pull_request_line_or_a_trunk_line(
         LANE_ONLY_BRANCH: (
             "claim lane hotfix/x: Bob (builder)\n  worktree: none\n  runs: none stored\n"
         ),
-        LANE_BRANCH: (
-            f"claim issue {world.item}: Ada (builder), this session, branch {LANE_BRANCH}\n"
+        lane_branch: (
+            f"claim issue {world.item}: Ada (builder), this session, branch {lane_branch}\n"
             f"  worktree {world.directory} at {head[:7]}\n"
             f"  runs: 1 stored, complete, newest ended at {head[:7]} after build review, "
             f"risk normal\n"
@@ -96,7 +98,8 @@ def test_json_has_null_pull_requests_and_a_null_trunk(
 
     assert printed["trunk"] is None
     assert [claim["pull_request"] for claim in printed["claims"]] == [None, None]
+    lane_branch = real_git(world.directory, "branch", "--show-current").stdout.strip()
     assert {claim["branch"]: claim["worktree"] for claim in printed["claims"]} == {
         LANE_ONLY_BRANCH: None,
-        LANE_BRANCH: str(world.directory),
+        lane_branch: str(world.directory),
     }
