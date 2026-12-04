@@ -138,13 +138,16 @@ def test_a_read_asks_the_forge_for_the_listing_then_every_top_level_container_at
         children=child_list(closed=[2]),
         parent=10,
     )
+    repository.put_item(
+        12, complete_contract("Build."), kind=ItemKind.CONTAINER, children=child_list(closed=[3])
+    )
 
     _repo(board)
 
     assert sorted(
         repository.request_log(), key=lambda request: (request.operation.value, request.item or 0)
     ) == [
-        ForgeRequest(ForgeOperation.BOARD_RELATIONS, items=(10,)),
+        ForgeRequest(ForgeOperation.BOARD_RELATIONS, items=(10, 12)),
         ForgeRequest(ForgeOperation.LIST_OPEN_ISSUES),
     ]
 
