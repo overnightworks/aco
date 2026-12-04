@@ -2003,7 +2003,7 @@ class TestCliStateRefForge:
         cell: int,
         operation: str,
     ) -> None:
-        """Spec: CLM-37, PIN-15, NEXT-36, ITEM-38, ITEM-52. T6: matrix refusals."""
+        """Spec: CLM-37, CLAIM-73, PIN-15, NEXT-36, ITEM-38, ITEM-52. T6: matrix refusals."""
         valid = _whole_state_item("ok", wide=operation == "replay-wide")
         invalid = _whole_state_item("x" * 513, wide=operation == "replay-wide")
         self._live_state_ref_checkout(
