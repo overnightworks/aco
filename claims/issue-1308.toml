@@ -1,8 +1,0 @@
-claim_id = "f180af6d38094f22ae2af67be92a94a9"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "8f9d170d08a60751810e0d6cb66a4fe5f25c8f0b"
-branch = "claude/issue-1308-small-spec-citations"
-scope = ["quality/baseline.toml", "tests"]
-opened_commit = "7da9f471ba1f97a3b65b8a53548af165d5b47eb4"
-whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
