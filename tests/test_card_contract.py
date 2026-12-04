@@ -107,10 +107,33 @@ def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_ot
     assert (schema["type"], schema["additionalProperties"]) == ("object", False)
     assert set(schema["required"]) == set(arguments)
     assert set(schema["properties"]) == set(arguments)
-    assert schema["properties"]["card"] == card_contract.card_schema()
     assert AskArguments.from_json(arguments) == valid_arguments()
     with pytest.raises(CardContractError, match="unknown key extra"):
         AskArguments.from_json({**arguments, "extra": 1})
+
+
+def test_the_card_of_the_ask_arguments_schema_is_the_card_schema() -> None:
+    """Spec: CARD-18"""
+    schema = cast(dict[str, Any], card_contract.ask_arguments_schema())
+
+    assert schema["properties"]["card"] == card_contract.card_schema()
+
+
+def scalar_schema(key: str) -> dict[str, Any]:
+    return cast(dict[str, Any], card_contract.ask_arguments_schema())["properties"][key]
+
+
+def schema_fits(schema: dict[str, Any], value: object) -> bool:
+    """Whether `value` fits the scalar `schema` as a JSON Schema validator reads it."""
+    if schema["type"] == "integer":
+        return type(value) is int or (type(value) is float and value.is_integer())
+    if type(value) is not str:
+        return False
+    return (
+        schema.get("minLength", 0) <= len(value) <= schema.get("maxLength", len(value))
+        # JSON Schema searches the pattern unanchored, and `$` there ends only the text.
+        and re.search(schema.get("pattern", "").replace("$", r"\Z"), value) is not None
+    )
 
 
 @pytest.mark.parametrize(
@@ -121,6 +144,11 @@ def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_ot
         pytest.param("item", True, id="item-a-boolean"),
         pytest.param("asked_by", "", id="asked-by-empty"),
         pytest.param("asked_by", "x" * 513, id="asked-by-too-long"),
+        pytest.param("asked_by", " head", id="asked-by-padded-in-front"),
+        pytest.param("asked_by", "head ", id="asked-by-padded-behind"),
+        pytest.param("asked_by", "head\n", id="asked-by-with-a-trailing-newline"),
+        pytest.param("asked_by", "he\nad", id="asked-by-with-a-newline"),
+        pytest.param("asked_by", "he\tad", id="asked-by-with-a-tab"),
         pytest.param("asked_on", "2026-12-1", id="day-without-padding"),
         pytest.param("asked_on", "2026-12-01\n", id="day-with-a-newline"),
         pytest.param("asked_on", "x2026-12-01y", id="day-inside-other-text"),
@@ -131,36 +159,41 @@ def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_ot
 def test_the_ask_arguments_schema_refuses_the_scalars_the_arguments_refuse(
     key: str, value: object
 ) -> None:
-    """Spec: CARD-17"""
+    """Spec: CARD-19"""
     wrong = {**valid_arguments().to_json(), key: value}
-    schema = cast(dict[str, Any], card_contract.ask_arguments_schema())["properties"][key]
-    types = {"string": str, "integer": int}
 
     with pytest.raises(CardContractError):
         AskArguments.from_json(wrong)
-    fits = type(value) is types[schema["type"]]
-    if fits and "minLength" in schema:
-        fits = len(cast(str, value)) >= schema["minLength"]
-    if fits and "maxLength" in schema:
-        fits = len(cast(str, value)) <= schema["maxLength"]
-    if fits and "pattern" in schema:
-        # JSON Schema searches the pattern unanchored, and `$` there ends only the text.
-        fits = re.search(schema["pattern"].replace("$", r"\Z"), cast(str, value)) is not None
-    assert fits is False
+    assert schema_fits(scalar_schema(key), value) is False
 
 
 def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> None:
-    """Spec: CARD-17"""
+    """Spec: CARD-19"""
     arguments = valid_arguments().to_json()
-    properties = cast(dict[str, Any], card_contract.ask_arguments_schema())["properties"]
 
-    assert re.search(properties["asked_on"]["pattern"], cast(str, arguments["asked_on"]))
-    assert (
-        properties["asked_by"]["minLength"]
-        <= len(cast(str, arguments["asked_by"]))
-        <= properties["asked_by"]["maxLength"]
-    )
-    assert (properties["repository"]["type"], properties["item"]["type"]) == ("string", "integer")
+    assert {
+        key: schema_fits(scalar_schema(key), arguments[key])
+        for key in ("repository", "item", "asked_by", "asked_on")
+    } == dict.fromkeys(("repository", "item", "asked_by", "asked_on"), True)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("asked_on", "2026-13-45", id="day-that-does-not-exist"),
+        pytest.param("asked_by", "he\x0bad", id="line-with-a-vertical-tab"),
+        pytest.param("item", 1.0, id="item-written-as-a-float"),
+    ],
+)
+def test_the_arguments_refuse_what_the_ask_arguments_schema_cannot_state(
+    key: str, value: object
+) -> None:
+    """Spec: CARD-20"""
+    arguments = {**valid_arguments().to_json(), key: value}
+
+    assert schema_fits(scalar_schema(key), value) is True
+    with pytest.raises(CardContractError):
+        AskArguments.from_json(arguments)
 
 
 def test_the_schema_is_built_anew_on_every_call() -> None:

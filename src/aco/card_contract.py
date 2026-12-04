@@ -24,6 +24,8 @@ from .card_rules import (
 )
 
 _CARD = "card"
+# One line without tab or line break, and no space at either end.
+_UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
 _CARD_NOT_AN_OBJECT = "card must be an object"
 _ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
 _ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
@@ -88,7 +90,8 @@ def card_schema() -> dict[str, object]:
 
 def ask_arguments_schema() -> dict[str, object]:
     """The JSON schema of the `ask` arguments: what JSON Schema can state of them, `card` as
-    `card_schema()`. Whether a date exists and which characters a line may hold stay with
+    `card_schema()`. Whether a date exists, which characters a line may hold beyond line breaks
+    and padding, and an `item` written `1.0` (an integer to JSON Schema) stay with
     `AskArguments.from_json`."""
     properties: dict[str, object] = {
         "repository": {"type": "string"},
@@ -97,6 +100,7 @@ def ask_arguments_schema() -> dict[str, object]:
             "type": "string",
             "minLength": ASKED_BY_MINIMUM_LENGTH,
             "maxLength": ASKED_BY_MAXIMUM_LENGTH,
+            "pattern": _UNPADDED_LINE_PATTERN,
         },
         grammar.ASKED_ON: {"type": "string", "pattern": f"^{DAY_PATTERN.pattern}$"},
         _CARD: card_schema(),

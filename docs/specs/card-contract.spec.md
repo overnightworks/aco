@@ -9,7 +9,7 @@
 | a valid card | CARD-02 | CARD-03 | CARD-07 | CARD-12, CARD-13 | — |
 | a card value the grammar refuses | — | CARD-03, CARD-04 | CARD-08 | CARD-12 | — |
 | a card that is no object, or with an unknown or state key | — | CARD-05, CARD-06 | CARD-08 | CARD-12 | — |
-| arguments that fit or do not | CARD-17 | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13 | — |
+| arguments that fit or do not | CARD-17, CARD-18, CARD-19 | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13, CARD-20 | — |
 | an answer | — | — | — | CARD-14, CARD-15 | — |
 | the module is imported | — | — | — | — | CARD-01, CARD-16 |
 
@@ -33,7 +33,10 @@ Decided by the head.
 - CARD-09: `ask` arguments are exactly `repository`, `item`, `asked_by`, `asked_on` and `card`; another key is `unknown key <key>`, sorted, and a missing one `<key> is required`.
 - CARD-10: A wrong value prints `repository must be a string`, `item must be an integer` (a boolean too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
 - CARD-11: An `asked_by` that is no role as BODY-141 rules prints `asked_by must be one unpadded non-empty line of at most 512 characters` (see E-CARD-02).
-- CARD-17: `ask_arguments_schema()` is an object schema with exactly the required properties `repository`, `item`, `asked_by`, `asked_on` and `card`, no additional property, `card` as `card_schema()`. The scalars state what JSON Schema can state of CARD-10 and CARD-11: `repository` a string, `item` an integer, `asked_by` a string of 1 to 512 characters, `asked_on` a string matching the anchored `YYYY-MM-DD` pattern. `AskArguments.from_json` judges what it cannot state.
+- CARD-17: `ask_arguments_schema()` is an object schema with exactly the required properties `repository`, `item`, `asked_by`, `asked_on` and `card`, and no additional property.
+- CARD-18: The `card` property of `ask_arguments_schema()` is `card_schema()`.
+- CARD-19: The schema states what it can of CARD-10 and CARD-11: `repository` a string, `item` an integer, `asked_by` one unpadded line of 1 to 512 characters, `asked_on` an anchored `YYYY-MM-DD` string.
+- CARD-20: `AskArguments.from_json` judges what the schema cannot state: a date that exists, which characters a line may hold and an `item` written `1.0`, which JSON Schema counts as an integer.
 - CARD-12: A refused read raises `CardContractError` naming every defect: unknown keys, then `repository`, `item`, `asked_by`, `asked_on` and `card` in that order; nothing is returned.
 - CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level; writing them as JSON gives a deep copy.
 - CARD-14: The answer is `card_hash` and `written`, true when the card was new; reading it refuses an unknown key, a `card_hash` that is no content hash and a `written` that is no boolean.
