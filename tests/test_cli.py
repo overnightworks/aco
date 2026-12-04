@@ -11076,7 +11076,8 @@ def test_item_edit_writes_the_top_level_field_under_github_storage(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """ITEM-21: Unlike the whole-body `item edit`, which refuses under github storage by name."""
+    """ITEM-21: `--size`/`--whole`/`--caller` patch the block's top-level field in the
+    github-stored body."""
     client = _client_with_item(monkeypatch, tmp_path, RULE_ITEM, block_body(MINIMAL_BLOCK_TOML))
 
     exit_code = _edit_item_field(case)

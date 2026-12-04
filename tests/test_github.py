@@ -185,11 +185,14 @@ def test_github_adapter_retypes_an_issue_by_its_type_name() -> None:
 
 
 def test_github_adapter_fails_loud_when_github_drops_the_new_type() -> None:
-    """GitHub drops the type silently without push access: the read-back
+    """ITEM-46: GitHub drops the type silently without push access: the read-back
     type still says Task, so the retype raises by name instead of passing."""
     client = GitHubForge(github.repository_id(REPOSITORY), run=lambda *_a, **_k: "Task\n")
 
-    with pytest.raises(ClaimError, match=r"GitHub did not set #484's type Container"):
+    with pytest.raises(
+        ClaimError,
+        match=r"GitHub did not set #484's type Container; set that type on the forge by hand",
+    ):
         client.set_item_kind(484, ItemKind.CONTAINER)
 
 

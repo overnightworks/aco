@@ -1682,7 +1682,7 @@ class TestStateRefBoardWrites:
     def test_close_item_sets_state_and_closed_at_keeps_the_rest_and_refuses_a_second_close(
         self, bare_remote: Path, worktree: Path
     ) -> None:
-        """`close_item` moves `state` to `CLOSED` and sets
+        """ITEM-08: `close_item` moves `state` to `CLOSED` and sets
         `closed_at`/`updated_at` to the timestamp it returns, every other
         record field and the body untouched; a second `close_item` on the
         same already-closed instance refuses by name, naming the date,
@@ -3401,6 +3401,7 @@ class TestCliStateRefForge:
         stored = store.read_item_files(worktree, state.tip)[f"{printed}.md"].decode()
         record = _decoded_record(stored, printed)
         assert record.parent == CONTAINER_ID
+        assert "Parent: #" not in stored
 
         board_status = issue_claim.main(["board", "--json"])
         assert board_status == 0
@@ -4193,6 +4194,7 @@ class TestCliStateRefForge:
         assert locate_block(after_body).data[key] == value
         before_record = _decoded_record(before_body, CHILD_A_ID)
         after_record = _decoded_record(after_body, CHILD_A_ID)
+        assert after_record.updated_at != before_record.updated_at
         assert replace(after_record, updated_at=before_record.updated_at) == before_record
 
     @pytest.mark.parametrize(
@@ -4321,7 +4323,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """ITEM-15: `aco item edit --json` prints `{item, number, oid}` -- the
+        """ITEM-15: `aco item edit --json` prints `{item, number, oid, body_hash}` -- the
         freshly written blob's own oid, straight off `StateRefBoard.item_oid`,
         never a re-read."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -4388,6 +4390,7 @@ class TestCliStateRefForge:
         assert after.blocked_by == ()
         stored = ("state", "parent", "created_at", "kind", "origin", "closed_at")
         assert [getattr(after, f) for f in stored] == [getattr(before, f) for f in stored]
+        assert after.updated_at != before.updated_at
 
     def test_item_edit_sets_blocked_by_and_aco_next_skips_then_frees_it(
         self,
@@ -4710,7 +4713,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """ITEM-08, PIN-25, PIN-30: `aco item close` sets `state = "closed"`
+        """PIN-25, PIN-30: `aco item close` sets `state = "closed"`
         and `closed_at` (today) in the record, the item file stays and a
         fresh `item show` (its own fetch) reads it back closed; the closed
         item leaves `board` and `next`, and `TARGET`, the item it alone
