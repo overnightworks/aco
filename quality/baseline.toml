@@ -33,7 +33,7 @@
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2459
 "tests/test_state_board.py" = 5702
-"tests/test_store.py" = 3908
+"tests/test_store.py" = 3888
 
 [function_lines."src/aco/board_read.py"]
 "build_board" = 69
