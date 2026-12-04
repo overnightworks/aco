@@ -715,9 +715,7 @@ class GitHubForge:
                 return
             raise
 
-    def _issue_reference(self, value: object, description: str) -> workboard.IssueReference:
-        if not isinstance(value, dict):
-            raise forge.ForgeMalformedResponseError(f"GitHub returned a malformed {description}")
+    def _parent_reference(self, value: dict[str, object]) -> workboard.IssueReference:
         number = value.get("number")
         repository_url = value.get("repository")
         repository = (
@@ -730,7 +728,7 @@ class GitHubForge:
             or repository is None
             or re.fullmatch(REPOSITORY_PATTERN, repository) is None
         ):
-            raise forge.ForgeMalformedResponseError(f"GitHub returned a malformed {description}")
+            raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue")
         self._require_current_name(repository)
         return workboard.IssueReference(repository, number)
 
@@ -760,7 +758,7 @@ class GitHubForge:
         if not isinstance(body, str) or (kind_raw is not None and not isinstance(kind_raw, str)):
             raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue")
         return workboard.ParentIssue(
-            self._issue_reference(value, "parent issue"),
+            self._parent_reference(value),
             body,
             github_issue_payload.issue_kind(kind_raw),
         )

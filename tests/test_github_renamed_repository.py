@@ -29,6 +29,7 @@ from aco.github import GitHubForge
 STALE = "overnightworks/agent-providers"
 CURRENT = "overnightworks/agent-runtime"
 OTHER = "overnightworks/other-repo"
+ANOTHER = "overnightworks/another-repo"
 RENAMED_SENTENCE = f"GitHub renamed {STALE} to {CURRENT}; point the canonical remote at {CURRENT}"
 
 
@@ -132,7 +133,7 @@ def test_a_case_only_difference_refuses_the_same_way() -> None:
 
 
 def test_two_differing_references_cost_one_lookup() -> None:
-    reply = _blockers_reply(relation_node(OTHER, 7), relation_node(OTHER, 8))
+    reply = _blockers_reply(relation_node(OTHER, 7), relation_node(ANOTHER, 8))
     gh = ScriptedGitHub(STALE, reply)
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
