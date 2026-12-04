@@ -3624,7 +3624,8 @@ class TestCliStateRefForge:
     ) -> None:
         """ITEM-37, ITEM-53: An item with an empty title, planted by hand beside `neighbours`,
         does not stop `item new`, `item show`, `item close` or `item edit --kind` of any item
-        it is not the parent or a child of: its record names no parent."""
+        it is not the parent or a child of: its record names no parent. A child of a malformed
+        parent is shown and its kind edited all the same."""
         item_files = {**neighbours, f"{planted}.md": _blank_title_item()}
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
 

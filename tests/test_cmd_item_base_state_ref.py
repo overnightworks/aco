@@ -218,4 +218,5 @@ def test_an_edit_whose_block_holds_no_record_table_keeps_title_labels_and_blocke
         key: before.record[key] for key in kept_fields
     }
     assert after.record["title"] == "Renamed"
+    assert after.record["labels"] == ["urgent"]
     assert after.record["blocked_by"] == [blocker_id]
