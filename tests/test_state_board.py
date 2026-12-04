@@ -51,7 +51,13 @@ from cli_fixtures import (
     worktrees_and_branches,
 )
 from github_fixtures import FakeForge
-from item_base import CURRENT_BASE, edit_item, edit_with_base, with_current_base
+from item_base import (
+    CURRENT_BASE,
+    edit_item,
+    edit_with_base,
+    shown_body_hash,
+    with_current_base,
+)
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
     LANE_BRANCH,
@@ -893,7 +899,7 @@ class TestMalformedItem:
         assert str(refused.value) == refusal
 
     def test_an_edit_adding_a_malformed_blocker_refuses_naming_its_repair(self) -> None:
-        """A blocker naming a malformed item refuses its
+        """ITEM-40: A blocker naming a malformed item refuses its
         repair before any write; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
         edit = _state_ref_body(
@@ -4343,6 +4349,7 @@ class TestCliStateRefForge:
         state = store.fetch_state(worktree=worktree, remote=remote_url)
         assert state.tip is not None
         assert payload["oid"] == state.items[CHILD_A_ID]
+        assert payload["body_hash"] == shown_body_hash(CHILD_A_ID, capsys)
 
     def test_item_edit_takes_title_labels_blocked_by_and_keeps_aco_owned_record_fields(
         self,
