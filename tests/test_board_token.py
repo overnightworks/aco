@@ -23,6 +23,7 @@ from aco.board_token import MalformedTokenFileError, board_token, token_path
 def test_token_path_follows_the_xdg_state_rule(
     tmp_path: Path, environment: dict[str, str], expected_relative_to_tmp: str
 ) -> None:
+    """ABRD-93."""
     resolved_environment = {name: value.format(tmp=tmp_path) for name, value in environment.items()}
 
     assert (
@@ -31,6 +32,7 @@ def test_token_path_follows_the_xdg_state_rule(
 
 
 def test_board_token_creates_a_user_only_file_with_user_only_directories(tmp_path: Path) -> None:
+    """ABRD-94."""
     path = tmp_path / "state" / "aco" / "board-token"
     previous_umask = os.umask(0o002)
 
@@ -47,6 +49,7 @@ def test_board_token_creates_a_user_only_file_with_user_only_directories(tmp_pat
 
 
 def test_board_token_reuses_the_token_the_file_holds(tmp_path: Path) -> None:
+    """ABRD-95."""
     path = tmp_path / "aco" / "board-token"
     first = board_token(path)
 
@@ -90,6 +93,7 @@ def test_concurrent_first_starts_all_receive_the_stored_token(tmp_path: Path) ->
 
 
 def test_board_token_is_new_once_the_file_is_deleted(tmp_path: Path) -> None:
+    """ABRD-95."""
     path = tmp_path / "aco" / "board-token"
     first = board_token(path)
     path.unlink()
@@ -161,6 +165,7 @@ def test_board_token_returns_the_token_a_concurrent_first_start_stored_meanwhile
     ],
 )
 def test_board_token_refuses_content_that_is_not_one_token(tmp_path: Path, content: bytes) -> None:
+    """ABRD-96."""
     path = tmp_path / "board-token"
     path.write_bytes(content)
 

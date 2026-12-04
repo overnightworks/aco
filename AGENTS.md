@@ -23,6 +23,7 @@
 - overnightworks/marketplace owns the contract and the atelier skills and workflows that drive aco, the `aco` skill among them.
 - overnightworks/quality owns the gate and its rules.
 - A change wished for in either goes to that repository's board, not into aco.
+- The operator grants aco's head the confirmation of aco's printed wording, because aco's readers are agents. Spec sections whose sentences a head decided, exact printed wordings included, open with `Decided by the head.`; sentences the operator ruled stay under `Ruled by the operator.`; reserved kinds (access, data risk, money, secrets, deletion, irreversible) stay his and get cards.
 
 ## Documents
 

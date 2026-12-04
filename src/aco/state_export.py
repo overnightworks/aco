@@ -160,8 +160,8 @@ def _export_cleanup_failure(
 
 
 def export_state_bundle(*, worktree: Path, tip: ObjectId, destination: Path) -> Path:
-    """Bundle `tip` into `destination` (reset, step 1 of 5): the sole
-    mandatory-unless-`--no-export` write a reset performs before anything is deleted.
+    """Bundle `tip` into `destination` (reset, step 1 of 5): the one
+    write a reset performs before anything is deleted.
 
     Bundles the private `EXPORT_BUNDLE_REF` (`_write_bundle_to_descriptor`'s own docstring has the
     full rationale), never the shared `STATE_REF`: nothing this function does is ever visible to

@@ -69,6 +69,8 @@ withdrawn one.
 
 ## Ruling a line
 
+Ruled by the operator.
+
 - RULE-01: A still-open option line makes `aco rule ITEM --line N` with `--option` or `--other` print `RULED #<n> line <k> <ruling>; <m> line(s) still open` on stdout, exit `0` (see E-RULE-01).
 - RULE-02: `--json` on the same call prints `docs/specs/output.spec.md`'s envelope with `reason: "ruled"`, then `"item": <n>, "index": <k>, "ruling": "<ruling>", "ruled_on": "<date>", "open": <m>`.
 - RULE-03 (retired).
@@ -85,6 +87,8 @@ withdrawn one.
 - RULE-36: `--via`, `--other` and `--note` are given once and apply to every named line; so does `--unclear` (see E-RULE-14).
 
 ## Refusals this command owns
+
+Ruled by the operator.
 
 - RULE-04: `--line N` naming an already-ruled entry refuses `line <k> is already ruled; a changed ruling is a new line`, exit `2`, before any write (see E-RULE-03).
 - RULE-05: `--line N` outside the item's own expectation lines refuses `line <k> out of range: this item has <m> expectation line(s)`, exit `2`, before any write (see E-RULE-04); `<m>` counts withdrawn lines.

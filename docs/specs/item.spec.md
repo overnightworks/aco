@@ -93,6 +93,8 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 
 ## `item new`
 
+Ruled by the operator.
+
 - ITEM-01: `aco item new --title TITLE` with no `--kind` and nothing piped mints the id, then writes the skeleton body once, `kind = "task"` in its `[record]`; PIN-06/PIN-07 own id and `--json` (see E-ITEM-01).
 - ITEM-02: `--kind container` with nothing piped writes `Blocked by: nichts` ahead of the block, and `kind = "container"` in the stored `[record]` (see E-ITEM-01).
 - ITEM-03: `--parent PARENT` sets `record.parent` to `PARENT`'s id, an open Task retyped first (ITEM-45); unlike `cut`'s child body, it never writes a `Parent: #<n>` line.
@@ -110,11 +112,15 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 
 ## `item new` in another repository
 
+Decided by the head.
+
 - ITEM-67: `aco --repo OWNER/NAME item new` naming another repository creates the item in its checkout, found by MCP-19's scan, under its own storage, rules and canonical remote (PIN-57).
 - ITEM-57 (retired).
 - ITEM-69: A `--repo` naming this checkout's own repository (its canonical remote's) creates the item here without any scan, so a checkout outside the configured root works; under `state-ref` PIN-04 refuses it.
 
 ## The body `item new` stores
+
+Decided by the head.
 
 - ITEM-58: Either storage keeps prose piped without a block byte for byte, CRLF and trailing blanks too, above a block the flags build in its line ending; a key no flag names stays `""` (see E-ITEM-16).
 - ITEM-60: Under either storage `item new` reads a body from a file or pipe on stdin, never dropping it; a socket, terminal, `/dev/null` or closed stdin is never read.
@@ -122,6 +128,8 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 - ITEM-62: A piped block is stored verbatim when the flags add nothing to it under `storage = "github"`, otherwise in its canonical rendering, a comment typed inside it not kept.
 
 ## `item new` under `storage = "github"`
+
+Decided by the head.
 
 - ITEM-26: Under `storage = "github"`, `aco item new --title T < BODY` opens one GitHub issue titled `T` whose body is the piped one, its block built or completed from the flags (ITEM-58, ITEM-59).
 - ITEM-27: The body to store passes `aco check <n>`'s own body check first; a failing body refuses exactly like ITEM-25, and nothing is created (see E-ITEM-08).
@@ -132,10 +140,14 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 
 ## The twin search
 
+Decided by the head.
+
 - ITEM-33: Under either storage, `item new` runs `cut`'s twin search (CUT-29..CUT-31) before it creates, `--parent` excepted as `cut` excepts its container (see E-ITEM-07).
 - ITEM-35: A re-run of the same GitHub `item new`, after a success, ITEM-32, or ITEM-34, meets its own issue as `possible twin #<n>`; `--not-a-twin` creates anyway, even an exact duplicate.
 
 ## `item show`
+
+Decided by the head.
 
 - ITEM-07: `aco item show ITEM` prints one header, `<id> · #<n> · <state> · parent <parent-or-none> · origin <origin-or-none>`, then the stored body as ITEM-56 shows it, exit `0` (see E-ITEM-02).
 - ITEM-56: Text shows the body with each display control but the line feed escaped (NEXT-37): `a\x1b[2J` prints as typed; line breaks, TAB and `Größe` as is; `--json`'s `body` keeps it as stored.
@@ -146,6 +158,8 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 - ITEM-70: `item show --json`'s `body_hash` is `sha256:` and 64 lowercase hex digits over the UTF-8 body it shows, under both storages; the text header is unchanged (see E-ITEM-02).
 
 ## `item edit`
+
+Decided by the head.
 
 - ITEM-12: Under `storage = "state-ref"`, `aco item edit ITEM --base HASH < BODY` takes `title`, `labels`, `blocked_by` from a delivered `[record]` when the piped body carries one valid (see E-ITEM-03).
 - ITEM-13: `item edit`'s every other field — `parent`, `state`, `origin`, `kind`, `created_at`, `closed_at` — stays stored, except a malformed item (ITEM-39) or `--kind` (ITEM-47); `updated_at` moves to now.
@@ -172,10 +186,14 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 
 ## `item close`
 
+Decided by the head.
+
 - ITEM-16: `aco item close ITEM --json` prints `reason: "closed"`, then `item`, `number`, `closed_at`, `parent_closable` (the parent hint); overlaps ITEM-09's `item`/`number` (see E-ITEM-04).
 - ITEM-55: After the write, only hints: a `freed:` read another item refuses (PIN-16/17/34) prints LAND-38's or LAND-65's `hint:` line instead (`--json`: on stderr), exit `0` (see E-ITEM-15).
 
 ## One malformed item
+
+Ruled by the operator.
 
 - ITEM-37: Under `storage = "state-ref"`, an item whose file PIN-14/PIN-15 refuse never stops `item new`, nor `item show` of any other item.
 - ITEM-42: That item's `record.title`, while it still reads as a non-empty string, joins ITEM-33's twin search as an open item's title.
@@ -187,6 +205,8 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 - ITEM-40: That `[record]`'s `parent` or `blocked_by` naming a missing item refuses PIN-16/PIN-17's sentence, a malformed one or the item itself ITEM-38's, before any write.
 
 ## The attempt label
+
+Decided by the head.
 
 The forge label `attempt` is a view of the body's `[attempt]` table (BODY-129..BODY-137): the read across
 boards lists attempts by it. Three writes can add the table and each sets the label under
@@ -202,11 +222,15 @@ whole-body `item edit`.
 
 ## `--json` and the shared envelope
 
+Decided by the head.
+
 - ITEM-17: Every other runtime refusal from `item new`/`show`/`edit`/`close`, reached with `--json`, prints `docs/specs/output.spec.md`'s envelope, `reason: "precondition_failed"`, exit `2`.
 - ITEM-18: An argparse-level refusal — a malformed `--origin`, a blank `--title`, or an item argument PIN-08 refuses — prints the `ERROR:` line, exit `2`, and under `--json` OUT-06's envelope.
 - ITEM-25: A malformed piped body (`item edit`'s PIN-24, `item new`'s ITEM-27) reports `reason: "body_invalid"` instead, `defects` the same list `check -`'s own `--json` carries, exit `2`.
 
 ## Printed wording
+
+Decided by the head.
 
 - ITEM-81: Each row of the table below is one criterion under its own ID: when its trigger holds, the command prints or refuses with the third column's sentence exactly as written and as the fourth column says.
 

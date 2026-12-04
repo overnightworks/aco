@@ -195,6 +195,7 @@ def _repos_by_name(board: BoardClient) -> dict[str, dict[str, Any]]:
 def test_serve_shows_every_repository_under_the_root_on_a_tokened_loopback_url_until_interrupted(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """ABRD-14."""
     here = repository_with_card(root / "here", 1, "Here")
     elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
     seen: list[BoardClient] = []
@@ -240,6 +241,7 @@ def test_serve_prints_the_same_token_after_a_restart_and_a_new_one_once_the_file
 def test_serve_refuses_to_start_when_the_token_file_holds_no_token(
     root: Path, board_token_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """ABRD-96."""
     repository_with_card(root / "here", 1, "Here")
     board_token_file.parent.mkdir(parents=True)
     board_token_file.write_text("not a token")
@@ -291,6 +293,7 @@ def test_serve_decides_in_the_repository_a_card_names_and_touches_no_other(
 def test_serve_finds_a_repository_added_and_loses_one_removed_after_it_started(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """ABRD-19."""
     kept = repository_with_card(root / "kept", 1, "Kept")
     removed = repository_with_card(root / "removed", 2, "Removed")
     seen: list[set[str]] = []
@@ -311,6 +314,7 @@ def test_serve_finds_a_repository_added_and_loses_one_removed_after_it_started(
 def test_serve_answers_a_read_once_nothing_is_found_with_a_refusal_naming_the_root(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """ABRD-19."""
     only = repository_with_card(root / "only", 1, "Only")
     answers: list[tuple[int, dict[str, object]]] = []
 
@@ -342,6 +346,7 @@ def test_serve_answers_a_recording_request_once_nothing_is_found_with_a_refusal_
 def test_serve_shows_a_checkout_it_cannot_read_as_unavailable_with_its_path(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """ABRD-110."""
     good = repository_with_card(root / "good", 1, "Good")
     broken = root / "broken"
     (broken / ".git").mkdir(parents=True)
@@ -407,6 +412,7 @@ def test_serve_refuses_to_start_without_a_usable_root_and_names_why(
     capsys: pytest.CaptureFixture[str],
     arrange: Callable[[Path, Path], str],
 ) -> None:
+    """ABRD-108."""
     refusal = arrange(config_file, tmp_path)
 
     exit_code = cli.main(["serve", "--port", "0"])
@@ -422,6 +428,7 @@ def test_serve_refuses_to_start_without_a_usable_root_and_names_why(
 def test_stopping_serve_during_a_ruling_waits_until_the_ruling_is_stored(
     root: Path, monkeypatch: pytest.MonkeyPatch, stop_signal: signal.Signals
 ) -> None:
+    """ABRD-04."""
     repository = repository_with_card(root / "here", 42, "Share page")
     shutdown_waits = threading.Event()
     holds: list[HeldRuling] = []
@@ -485,6 +492,7 @@ def _printed_records(printed: _PrintedLines) -> list[dict[str, Any]]:
 def test_serve_prints_the_url_first_then_only_records_with_its_start_request_and_stop_lines(
     root: Path, monkeypatch: pytest.MonkeyPatch, stop_signal: signal.Signals
 ) -> None:
+    """ABRD-179."""
     repository_with_card(root / "here", 1, "Here")
 
     exit_code, printed = _serve_printing(monkeypatch, _read_the_board_once, stop_signal)
@@ -514,6 +522,7 @@ def test_serve_writes_its_version_on_every_record(
     operators_version: str | None,
     expected: str,
 ) -> None:
+    """ABRD-185."""
     repository_with_card(root / "here", 1, "Here")
     if operators_version is not None:
         monkeypatch.setenv(_SERVICE_VERSION, operators_version)
@@ -540,6 +549,7 @@ def test_serve_refuses_a_malformed_log_level_and_binds_nothing(
     capsys: pytest.CaptureFixture[str],
     board_token_file: Path,
 ) -> None:
+    """ABRD-185."""
     repository_with_card(root / "here", 1, "Here")
     monkeypatch.setenv("LOG_LEVEL", "loud")
 
@@ -573,6 +583,7 @@ _NOT_A_PORT = "is not a port between 0 and 65535"
 def test_serve_refuses_an_argument_outside_its_contract_as_a_usage_error(
     capsys: pytest.CaptureFixture[str], arguments: list[str], refusal: str
 ) -> None:
+    """ABRD-26."""
     with pytest.raises(SystemExit) as refused:
         cli.main(["serve", *arguments])
 
@@ -585,6 +596,7 @@ def test_serve_refuses_an_argument_outside_its_contract_as_a_usage_error(
 def test_serve_refuses_the_global_repo_naming_a_forge_repository(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """ABRD-27."""
     assert cli.main(["--repo", "overnightworks/aco", "serve"]) == 2
 
     captured = capsys.readouterr()

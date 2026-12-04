@@ -67,10 +67,14 @@ in quoting the lane's branch: `issue <label>` or `lane '<branch>'`. A refusal re
 
 ## Flags and outcome
 
+Decided by the head.
+
 - REL-01: `aco release` with neither `--merged PULL_REQUEST` nor `--abandoned REASON`, or with both, is refused by the parser itself before anything runs, exit `2`; with `--json`, through OUT-06.
 - REL-02: An `--abandoned` value blank, padded, with a control character or display control (NEXT-37), multiline, or over 512 characters refuses `abandoned reason must be one bounded non-empty line`, exit `2`.
 
 ## Identity and branch resolution
+
+Ruled by the operator.
 
 Omitting the positional issue number selects lane mode; REL-03, REL-57 and
 REL-58 resolve it from the explicit `--branch` or the checkout branch.
@@ -86,6 +90,8 @@ REL-58 resolve it from the explicit `--branch` or the checkout branch.
 
 ## Claim selection
 
+Ruled by the operator.
+
 - REL-09: An identity/branch pair with no matching live claim refuses `<identity> has no active build claim`, exit `2`, unless REL-47 applies.
 - REL-10: A `--claim-id` mismatching the one claim already resolved refuses that same `has no active build claim` sentence: never a second selector among several claims.
 - REL-11: `--branch` and `--claim-id` naming different branches refuses, quoting both and the claim's own branch, exit `2` (see E-REL-04).
@@ -96,6 +102,8 @@ REL-58 resolve it from the explicit `--branch` or the checkout branch.
 - REL-15: A release before `aco bootstrap` has created `refs/aco/state` refuses (CAS-03's sentence), before any transition is attempted.
 
 ## A `--merged` release with nothing left to release
+
+Decided by the head.
 
 A rerun of a landing whose release already succeeded -- `aco land`'s own
 rerun, or REL-52's `<rerun>` from the checkout that holds the lane -- finds
@@ -127,6 +135,8 @@ claim and closes its reopened item.
 
 ## What a `--merged` release verifies and never checks
 
+Decided by the head.
+
 - REL-16: `release --merged <pr>`'s forge verification runs before any write; it is `docs/specs/landing-grammar.spec.md`'s grammar (LAND-29..39, LAND-49/50, LAND-55, LAND-62..64, LAND-66/67/85), nothing added.
 - REL-37: Under `storage = "github"`, that verification walks `<remote>/<branch>` for the forge's default branch `<branch>` once the canonical remote `<remote>` is fetched, as `aco land` does.
 - REL-38: Under `storage = "github"`, the release's board report and its worktree cleanup (REL-25, REL-29) walk that same `<remote>/<branch>`.
@@ -138,6 +148,8 @@ claim and closes its reopened item.
 - REL-77: Under `state-ref`, `--merged <sha>` on a running attempt refuses as BODY-162 before any write, the claim live; after `aco outcome` the same release passes.
 
 ## The `RELEASED` line and `--json`
+
+Ruled by the operator.
 
 `docs/specs/landing-grammar.spec.md` LAND-49 owns `freed`/`next`'s exact shape;
 this file owns only when they appear at all. A release that releases a claim
@@ -160,6 +172,8 @@ instead.
 - REL-68: A release or a landing of a claim with stored runs (LANREC-52) removes the claim's runs file in the release's own commit, and `runs/` with the last file (LANREC-67, CAS-84).
 
 ## `--merged`'s own worktree/branch cleanup
+
+Ruled by the operator.
 
 A successful `--merged` outcome removes the lane's own linked worktree and local
 branch when both are safe to remove -- after the release's own store transition already

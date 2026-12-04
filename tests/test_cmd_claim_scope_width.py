@@ -224,6 +224,10 @@ ACCEPTANCES = [
         id="three-named-paths",
     ),
     pytest.param(
+        Acceptance(WidthCase(Command.CLAIM, ("src/widget.py",))),
+        id="a-single-named-path-beside-a-small-tree",
+    ),
+    pytest.param(
         Acceptance(
             WidthCase(Command.CLAIM, FOUR_NEW_FILES, whole="the four adapters share one lock")
         ),
@@ -322,7 +326,7 @@ def test_a_scope_within_the_width_limits_or_with_whole_is_claimed_with_its_reaso
     capsys: pytest.CaptureFixture[str],
     acceptance: Acceptance,
 ) -> None:
-    """Spec: CLAIM-29, CLM-18, RESC-10."""
+    """Spec: CLAIM-28, CLAIM-29, CLAIM-30, CLM-18, RESC-10."""
 
     case = acceptance.case
     standpoint = arrange(stand_in, monkeypatch, case)

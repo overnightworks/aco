@@ -62,6 +62,8 @@ branch prefix, `<claim-id>` the acquired claim's own id.
 
 ## Creating or resuming the worktree
 
+Decided by the head.
+
 The slug is `--slug` when given, else the item's own title lowercased with every run of
 non-`[a-z0-9]` characters collapsed to one `-`, at most 40 characters, no leading or trailing
 `-`. The branch prefix is the acting identity, read the same way the acting agent's own identity
@@ -103,6 +105,8 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 
 ## Opening a lane on a branch or a pull request
 
+Ruled by the operator.
+
 - START-32: One of `<item>`, `--branch`, `--pr`; `--slug`, `--out-of-order` only with `<item>`; `--no-item` only, always, with `--pr`; `--scope` only with `<item>` or `--branch`; else a parser refusal, exit `2`.
 - START-33: `--branch <b>`, no worktree at `../<repo>-worktrees/<b>` (`/` as `-`): fetch, check the claim on the fetched trunk (CLM-38, CLM-18, CLAIM-12), build `<b>` from it, claim, print E-START-20; exit `0`.
 - START-34: A `--branch` outside `fix/<slug>`, `docs/<slug>` refuses `--branch must be fix/<slug> or docs/<slug>`; a `<slug>` off START-12's shape, START-12's sentence naming `--branch slug`; exit `2`, no write.
@@ -112,6 +116,8 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 - START-38: `--pr <n> --no-item <kind>` adopts pull request `<n>` as `docs/specs/adopt.spec.md` says, its lines and refusals that file's with the command named `start`; START-03 and START-24 hold.
 
 ## Refusing a target, a collision, or a dirty resume
+
+Decided by the head.
 
 - START-07: A closed target refuses `issue #<n> is closed`; a missing one refuses `issue #<n> does not exist here`; exit 2, before any worktree or branch (see E-START-03).
 - START-08: The branch name already taken elsewhere refuses `branch '<branch>' already exists and is not this item's worktree; remove it, or pass --slug to choose a different worktree`, exit 2.

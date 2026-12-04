@@ -39,6 +39,8 @@ it, `<k>` an expectation line's 1-based index.
 
 ## Rows and lines
 
+Decided by the head.
+
 - RUL-01: Each listed item prints one header, `<label> <open>/<total>: <title>`, then one line per expectation entry -- ruled or withdrawn ones too -- in block order (see E-RUL-01, E-RUL-05).
 - RUL-02: An open line prints `  <k> open: <summary>`, ruled `  <k> ruled <outcome> <date>: <summary>`, `<outcome>` a letter, `other`, `yes`, `no`, `later`; `<summary>` caps at 100, `…` if cut (see E-RUL-01).
 - RUL-11: Text shows `<title>` and `<summary>` with each display control escaped (NEXT-37), `<summary>` after its cap; `--json` carries both as stored.
@@ -50,12 +52,16 @@ it, `<k>` an expectation line's 1-based index.
 
 ## One named item
 
+Decided by the head.
+
 - RUL-24: `aco rulings <item>` reads that one issue, open or closed, and prints it alone in RUL-01's and RUL-05's shapes; with no expectation line, RUL-07's or RUL-08's empty output (see E-RUL-09).
 - RUL-25: An `<item>` in neither number space prints `REFUSED: <label> does not exist in <repository>` on stderr, exit `2`; `--json` is CHECK-03's `missing` envelope (see E-RUL-10).
 - RUL-26: An `<item>` naming a pull request prints `ERROR: #<n> is a pull request, not an issue; rulings needs an issue`, exit `2`; `--json` reason `invalid_item` (see E-RUL-10).
 - RUL-27: An option line that stores `recording` and `rollback` carries both keys between `reason` and `options`, as stored (BODY-138); a line that stores neither prints neither (see E-RUL-11).
 
 ## `--json`
+
+Ruled by the operator.
 
 - RUL-05: `rulings --json` wraps OUT-nn (`reason: "listed"`) around a `rulings` array (see E-RUL-03, E-RUL-05).
 - RUL-10: A row is `{"number", "title", "open", "total", "lines"}`; a yes/no line is `{"index", "text", "ruling", "ruled_on"}` (see E-RUL-03).
@@ -89,6 +95,8 @@ An option line's keys after `returned_note` are `question`, `problem`, `picture`
 | BOARD-02 (no forge adapter for host), PIN-05 (no resolvable default branch) | `unavailable` |
 
 ## Empty board
+
+Decided by the head.
 
 - RUL-07: With no item on the whole board carrying an expectation line, text output is exactly `No expectation lines.`, exit `0` (see E-RUL-04).
 - RUL-08: The same board's `--json` prints `{"ok": true, "reason": "listed", "rulings": []}`, exit `0` (see E-RUL-04).
