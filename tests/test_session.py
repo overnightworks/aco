@@ -630,7 +630,7 @@ def test_a_repo_that_is_not_owner_slash_repo_refuses_before_any_git_or_gh_call(
     command: list[str],
     envelope: str,
 ) -> None:
-    """`--repo` names a GitHub repository or nothing --
+    """OUT-08: `--repo` names a GitHub repository or nothing --
     a path is never silently dropped for the checkout's own remote."""
     _forbid_context_reads(monkeypatch)
 
