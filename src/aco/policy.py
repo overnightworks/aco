@@ -421,7 +421,7 @@ def _parent_requirement(
         return workboard.ClassificationDefect(_parent_body_finding(parent.reference, parsed_parent))
     remaining = tuple(
         child
-        for child in context.client.list_children(parent.reference.number)
+        for child in forge.item_relations(context.client, parent.reference.number).children
         if child.state is workboard.ChildState.OPEN
         and (isinstance(child, workboard.ForeignChild) or child.number != item.number)
     )

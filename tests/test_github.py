@@ -1444,90 +1444,6 @@ def test_github_adapter_item_reference_fails_loud_on_a_malformed_response(
         client.item_reference(10)
 
 
-@pytest.mark.parametrize(
-    "raw",
-    [
-        pytest.param(json.dumps(["not-a-dict"]), id="not-a-dict"),
-        pytest.param(
-            json.dumps(
-                {
-                    "number": 151,
-                    "state": "open",
-                    "closedAt": None,
-                    "repository": "not a repo",
-                    "isPullRequest": False,
-                }
-            ),
-            id="malformed-repository",
-        ),
-        pytest.param(
-            json.dumps(
-                {
-                    "number": 151,
-                    "state": "closed",
-                    "closedAt": None,
-                    "repository": "example/agent-coordination",
-                    "isPullRequest": False,
-                }
-            ),
-            id="closed-without-timestamp",
-        ),
-    ],
-)
-def test_github_board_dependency_fails_loud_on_a_malformed_shape(raw: str) -> None:
-    client = GitHubForge(
-        github.repository_id("example/agent-coordination"),
-        run=listing_runner(lambda _arguments: raw),
-    )
-
-    with pytest.raises(ClaimError, match="malformed board blocked-by dependency"):
-        client.list_board_dependencies(150)
-
-
-def test_github_board_dependency_reads_a_closed_timestamp_as_an_aware_instant() -> None:
-    client = GitHubForge(
-        github.repository_id("example/agent-coordination"),
-        run=listing_runner(
-            lambda _arguments: json.dumps(
-                {
-                    "number": 151,
-                    "state": "closed",
-                    "closedAt": "2026-09-05T00:00:00Z",
-                    "repository": "example/agent-coordination",
-                    "isPullRequest": False,
-                }
-            )
-        ),
-    )
-
-    dependencies = client.list_board_dependencies(150)
-
-    assert dependencies[0].closed_at == datetime(2026, 9, 5, tzinfo=UTC)
-
-
-def test_github_board_dependency_fails_loud_on_an_uncalendared_closed_timestamp() -> None:
-    """`closedAt` can pass the timestamp-shape check (digits in the right
-    places) while still naming no real calendar date; `datetime.fromisoformat`
-    itself is the second, calendar-aware check that catches that."""
-    client = GitHubForge(
-        github.repository_id("example/agent-coordination"),
-        run=listing_runner(
-            lambda _arguments: json.dumps(
-                {
-                    "number": 151,
-                    "state": "closed",
-                    "closedAt": "9999-99-99T00:00:00Z",
-                    "repository": "example/agent-coordination",
-                    "isPullRequest": False,
-                }
-            )
-        ),
-    )
-
-    with pytest.raises(ClaimError, match="malformed board blocked-by dependency"):
-        client.list_board_dependencies(150)
-
-
 def test_bounded_command_sets_github_quiet_environment() -> None:
     observed = github.bounded_command(
         [
@@ -2199,69 +2115,15 @@ def test_github_adapter_refuses_a_default_branch_over_the_length_bound() -> None
 API_REPOSITORY_URL = f"https://api.github.com/repos/{REPOSITORY}"
 
 
-def api_sub_issue(number: int, state: str, title: object = "T") -> dict[str, object]:
-    return {"number": number, "repository": API_REPOSITORY_URL, "state": state, "title": title}
-
-
-def sub_issue_client(*children: dict[str, object]) -> GitHubForge:
-    return GitHubForge(
-        github.repository_id(REPOSITORY),
-        run=listing_runner(
-            lambda arguments, input_data=None: "\n".join(json.dumps(child) for child in children)
-        ),
-    )
-
-
-def test_github_adapter_reads_a_recorded_parent_and_its_children() -> None:
+def test_github_adapter_reads_a_recorded_parent() -> None:
     def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        if arguments[1].endswith("/parent"):
-            return json.dumps(
-                {"number": 79, "repository": API_REPOSITORY_URL, "body": "## Next\nCut."}
-            )
-        return "\n".join(json.dumps(api_sub_issue(number, "open")) for number in (72, 73))
+        return json.dumps({"number": 79, "repository": API_REPOSITORY_URL, "body": "## Next\nCut."})
 
-    client = GitHubForge(github.repository_id(REPOSITORY), run=listing_runner(run))
+    client = GitHubForge(github.repository_id(REPOSITORY), run=run)
 
     assert client.parent_issue(72) == workboard.ParentIssue(
         workboard.IssueReference(REPOSITORY, 79), "## Next\nCut."
     )
-    assert client.list_children(79) == (
-        workboard.ChildItem(72, workboard.ChildState.OPEN, "T"),
-        workboard.ChildItem(73, workboard.ChildState.OPEN, "T"),
-    )
-
-
-def test_github_adapter_reports_a_closed_child_alongside_open_ones() -> None:
-    client = sub_issue_client(api_sub_issue(72, "closed"), api_sub_issue(73, "open"))
-
-    assert client.list_children(79) == (
-        workboard.ChildItem(72, workboard.ChildState.CLOSED, "T"),
-        workboard.ChildItem(73, workboard.ChildState.OPEN, "T"),
-    )
-
-
-@pytest.mark.parametrize(
-    "child",
-    [
-        pytest.param({"number": 72, "repository": API_REPOSITORY_URL}, id="state-missing"),
-        pytest.param(api_sub_issue(72, "archived"), id="state-unknown"),
-        pytest.param(api_sub_issue(72, "open", title=5), id="title-not-text"),
-    ],
-)
-def test_github_adapter_fails_loud_on_an_unreadable_sub_issue(child: dict[str, object]) -> None:
-    client = sub_issue_client(child)
-
-    with pytest.raises(ClaimError, match="malformed sub-issue"):
-        client.list_children(79)
-
-
-def test_github_adapter_fails_loud_when_a_sub_issue_is_not_an_object() -> None:
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=listing_runner(lambda arguments, input_data=None: "5")
-    )
-
-    with pytest.raises(ClaimError, match="malformed sub-issue"):
-        client.list_children(79)
 
 
 def test_github_adapter_reads_an_issue_without_a_parent_as_parentless() -> None:

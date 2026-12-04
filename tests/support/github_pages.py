@@ -150,18 +150,49 @@ def api_pull_request(**overrides: object) -> dict[str, object]:
     } | overrides
 
 
-def sub_issues(numbers: range) -> str:
-    """One page of a sub-issue listing: a row per number."""
+def open_issues(numbers: range) -> str:
+    """One page of the open-issue listing: a row per number."""
     rows = [
         {
             "number": number,
-            "repository_url": f"https://api.github.com/repos/{REPOSITORY}",
-            "state": "open",
             "title": "T",
+            "labels": [],
+            "body": "",
+            "created_at": "2026-08-20T00:00:00Z",
+            "updated_at": "2026-08-20T00:00:00Z",
         }
         for number in numbers
     ]
     return json.dumps(rows)
+
+
+def relation_node(repository: str, number: int, **fields: object) -> dict[str, object]:
+    """One issue GitHub names in a relation: a blocker or a sub-issue of `repository`."""
+    return {
+        "number": number,
+        "state": "OPEN",
+        "closedAt": None,
+        "title": f"Issue {number}",
+        "repository": {"nameWithOwner": repository},
+    } | fields
+
+
+def relation_connection(*nodes: dict[str, object], total: int | None = None) -> dict[str, object]:
+    """One complete page of a relation: `total` is the node count unless a test says otherwise."""
+    return {
+        "totalCount": len(nodes) if total is None else total,
+        "pageInfo": {"hasNextPage": False},
+        "nodes": list(nodes),
+    }
+
+
+def relations_answer(
+    blocked_by: dict[str, object] | None = None, sub_issues: dict[str, object] | None = None
+) -> str:
+    """What `gh api graphql` prints for a relations read of one number: the connections given,
+    an empty page for each other."""
+    empty = relation_connection()
+    return json.dumps({"n0": {"blockedBy": blocked_by or empty, "subIssues": sub_issues or empty}})
 
 
 def actions_check(run_id: int, name: str, conclusion: str | None, suite: int) -> dict[str, object]:

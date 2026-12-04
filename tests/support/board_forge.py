@@ -48,7 +48,7 @@ RULING_DAY = date(2026, 10, 3)
 
 class ForgeOperation(StrEnum):
     LIST_OPEN_ISSUES = "list_open_board_issues"
-    LIST_CHILDREN = "list_children"
+    BOARD_RELATIONS = "board_relations"
     READ_ITEM = "item_reference"
     WRITE_BODY = "update_item_body"
     CREATE_ISSUE = "create_issue"
@@ -61,6 +61,7 @@ class ForgeOperation(StrEnum):
 class ForgeRequest:
     operation: ForgeOperation
     item: int | None = None
+    items: tuple[int, ...] = ()
 
 
 @dataclass
@@ -294,7 +295,7 @@ class BoardForge:
         if not log.exists():
             return ()
         return tuple(
-            ForgeRequest(ForgeOperation(entry["operation"]), entry["item"])
+            ForgeRequest(ForgeOperation(entry["operation"]), entry["item"], tuple(entry["items"]))
             for entry in map(json.loads, log.read_text(encoding="utf-8").splitlines())
         )
 
@@ -390,9 +391,6 @@ class BoardForge:
         if answer is not None:
             raise answer
 
-    def list_board_dependencies(self, number: int) -> tuple[workboard.IssueDependency, ...]:
-        _unsupported("list_board_dependencies")
-
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
         _unsupported("list_open_board_pull_requests")
 
@@ -401,19 +399,26 @@ class BoardForge:
     ) -> tuple[workboard.PullRequest, ...]:
         _unsupported("list_recent_merged_board_pull_requests")
 
-    def list_children(self, number: int) -> workboard.ChildList:
-        self._log(ForgeRequest(ForgeOperation.LIST_CHILDREN, number))
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        asked = tuple(dict.fromkeys(numbers))
+        if asked:
+            self._log(ForgeRequest(ForgeOperation.BOARD_RELATIONS, items=asked))
         state = self._state()
         if state.child_read_failure is not None:
             raise forge.ForgeTransientError(state.child_read_failure)
-        return tuple(
-            workboard.ChildItem(
-                child.number,
-                workboard.ChildState.CLOSED if child.closed else workboard.ChildState.OPEN,
-                child.title or f"Child {child.number}",
+        return {
+            number: forge.ItemRelations(
+                children=tuple(
+                    workboard.ChildItem(
+                        child.number,
+                        workboard.ChildState.CLOSED if child.closed else workboard.ChildState.OPEN,
+                        child.title or f"Child {child.number}",
+                    )
+                    for child in state.items[number].children or ()
+                )
             )
-            for child in state.items[number].children or ()
-        )
+            for number in asked
+        }
 
     def reopened_at(self, numbers: Iterable[int]) -> Mapping[int, datetime | None]:
         _unsupported("reopened_at")

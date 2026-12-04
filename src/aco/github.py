@@ -20,6 +20,7 @@ from . import (
     github_merge_queue,
     github_paging,
     github_pull_requests,
+    github_relations,
     github_responses,
     process,
     protocol,
@@ -36,10 +37,6 @@ GH_TIMEOUT_SECONDS = 60
 GH_QUIET_ENVIRONMENT = {
     "NO_COLOR": "1",
     "GH_NO_UPDATE_NOTIFIER": "1",
-}
-API_ISSUE_STATES: dict[str, workboard.BlockerState] = {
-    "open": workboard.BlockerState.OPEN,
-    "closed": workboard.BlockerState.CLOSED,
 }
 # The write-side names GitHub's issue-type API expects (`cut`'s
 # `create_child`), also the names a refusal tells a person to set -- derived
@@ -338,6 +335,15 @@ class GitHubForge:
         with ThreadPoolExecutor(max_workers=min(len(ordered), PARALLEL_FETCH_CONCURRENCY)) as pool:
             reopened = list(pool.map(self._reopened_at, ordered))
         return dict(zip(ordered, reopened, strict=True))
+
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        return github_relations.read_relations(
+            self.repository,
+            numbers,
+            fetch=self._graphql_block,
+            concurrency=PARALLEL_FETCH_CONCURRENCY,
+            require_current_name=self._require_current_name,
+        )
 
     def landing(self, number: int) -> forge.Landing:
         try:
@@ -728,13 +734,6 @@ class GitHubForge:
         self._require_current_name(repository)
         return workboard.IssueReference(repository, number)
 
-    def _issue_state(self, value: object, description: str) -> workboard.BlockerState:
-        state = value.get("state") if isinstance(value, dict) else None
-        parsed = API_ISSUE_STATES.get(state) if isinstance(state, str) else None
-        if parsed is None:
-            raise forge.ForgeMalformedResponseError(f"GitHub returned a malformed {description}")
-        return parsed
-
     def parent_issue(self, number: int) -> workboard.ParentIssue | None:
         """The issue GitHub records as `number`'s parent, or None when it has none."""
         try:
@@ -766,29 +765,6 @@ class GitHubForge:
             github_issue_payload.issue_kind(kind_raw),
         )
 
-    def list_children(self, number: int) -> workboard.ChildList:
-        """Every sub-issue GitHub records under `number`, open or closed.
-
-        Every child's state is read here rather than filtered by `--jq`: a state this adapter does
-        not understand would otherwise vanish and make a parent look childless, which is exactly the
-        landing this check must refuse. A child recorded in another repository is a `ForeignChild`.
-        """
-        values = self._listing(
-            f"repos/{self.repository}/issues/{number}/sub_issues?per_page=100",
-            ".[] | {number,repository:.repository_url,state,title,type:(.type.name // null)}",
-            "sub-issue",
-        )
-        children: list[workboard.ChildItem | workboard.ForeignChild] = []
-        for value in values:
-            child = self._issue_reference(value, "sub-issue")
-            state = workboard.ChildState(self._issue_state(value, "sub-issue").value)
-            if child.repository == self.repository.path:
-                title = github_issue_payload.sub_issue_title(value)
-                children.append(workboard.ChildItem(child.number, state, title))
-            else:
-                children.append(workboard.ForeignChild(child, state))
-        return tuple(children)
-
     def default_branch(self) -> str:
         branch = self._run(["api", f"repos/{self.repository}", "--jq", ".default_branch"])
         if not protocol.is_safe_branch_name(branch):
@@ -809,58 +785,6 @@ class GitHubForge:
         path = self._issues_path(state="all", label=label)
         raw = self._run(["api", path, "--jq", github_issue_payload.BOARD_ISSUE_JQ])
         return github_issue_payload.board_issues(github_paging.json_values(raw, "board issue"))
-
-    MALFORMED_BOARD_DEPENDENCY = "GitHub returned a malformed board blocked-by dependency"
-
-    def _board_dependency(self, value: object) -> workboard.IssueDependency:
-        if not isinstance(value, dict):
-            raise forge.ForgeMalformedResponseError(self.MALFORMED_BOARD_DEPENDENCY)
-        number = value.get("number")
-        state = value.get("state")
-        closed_at = value.get("closedAt")
-        repository = value.get("repository")
-        is_pull_request = value.get("isPullRequest")
-        blocker_state = API_ISSUE_STATES.get(state) if isinstance(state, str) else None
-        if (
-            isinstance(number, bool)
-            or not isinstance(number, int)
-            or number < 1
-            or blocker_state is None
-            or not isinstance(repository, str)
-            or re.fullmatch(REPOSITORY_PATTERN, repository) is None
-            or not isinstance(is_pull_request, bool)
-            or (closed_at is not None and not isinstance(closed_at, str))
-            or (
-                isinstance(closed_at, str)
-                and protocol.RFC3339_TIMESTAMP_PATTERN.fullmatch(closed_at) is None
-            )
-            or (blocker_state is workboard.BlockerState.CLOSED and closed_at is None)
-        ):
-            raise forge.ForgeMalformedResponseError(self.MALFORMED_BOARD_DEPENDENCY)
-        parsed_closed_at = None
-        if closed_at is not None:
-            try:
-                parsed_closed_at = datetime.fromisoformat(closed_at)
-            except ValueError as error:
-                raise forge.ForgeMalformedResponseError(self.MALFORMED_BOARD_DEPENDENCY) from error
-            parsed_closed_at = parsed_closed_at.astimezone(UTC)
-        self._require_current_name(repository)
-        return workboard.IssueDependency(
-            workboard.IssueReference(repository, number),
-            blocker_state,
-            is_pull_request,
-            parsed_closed_at,
-        )
-
-    def list_board_dependencies(self, number: int) -> tuple[workboard.IssueDependency, ...]:
-        values = self._listing(
-            f"repos/{self.repository}/issues/{number}/dependencies/blocked_by"
-            f"?per_page={ISSUES_PER_PAGE}",
-            ".[] | {number,state,closedAt:.closed_at,repository:.repository.full_name,"
-            'isPullRequest:has("pull_request")}',
-            "board dependency",
-        )
-        return tuple(map(self._board_dependency, values))
 
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
         rows = self._listing(

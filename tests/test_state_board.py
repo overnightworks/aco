@@ -224,7 +224,7 @@ GITHUB_CHILDREN: dict[int, workboard.ChildList] = {
 }
 GITHUB_DEPENDENCIES = {
     CHILD_B_NUMBER: (
-        IssueDependency(IssueReference(REPOSITORY_PATH, CHILD_A_NUMBER), BlockerState.OPEN, False),
+        IssueDependency(IssueReference(REPOSITORY_PATH, CHILD_A_NUMBER), BlockerState.OPEN),
     )
 }
 
@@ -658,6 +658,11 @@ def _item_oids(item_files: Mapping[str, bytes]) -> dict[str, protocol.ObjectId]:
     }
 
 
+def _child_numbers(board: forge.BoardSource, number: int) -> set[int]:
+    children = workboard.local_children(forge.item_relations(board, number).children)
+    return {child.number for child in children}
+
+
 def _state_ref_board(
     item_files: Mapping[str, bytes], *, writer: ItemWriter | None = None
 ) -> StateRefBoard:
@@ -844,7 +849,7 @@ class TestMalformedItem:
 
         assert container is not None
         assert container.has_open_child
-        assert adapter.list_children(CONTAINER_NUMBER) == (
+        assert forge.item_relations(adapter, CONTAINER_NUMBER).children == (
             workboard.ChildItem(MALFORMED_NUMBER, workboard.ChildState.OPEN, MALFORMED_ID),
         )
 
@@ -1017,27 +1022,20 @@ class TestStateRefBoardMethods:
         ):
             adapter.parent_issue(CHILD_A_NUMBER)
 
-    def test_list_children_is_empty_for_an_unknown_number(
-        self, state_ref_board: StateRefBoard
-    ) -> None:
-        assert state_ref_board.list_children(999999) == ()
-
     def test_default_branch_returns_the_configured_value(
         self, state_ref_board: StateRefBoard
     ) -> None:
         assert state_ref_board.default_branch() == DEFAULT_BRANCH
 
-    def test_list_board_dependencies_is_empty_for_an_unblocked_item(
+    def test_an_unknown_number_has_no_relations_and_an_unblocked_item_no_blockers(
         self, state_ref_board: StateRefBoard
     ) -> None:
-        assert state_ref_board.list_board_dependencies(CONTAINER_NUMBER) == ()
+        unknown = forge.item_relations(state_ref_board, 999999)
+        unblocked = forge.item_relations(state_ref_board, CONTAINER_NUMBER)
 
-    def test_list_board_dependencies_is_empty_for_an_unknown_number(
-        self, state_ref_board: StateRefBoard
-    ) -> None:
-        assert state_ref_board.list_board_dependencies(999999) == ()
+        assert (unknown, unblocked.blocked_by) == (forge.ItemRelations(), ())
 
-    def test_list_board_dependencies_fails_loud_for_a_dangling_blocker(self) -> None:
+    def test_the_blockers_read_fail_loud_for_a_dangling_blocker(self) -> None:
         record = item_record(
             title="Orphan blocker", state="open", kind="task", blocked_by=("aco-999999",)
         )
@@ -1048,9 +1046,9 @@ class TestStateRefBoardMethods:
             MalformedStateTreeError,
             match=f"^item {CHILD_B_ID} lists blocker aco-999999, which does not exist$",
         ):
-            adapter.list_board_dependencies(CHILD_B_NUMBER)
+            forge.item_relations(adapter, CHILD_B_NUMBER).blockers()
 
-    def test_list_board_dependencies_reads_a_closed_blockers_closed_at(self) -> None:
+    def test_the_blockers_read_carries_a_closed_blockers_closed_at(self) -> None:
         closed_blocker = item_record(title="Closed blocker", state="closed", kind="task")
         closed_blocker["closed_at"] = "2026-09-14T00:00:00Z"
         blocker_body = _state_ref_body(_CHILD_A_PROJECTION, closed_blocker)
@@ -1063,7 +1061,7 @@ class TestStateRefBoardMethods:
             }
         )
 
-        dependencies = adapter.list_board_dependencies(CHILD_B_NUMBER)
+        dependencies = forge.item_relations(adapter, CHILD_B_NUMBER).blocked_by
 
         assert dependencies[0].state is BlockerState.CLOSED
         assert dependencies[0].closed_at == datetime(2026, 9, 14, tzinfo=UTC)
@@ -1129,11 +1127,12 @@ class TestStateRefBoardAgainstARealStateTree:
         assert actual == expected
 
     def test_lists_a_containers_children(self, state_ref_board: StateRefBoard) -> None:
-        assert state_ref_board.list_children(CONTAINER_NUMBER) == GITHUB_CHILDREN[CONTAINER_NUMBER]
+        children = forge.item_relations(state_ref_board, CONTAINER_NUMBER).children
+        assert children == GITHUB_CHILDREN[CONTAINER_NUMBER]
 
     def test_lists_a_blocked_items_dependency(self, state_ref_board: StateRefBoard) -> None:
         assert (
-            state_ref_board.list_board_dependencies(CHILD_B_NUMBER)
+            forge.item_relations(state_ref_board, CHILD_B_NUMBER).blocked_by
             == GITHUB_DEPENDENCIES[CHILD_B_NUMBER]
         )
 
@@ -1219,7 +1218,7 @@ def _projected(
     also carries."""
     issues = client.list_open_board_issues()
     children = {
-        issue.number: client.list_children(issue.number)
+        issue.number: forge.item_relations(client, issue.number).children
         for issue in issues
         if issue.kind is ItemKind.CONTAINER
     }
@@ -1723,7 +1722,7 @@ class TestStateRefBoardWrites:
 
         assert adapter.item_oid(CHILD_A_NUMBER) == remote_oid_after_close
 
-    def test_create_child_mints_an_id_sets_the_parent_and_appears_in_list_children(
+    def test_create_child_mints_an_id_sets_the_parent_and_appears_in_its_containers_children(
         self, bare_remote: Path, worktree: Path
     ) -> None:
         """Proof 4/6: `create_child` mints an `aco-` id, records `parent`,
@@ -1745,13 +1744,13 @@ class TestStateRefBoardWrites:
         parent = adapter.parent_issue(child_number)
         assert parent is not None
         assert parent.reference == IssueReference(REPOSITORY_PATH, CONTAINER_NUMBER)
-        assert child_number in {child.number for child in adapter.list_children(CONTAINER_NUMBER)}
+        assert child_number in _child_numbers(adapter, CONTAINER_NUMBER)
 
         adapter.link_child(CONTAINER_NUMBER, child_number)  # no-op: must not raise or change state
         assert adapter.item_reference(child_number).title == "Slice C"
 
         refreshed = _fetch_state_ref_board(bare_remote, worktree, writer=writer)
-        assert child_number in {child.number for child in refreshed.list_children(CONTAINER_NUMBER)}
+        assert child_number in _child_numbers(refreshed, CONTAINER_NUMBER)
 
 
 class TestStateRefBoardAtomicLanding:

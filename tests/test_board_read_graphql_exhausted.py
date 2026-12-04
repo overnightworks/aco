@@ -1,5 +1,7 @@
-"""A board read and `aco check <pull request>` need no GraphQL point: with every GraphQL call
-refused, both still answer. The GitHub CLI is the only fake."""
+"""With every GraphQL call refused, a board whose listing counts no blocker and no child and
+`aco check <pull request>` of an item under no container still answer; a board with a relation
+to read and `aco check <issue>` refuse with the rate-limit sentence, exit 2. The GitHub CLI is
+the only fake."""
 
 import json
 from pathlib import Path
@@ -113,3 +115,39 @@ def test_a_pull_request_check_succeeds_while_graphql_is_refused(
         "PR #12 by ada declares No-Item: docs\n",
         [],
     )
+
+
+BLOCKED_ITEM = OPEN_ITEM | {
+    "number": 91,
+    "title": "Blocked",
+    "state": "open",
+    "issue_dependencies_summary": {"total_blocked_by": 1},
+}
+RATE_LIMIT_SENTENCE = (
+    "ERROR: GitHub's GraphQL rate limit is reached; its reset time could not be read"
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(["board", "--json"], id="a-board-with-a-blocked-item"),
+        pytest.param(["check", "91"], id="a-check-of-the-blocked-issue"),
+    ],
+)
+def test_a_read_of_a_relation_refuses_with_the_rate_limit_sentence_while_graphql_is_refused(
+    gh_server: FakeGh, capsys: pytest.CaptureFixture[str], command: list[str]
+) -> None:
+    serve_rest(
+        gh_server,
+        {
+            f"{ISSUES}?state=open": [BLOCKED_ITEM],
+            f"{ISSUES}?state=closed": [],
+            f"{PULLS}?state=open": [],
+            f"{ISSUES}/91": BLOCKED_ITEM,
+        },
+    )
+
+    result = run_cli(command, capsys)
+
+    assert (result.status, result.stderr.strip().splitlines()[-1]) == (2, RATE_LIMIT_SENTENCE)

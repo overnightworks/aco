@@ -1,6 +1,5 @@
 """Pull-request scenario values and the fake forge."""
 
-import json
 import os
 import re
 import threading
@@ -86,28 +85,6 @@ def serve_forge[ServedForge: "FakeForge | github.GitHubForge"](
     """Installs one arranged forge, a fake or an adapter over a fake transport, as GitHub's."""
     monkeypatch.setattr(github, "GitHubForge", lambda repository: forge)
     return forge
-
-
-def sub_issue_row(repository: str, number: int, state: str = "open") -> str:
-    """One line of the `gh` sub-issue listing, recorded in `repository`."""
-    return json.dumps(
-        {
-            "number": number,
-            "repository": f"https://api.github.com/repos/{repository}",
-            "state": state,
-            "title": f"Child {number}",
-        }
-    )
-
-
-def scripted_gh(*rows: str) -> Callable[..., str]:
-    """`gh` answering the repository lookup with `REPOSITORY` and any listing with `rows`."""
-    listing = "\n".join(rows)
-
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        return REPOSITORY if arguments[-2:] == ["--jq", ".full_name"] else listing
-
-    return run
 
 
 @dataclass
@@ -445,13 +422,22 @@ class FakeForge:
         parent = self.parents.get(number)
         return parent.reference.number if parent else None
 
-    def list_children(self, number: int) -> workboard.ChildList:
-        """A number that exists only as another repository's issue is answered
-        as GitHub answers a sub-issue listing of a missing issue: not found."""
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        """A number that exists only as another repository's issue is answered as GitHub
+        answers a relations read of a missing issue: not found."""
+        asked = tuple(dict.fromkeys(numbers))
+        if not asked:
+            return {}
         self._run()
-        if number in self._numbers_of_other_repositories():
-            raise forge.ForgeNotFoundError(f"GET sub-issues of #{number}: Not Found (HTTP 404)")
-        return self.children.get(number, ())
+        missing = self._numbers_of_other_repositories().intersection(asked)
+        if missing:
+            raise forge.ForgeNotFoundError(f"#{min(missing)} does not exist in {self.repository}")
+        return {
+            number: forge.ItemRelations(
+                self.board_dependencies.get(number, ()), self.children.get(number, ())
+            )
+            for number in asked
+        }
 
     def _numbers_of_other_repositories(self) -> set[int]:
         return {
@@ -459,10 +445,6 @@ class FakeForge:
             for parent in self.parents.values()
             if not parent.sits_in(self.repository.path)
         } - self.children.keys()
-
-    def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:
-        self._run()
-        return self.board_dependencies.get(number, ())
 
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
         self._run()

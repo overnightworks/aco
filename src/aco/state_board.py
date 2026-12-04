@@ -507,9 +507,16 @@ class StateRefBoard:
         parent = self._items[parent_id]
         return workboard.ParentIssue(reference, parent.body, _item_kind(parent.record.kind))
 
-    def list_children(self, number: int) -> tuple[workboard.ChildItem, ...]:
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        return {number: self._relations(number) for number in dict.fromkeys(numbers)}
+
+    def _relations(self, number: int) -> forge.ItemRelations:
         item_id = self._by_number.get(number)
-        return () if item_id is None else self._children(item_id)
+        children = () if item_id is None else self._children(item_id)
+        try:
+            return forge.ItemRelations(self._blocked_by(number), children)
+        except MalformedStateTreeError as refusal:
+            return forge.ItemRelations(children=children, blocker_refusal=refusal)
 
     def _children(self, item_id: str) -> tuple[workboard.ChildItem, ...]:
         """`item_id`'s children, every unreadable item that may be one counted open: its state
@@ -595,7 +602,7 @@ class StateRefBoard:
             ),
         )
 
-    def list_board_dependencies(self, number: int) -> tuple[workboard.IssueDependency, ...]:
+    def _blocked_by(self, number: int) -> tuple[workboard.IssueDependency, ...]:
         decoded = self._decoded(number)
         if decoded is None:
             return ()
@@ -619,7 +626,6 @@ class StateRefBoard:
                 workboard.IssueDependency(
                     workboard.IssueReference(self.repository.path, blocker.record.number),
                     workboard.BlockerState(blocker.record.state.value),
-                    False,
                     closed_at,
                 )
             )
@@ -631,7 +637,6 @@ class StateRefBoard:
         return workboard.IssueDependency(
             workboard.IssueReference(self.repository.path, items.item_number(blocker_id)),
             workboard.BlockerState.OPEN,
-            False,
             None,
         )
 

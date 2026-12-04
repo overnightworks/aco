@@ -11,13 +11,11 @@ containers.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-from . import body, lane_measure, protocol, workboard
+from . import body, forge, lane_measure, protocol, workboard
 
 _PERCENT = 100
-_CONTAINER_READ_CONCURRENCY = 8
 
 
 def percent(closed: int, planned: int) -> int | None:
@@ -197,32 +195,28 @@ def of(
     *,
     storage: body.Storage,
     marks: Marks,
-    children_of: Callable[[int], workboard.ChildList],
+    relations_of: Callable[[Iterable[int]], Mapping[int, forge.ItemRelations]],
 ) -> Progress | ProgressUnavailable:
     """The progress of `issues`, which are listed once: the containers whose listed row names
     no parent, in whichever repository it sits, counted
-    from their `children_of` lists, with the `marks` of its items, from which each gets the
-    work left. A failed read of children leaves the repository unknown rather
-    than counted wrong."""
+    from their children, read at once through `relations_of`, with the `marks` of its items,
+    from which each gets the work left. A failed read of children leaves the repository
+    unknown rather than counted wrong."""
     listed = tuple(issues)
     open_items = {issue.number: issue for issue in listed}
-    counted = _counted_containers(listed)
-
-    def read(issue: workboard.Issue) -> workboard.ChildList | None:
-        if issue.parent is not None:
-            return None
-        return children_of(issue.number)
-
+    top = tuple(issue for issue in _counted_containers(listed) if issue.parent is None)
     try:
-        with ThreadPoolExecutor(
-            max_workers=max(1, min(len(counted), _CONTAINER_READ_CONCURRENCY))
-        ) as pool:
-            lists = tuple(pool.map(read, counted))
+        relations = relations_of(issue.number for issue in top)
     except protocol.ClaimError as error:
         return ProgressUnavailable(str(error))
     top_level = tuple(
-        _container(issue, children, marks=marks, storage=storage, open_items=open_items)
-        for issue, children in zip(counted, lists, strict=True)
-        if children is not None
+        _container(
+            issue,
+            relations[issue.number].children,
+            marks=marks,
+            storage=storage,
+            open_items=open_items,
+        )
+        for issue in top
     )
     return Progress(top_level, len(marks.operator_steps))

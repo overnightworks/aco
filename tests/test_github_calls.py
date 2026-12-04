@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from cli_fixtures import run_cli
 from fake_gh import FakeGh, Resource
-from github_pages import sub_issues
+from github_pages import open_issues
 from rate_limit_fixtures import REST_REFUSAL
 
 from aco import (
@@ -334,18 +334,18 @@ def test_the_second_read_of_a_full_last_page_is_marked_uncached(
 ) -> None:
     """Spec: CALLS-12 -- the re-read has the first read's URL, so the flag alone
     tells them apart."""
-    gh_server.serve("sub_issues?per_page=100", Resource(sub_issues(range(1, 101))))
+    gh_server.serve("issues?state=open&per_page=100", Resource(open_issues(range(1, 101))))
     client = github.GitHubForge(github.repository_id(REPOSITORY))
 
     with github_calls.recording(state_directory, "board"):
-        client.list_children(79)
+        client.list_open_board_issues()
 
     assert [
         (line["method"], line["url_template"], line["uncached"])
         for line in lines_of(state_directory)
     ] == [
-        ("GET", "repos/{}/issues/{}/sub_issues?per_page={}", False),
-        ("GET", "repos/{}/issues/{}/sub_issues?per_page={}", True),
+        ("GET", "repos/{}/issues?per_page={}&state={}", False),
+        ("GET", "repos/{}/issues?per_page={}&state={}", True),
     ]
 
 

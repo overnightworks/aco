@@ -2498,26 +2498,6 @@ def test_board_never_frees_on_a_closed_foreign_dependency_alone() -> None:
     assert item.open_blockers == ()
 
 
-def test_board_treats_a_same_repository_pull_request_dependency_like_any_other() -> None:
-    """A same-repository pull request dependency follows its own
-    open/closed state like any other."""
-    issue = board_issue(303, "PR blocker", block_body(MINIMAL_BLOCK_TOML))
-    dependencies = {303: (block_dependency(88, is_pull_request=True),)}
-    projected = projected_board(
-        (issue,),
-        (),
-        (),
-        (),
-        BoardConfig(),
-        now=datetime(2026, 8, 21, tzinfo=UTC),
-        dependencies=dependencies,
-    )
-
-    item = next(item for item in projected.items if item.number == 303)
-
-    assert item.open_blockers == (workboard.IssueReference(REPOSITORY, 88),)
-
-
 @pytest.mark.parametrize(
     ("wait", "claims", "dependencies"),
     [

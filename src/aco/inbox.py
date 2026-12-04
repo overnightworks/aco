@@ -321,7 +321,7 @@ def _progress(
             None if lanes is None else lane_measure.lane_prices(lanes),
             None if lanes is None else lane_measure.item_actuals(lanes),
         ),
-        children_of=context.forge.list_children,
+        relations_of=context.forge.board_relations,
     )
 
 

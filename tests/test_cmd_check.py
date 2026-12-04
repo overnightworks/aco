@@ -41,7 +41,7 @@ def dependency(
     repository: str = REPOSITORY,
     state: workboard.BlockerState = workboard.BlockerState.OPEN,
 ) -> workboard.IssueDependency:
-    return workboard.IssueDependency(workboard.IssueReference(repository, number), state, False)
+    return workboard.IssueDependency(workboard.IssueReference(repository, number), state)
 
 
 @dataclass(frozen=True)
