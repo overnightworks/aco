@@ -50,7 +50,7 @@ from cli_fixtures import (
     terminal_on_stdin,
     worktrees_and_branches,
 )
-from github_fixtures import FakeForge
+from github_fixtures import FakeForge, landing_pull_request
 from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
@@ -982,7 +982,7 @@ class TestStateRefBoardMethods:
                 lambda adapter: adapter.landing(CHILD_A_NUMBER), "request landings", id="landing"
             ),
             pytest.param(
-                lambda adapter: adapter.pull_request_changes(CHILD_A_NUMBER),
+                lambda adapter: adapter.pull_request_changes(landing_pull_request(body="")),
                 "no pull request file listings",
                 id="pull_request_changes",
             ),
@@ -2365,12 +2365,11 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco cut` on a state-ref container with a
-        `[[slice]]` table creates the child under `record.parent` and
-        removes the cut row from the container's own body byte-exact --
-        every byte outside the removed `[[slice]]` entry, `now`/`next`/
-        `done_when` and the fence lines included, stays identical -- and a
-        fresh `aco board` shows the new child."""
+        """CUT-26, CUT-27: `aco cut` on a state-ref container with a `[[slice]]` table creates the
+        child under `record.parent` and removes the cut row from the container's own body
+        byte-exact -- every byte outside the removed `[[slice]]` entry, `now`/`next`/`done_when`
+        and the fence lines included, stays identical -- and a fresh `aco board` shows the new
+        child."""
         item_files = _item_files_with_container_slices(((1, "Slice C"), (2, "Slice D")))
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
         remote_url = f"file://{bare_remote}"
@@ -2395,6 +2394,7 @@ class TestCliStateRefForge:
             for name in item_files_after
             if items.item_number(items.item_id_from_filename(name)) == child_number
         ]
+        assert f"Parent: {CONTAINER_ID}\n" in item_files_after[f"{child_id}.md"].decode()
         child_record = _decoded_record(item_files_after[f"{child_id}.md"].decode(), child_id)
         assert child_record.parent == CONTAINER_ID
         after_container = item_files_after[f"{CONTAINER_ID}.md"].decode()

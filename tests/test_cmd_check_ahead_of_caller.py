@@ -41,12 +41,12 @@ def changing_the_list(list_at_head: str | None) -> PullRequestWorld:
 
 CASES = {
     "malformed-list-at-head-is-refused": refused(
-        WORK_ITEM_BODY, REFUSAL, 6, changing_the_list("[[cod]]\n"), (12,)
+        WORK_ITEM_BODY, REFUSAL, 4, changing_the_list("[[cod]]\n"), (12,)
     ),
     "malformed-list-in-a-no-item-pull-request-is-refused": refused(
         "No-Item: docs\n\nTidy the README.",
         REFUSAL,
-        5,
+        3,
         replace(
             LANE_WORLD,
             claims=(
@@ -62,16 +62,16 @@ CASES = {
     "malformed-list-outside-the-claim-is-refused": refused(
         WORK_ITEM_BODY,
         REFUSAL,
-        6,
+        4,
         replace(ITEM_WORLD, listing=LIST_CHANGE, ahead_of_caller="[[cod]]\n"),
         (12,),
     ),
-    "well-formed-list-passes": declares(WORK_ITEM_BODY, LABEL, 5, changing_the_list("")),
-    "list-removed-at-head-passes": declares(WORK_ITEM_BODY, LABEL, 5, changing_the_list(None)),
+    "well-formed-list-passes": declares(WORK_ITEM_BODY, LABEL, 3, changing_the_list("")),
+    "list-removed-at-head-passes": declares(WORK_ITEM_BODY, LABEL, 3, changing_the_list(None)),
     "list-renamed-away-passes": declares(
         WORK_ITEM_BODY,
         LABEL,
-        5,
+        3,
         replace(
             changing_the_list(None),
             claims=(
@@ -89,7 +89,7 @@ CASES = {
     "unchanged-list-is-not-judged": declares(
         WORK_ITEM_BODY,
         LABEL,
-        4,
+        2,
         replace(ITEM_WORLD, listing=README_LISTING, ahead_of_caller="[[cod]]\n"),
     ),
 }

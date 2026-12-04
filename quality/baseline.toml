@@ -16,7 +16,7 @@
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
 "src/aco/cmd_claim.py" = 1097
-"src/aco/github.py" = 1075
+"src/aco/github.py" = 1064
 "src/aco/protocol.py" = 1410
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1498
@@ -28,10 +28,10 @@
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
-"tests/test_cmd_land_preflight_claim.py" = 837
+"tests/test_cmd_land_preflight_claim.py" = 835
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 950
-"tests/test_github.py" = 2459
+"tests/test_github.py" = 2375
 "tests/test_state_board.py" = 5701
 "tests/test_store.py" = 3977
 
@@ -158,15 +158,6 @@ uncited = [
     "BOARD-26",
     "BOARD-43",
     "BOARD-57",
-    "BRIEF-08",
-    "BRIEF-21",
-    "BRIEF-22",
-    "BRIEF-23",
-    "BRIEF-24",
-    "BRIEF-25",
-    "BRIEF-29",
-    "BRIEF-30",
-    "BRIEF-31",
     "CAS-02",
     "CAS-04",
     "CAS-05",
@@ -234,27 +225,6 @@ uncited = [
     "CLAIM-63",
     "CLAIM-70",
     "CLAIM-76",
-    "CLM-11",
-    "CLM-13",
-    "CLM-14",
-    "CLM-17",
-    "CLM-20",
-    "CLM-26",
-    "CLM-30",
-    "CLM-34",
-    "CUT-26",
-    "CUT-27",
-    "FLP-01",
-    "FLP-02",
-    "FLP-03",
-    "FLP-04",
-    "FLP-05",
-    "FLP-06",
-    "FLP-07",
-    "FLP-08",
-    "FLP-09",
-    "FLP-10",
-    "FLP-11",
     "LAND-01",
     "LAND-02",
     "LAND-32",
@@ -270,23 +240,6 @@ uncited = [
     "LAND-63",
     "LAND-78",
     "LAND-89",
-    "LANDCMD-34",
-    "LANDCMD-35",
-    "LANDCMD-36",
-    "LANDCMD-59",
-    "LANDCMD-60",
-    "LANDCMD-61",
-    "LANDCMD-62",
-    "LANDCMD-63",
-    "LANDCMD-64",
-    "LANDCMD-65",
-    "LANDCMD-66",
-    "LANDCMD-67",
-    "LANDCMD-68",
-    "LANDCMD-69",
-    "LANDCMD-70",
-    "LANDCMD-75",
-    "LANDCMD-76",
     "LANREC-02",
     "LANREC-05",
     "LANREC-46",
@@ -307,8 +260,6 @@ uncited = [
     "NEXT-40",
     "NEXT-44",
     "NEXT-61",
-    "OUT-07",
-    "OUT-08",
     "REL-01",
     "REL-05",
     "REL-06",
@@ -338,7 +289,6 @@ uncited = [
     "RESC-04",
     "RESC-09",
     "RESC-11",
-    "STATS-21",
 ]
 
 [test_twins]

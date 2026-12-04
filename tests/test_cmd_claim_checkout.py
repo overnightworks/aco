@@ -117,6 +117,7 @@ def test_claim_refuses_a_checkout_that_cannot_hold_the_claim_with_the_repair(
     layout: dict[str, object],
     sentence: str,
 ) -> None:
+    """CLM-01, CLM-02, CLM-03, CLM-04, CLM-20: a checkout unable to hold the claim refuses."""
     standpoint = stand_in(**layout)
     serve_item(monkeypatch, ("src",))
 

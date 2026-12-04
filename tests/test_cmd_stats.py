@@ -262,6 +262,16 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
     }
 
 
+def test_json_names_a_stages_several_choices_as_a_mapping_read_without_order(
+    recorded: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: STATS-21."""
+    _status, stdout, _stderr = stats(capsys, "2026-11-01..2026-11-09", UNUSED_TAG, "--json")
+
+    build_choices = json.loads(stdout)["a"]["stages"]["build"]["choices"]
+    assert build_choices == {"opus-5.5/high": 1, "sonnet-5.5/high": 2}
+
+
 @pytest.fixture
 def recorded_with_risks(recorded: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """`recorded` plus a material lane that took no sample and a re-cut, a normal lane that states
