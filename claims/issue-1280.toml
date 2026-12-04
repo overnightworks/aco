@@ -1,8 +1,0 @@
-claim_id = "3fc406a2c18246d2ac0ab40f120ebfb2"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "1675bc2fa6f8cb2a259e9966461e54df68f0a8f6"
-branch = "claude/issue-1280-start-opens-every-lane"
-scope = ["README.md", "docs/ARCHITECTURE.md", "docs/specs", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/checkout.py", "src/aco/cli.py", "src/aco/cmd_adopt.py", "src/aco/cmd_claim.py", "src/aco/cmd_next.py", "src/aco/cmd_start.py", "src/aco/usage.py", "src/aco/workboard.py", "tests"]
-opened_commit = "b74156d57d7fdfb6fda60198c38bb54dab346181"
-whole_reason = "The three start forms share one parser, one dispatch and one spec, and next's advice changes with them."
