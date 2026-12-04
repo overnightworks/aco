@@ -720,7 +720,9 @@ class GitHubForge:
         number = value.get("number")
         repository_url = value.get("repository")
         repository = (
-            repository_url.rpartition("/repos/")[2] if isinstance(repository_url, str) else None
+            github_issue_payload.repository_path(repository_url)
+            if isinstance(repository_url, str)
+            else None
         )
         if (
             isinstance(number, bool)

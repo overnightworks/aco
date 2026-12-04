@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from . import forge, github_failure, github_graphql, protocol, workboard
+from . import forge, github_failure, github_graphql, github_issue_payload, protocol, workboard
 
 SUBJECT = "relations"
 PAGE_SIZE = 100
@@ -31,7 +31,6 @@ def _connection(name: str, extra_field: str) -> str:
 _SELECTION = f"{_connection('blockedBy', 'closedAt')} {_connection('subIssues', 'title')}"
 # The REST read runs at most this many items' listings at a time.
 REST_CONCURRENCY = 4
-_REPOSITORY_URL_INFIX = "/repos/"
 _BLOCKERS_PATH = "repos/{repository}/issues/{number}/dependencies/blocked_by?per_page={page}"
 _BLOCKERS_JQ = ".[] | {number,state,closedAt:.closed_at,repository:.repository.full_name}"
 _CHILDREN_PATH = "repos/{repository}/issues/{number}/sub_issues?per_page={page}"
@@ -148,10 +147,6 @@ def _as_node(row: object, repository_path: Callable[[str], str]) -> dict[str, ob
     }
 
 
-def _from_repository_url(url: str) -> str:
-    return url.rpartition(_REPOSITORY_URL_INFIX)[2]
-
-
 @dataclass(frozen=True)
 class Reads:
     """The adapter's round trips a relations read goes through, so the adapter counts each one:
@@ -183,7 +178,10 @@ def _read_rest(
         )
         return forge.ItemRelations(
             tuple(_blocker(_as_node(row, str)) for row in blockers),
-            tuple(_child(_as_node(row, _from_repository_url), repository.path) for row in children),
+            tuple(
+                _child(_as_node(row, github_issue_payload.repository_path), repository.path)
+                for row in children
+            ),
         )
 
     if not numbers:
