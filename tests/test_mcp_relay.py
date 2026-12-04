@@ -60,6 +60,22 @@ def test_a_message_after_a_reinstall_is_answered_by_the_installed_code(
     assert [_version(answer) for answer in answers] == ["50.0.0", "51.0.0"]
 
 
+def test_the_fresh_process_loads_the_installed_package_not_one_in_the_working_directory(
+    package: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MCP-81."""
+    relay_world.set_version(package, "50.0.0")
+    shadow = tmp_path / "working-directory"
+    (shadow / "aco").mkdir(parents=True)
+    (shadow / "aco" / "__init__.py").write_text("raise SystemExit(3)\n", encoding="utf-8")
+    monkeypatch.chdir(shadow)
+
+    exit_code, answers = relay_mcp(monkeypatch, "", _INITIALIZE)
+
+    assert exit_code == 0
+    assert [_version(answer) for answer in answers] == ["50.0.0"]
+
+
 def test_a_fresh_process_that_cannot_run_is_answered_and_the_relay_serves_on(
     package: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

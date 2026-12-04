@@ -7,7 +7,7 @@ import os
 import select
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -16,6 +16,7 @@ from typing import IO, Any, cast
 
 import board_forge
 import pytest
+from aco_board_fixtures import board_checkout
 from board_fixtures import (
     OPERATOR_WAIT,
     complete_contract,
@@ -116,6 +117,7 @@ def test_a_session_lists_the_tool_and_reads_the_waiting_lines_of_every_repositor
     elsewhere = repository_with_card(root / "elsewhere", 2, "Elsewhere")
     ruled = {**open_option_entry(), "ruling": "A", "ruled_on": date(2026, 10, 28), "via": "board"}
     elsewhere.put_item(3, board_forge.item_body(ruled), title="Ruled")
+    board_checkout(root / "settled").put_item(4, board_forge.item_body(ruled), title="Settled")
 
     with _started() as child:
         initialized = child.ask(1, "initialize", {"protocolVersion": "2025-06-18"})
@@ -143,7 +145,7 @@ def test_a_session_lists_the_tool_and_reads_the_waiting_lines_of_every_repositor
     assert [
         (entry["repository"], [item["number"] for item in entry["items"]])
         for entry in structured["repositories"]
-    ] == [("board-forge/elsewhere", [2]), ("board-forge/here", [1])]
+    ] == [("board-forge/elsewhere", [2]), ("board-forge/here", [1]), ("board-forge/settled", [])]
     assert structured["unreadable"] == []
     assert (exit_code, rest, stderr) == (0, "", "")
 
@@ -182,7 +184,7 @@ def _arrive(root: Path) -> None:
 def test_every_call_scans_afresh_and_a_refusal_is_a_tool_error_the_next_call_recovers_from(
     root: Path, config_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """MCP-15, MCP-16, MCP-19."""
+    """MCP-16, MCP-19."""
     config_text = config_file.read_text(encoding="utf-8")
     config_file.unlink()
 
@@ -205,6 +207,52 @@ def test_every_call_scans_afresh_and_a_refusal_is_a_tool_error_the_next_call_rec
     assert [entry["repository"] for entry in found["structuredContent"]["repositories"]] == [
         "board-forge/arrived"
     ]
+
+
+def _malformed(config_file: Path, _tmp_path: Path) -> str:
+    write_config(config_file, "root = ")
+    return f"{config_file} is not valid TOML: "
+
+
+def _without_root(config_file: Path, _tmp_path: Path) -> str:
+    write_config(config_file, 'directory = "/somewhere"\n')
+    return f'{config_file} sets no root = "<absolute path>"'
+
+
+def _relative_root(config_file: Path, _tmp_path: Path) -> str:
+    write_config(config_file, 'root = "repositories"\n')
+    return f"{config_file}: root repositories is not an absolute path"
+
+
+def _root_that_is_no_directory(config_file: Path, tmp_path: Path) -> str:
+    missing = tmp_path / "no-such-root"
+    write_config(config_file, f'root = "{missing}"\n')
+    return f"{config_file}: root {missing} is not a directory"
+
+
+def _missing(config_file: Path, _tmp_path: Path) -> str:
+    return f"{config_file} does not exist"
+
+
+@pytest.mark.parametrize(
+    "arrange",
+    [_missing, _malformed, _without_root, _relative_root, _root_that_is_no_directory],
+    ids=["missing", "malformed", "no-root", "relative-root", "no-directory"],
+)
+def test_a_config_file_without_a_usable_root_is_a_tool_error_naming_the_file(
+    tmp_path: Path,
+    config_file: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    arrange: Callable[[Path, Path], str],
+) -> None:
+    """MCP-15."""
+    refusal = arrange(config_file, tmp_path)
+
+    _, [answer] = run_mcp(monkeypatch, call_line(1))
+
+    result = answer["result"]
+    assert result["isError"] is True
+    assert result["content"][0]["text"].startswith(refusal)
 
 
 def test_a_root_holding_only_unreadable_directories_is_a_tool_error_naming_the_root_and_the_reasons(
@@ -457,7 +505,7 @@ class _ClosedPipe(io.StringIO):
 def test_a_broken_pipe_ends_the_server_with_exit_0(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """MCP-03."""
+    """MCP-03, MCP-84."""
     repository_with_card(root / "here", 1, "Here")
     read_end, write_end = os.pipe()
     os.close(read_end)

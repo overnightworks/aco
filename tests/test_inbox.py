@@ -215,6 +215,7 @@ def test_a_label_no_unavailable_checkout_carries_keeps_the_not_found_refusal(
 def test_the_repositories_are_read_concurrently_and_listed_in_discovery_order(
     tmp_path: Path,
 ) -> None:
+    """MCP-19."""
     labels = ["a/first", "b/second", "c/third"]
     discovery = repositories.Discovery(
         tmp_path, tuple(_repository(label, tmp_path / label) for label in labels), ()
