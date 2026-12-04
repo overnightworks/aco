@@ -227,7 +227,7 @@ cannot read needs `--force-unreadable` besides (`docs/specs/reset.spec.md`).
 
 - No command but `aco bootstrap` ever creates `refs/aco/state`; every other write path refuses (CAS-03) instead of creating it as a side effect.
 - A push against `refs/aco/state` is never `--force`/`--force-with-lease` outside the documented reset/recovery path (CAS-43): every ordinary transition is a plain fast-forward.
-- No refusal advises deleting or force-pushing `refs/aco/state` by hand: a stuck ref names only `aco reset`, which exports the state into a bundle by default before it deletes anything (CAS-15).
+- No refusal advises deleting or force-pushing `refs/aco/state` by hand: a stuck ref names only `aco reset`, which exports the state into a bundle before it deletes anything (CAS-15).
 - A worktree's own lineage stamp and fetch anchor are never shared with another linked worktree of the same checkout: each has its own git-dir.
 - A malformed fetched tree is never partially trusted: the whole read fails loud (CAS-22..38), never a single quarantined claim; a malformed item file alone is refused only by its own read (`docs/specs/item.spec.md` ITEM-38) and the writes `docs/specs/storage-pin.spec.md` PIN-29 names, every board read lists it (`docs/specs/board.spec.md` BOARD-54), and ITEM-42 alone reads its still-valid `record.title`.
 - No state-store fetch ever lands a tag or `FETCH_HEAD` or starts git maintenance: each carries `--no-tags --no-write-fetch-head --no-auto-maintenance`, and `--refmap=` sets aside the remote's configured fetch refspecs, so it writes only objects and the ref its own refspec names, and never repacks the object store linked worktrees share under another agent's concurrent object write.
@@ -285,7 +285,7 @@ Setup: bare-remote, bootstrapped, `refs/aco/state.lock` held on `origin` for the
 $ aco start 42 --scope README.md
 worktree: /work/agent-coordination-worktrees/issue-42-tidy
 branch: ada/issue-42-tidy
-2> ERROR: refs/aco/state rejected 32 pushes to origin without the ref ever moving: a stale lock or missing push rights, not a race -- check origin's refs/aco/state.lock (delete it if stale) and push permissions; if the ref itself is stuck, run `aco reset`, whose `--confirm` exports the state into a bundle by default before it deletes anything
+2> ERROR: refs/aco/state rejected 32 pushes to origin without the ref ever moving: a stale lock or missing push rights, not a race -- check origin's refs/aco/state.lock (delete it if stale) and push permissions; if the ref itself is stuck, run `aco reset`, whose `--confirm` exports the state into a bundle before it deletes anything
 2> removed worktree /work/agent-coordination-worktrees/issue-42-tidy and branch 'ada/issue-42-tidy' this start created
 exit 2
 ```
