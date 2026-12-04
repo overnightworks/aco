@@ -5406,6 +5406,7 @@ class TestCliStateRefForge:
         assert child_id in next_out
         assert f"#{child_number}" not in next_out
 
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
         head = enter_claim_lane(monkeypatch, worktree)
         claim_out = run_cli(
             [

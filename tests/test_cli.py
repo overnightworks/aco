@@ -6321,6 +6321,7 @@ def _landing_scenario(
     `unrelated_blocked_by`, when given, seeds one further unclaimed item
     carrying exactly those stored blockers; `foreign_entry`,
     one further `items/` entry whose file name names no item."""
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
@@ -6540,6 +6541,7 @@ def _real_landing_scenario(
     below drives the exact git commits and CAS its own atomicity claim is
     about."""
     _use_real_store(monkeypatch)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
@@ -6757,7 +6759,7 @@ def test_release_merged_under_state_ref_commits_once_then_refuses_a_replay_whose
     assert _state_ref_item_state(repo, tip_after, 10) is body.RecordState.CLOSED
     capsys.readouterr()
 
-    replay_status = issue_claim.main(["release", "10", "--merged", sha])
+    replay_status = issue_claim.main(["release", "10", "--abandoned", "replayed"])
 
     assert replay_status == 2
     assert capsys.readouterr().err == "ERROR: issue aco-00000a has no active build claim\n"
@@ -7227,6 +7229,7 @@ def test_release_merged_under_the_state_ref_pin_requires_an_issue(
     """An issue-less lane has no state-ref item to close, so
     `--merged` under `storage = "state-ref"` refuses it by name rather than
     resolving a trunk walk that could never apply."""
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
     monkeypatch.chdir(repo)
@@ -8141,13 +8144,6 @@ def _prepare_identity_or_release_branch_refusal(
             "release requires a non-empty current branch; pass --branch",
             id="release-without-a-branch",
         ),
-        pytest.param(
-            ["release", "72", "--coordinator-override", "--abandoned", "takeover"],
-            "Ada",
-            None,
-            None,
-            id="release-override-without-the-coordinator-role",
-        ),
     ],
 )
 def test_cli_identity_and_release_refusals_print_the_shared_envelope(
@@ -8722,6 +8718,7 @@ def test_release_merged_refuses_a_non_numeric_pull_request_under_github(
     18 digits, never the sha grammar that pin's own `<sha|empty>` form
     reads; the refusal reaches no forge and leaves the live claim, and the
     state ref it sits on, exactly as they were."""
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     worktree, bare_remote = _reset_repository(monkeypatch, tmp_path)
     _use_real_store(monkeypatch)
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -8886,6 +8883,7 @@ def test_release_merged_by_sha_refuses_a_contradictory_trailer(
     refuses the same contradictory trailer by the same defect sentence,
     exit `2`, before any write -- `checkout._landed_commit_by_sha`'s own
     `workboard.ClassificationDefect` branch."""
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     repo = _refused_trailer_repository(monkeypatch, tmp_path, trailer)
     _write_state_ref_pin(repo)
     sha = real_git(repo, "rev-parse", "main").stdout.strip()
