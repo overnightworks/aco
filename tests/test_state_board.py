@@ -4495,7 +4495,7 @@ class TestCliStateRefForge:
         piped_body: str,
         refusal: str,
     ) -> None:
-        """A piped `blocked_by`
+        """Spec: BODY-64 -- a piped `blocked_by`
         naming no item, the edited item itself, or one item twice, a slice
         title holding a line break or control character, or any body whose
         stored bytes the read would set aside refuses before any write, so

@@ -1,0 +1,149 @@
+"""The sentences `aco check -` prints for a defective `aco` block head or table
+(docs/specs/body-block.spec.md), each case named for the defect it refuses."""
+
+import pytest
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from option_cards import malformed
+
+from aco import body
+
+_LOCAL_DATE = "2026-09-06"
+
+
+def _printed(text: str) -> list[str]:
+    parsed = body.parse_body(text, storage=body.Storage.GITHUB)
+    assert parsed.read_state is body.BodyReadState.MALFORMED
+    return [body.body_defect_text(defect) for defect in parsed.contract.defects]
+
+
+def _with_block(tail: str) -> str:
+    return block_body(MINIMAL_BLOCK_TOML + tail)
+
+
+def test_a_documentation_fence_quoting_an_aco_fence_is_no_block() -> None:
+    """Spec: BODY-05"""
+    quoted = "````md\n```aco\n" + MINIMAL_BLOCK_TOML + "```\n````\n"
+
+    assert _printed(quoted) == [malformed("aco", "no aco block")]
+
+
+@pytest.mark.parametrize(
+    ("block", "printed"),
+    [
+        pytest.param(
+            'now = "N"\nnext = "X"\ndone_when = "D"\n',
+            [malformed("version", "version is required and must be 1")],
+            id="version-missing",
+        ),
+        *(
+            pytest.param(
+                f"version = {value}\n" + MINIMAL_BLOCK_TOML.split("\n", 1)[1],
+                [malformed("version", "version must be exactly 1")],
+                id=f"version-{name}-is-not-exactly-one",
+            )
+            for name, value in (("two", "2"), ("string", '"1"'), ("boolean", "true"))
+        ),
+        pytest.param(
+            "version = 1\n",
+            [
+                malformed("now", "now is required"),
+                malformed("next", "next is required"),
+                malformed("done_when", "done_when is required"),
+            ],
+            id="every-key-missing",
+        ),
+        *(
+            pytest.param(
+                MINIMAL_BLOCK_TOML.replace(f'{key} = "', f"{key} = 1 #", 1),
+                [malformed(key, f"{key} must be a string")],
+                id=f"{key}-not-a-string",
+            )
+            for key in ("now", "next", "done_when")
+        ),
+    ],
+)
+def test_a_defective_block_head_prints_its_sentence(block: str, printed: list[str]) -> None:
+    """Spec: BODY-08, BODY-10, BODY-11"""
+    assert _printed(block_body(block)) == printed
+
+
+_RULED_ENTRY = f'[[expectation]]\ntext = "T"\nruling = "yes"\nruled_on = {_LOCAL_DATE}\n'
+_ROW = '[[slice]]\nindex = 1\ntitle = "A"\n'
+
+
+@pytest.mark.parametrize(
+    ("tail", "printed"),
+    [
+        pytest.param(
+            'expectation = "x"\n',
+            [malformed("expectation", "expectation must be an array of tables")],
+            id="expectation-not-an-array",
+        ),
+        pytest.param(
+            'expectation = ["x"]\n',
+            [malformed("expectation[0]", "expectation[0] must be a table")],
+            id="expectation-entry-not-a-table",
+        ),
+        *(
+            pytest.param(
+                f"{_RULED_ENTRY}example = {value}\n",
+                [
+                    malformed(
+                        "expectation[0].example",
+                        "expectation[0].example must be a non-empty string",
+                    )
+                ],
+                id=f"example-{shape}",
+            )
+            for shape, value in (("blank", '" "'), ("number", "1"))
+        ),
+        pytest.param(
+            'slice = "x"\n',
+            [malformed("slice", "slice must be an array of tables")],
+            id="slice-not-an-array",
+        ),
+        pytest.param(
+            'slice = ["x"]\n',
+            [malformed("slice[0]", "slice[0] must be a table")],
+            id="slice-entry-not-a-table",
+        ),
+        *(
+            pytest.param(
+                f'[[slice]]\n{index}title = "A"\n',
+                [malformed("slice[0].index", "slice[0].index must be a positive integer")],
+                id=f"slice-index-{shape}",
+            )
+            for shape, index in (
+                ("missing", ""),
+                ("zero", "index = 0\n"),
+                ("negative", "index = -1\n"),
+                ("string", 'index = "1"\n'),
+            )
+        ),
+        pytest.param(
+            '[[slice]]\nindex = 4\ntitle = "A"\n[[slice]]\nindex = 4\ntitle = "B"\n',
+            [malformed("slice[1].index", "slice[1].index duplicates slice index 4")],
+            id="slice-index-duplicated",
+        ),
+        *(
+            pytest.param(
+                f"[[slice]]\nindex = 1\n{title}",
+                [malformed("slice[0].title", "slice[0].title must be a non-empty string")],
+                id=f"slice-title-{shape}",
+            )
+            for shape, title in (
+                ("missing", ""),
+                ("blank", 'title = " "\n'),
+                ("number", "title = 1\n"),
+            )
+        ),
+        pytest.param(
+            f"{_ROW}odd = 1\n",
+            [malformed("slice[0].odd", "unknown key slice[0].odd")],
+            id="slice-unknown-key",
+        ),
+    ],
+)
+def test_a_defective_table_prints_its_sentence(tail: str, printed: list[str]) -> None:
+    """Spec: BODY-25, BODY-26, BODY-36, BODY-43, BODY-44, BODY-45, BODY-46, BODY-47, BODY-48"""
+    assert _printed(_with_block(tail)) == printed
