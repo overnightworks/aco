@@ -1,7 +1,8 @@
-"""With every GraphQL call refused, a board whose listing counts no blocker and no child and
-`aco check <pull request>` of an item under no container still answer; a board with a relation
-to read and `aco check <issue>` refuse with the rate-limit sentence, exit 2. The GitHub CLI is
-the only fake."""
+"""With every GraphQL call refused, a board whose listing counts no blocker and no child, `aco
+check -` and `aco check <pull request>` whose work item has no same-repository parent (No-Item
+included) still answer; a board with a relation to read, `aco check <issue>` and `aco check <pull
+request>` of a work item under a same-repository container, whose parent's children policy reads
+over GraphQL, refuse with the rate-limit sentence, exit 2. The GitHub CLI is the only fake."""
 
 import json
 from pathlib import Path
