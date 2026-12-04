@@ -3076,9 +3076,9 @@ class TestCliStateRefForge:
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
         board_command = ["board"]
 
-        def committed_at(sha: str) -> str:
+        def committed_at(sha: str) -> datetime:
             stamp = real_git(worktree, "log", "-1", "--format=%cI", sha).stdout.strip()
-            return datetime.fromisoformat(stamp).astimezone(UTC).isoformat()
+            return datetime.fromisoformat(stamp)
 
         assert issue_claim.main([*board_command, "--json"]) == 0
         payload = json.loads(capsys.readouterr().out)
@@ -3086,10 +3086,14 @@ class TestCliStateRefForge:
         assert landings.keys() == {first_number, second_number}
         assert landings[first_number]["sha"] == first_sha
         assert landings[first_number]["pull_request"] is None
-        assert landings[first_number]["committed_at"] == committed_at(first_sha)
+        assert datetime.fromisoformat(landings[first_number]["committed_at"]) == committed_at(
+            first_sha
+        )
         assert landings[second_number]["sha"] == second_sha
         assert landings[second_number]["pull_request"] is None
-        assert landings[second_number]["committed_at"] == committed_at(second_sha)
+        assert datetime.fromisoformat(landings[second_number]["committed_at"]) == committed_at(
+            second_sha
+        )
 
     @pytest.mark.parametrize("canonical_remote", ["origin", "hub"])
     def test_board_refuses_without_the_canonical_remotes_head(
