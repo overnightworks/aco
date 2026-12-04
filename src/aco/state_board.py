@@ -13,8 +13,7 @@ has no data for them. `find_landing` and the two pull-request listings answer no
 raising, as `board_read.build_board` and `check` call them for every read: "no pull requests exist
 here" is this adapter's honest answer, not a refusal; `lists_pull_requests` is `False`.
 `Board.recovery` -- purely pull-request-body-declared -- stays empty from that same emptiness.
-`Stage.CODE_LANDED` and the board's own Landungen view do not: both read
-`checkout.trunk_landings`'s trailer block from local git history instead.
+`Stage.CODE_LANDED` and the Landungen view read `checkout.trunk_landings` from git history instead.
 """
 
 from collections.abc import Iterable, Mapping
@@ -476,6 +475,7 @@ class StateRefBoard:
         raise forge.ForgeUnsupportedError("storage = state-ref has no pull request file listings")
 
     def find_landing(self, number: int) -> forge.Landing | None:
+        del number
         return None
 
     def landing(self, number: int) -> forge.Landing:
