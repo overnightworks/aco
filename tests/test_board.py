@@ -2550,7 +2550,7 @@ def test_an_idea_without_a_priority_label_follows_the_regular_score_order() -> N
 
 
 def test_highest_scored_actionable_skips_a_scopeless_sliceless_item() -> None:
-    """A higher-ranked, actionable item
+    """NEXT-23: A higher-ranked, actionable item
     naming neither `scope` nor a `[[slice]]` row is still `next`'s own top
     action (`scope unknown` and all), but `claim`/`start`'s own precedence
     check never stops on it -- it walks on to the highest-ranked *buildable*
@@ -2813,6 +2813,7 @@ def test_board_recovers_an_open_item_a_merged_pull_request_already_landed() -> N
 
 
 def test_a_non_ascii_digit_in_a_hash_reference_is_not_an_issue_number() -> None:
+    """Spec: LAND-78."""
     qualified = workboard.closing_references(f"Closes {REPOSITORY}#٣", REPOSITORY)
     work_item = workboard.parse_pull_request_classification("Work-Item: #٣", REPOSITORY)
     assert qualified == frozenset()
@@ -2820,9 +2821,9 @@ def test_a_non_ascii_digit_in_a_hash_reference_is_not_an_issue_number() -> None:
 
 
 def test_an_issue_number_past_the_int_digit_limit_is_no_issue_number() -> None:
+    """Spec: LAND-78."""
     number = "1" * 4301
     line = f"Work-Item: #{number}"
-
     assert workboard.closing_references(f"Closes #{number}", REPOSITORY) == frozenset()
     assert isinstance(
         workboard.parse_pull_request_classification(line, REPOSITORY), ClassificationDefect
@@ -2843,10 +2844,10 @@ def test_an_issue_number_past_the_int_digit_limit_is_no_issue_number() -> None:
 def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
     digits: int, is_reference: bool
 ) -> None:
+    """Spec: LAND-78."""
     number = "7" * digits
     parent_side = (4, int(number)) if is_reference else None
     slice_side = (int(number), 5) if is_reference else None
-
     assert workboard.slice_title_match(f"Title (#{number} Scheibe 4)") == parent_side
     assert workboard.slice_title_match(f"Scheibe 4 von #{number}") == parent_side
     assert workboard.slice_title_match(f"Title (#5 Scheibe {number})") == slice_side
@@ -2864,9 +2865,8 @@ def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
         pytest.param("#٣", id="non-ascii-digit"),
     ],
 )
-def test_a_trunk_trailer_number_past_the_digit_bound_is_a_classification_defect(
-    value: str,
-) -> None:
+def test_a_trunk_trailer_past_the_digit_bound_is_a_classification_defect(value: str) -> None:
+    """Spec: LAND-78."""
     assert isinstance(workboard.trunk_commit_classification((value,), ()), ClassificationDefect)
 
 
@@ -2923,7 +2923,7 @@ def test_trunk_commit_classification_reads_a_single_work_item_trailer() -> None:
 
 
 def test_trunk_commit_classification_lands_every_item_a_repeated_trailer_names() -> None:
-    """A trailer block that repeats `Work-Item:` lands every
+    """LAND-02: A trailer block that repeats `Work-Item:` lands every
     item it names, unlike a pull request body's single-item rule."""
     classification = workboard.trunk_commit_classification(("#10", "#11"), ())
     assert classification == workboard.TrunkWorkItemClassification((10, 11))
