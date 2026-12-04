@@ -1344,7 +1344,7 @@ def _trunk_history_repository(tmp_path: Path) -> Path:
 def test_trunk_landings_classify_merge_squash_and_rebase_commits_from_their_trailer_block_alone(
     tmp_path: Path,
 ) -> None:
-    """Against a real `file://`-reachable remote with
+    """LAND-01, LAND-02: Against a real `file://`-reachable remote with
     real merge, squash, and rebase history."""
     repo = _trunk_history_repository(tmp_path)
     trunk = "refs/remotes/hub/main"

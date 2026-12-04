@@ -562,8 +562,10 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
     landings = {row["item"]: row for row in payload["landings"]}
     assert landings.keys() == {10, 11}
     assert landings[10]["sha"] == "a" * 40
+    assert landings[10]["committed_at"] == "2026-08-29T00:00:00+00:00"
     assert landings[10]["pull_request"] is None
     assert landings[11]["sha"] is None
+    assert landings[11]["committed_at"] == "2026-08-18T00:00:00+00:00"
     assert landings[11]["pull_request"] == 90
 
 
@@ -4031,7 +4033,7 @@ def test_next_prints_a_cut_command_bash_runs_as_printed_and_cut_accepts(
 def test_next_prints_a_cut_command_cut_accepts_for_a_differing_next_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """NEXT-12: A block container whose own `next` line still names work in
+    """A block container whose own `next` line still names work in
     its own words, while its first uncut `[[slice]]` entry carries a
     different title, must still print a `cut` command that `cut` itself
     accepts and that links exactly that entry. Without `--row`, `cut` links
@@ -5327,6 +5329,7 @@ def _next_json_item_references(
 def test_next_json_names_a_cuttable_container_slice(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    """NEXT-12."""
     container = Issue(
         181,
         "Epic",
