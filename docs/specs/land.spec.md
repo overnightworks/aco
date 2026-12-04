@@ -21,8 +21,8 @@ and `canonical_remote` (`idea_label` and
 `merge_method` may change), `<title>` the pull request's own title, a "head" the pull request's own head commit read during
 preflight, `<actual>` that head's full sha, and `<reviewed>` the head its reviewers saw, the `--head` value lowercased: its
 full sha. "Checks" is every check run GitHub reports for the head sha
-(every page of `check-runs`), keeping the newest run (highest id) of each check
-name, plus every combined-status context
+(every page of `check-runs`), without those of a superseded workflow run (LANDCMD-103), keeping the
+newest run (highest id) of each check name, plus every combined-status context
 (`commits/<actual>/status`; an external context such as SonarCloud counts);
 "no checks" means both are empty. GitHub owns a check's own name -- no
 length this tool controls -- so each name is truncated to 40 characters
@@ -62,6 +62,7 @@ order `merge`, `squash`, `rebase`.
 | no CI checks at all | LANDCMD-04 |
 | a check still running | LANDCMD-05 |
 | a check finished neither successful nor skipped | LANDCMD-06 |
+| a check run of a workflow run a newer run of the same workflow and event superseded | LANDCMD-103 |
 | the gate is adopted and only `quality / verdict`, with or without `quality / sonar`, did not succeed | LANDCMD-79, LANDCMD-80, LANDCMD-92, LANDCMD-93 |
 | pull request's own shape (classification line, cross-repository head, target branch) invalid | LANDCMD-07 (LAND-06..13, 32, 91, cited) |
 | the head removes `<path>`, changes `storage` or `canonical_remote` in it, or carries an invalid one | LANDCMD-22, LANDCMD-23, LANDCMD-24 |
@@ -135,12 +136,13 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-04: A pull request exposing no CI checks against its own head commit refuses `pull request #<n> exposes no CI checks; cannot verify green CI`, exit `2`.
 - LANDCMD-05: A pull request with one or more checks not yet completed refuses `pull request #<n> has checks still running: <name>, <name>; wait for every check to succeed`, exit `2`.
 - LANDCMD-06: Once all checks completed, one neither successful nor skipped refuses `pull request #<n> has non-successful checks: <name> (<conclusion>); land only after every check succeeds`, exit `2`.
-- LANDCMD-56: Of several check runs with one name on the head, only the newest (highest id) counts: a red run a later green one replaced never refuses, a newer red one always does.
+- LANDCMD-56: Among the check runs LANDCMD-103 admits, of several with one name only the newest (highest id) counts: a red run a later green one replaced never refuses, a newer red one always does.
 - LANDCMD-07: This pull request's own shape decides its classification, exactly as `check <pr>` reads it (LAND-06..13, 32, 91): a shape defect refuses `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-22: After LANDCMD-07, a head without `<path>` refuses `pull request #<n> removes <path>; aco land cannot release its claim across that change`, exit `2` (E-LANDCMD-22).
 - LANDCMD-23: A head changing `storage` or `canonical_remote` in `<path>` refuses `pull request #<n> changes <setting> in <path>; aco land cannot release its claim across that change`, exit `2`.
 - LANDCMD-24: A head `<path>` the pin's own validator refuses prints `pull request #<n> carries an invalid <path>: <detail>`, exit `2`.
 - LANDCMD-08: A classified work item that is not open refuses `work item #<n> is not open; it cannot be landed`, exit `2`; an issue-less pull request skips this check.
+- LANDCMD-103: An Actions check run counts only when its workflow run is the newest (highest id) of its workflow and event on the head, whatever its name (E-LANDCMD-103); LANDCMD-58's push filter applies first; other apps' check runs and statuses always count.
 - LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
 - LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent or role, no coordinator override, refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.
@@ -332,6 +334,22 @@ $ git log -1 --format=%B refs/aco/state | grep '^lane_uncovered'
 lane_uncovered: 1
 exit 0
 ```
+
+### E-LANDCMD-103 — a superseded run's cancelled job does not refuse
+
+Setup: bare-remote, fake `gh`, pull request `#12` whose head carries run A of the workflow `ci` (event `pull_request`, a check run `github.job` concluded `cancelled`) and a newer run B of `ci` on the same event (every check `success`, none named `github.job`)
+
+```console
+$ aco land 12 --head <sha>
+RELEASED issue #72: <claim-id>
+freed: none
+next: none
+worktree: removed
+merged: <sha>
+exit 0
+```
+
+With B's check `verdict` still running, `aco land` refuses `pull request #12 has checks still running: verdict; wait for every check to succeed`, exit `2`, never on `github.job`.
 
 ### E-LANDCMD-74 — a draft pull request refuses and names the step that readies it
 

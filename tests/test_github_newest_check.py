@@ -12,16 +12,19 @@ from aco.github import GitHubForge
 
 CHECK_RUNS_PATH = f"repos/{REPOSITORY}/commits/{MERGE_COMMIT_SHA}/check-runs"
 STATUS_PATH = f"repos/{REPOSITORY}/commits/{MERGE_COMMIT_SHA}/status"
+WORKFLOW_RUNS_PATH = f"repos/{REPOSITORY}/actions/runs"
 
 
 def check_run_forge(runs: list[dict[str, object]]) -> GitHubForge:
     """A real adapter whose transport answers `check-runs` with `runs`, page by page as the
-    request's `per_page` selects, and reports no combined-status context."""
+    request's `per_page` selects, and reports no workflow run and no combined-status context."""
 
     def fake_run(arguments: list[str], *, input_data: bytes | None = None) -> str:
         path = arguments[1]
         if path.startswith(CHECK_RUNS_PATH):
             return paged_listing(arguments, runs)
+        if path.startswith(WORKFLOW_RUNS_PATH):
+            return paged_listing(arguments, [])
         assert path == STATUS_PATH
         return json.dumps({"state": "pending", "total": 0})
 

@@ -28,7 +28,7 @@ def other_app_check(run_id: int, name: str, conclusion: str) -> dict[str, object
 
 
 def workflow_run(event: str, suite: int) -> dict[str, object]:
-    return {"event": event, "suite": suite}
+    return {"id": suite, "workflow": 7, "event": event, "suite": suite}
 
 
 @dataclass(frozen=True)
@@ -104,7 +104,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         pytest.param(
             TrunkRead(
                 [actions_check(1, "CI", "success", PUSH_SUITE)],
-                '{"suite": 501, "event": null}',
+                '{"id": 1, "workflow": 7, "suite": 501, "event": null}',
                 "trunk: unreadable at {sha7}: GitHub returned a malformed workflow run\n",
             ),
             id="a-workflow-run-without-an-event-is-unreadable",

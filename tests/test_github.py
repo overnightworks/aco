@@ -29,8 +29,9 @@ from github_pages import (
 )
 from process_fixtures import UnstoppableProcess, reap
 
-from aco import forge, github, process, workboard
+from aco import forge, github, github_actions, process, workboard
 from aco.body import ItemKind
+from aco.github_actions import CHECK_RUNS_JQ
 from aco.protocol import ClaimError
 
 GitHubForge = github.GitHubForge
@@ -560,6 +561,9 @@ def test_github_adapter_fails_loud_on_a_malformed_issue_comment() -> None:
 
 _READINESS_PULL_REQUEST_PATH = f"repos/{REPOSITORY}/pulls/57"
 _READINESS_CHECK_RUNS_PATH = f"repos/{REPOSITORY}/commits/{MERGE_COMMIT_SHA}/check-runs"
+_READINESS_WORKFLOW_RUNS_PATH = (
+    f"repos/{REPOSITORY}/actions/runs?head_sha={MERGE_COMMIT_SHA}&per_page=100"
+)
 _READINESS_STATUS_PATH = f"repos/{REPOSITORY}/commits/{MERGE_COMMIT_SHA}/status"
 
 
@@ -606,6 +610,8 @@ def _readiness_client(
         path = arguments[1]
         if path == _READINESS_PULL_REQUEST_PATH:
             return pull_request
+        if path.startswith(_READINESS_WORKFLOW_RUNS_PATH):
+            return listing_pages(arguments, [])
         if path.startswith(_READINESS_CHECK_RUNS_PATH):
             return listing_pages(arguments, check_run_listing)
         if path == _READINESS_STATUS_PATH:
@@ -617,10 +623,8 @@ def _readiness_client(
 
 
 def test_github_adapter_reads_landing_readiness_from_the_pull_request_and_its_checks() -> None:
-    """`landing_readiness` reads the pull request itself (open state, head sha, mergeable
-    state), the check-runs endpoint against that same head sha, and the combined commit
-    status -- never `gh pr checks`, which reads the pull request's current head rather than
-    the one this call pins."""
+    """`landing_readiness` reads the pull request, then its head sha's workflow runs, check runs and
+    combined status -- never `gh pr checks`, which reads the pull request's current head."""
     client, calls = _readiness_client(
         check_run_pages={1: [{"id": 1, "name": "build", "conclusion": "success"}]},
         statuses=[],
@@ -635,15 +639,8 @@ def test_github_adapter_reads_landing_readiness_from_the_pull_request_and_its_ch
             "--jq",
             "{state,draft:.draft,headSha:.head.sha,mergeableState:.mergeable_state}",
         ],
-        [
-            "api",
-            f"{_READINESS_CHECK_RUNS_PATH}?per_page=100",
-            "-i",
-            "--jq",
-            '.check_runs[] | {id,name,suite:(if .app.slug == "github-actions" '
-            'then .check_suite.id else null end),conclusion:(if .status == "completed" '
-            "then .conclusion else null end)}",
-        ],
+        ["api", _READINESS_WORKFLOW_RUNS_PATH, "-i", "--jq", github_actions.WORKFLOW_RUNS_JQ],
+        ["api", f"{_READINESS_CHECK_RUNS_PATH}?per_page=100", "-i", "--jq", CHECK_RUNS_JQ],
         [
             "api",
             _READINESS_STATUS_PATH,
@@ -722,7 +719,7 @@ def _raw_status_client(*, summary: str, names_page: str) -> GitHubForge:
         path = arguments[1]
         if path == _READINESS_PULL_REQUEST_PATH:
             return json.dumps(_pull_request())
-        if path.startswith(_READINESS_CHECK_RUNS_PATH):
+        if path.startswith((_READINESS_CHECK_RUNS_PATH, _READINESS_WORKFLOW_RUNS_PATH)):
             return ""
         if path == _READINESS_STATUS_PATH:
             return summary
