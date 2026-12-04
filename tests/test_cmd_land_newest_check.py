@@ -1,17 +1,12 @@
 """What `aco land` judges of the check runs on the head: several runs of a name, each conclusion."""
 
-import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY
 from cli_fixtures import run_cli
 from github_fixtures import MERGE_COMMIT_SHA, FakeForge, landed_world
-from github_pages import listing_answer
-
-from aco import forge, github
-from aco.github import GitHubForge
+from github_pages import actions_check, checks_client, other_app_check, workflow_run
 
 RELEASED = (
     "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\nmerged: {merged}\n"
@@ -42,42 +37,13 @@ class RunsCase:
     workflow_runs: list[dict[str, object]] = field(default_factory=list)
 
 
-def listing_of(arguments: list[str], rows: list[dict[str, object]]) -> str:
-    return listing_answer(arguments, "\n".join(json.dumps(row) for row in rows))
-
-
-def checks_read_from(
-    runs: list[dict[str, object]], workflow_runs: list[dict[str, object]]
-) -> tuple[forge.CheckRun, ...]:
-    """What the adapter reads for the head when GitHub answers `check-runs` with `runs` and
-    `actions/runs` with `workflow_runs`."""
-
-    def transport(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        if "check-runs" in arguments[1]:
-            return listing_of(arguments, runs)
-        if "actions/runs" in arguments[1]:
-            return listing_of(arguments, workflow_runs)
-        return json.dumps({"state": "pending", "total": 0})
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=transport)
-    return client.commit_checks(MERGE_COMMIT_SHA)
-
-
 SUPERSEDED_SUITE = 61
 NEWER_SUITE = 62
 PULL_REQUEST_EVENT = "pull_request"
 
 
-def job_check(run_id: int, name: str, conclusion: str | None, suite: int) -> dict[str, object]:
-    return {"id": run_id, "name": name, "conclusion": conclusion, "suite": suite}
-
-
-def workflow_run(run_id: int, workflow: int, event: str, suite: int) -> dict[str, object]:
-    return {"id": run_id, "workflow": workflow, "event": event, "suite": suite}
-
-
-CANCELLED_JOB = job_check(1, "github.job", "cancelled", SUPERSEDED_SUITE)
-NEWER_GREEN_JOB = job_check(2, "verdict", "success", NEWER_SUITE)
+CANCELLED_JOB = actions_check(1, "github.job", "cancelled", SUPERSEDED_SUITE)
+NEWER_GREEN_JOB = actions_check(2, "verdict", "success", NEWER_SUITE)
 SUPERSEDED_RUN = workflow_run(100, 7, PULL_REQUEST_EVENT, SUPERSEDED_SUITE)
 NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
 
@@ -120,7 +86,7 @@ NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
         ),
         pytest.param(
             RunsCase(
-                [CANCELLED_JOB, job_check(2, "verdict", None, NEWER_SUITE)],
+                [CANCELLED_JOB, actions_check(2, "verdict", None, NEWER_SUITE)],
                 2,
                 "",
                 "ERROR: pull request #12 has checks still running: verdict; wait for every check "
@@ -156,7 +122,7 @@ NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
                 [
                     CANCELLED_JOB,
                     NEWER_GREEN_JOB,
-                    {"id": 3, "name": "CodeQL", "conclusion": "failure", "suite": None},
+                    other_app_check(3, "CodeQL", "failure"),
                 ],
                 2,
                 "",
@@ -216,7 +182,7 @@ def assert_land_outcome(
 
     def arrange(client: FakeForge, _head: str) -> None:
         readiness = client.readiness_by_number[12]
-        checks = checks_read_from(case.runs, case.workflow_runs)
+        checks = checks_client(case.runs, case.workflow_runs).commit_checks(MERGE_COMMIT_SHA)
         client.readiness_by_number[12] = replace(readiness, checks=checks)
 
     landed = landed_world(github_clone, bare_remote, monkeypatch, extra_arrange=arrange)

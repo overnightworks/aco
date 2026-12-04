@@ -1,34 +1,21 @@
 """What `aco land` reports about a trunk whose commit also carries manual workflow runs."""
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY
 from cli_fixtures import real_git, run_cli
 from github_fixtures import Checks, FakeForge, landed_world
-from github_pages import listing_answer
+from github_pages import actions_check, checks_client, other_app_check, workflow_run
 
-from aco import forge, github
-from aco.github import GitHubForge
+from aco import forge
 
 RELEASED = "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\n"
 PUSH_SUITE = 501
 MANUAL_SUITE = 502
-
-
-def actions_check(run_id: int, name: str, conclusion: str, suite: int) -> dict[str, object]:
-    return {"id": run_id, "name": name, "conclusion": conclusion, "suite": suite}
-
-
-def other_app_check(run_id: int, name: str, conclusion: str) -> dict[str, object]:
-    return {"id": run_id, "name": name, "conclusion": conclusion, "suite": None}
-
-
-def workflow_run(event: str, suite: int) -> dict[str, object]:
-    return {"id": suite, "workflow": 7, "event": event, "suite": suite}
+PUSH_RUN = workflow_run(1, 7, "push", PUSH_SUITE)
+MANUAL_RUN = workflow_run(2, 7, "workflow_dispatch", MANUAL_SUITE)
 
 
 @dataclass(frozen=True)
@@ -41,22 +28,7 @@ class TrunkRead:
 def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
     """The adapter's trunk read of `sha`, answered with the `push_only` the caller passes,
     when GitHub gives `read`'s rows."""
-
-    def transport(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        path = arguments[1]
-        if "check-runs" in path:
-            return listing_answer(arguments, "\n".join(json.dumps(row) for row in read.check_runs))
-        if "actions/runs" in path:
-            if isinstance(read.workflow_runs, forge.ForgeError):
-                raise read.workflow_runs
-            if isinstance(read.workflow_runs, str):
-                return listing_answer(arguments, read.workflow_runs)
-            return listing_answer(
-                arguments, "\n".join(json.dumps(row) for row in read.workflow_runs)
-            )
-        return json.dumps({"state": "pending", "total": 0})
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=transport)
+    client = checks_client(read.check_runs, read.workflow_runs)
 
     def reading(push_only: bool) -> Checks:
         try:
@@ -76,7 +48,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
                     actions_check(1, "Gate", "failure", MANUAL_SUITE),
                     actions_check(2, "CI", "success", PUSH_SUITE),
                 ],
-                [workflow_run("workflow_dispatch", MANUAL_SUITE), workflow_run("push", PUSH_SUITE)],
+                [MANUAL_RUN, PUSH_RUN],
             ),
             id="a-manual-run-refusal-is-not-red",
         ),
@@ -86,7 +58,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
                     actions_check(1, "Image", "success", PUSH_SUITE),
                     actions_check(2, "Image", "skipped", MANUAL_SUITE),
                 ],
-                [workflow_run("push", PUSH_SUITE), workflow_run("workflow_dispatch", MANUAL_SUITE)],
+                [PUSH_RUN, MANUAL_RUN],
             ),
             id="a-manual-skipped-job-does-not-hide-the-push-job",
         ),
@@ -96,7 +68,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
                     actions_check(1, "Image", "failure", PUSH_SUITE),
                     actions_check(2, "Image", "success", MANUAL_SUITE),
                 ],
-                [workflow_run("push", PUSH_SUITE), workflow_run("workflow_dispatch", MANUAL_SUITE)],
+                [PUSH_RUN, MANUAL_RUN],
                 "trunk: red at {sha7}: Image (failure)\n",
             ),
             id="a-newer-manual-job-does-not-hide-a-failed-push-job",
@@ -112,7 +84,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         pytest.param(
             TrunkRead(
                 [{"id": 1, "name": "CI", "conclusion": "failure", "suite": "x"}],
-                [workflow_run("push", PUSH_SUITE)],
+                [PUSH_RUN],
                 "trunk: unreadable at {sha7}: GitHub returned a malformed check run\n",
             ),
             id="a-malformed-check-suite-is-unreadable",
@@ -120,7 +92,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         pytest.param(
             TrunkRead(
                 [actions_check(1, "Image", "failure", PUSH_SUITE)],
-                [workflow_run("push", PUSH_SUITE)],
+                [PUSH_RUN],
                 "trunk: red at {sha7}: Image (failure)\n",
             ),
             id="a-failed-push-job-is-red",
