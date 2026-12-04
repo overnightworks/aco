@@ -6408,6 +6408,35 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     assert len(remaining) == len(_LANDING_ITEM_NUMBERS) - 1
 
 
+def test_release_merged_json_names_the_landed_commit_under_the_state_ref_pin(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """Spec: REL-36. The `outcome` of a state-ref `--merged` release reads `landed <sha>`
+    while its `reason` stays `merged`."""
+    repo, _client = _landing_scenario(monkeypatch, tmp_path)
+    sha = real_git(repo, "rev-parse", "main~2").stdout.strip()
+
+    status = issue_claim.main(
+        [
+            "release",
+            "10",
+            "--agent",
+            "Codex Sol",
+            "--claim-id",
+            "claim-10",
+            "--merged",
+            sha,
+            "--json",
+        ]
+    )
+
+    assert status == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert (payload["outcome"], payload["reason"]) == (f"landed {sha}", "merged")
+
+
 @pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
 @pytest.mark.parametrize(
     ("unrelated_blocked_by", "refusal"),
@@ -8504,6 +8533,7 @@ def test_release_merged_reports_the_json_freed_list_and_next_pick(
     capsys: pytest.CaptureFixture[str],
     scenario: ReleaseFreedScenario,
 ) -> None:
+    """Spec: REL-20."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
