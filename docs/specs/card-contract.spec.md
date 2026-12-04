@@ -4,12 +4,12 @@
 
 ## Behavior table
 
-| state \ trigger | `card_schema` | `card_defects` | `card_hash` | `AskArguments` or `AskAnswer` read from JSON | import |
+| state \ trigger | `card_schema` or `ask_arguments_schema` | `card_defects` | `card_hash` | `AskArguments` or `AskAnswer` read from JSON | import |
 |---|---|---|---|---|---|
 | a valid card | CARD-02 | CARD-03 | CARD-07 | CARD-12, CARD-13 | — |
 | a card value the grammar refuses | — | CARD-03, CARD-04 | CARD-08 | CARD-12 | — |
 | a card that is no object, or with an unknown or state key | — | CARD-05, CARD-06 | CARD-08 | CARD-12 | — |
-| arguments that fit or do not | — | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13 | — |
+| arguments that fit or do not | CARD-17 | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13 | — |
 | an answer | — | — | — | CARD-14, CARD-15 | — |
 | the module is imported | — | — | — | — | CARD-01, CARD-16 |
 
@@ -17,7 +17,7 @@
 
 Decided by the head.
 
-- CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `card_defects`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
+- CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `ask_arguments_schema()`, `card_defects`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
 - CARD-02: `card_schema()` holds `text`, the option-line card keys and 2 to 4 `options`, each required as an open option line requires it, with `additionalProperties` false at both levels.
 - CARD-03: A card of only card keys has the defects of the same open option line in an item body, in that order, named under `card` instead of `expectation[<i>]` (see E-CARD-03).
 - CARD-04: `card.option[<n>]` names the n-th entry of `options`, as stdio `ask` names it.
@@ -33,6 +33,7 @@ Decided by the head.
 - CARD-09: `ask` arguments are exactly `repository`, `item`, `asked_by`, `asked_on` and `card`; another key is `unknown key <key>`, sorted, and a missing one `<key> is required`.
 - CARD-10: A wrong value prints `repository must be a string`, `item must be an integer` (a boolean too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
 - CARD-11: An `asked_by` that is no role as BODY-141 rules prints `asked_by must be one unpadded non-empty line of at most 512 characters` (see E-CARD-02).
+- CARD-17: `ask_arguments_schema()` is an object schema with exactly the required properties `repository`, `item`, `asked_by`, `asked_on` and `card`, no additional property, `card` as `card_schema()`; `AskArguments.from_json` judges what it cannot state.
 - CARD-12: A refused read raises `CardContractError` naming every defect: unknown keys, then `repository`, `item`, `asked_by`, `asked_on` and `card` in that order; nothing is returned.
 - CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level; writing them as JSON gives a deep copy.
 - CARD-14: The answer is `card_hash` and `written`, true when the card was new; reading it refuses an unknown key, a `card_hash` that is no content hash and a `written` that is no boolean.

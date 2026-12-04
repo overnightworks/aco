@@ -13,7 +13,7 @@ from typing import TypeGuard
 
 from .protocol import has_line_control
 
-_DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
+DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 FILE_EXTENSIONS = (
     "py",
@@ -98,7 +98,7 @@ def is_one_line(text: str) -> bool:
 
 def written_day(value: object) -> date | None:
     """The day `value` writes as `YYYY-MM-DD` in ASCII digits, `None` for any other text."""
-    if not isinstance(value, str) or _DAY_PATTERN.fullmatch(value) is None:
+    if not isinstance(value, str) or DAY_PATTERN.fullmatch(value) is None:
         return None
     try:
         return date.fromisoformat(value)

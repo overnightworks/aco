@@ -14,7 +14,13 @@ from types import MappingProxyType
 from typing import cast
 
 from . import expectation_grammar as grammar
-from .card_rules import ASKED_BY, asked_by_defect, written_day
+from .card_rules import (
+    ASKED_BY,
+    ASKED_BY_MAXIMUM_LENGTH,
+    DAY_PATTERN,
+    asked_by_defect,
+    written_day,
+)
 
 _CARD = "card"
 _CARD_NOT_AN_OBJECT = "card must be an object"
@@ -75,6 +81,25 @@ def card_schema() -> dict[str, object]:
             ),
             grammar.OPTIONS,
         ],
+        "additionalProperties": False,
+    }
+
+
+def ask_arguments_schema() -> dict[str, object]:
+    """The JSON schema of the `ask` arguments: what JSON Schema can state of them, `card` as
+    `card_schema()`. Whether a date exists and which characters a line may hold stay with
+    `AskArguments.from_json`."""
+    properties: dict[str, object] = {
+        "repository": {"type": "string"},
+        "item": {"type": "integer"},
+        ASKED_BY: {"type": "string", "maxLength": ASKED_BY_MAXIMUM_LENGTH},
+        grammar.ASKED_ON: {"type": "string", "pattern": f"^{DAY_PATTERN.pattern}$"},
+        _CARD: card_schema(),
+    }
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
         "additionalProperties": False,
     }
 

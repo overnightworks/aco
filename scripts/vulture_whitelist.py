@@ -62,7 +62,8 @@ no command calls yet; its tests drive them.
 record: `asdict` serializes every dataclass field whether or not any function reads it back
 by name.
 
-`AskArguments` and `AskAnswer` with their `from_json` and `to_json` are part of
+`ask_arguments_schema`, `AskArguments` and `AskAnswer` with their `from_json` and `to_json`
+are part of
 CARD-01's public surface, `aco.card_contract`, which Board imports from outside this
 package; no code of this package calls them.
 """
@@ -73,7 +74,7 @@ from aco.board.server import BoardRequestHandler as _BoardApiRequestHandler
 from aco.board.server import BoardServer
 from aco.board_priority import Level
 from aco.body import Size
-from aco.card_contract import AskAnswer, AskArguments
+from aco.card_contract import AskAnswer, AskArguments, ask_arguments_schema
 from aco.expectation_grammar import DecisionKind, RulingVia
 from aco.forge import UnqueuedPullRequest
 from aco.github import GitHubForge
@@ -181,6 +182,7 @@ _referenced_only_for_vulture = (
     CallRecord.method,
     CallRecord.url_template,
     CallRecord.uncached,
+    ask_arguments_schema,
     AskArguments.from_json,
     AskArguments.to_json,
     AskAnswer.from_json,
