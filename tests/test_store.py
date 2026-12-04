@@ -762,11 +762,9 @@ def test_fetch_state_rejects_a_stored_scope_entry_valid_scope_refuses(
     bare_remote: Path, worktree: Path
 ) -> None:
     """Spec: CLAIM-70. The other half of the claim scope canonicalization: a stored scope only
-    reads as a
-    legacy record when `valid_scope` itself would still accept it, just unsorted -- content
-    it would refuse from a fresh request (here an absolute path) fails
-    loud on read too, named by the claim key, never silently passed
-    through."""
+    reads as a legacy record when `valid_scope` itself would still accept it, just unsorted
+    -- content it would refuse from a fresh request (here an absolute path) fails loud on
+    read too, named by the claim key, never silently passed through."""
     schema_blob = blob(worktree, b"version = 2\n")
     sha = "c" * 40
     claim_content = (

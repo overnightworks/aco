@@ -90,9 +90,8 @@ def test_outbound_text_rejects_controlled_or_overlong_fields(invalid: str) -> No
 )
 def test_claim_branch_must_be_a_safe_git_ref(branch: object, match: str) -> None:
     """Spec: CLAIM-57. `valid_branch` guards every branch that reaches a claim --
-    `cmd_claim._request`
-    is its live caller, taking the value from `--branch` or the checked-out
-    branch name, neither of which this repository controls."""
+    `cmd_claim._request` is its live caller, taking the value from `--branch` or the
+    checked-out branch name, neither of which this repository controls."""
     with pytest.raises(InvalidClaimMarkerError, match=match):
         protocol.valid_branch({"branch": branch})
 
