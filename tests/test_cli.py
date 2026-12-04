@@ -492,7 +492,7 @@ def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A trunk commit's own
+    """LAND-01, LAND-42: A trunk commit's own
     `Work-Item:` trailer lands an item even when no merged pull request body
     names it -- `landed_references` unions the trunk-derived set
     (`entry.item` of each `BoardBuildInputs.trunk_landing_items` entry)
@@ -521,7 +521,7 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
 def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under `github`, a trunk-trailer landing (#10)
+    """LAND-42, LAND-44, LAND-54: Under `github`, a trunk-trailer landing (#10)
     and an older-style squash pull request with no trailer of its own (#11)
     both show as one row each in `board --json`'s `landings` array -- the
     trailer path winning for #10 even though pull request #89 also plainly
@@ -1088,7 +1088,7 @@ def test_next_reports_the_highest_scored_actionable_item(
 def test_next_json_pins_the_raw_envelope_text_for_a_work_item_success(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """The raw bytes `next` prints on success (OUT-nn's own key order,
+    """NEXT-14, NEXT-44: The raw bytes `next` prints on success (OUT-nn's own key order,
     `ok`/`reason` first, and its trailing newline), not just the parsed dict
     `test_next_reports_the_highest_scored_actionable_item` already covers."""
     _configured_board_client(
@@ -3692,7 +3692,7 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
 def test_help_text_names_the_refusal_or_source_it_documents(
     capsys: pytest.CaptureFixture[str], command: str, substrings: tuple[str, ...]
 ) -> None:
-    """`claim --help`, `rescope --help` and `release --help` each name, in prose,
+    """NEXT-40: `claim --help`, `rescope --help` and `release --help` each name, in prose,
     the refusal or derivation source their own behaviour documents -- the
     out-of-order and wide-scope refusals, where an omitted `--scope` comes
     from, and which branches lane mode accepts; `next --help` names the label
@@ -4031,7 +4031,7 @@ def test_next_prints_a_cut_command_bash_runs_as_printed_and_cut_accepts(
 def test_next_prints_a_cut_command_cut_accepts_for_a_differing_next_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A block container whose own `next` line still names work in
+    """NEXT-12: A block container whose own `next` line still names work in
     its own words, while its first uncut `[[slice]]` entry carries a
     different title, must still print a `cut` command that `cut` itself
     accepts and that links exactly that entry. Without `--row`, `cut` links
@@ -4705,7 +4705,7 @@ def test_state_ref_next_prints_cuts_bash_runs_as_printed_and_cut_accepts(
     tmp_path: Path,
     advice_marker: str,
 ) -> None:
-    """Under a state-ref board a slice
+    """NEXT-31, NEXT-34: Under a state-ref board a slice
     title starting with `-` still reaches the child whole, and a second
     cuttable container behind the first action is named under `SKIPPED` with
     its own `cut`, never `container; claim a child` -- each command running
@@ -4760,7 +4760,7 @@ def test_state_ref_next_names_a_slice_row_line_with_a_control_character_instead_
     field: str,
     text: str,
 ) -> None:
-    """A first
+    """NEXT-32: A first
     uncut row whose title or `done_when`, stored before `item edit` refused
     it, holds a line break or another control character would split the
     printed `cut` over two lines, hand it to the terminal raw, or be refused
@@ -4886,7 +4886,7 @@ def test_state_ref_next_text_hands_the_terminal_no_raw_control_character(
 def test_state_ref_next_json_shares_the_quoted_skipped_prose(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The `SKIPPED` reason is
+    """NEXT-34: The `SKIPPED` reason is
     prose text and `--json` share, so its quoted slice title carries `"` and
     `\\` escaped."""
     issue_claim.main(["next", "--json"])
@@ -5279,7 +5279,7 @@ def test_state_ref_next_pulls_past_an_item_waiting_on_the_operator_and_claim_doe
 def test_state_ref_next_json_names_items_by_the_ids_its_text_prints(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under a state-ref board every item `next --json`
+    """NEXT-35: Under a state-ref board every item `next --json`
     names -- the action, a `parallel` candidate, a `scope_unknown` one, a
     `close` one, a `skipped` one -- is the `aco-xxxxxx` id the text prints,
     never the integer behind it."""
@@ -5438,7 +5438,7 @@ def test_next_json_closes_a_container_with_no_slice_row_whose_next_line_names_wo
 def test_next_caps_the_parallel_text_list_at_three_and_counts_the_rest(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Text cap: five mutually disjoint candidates --
+    """NEXT-10: Text cap: five mutually disjoint candidates --
     the text form names only the first three, in board order, plus a
     trailing count; `--json` still carries every one with its full scope."""
     alpha = board_issue(60, "Alpha", complete_contract("Ship Alpha.", scope=["alpha/a.py"]))
@@ -6383,7 +6383,7 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     landing_ref: str,
     use_sha: bool,
 ) -> None:
-    """LAND-47, LAND-52: a merge, squash, or rebase
+    """LAND-47, LAND-52, LAND-59: a merge, squash, or rebase
     landing carrying `Work-Item:`/`aco-xxxxxx` in the trunk closes its item
     and releases its claim in one commit, one CAS, whether `--merged` names
     the exact sha or is given bare (the newest trunk commit naming this
@@ -6432,7 +6432,7 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     refusal: str,
     as_json: bool,
 ) -> None:
-    """LAND-65, PIN-17, PIN-34: an unrelated item whose stored
+    """LAND-65, LAND-50, PIN-17, PIN-34: an unrelated item whose stored
     blockers the board read refuses -- one `items/` lacks, or one named
     twice -- leaves the committed landing standing and prints one neutral
     hint naming no forge, whose advice bash runs as printed and which reads
@@ -7240,7 +7240,7 @@ def test_release_merged_under_the_state_ref_pin_requires_an_issue(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """An issue-less lane has no state-ref item to close, so
+    """LAND-56: An issue-less lane has no state-ref item to close, so
     `--merged` under `storage = "state-ref"` refuses it by name rather than
     resolving a trunk walk that could never apply."""
     repo = _landing_repository(tmp_path)

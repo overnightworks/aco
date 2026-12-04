@@ -3023,7 +3023,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """The trunk-derived landed set applies under
+        """LAND-01, LAND-42: The trunk-derived landed set applies under
         `storage = state-ref` exactly as under GitHub --
         `checkout.trunk_landings` reads the real `main` history independent
         of which forge names the item, so a trailer-carrying commit lands a
@@ -3052,7 +3052,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """Two trailer-carrying trunk commits each land
+        """LAND-44, LAND-54: Two trailer-carrying trunk commits each land
         their own item under `storage = state-ref` -- `board --json`'s
         `landings` array reads `checkout.trunk_landings` directly, one row
         per item with its own sha and no `pull_request`, independent of any

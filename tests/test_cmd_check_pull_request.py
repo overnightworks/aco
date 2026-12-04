@@ -205,7 +205,8 @@ def test_a_pull_request_declaring_a_claimed_item_or_lane_is_accepted(
 def test_a_pull_request_without_one_valid_classification_is_refused(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-06, LAND-07, LAND-08, LAND-09, LAND-10, LAND-11, LAND-12, LAND-13, CHECK-01"""
+    """Spec: LAND-06, LAND-07, LAND-08, LAND-09, LAND-10, LAND-11, LAND-12, LAND-13,
+    LAND-32, CHECK-01"""
     check_pull_request(case, flags)
 
 

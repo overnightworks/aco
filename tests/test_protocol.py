@@ -655,5 +655,5 @@ def test_an_exclusive_claim_refuses_any_holder_of_its_branch_and_replays_unchang
 def test_decimal_number_reads_only_ascii_digits_up_to_the_bound(
     text: str, number: int | None
 ) -> None:
-    """Spec: CLAIM-64, REL-60."""
+    """Spec: CLAIM-64, REL-60, LAND-78."""
     assert protocol.decimal_number_or_none(text) == number

@@ -84,6 +84,7 @@ def test_a_claimed_item_with_an_operator_wait_names_the_step_as_its_waiting_reas
 
 
 def test_the_label_without_an_operator_wait_holds_nothing() -> None:
+    """NEXT-61"""
     board, item = _item(None, date(2026, 11, 15), (workboard.NEEDS_OPERATOR_LABEL,))
 
     assert not item.waits_on_operator

@@ -2579,7 +2579,7 @@ def test_an_idea_without_a_priority_label_follows_the_regular_score_order() -> N
 
 
 def test_highest_scored_actionable_skips_a_scopeless_sliceless_item() -> None:
-    """A higher-ranked, actionable item
+    """NEXT-23: A higher-ranked, actionable item
     naming neither `scope` nor a `[[slice]]` row is still `next`'s own top
     action (`scope unknown` and all), but `claim`/`start`'s own precedence
     check never stops on it -- it walks on to the highest-ranked *buildable*
@@ -2952,7 +2952,7 @@ def test_trunk_commit_classification_reads_a_single_work_item_trailer() -> None:
 
 
 def test_trunk_commit_classification_lands_every_item_a_repeated_trailer_names() -> None:
-    """A trailer block that repeats `Work-Item:` lands every
+    """LAND-02: A trailer block that repeats `Work-Item:` lands every
     item it names, unlike a pull request body's single-item rule."""
     classification = workboard.trunk_commit_classification(("#10", "#11"), ())
     assert classification == workboard.TrunkWorkItemClassification((10, 11))
