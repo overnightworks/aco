@@ -491,12 +491,11 @@ def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A trunk commit's own
-    `Work-Item:` trailer lands an item even when no merged pull request body
-    names it -- `landed_references` unions the trunk-derived set
-    (`entry.item` of each `BoardBuildInputs.trunk_landing_items` entry)
-    with the PR-derived one, so the union still holds an item a merge/squash
-    commit landed without a matching pull request body."""
+    """LAND-01, LAND-42, LAND-51: A trunk commit's own `Work-Item:` trailer lands an
+    item even when no merged pull request body names it -- `landed_references`
+    unions the trunk-derived set (`entry.item` of each
+    `BoardBuildInputs.trunk_landing_items` entry) with the PR-derived one -- and
+    the trailer alone never puts the open item into `recovery`."""
     _single_item_board_environment(monkeypatch, tmp_path)
     monkeypatch.setattr(
         checkout,
@@ -513,14 +512,14 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    ten = next(item for item in payload["items"] if item["number"] == 10)
-    assert ten["stage"] == "code-landed"
+    assert [item["stage"] for item in payload["items"] if item["number"] == 10] == ["code-landed"]
+    assert payload["recovery"] == []
 
 
 def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under `github`, a trunk-trailer landing (#10)
+    """LAND-42, LAND-44, LAND-54: Under `github`, a trunk-trailer landing (#10)
     and an older-style squash pull request with no trailer of its own (#11)
     both show as one row each in `board --json`'s `landings` array -- the
     trailer path winning for #10 even though pull request #89 also plainly
@@ -558,12 +557,11 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
 
     assert issue_claim.main([*board_command, "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    landings = {row["item"]: row for row in payload["landings"]}
-    assert landings.keys() == {10, 11}
-    assert landings[10]["sha"] == "a" * 40
-    assert landings[10]["pull_request"] is None
-    assert landings[11]["sha"] is None
-    assert landings[11]["pull_request"] == 90
+    fields = ("sha", "committed_at", "pull_request")
+    assert {row["item"]: tuple(map(row.get, fields)) for row in payload["landings"]} == {
+        10: ("a" * 40, "2026-08-29T00:00:00+00:00", None),
+        11: (None, "2026-08-18T00:00:00+00:00", 90),
+    }
 
 
 def test_board_naming_no_output_mode_refuses_before_any_read(
@@ -1063,7 +1061,7 @@ def test_next_reports_the_highest_scored_actionable_item(
 def test_next_json_pins_the_raw_envelope_text_for_a_work_item_success(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """The raw bytes `next` prints on success (OUT-nn's own key order,
+    """NEXT-14, NEXT-44: The raw bytes `next` prints on success (OUT-nn's own key order,
     `ok`/`reason` first, and its trailing newline), not just the parsed dict
     `test_next_reports_the_highest_scored_actionable_item` already covers."""
     _configured_board_client(
@@ -3657,7 +3655,7 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
 def test_help_text_names_the_refusal_or_source_it_documents(
     capsys: pytest.CaptureFixture[str], command: str, substrings: tuple[str, ...]
 ) -> None:
-    """`claim --help`, `rescope --help` and `release --help` each name, in prose,
+    """NEXT-40: `claim --help`, `rescope --help` and `release --help` each name, in prose,
     the refusal or derivation source their own behaviour documents -- the
     out-of-order and wide-scope refusals, where an omitted `--scope` comes
     from, and which branches lane mode accepts; `next --help` names the label
@@ -4673,7 +4671,7 @@ def test_state_ref_next_prints_cuts_bash_runs_as_printed_and_cut_accepts(
     tmp_path: Path,
     advice_marker: str,
 ) -> None:
-    """Under a state-ref board a slice
+    """NEXT-31, NEXT-34: Under a state-ref board a slice
     title starting with `-` still reaches the child whole, and a second
     cuttable container behind the first action is named under `SKIPPED` with
     its own `cut`, never `container; claim a child` -- each command running
@@ -4728,7 +4726,7 @@ def test_state_ref_next_names_a_slice_row_line_with_a_control_character_instead_
     field: str,
     text: str,
 ) -> None:
-    """Spec: BODY-64 -- a first
+    """NEXT-32, BODY-64: A first
     uncut row whose title or `done_when`, stored before `item edit` refused
     it, holds a line break or another control character would split the
     printed `cut` over two lines, hand it to the terminal raw, or be refused
@@ -4854,7 +4852,7 @@ def test_state_ref_next_text_hands_the_terminal_no_raw_control_character(
 def test_state_ref_next_json_shares_the_quoted_skipped_prose(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The `SKIPPED` reason is
+    """NEXT-34: The `SKIPPED` reason is
     prose text and `--json` share, so its quoted slice title carries `"` and
     `\\` escaped."""
     issue_claim.main(["next", "--json"])
@@ -5244,7 +5242,7 @@ def test_state_ref_next_pulls_past_an_item_waiting_on_the_operator_and_claim_doe
 def test_state_ref_next_json_names_items_by_the_ids_its_text_prints(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under a state-ref board every item `next --json`
+    """NEXT-35: Under a state-ref board every item `next --json`
     names -- the action, a `parallel` candidate, a `scope_unknown` one, a
     `close` one, a `skipped` one -- is the `aco-xxxxxx` id the text prints,
     never the integer behind it."""
@@ -5292,6 +5290,7 @@ def _next_json_item_references(
 def test_next_json_names_a_cuttable_container_slice(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    """NEXT-12."""
     container = Issue(
         181,
         "Epic",
@@ -5403,7 +5402,7 @@ def test_next_json_closes_a_container_with_no_slice_row_whose_next_line_names_wo
 def test_next_caps_the_parallel_text_list_at_three_and_counts_the_rest(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Text cap: five mutually disjoint candidates --
+    """NEXT-10: Text cap: five mutually disjoint candidates --
     the text form names only the first three, in board order, plus a
     trailing count; `--json` still carries every one with its full scope."""
     alpha = board_issue(60, "Alpha", complete_contract("Ship Alpha.", scope=["alpha/a.py"]))
@@ -6321,7 +6320,7 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     landing_ref: str,
     use_sha: bool,
 ) -> None:
-    """LAND-47, LAND-52: a merge, squash, or rebase
+    """LAND-47, LAND-52, LAND-59: a merge, squash, or rebase
     landing carrying `Work-Item:`/`aco-xxxxxx` in the trunk closes its item
     and releases its claim in one commit, one CAS, whether `--merged` names
     the exact sha or is given bare (the newest trunk commit naming this
@@ -6370,11 +6369,10 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     refusal: str,
     as_json: bool,
 ) -> None:
-    """LAND-65, PIN-17, PIN-34: an unrelated item whose stored
-    blockers the board read refuses -- one `items/` lacks, or one named
-    twice -- leaves the committed landing standing and prints one neutral
-    hint naming no forge, whose advice bash runs as printed and which reads
-    the same refusal back."""
+    """LAND-65, LAND-50, PIN-17, PIN-34: an unrelated item whose stored blockers
+    the board read refuses -- one `items/` lacks, or one named twice -- leaves
+    the landing and the released claim standing and prints one neutral hint
+    naming no forge, whose advice bash runs as printed and reads the same refusal back."""
     _landing_scenario(monkeypatch, tmp_path, unrelated_blocked_by)
     hint = (
         f"hint: could not read the board to report what this write freed ({refusal}); "
@@ -6389,6 +6387,8 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     assert hint in (captured.err if as_json else captured.out).splitlines()
     advice = hint.split("`")[1]
     assert arguments_bash_hands_aco(advice, tmp_path) == (0, ["board", "--json"])
+    claims = store.fetch_state(worktree=Path("."), remote="origin").claims
+    assert protocol.claim_key(protocol.IssueIdentity(10), "") not in claims
     advised = issue_claim.main(["board", "--json"])
     assert (advised, capsys.readouterr().err) == (2, f"ERROR: {refusal}\n")
 
@@ -7166,7 +7166,7 @@ def test_release_merged_under_the_state_ref_pin_requires_an_issue(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """An issue-less lane has no state-ref item to close, so
+    """LAND-56: An issue-less lane has no state-ref item to close, so
     `--merged` under `storage = "state-ref"` refuses it by name rather than
     resolving a trunk walk that could never apply."""
     set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})

@@ -233,3 +233,26 @@ def test_a_container_with_an_unreadable_and_a_foreign_open_child_names_both() ->
         container_item.actionable_reason
         == "container; its open children do not read: #244; waiting on other/repo#954"
     )
+
+
+def test_a_container_shaped_item_the_forge_reports_no_kind_for_is_never_named_to_close() -> None:
+    """NEXT-19: an item with no recognized kind is read as ordinary, not as a container with
+    nothing left to do."""
+    listed, children = container_with_children(
+        CONTAINER, closed=2, body=complete_contract("keiner")
+    )
+
+    projected = projected_board(
+        (replace(listed, kind=None),),
+        (),
+        (),
+        (),
+        BoardConfig(),
+        now=NOW,
+        children={CONTAINER: children},
+    )
+
+    assert (
+        workboard.zero_cost_closes(projected),
+        isinstance(workboard.next_action(projected), CloseContainerAction),
+    ) == ((), False)
