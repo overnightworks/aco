@@ -559,14 +559,11 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
 
     assert issue_claim.main([*board_command, "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    landings = {row["item"]: row for row in payload["landings"]}
-    assert landings.keys() == {10, 11}
-    assert landings[10]["sha"] == "a" * 40
-    assert landings[10]["committed_at"] == "2026-08-29T00:00:00+00:00"
-    assert landings[10]["pull_request"] is None
-    assert landings[11]["sha"] is None
-    assert landings[11]["committed_at"] == "2026-08-18T00:00:00+00:00"
-    assert landings[11]["pull_request"] == 90
+    fields = ("sha", "committed_at", "pull_request")
+    assert {row["item"]: tuple(map(row.get, fields)) for row in payload["landings"]} == {
+        10: ("a" * 40, "2026-08-29T00:00:00+00:00", None),
+        11: (None, "2026-08-18T00:00:00+00:00", 90),
+    }
 
 
 def test_board_naming_no_output_mode_refuses_before_any_read(
