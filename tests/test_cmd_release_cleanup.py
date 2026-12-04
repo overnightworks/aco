@@ -198,9 +198,9 @@ def test_a_squashed_lane_goes_only_on_its_recorded_head(
 def test_a_squashed_lane_branch_goes_by_compare_and_delete(
     case: CleanupCase, cleanup_check: CleanupCheck
 ) -> None:
-    """Delete only the pinned branch and its own configuration section.
+    """Spec: REL-34, REL-42, REL-44, REL-45, REL-46. Example: E-REL-21, E-REL-22, E-REL-23.
 
-    Spec: REL-34, REL-42, REL-44, REL-45, REL-46, E-REL-21, E-REL-22, E-REL-23.
+    Delete only the pinned branch and its own configuration section.
     """
     cleanup_check(case)
 
@@ -294,9 +294,9 @@ KEPT = replace(
 def test_a_merged_lane_is_kept_for_the_reason_it_cannot_go(
     case: CleanupCase, cleanup_check: CleanupCheck
 ) -> None:
-    """Keep a merged lane's worktree and branch when cleanup must not remove them.
+    """Spec: REL-28, REL-31, REL-32, REL-35. Example: E-REL-11, E-REL-14, E-REL-15, E-REL-17.
 
-    Spec: REL-28, REL-31, REL-32, REL-35, E-REL-11, E-REL-14, E-REL-15, E-REL-17.
+    Keep a merged lane's worktree and branch when cleanup must not remove them.
     """
     cleanup_check(case)
 
@@ -345,10 +345,10 @@ NO_LINKED_WORKTREE = (
 def test_a_merged_lane_is_kept_when_the_run_declines_to_remove_it(
     case: CleanupCase, cleanup_check: CleanupCheck
 ) -> None:
-    """Keep the lane when the run's location, flag or merge state prevents cleanup.
+    """Spec: REL-26, REL-27, REL-29, REL-30, REL-35, REL-52.
+    Example: E-REL-09, E-REL-10, E-REL-12, E-REL-13, E-REL-24.
 
-    Spec: REL-26, REL-27, REL-29, REL-30, REL-35, REL-52,
-    E-REL-09, E-REL-10, E-REL-12, E-REL-13, E-REL-24.
+    Keep the lane when the run's location, flag or merge state prevents cleanup.
     """
     cleanup_check(case)
 
@@ -492,9 +492,9 @@ def test_a_merged_lane_keeps_its_worktree_for_a_submodule_repository_holding_mor
 def test_a_merged_lane_is_dirty_whatever_the_configuration_hides(
     case: CleanupCase, cleanup_check: CleanupCheck
 ) -> None:
-    """Keep a lane with changed or untracked content that its configuration would not report.
+    """Spec: REL-28, REL-73. Example: E-REL-31.
 
-    Spec: REL-28, REL-73, E-REL-31.
+    Keep a lane with changed or untracked content that its configuration would not report.
     """
     cleanup_check(case)
 

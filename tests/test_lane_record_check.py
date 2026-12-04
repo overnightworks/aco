@@ -290,7 +290,7 @@ def test_a_malformed_record_file_is_refused_with_its_defect(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, defect: str
 ) -> None:
     """Spec: LANREC-31, LANREC-32, LANREC-33, LANREC-34, LANREC-35, LANREC-36,
-    LANREC-37, LANREC-48, LANREC-104, LANREC-107. Example: E-LANREC-23."""
+    LANREC-37, LANREC-46, LANREC-48, LANREC-104, LANREC-107. Example: E-LANREC-09, E-LANREC-23."""
     path = tmp_path / "lane-record.json"
     path.write_text(text, encoding="utf-8")
 

@@ -115,16 +115,30 @@ def test_a_release_writes_build_none_where_no_run_ran_build_and_nothing_where_a_
 def test_the_per_stage_sums_clamp_at_999_before_the_total_which_does_not(
     repository: Path,
 ) -> None:
-    """Spec: LANREC-90."""
+    """Spec: LANREC-90, LANREC-95."""
     entries = (
-        added("run-1", "build", "review", fix_rounds=four(600, 600, 600, 600)),
-        added("run-2", "build", "review", fix_rounds=four(600, 600, 600, 600)),
+        added(
+            "run-1",
+            "build",
+            "review",
+            fix_rounds=four(600, 600, 600, 600),
+            blocking=four(600, 600, 600, 600),
+        ),
+        added(
+            "run-2",
+            "build",
+            "review",
+            fix_rounds=four(600, 600, 600, 600),
+            blocking=four(600, 600, 600, 600),
+        ),
     )
 
     trailers, _expected_runs = release(repository, runs_blob(repository, entries))
 
     assert "lane_fix_rounds_review: 999" in trailers
     assert "lane_fix_rounds: 3996" in trailers
+    assert "lane_blocking_review: 999" in trailers
+    assert "lane_blocking: 3996" in trailers
 
 
 def test_the_refusal_of_both_names_an_issue_less_lane_by_its_claim_id(repository: Path) -> None:
