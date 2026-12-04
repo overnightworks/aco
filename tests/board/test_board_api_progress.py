@@ -126,7 +126,7 @@ def test_a_container_lists_the_open_children_that_wait_on_the_operator(
     assert [c["waiting"] for c in progress["containers"]] == [1]
 
 
-def test_a_read_asks_the_forge_for_the_listing_then_each_top_level_container_once(
+def test_a_read_asks_the_forge_for_the_listing_then_every_top_level_container_at_once(
     repository: BoardForge, board: BoardClient
 ) -> None:
     """ABRD-194. Example: E-ABRD-20."""
@@ -140,13 +140,16 @@ def test_a_read_asks_the_forge_for_the_listing_then_each_top_level_container_onc
         children=child_list(closed=[2]),
         parent=10,
     )
+    repository.put_item(
+        12, complete_contract("Build."), kind=ItemKind.CONTAINER, children=child_list(closed=[3])
+    )
 
     _repo(board)
 
     assert sorted(
         repository.request_log(), key=lambda request: (request.operation.value, request.item or 0)
     ) == [
-        ForgeRequest(ForgeOperation.LIST_CHILDREN, 10),
+        ForgeRequest(ForgeOperation.BOARD_RELATIONS, items=(10, 12)),
         ForgeRequest(ForgeOperation.LIST_OPEN_ISSUES),
     ]
 

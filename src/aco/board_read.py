@@ -40,7 +40,7 @@ def parent_closable_number(
     parent = client.parent_issue(closed_child)
     if parent is None or not parent.sits_in(client.repository.path):
         return None
-    children = client.list_children(parent.reference.number)
+    children = forge.item_relations(client, parent.reference.number).children
     closable = workboard.closable_container_number(parent, children, storage)
     if closable is None:
         return None
@@ -132,45 +132,34 @@ def missing_item_refusal(number: int, client: forge.ForgeReader, storage: body.S
     return f"{workboard.item_label(number, storage)} does not exist in {client.repository.path}"
 
 
-# A container's children are their own `gh list_children` subprocess call;
-# an unbounded pool would spawn one worker per container on a large board.
-# This caps that fan-out -- a stable invariant of this executor, not
-# something an operator tunes. `_fetch_children` gives it a dedicated
-# executor sized to exactly this constant, so the cap holds regardless of
-# whether the three base board reads below have already finished.
-BOARD_CHILD_FETCH_CONCURRENCY = 4
+@dataclass(frozen=True)
+class BoardRelations:
+    """What one board build reads of the forge's relations: the validated blockers of every
+    issue whose listing counts one and the children of every container whose listing counts
+    one."""
+
+    dependencies: dict[int, tuple[workboard.IssueDependency, ...]]
+    children: dict[int, workboard.ChildList]
 
 
-def _fetch_children(
-    client: forge.BoardSource, container_numbers: tuple[int, ...]
-) -> dict[int, workboard.ChildList]:
-    """Every container's children, at most `BOARD_CHILD_FETCH_CONCURRENCY`
-    `gh` subprocesses at a time; excess containers queue behind it."""
-    if not container_numbers:
-        return {}
-    workers = min(len(container_numbers), BOARD_CHILD_FETCH_CONCURRENCY)
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {
-            number: pool.submit(client.list_children, number) for number in container_numbers
-        }
-        return {number: future.result() for number, future in futures.items()}
-
-
-def fetch_dependencies(
-    client: forge.BoardSource, issue_numbers: tuple[int, ...]
-) -> dict[int, tuple[workboard.IssueDependency, ...]]:
-    """Every named issue's `blocked_by` dependencies, at most
-    `BOARD_CHILD_FETCH_CONCURRENCY` `gh` subprocesses at a time -- run only
-    after `build_board`'s base reads and children wave have already finished,
-    so this wave never overlaps them."""
-    if not issue_numbers:
-        return {}
-    workers = min(len(issue_numbers), BOARD_CHILD_FETCH_CONCURRENCY)
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {
-            number: pool.submit(client.list_board_dependencies, number) for number in issue_numbers
-        }
-        return {number: future.result() for number, future in futures.items()}
+def fetch_relations(
+    client: forge.BoardSource, issues: tuple[workboard.Issue, ...]
+) -> BoardRelations:
+    """The relations of `issues` in one read: the summaries only hint which items have any, so
+    an item whose listing counts none is not asked for."""
+    candidates = tuple(issue for issue in issues if issue.blocked_by_count > 0)
+    containers = tuple(
+        issue.number
+        for issue in issues
+        if issue.kind is body.ItemKind.CONTAINER and issue.children_total
+    )
+    relations = client.board_relations((*(issue.number for issue in candidates), *containers))
+    dependencies = validated_dependencies(
+        candidates, {issue.number: relations[issue.number].blockers() for issue in candidates}
+    )
+    return BoardRelations(
+        dependencies, {number: relations[number].children for number in containers}
+    )
 
 
 def fetch_validated_dependencies(
@@ -178,9 +167,7 @@ def fetch_validated_dependencies(
 ) -> dict[int, tuple[workboard.IssueDependency, ...]]:
     """The validated `blocked_by` dependencies of every issue that reports a
     positive blocker count: the one place that picks the issues to fetch."""
-    candidates = tuple(issue for issue in issues if issue.blocked_by_count > 0)
-    fetched = fetch_dependencies(client, tuple(issue.number for issue in candidates))
-    return validated_dependencies(candidates, fetched)
+    return fetch_relations(client, issues).dependencies
 
 
 @dataclass(frozen=True)
@@ -198,11 +185,11 @@ class ClaimHistory:
 class LandingReads:
     """What a merged release already read before its board report, bundled so
     `build_board` stays under the five-argument ceiling:
-    the dependency wave `workboard.freed_item_numbers` needed for the same candidate
+    the relations `workboard.freed_item_numbers` needed for the same candidate
     set, and the trunk ref the release judged its landing on, which the
     board walks instead of the trunk as the last fetch left it."""
 
-    dependencies: dict[int, tuple[workboard.IssueDependency, ...]]
+    relations: BoardRelations
     trunk_ref: str
 
 
@@ -223,6 +210,20 @@ def _open_pull_requests(
     held = listings.pull_requests
     if held is None:
         return pool.submit(client.list_open_board_pull_requests)
+    return pool.submit(lambda: held)
+
+
+def _board_relations(
+    pool: ThreadPoolExecutor,
+    client: forge.BoardSource,
+    issues: tuple[workboard.Issue, ...],
+    landing: LandingReads | None,
+) -> Future[BoardRelations]:
+    """The relations of `issues`: the read on `pool`, or the ones a merged release already
+    read for this candidate set (`cmd_release._release_landing`)."""
+    if landing is None:
+        return pool.submit(fetch_relations, client, issues)
+    held = landing.relations
     return pool.submit(lambda: held)
 
 
@@ -274,32 +275,18 @@ def build_board(
     listings = listings or OpenListings(client.list_open_board_issues())
     issues = listings.issues
     since = workboard.merged_pull_request_floor(issues, now)
-    # The summary only hints whether a sub-issue list is worth fetching: one
-    # saying 0 (or absent, `children_total is None`) skips the request.
-    container_numbers = tuple(
-        issue.number
-        for issue in issues
-        if issue.kind is body.ItemKind.CONTAINER and issue.children_total
-    )
-    # Open and recently-merged pull requests and each container's children are independent reads
-    # once `since` is known, so fetching them on separate threads instead of one after another
-    # overlaps their `gh` subprocess wait time. Children get their own executor
-    # (`_fetch_children`) so their concurrency stays capped at `BOARD_CHILD_FETCH_CONCURRENCY`
-    # even once these two base reads finish and free their own pool's workers. The dependency
-    # wave runs afterward instead (below), so it never overlaps them.
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    # Open and recently-merged pull requests and the relations are independent reads once `since`
+    # is known, so fetching them on separate threads instead of one after another overlaps their
+    # `gh` subprocess wait time.
+    with ThreadPoolExecutor(max_workers=3) as pool:
         open_pull_requests = _open_pull_requests(pool, client, listings)
         merged_pull_requests = pool.submit(client.list_recent_merged_board_pull_requests, since)
-        children = _fetch_children(client, container_numbers)
+        relations = _board_relations(pool, client, issues, landing)
         open_pull_request_rows = open_pull_requests.result()
         merged_pull_request_rows = merged_pull_requests.result()
-    if landing is None:
-        dependencies = fetch_validated_dependencies(client, issues)
-        trunk_ref = context.trunk_ref
-    else:
-        # A merged release already fetched and validated this candidate set
-        # (`cmd_release._release_landing`) and judged its landing on its own trunk ref.
-        dependencies, trunk_ref = landing.dependencies, landing.trunk_ref
+        board_relations = relations.result()
+    # A merged release judged its landing on its own trunk ref.
+    trunk_ref = context.trunk_ref if landing is None else landing.trunk_ref
     trunk_landings = history.trunk_landings
     if trunk_landings is None:
         trunk_landings = checkout.trunk_landings(
@@ -320,8 +307,8 @@ def build_board(
             today=context.today(),
             trunk_landings=tuple(landing.committed_at for landing in trunk_landings),
             trunk_landing_items=trunk_landing_items(trunk_landings),
-            children=children,
-            dependencies=dependencies,
+            children=board_relations.children,
+            dependencies=board_relations.dependencies,
             requests=client.requests,
             reopened_at=reopened_at,
             claim_ages=history.ages,

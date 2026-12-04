@@ -1,6 +1,6 @@
 """The progress view's numbers (docs/specs/serve.spec.md, ABRD-131 to ABRD-137)."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 
 import pytest
@@ -45,7 +45,7 @@ def _read(
     *,
     operator_steps: frozenset[int] = frozenset(),
     landed: frozenset[int] = frozenset(),
-    children_of: Callable[[int], workboard.ChildList] | None = None,
+    relations_of: Callable[[Iterable[int]], Mapping[int, forge.ItemRelations]] | None = None,
     open_items: tuple[workboard.Issue, ...] = (),
     prices: lane_measure.LanePrices | None = NO_LANE_RECORDS,
     actuals: Mapping[int, lane_measure.ItemActuals] | None = NO_ACTUALS,
@@ -55,8 +55,14 @@ def _read(
         [*(issue for issue, _children in arranged), *open_items],
         storage=body.Storage.GITHUB,
         marks=progress.Marks(operator_steps, landed, prices, actuals),
-        children_of=children_of or listed.__getitem__,
+        relations_of=relations_of or (lambda numbers: _listed_relations(listed, numbers)),
     )
+
+
+def _listed_relations(
+    listed: Mapping[int, workboard.ChildList], numbers: Iterable[int]
+) -> Mapping[int, forge.ItemRelations]:
+    return {number: forge.ItemRelations(children=listed[number]) for number in numbers}
 
 
 def _shown(read: progress.Progress | progress.ProgressUnavailable) -> progress.Progress:
@@ -241,11 +247,11 @@ def test_a_foreign_open_child_is_open_but_never_waiting() -> None:
 def test_a_nested_container_reads_no_children() -> None:
     reads: list[int] = []
 
-    def children_of(number: int) -> workboard.ChildList:
-        reads.append(number)
-        return ()
+    def relations_of(numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        reads.extend(numbers)
+        return {}
 
-    _read([_container(10, closed=1, parent_in="owner/repo")], children_of=children_of)
+    _read([_container(10, closed=1, parent_in="owner/repo")], relations_of=relations_of)
 
     assert reads == []
 
@@ -253,10 +259,10 @@ def test_a_nested_container_reads_no_children() -> None:
 def test_a_failed_child_read_is_a_visible_state_not_a_number() -> None:
     """ABRD-135."""
 
-    def failing_children(number: int) -> workboard.ChildList:
-        raise forge.ForgeTransientError(f"no children of #{number}")
+    def failing_relations(numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        raise forge.ForgeTransientError(f"no children of #{next(iter(numbers))}")
 
-    read = _read([_container(10, closed=1)], children_of=failing_children)
+    read = _read([_container(10, closed=1)], relations_of=failing_relations)
 
     assert read == progress.ProgressUnavailable("no children of #10")
 
