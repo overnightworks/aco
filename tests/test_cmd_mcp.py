@@ -23,7 +23,7 @@ from board_fixtures import (
     searchless,
 )
 from cli_fixtures import run_cli
-from discovery_fixtures import BoardUnit, repository_with_card, write_config
+from discovery_fixtures import CONFIG_DEFECTS, BoardUnit, repository_with_card, write_config
 from mcp_lines import CHILD_PROGRAM, Script, ask_line, call_line, child_environment, run_mcp
 from option_cards import (
     RECORDING_DIGEST,
@@ -206,36 +206,7 @@ def test_every_call_scans_afresh_and_a_refusal_is_a_tool_error_the_next_call_rec
     ]
 
 
-def _malformed(config_file: Path, _tmp_path: Path) -> str:
-    write_config(config_file, "root = ")
-    return f"{config_file} is not valid TOML: "
-
-
-def _without_root(config_file: Path, _tmp_path: Path) -> str:
-    write_config(config_file, 'directory = "/somewhere"\n')
-    return f'{config_file} sets no root = "<absolute path>"'
-
-
-def _relative_root(config_file: Path, _tmp_path: Path) -> str:
-    write_config(config_file, 'root = "repositories"\n')
-    return f"{config_file}: root repositories is not an absolute path"
-
-
-def _root_that_is_no_directory(config_file: Path, tmp_path: Path) -> str:
-    missing = tmp_path / "no-such-root"
-    write_config(config_file, f'root = "{missing}"\n')
-    return f"{config_file}: root {missing} is not a directory"
-
-
-def _missing(config_file: Path, _tmp_path: Path) -> str:
-    return f"{config_file} does not exist"
-
-
-@pytest.mark.parametrize(
-    "arrange",
-    [_missing, _malformed, _without_root, _relative_root, _root_that_is_no_directory],
-    ids=["missing", "malformed", "no-root", "relative-root", "no-directory"],
-)
+@pytest.mark.parametrize("arrange", CONFIG_DEFECTS)
 def test_a_config_file_without_a_usable_root_is_a_tool_error_naming_the_file(
     tmp_path: Path,
     config_file: Path,
