@@ -155,6 +155,20 @@ WORKFLOW_STILL_RUNNING = (
             id="a-newest-run-without-check-runs-leaves-the-run-before-it-superseding",
         ),
         pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, SONAR_GREEN],
+                2,
+                "",
+                WORKFLOW_STILL_RUNNING,
+                [
+                    SUPERSEDED_RUN,
+                    NEWER_QUEUED_RUN,
+                    workflow_run(102, 7, PULL_REQUEST_EVENT, EMPTY_SUITE),
+                ],
+            ),
+            id="a-queued-run-replaced-by-a-run-without-check-runs-still-waits",
+        ),
+        pytest.param(
             RunsCase([NEWER_GREEN_JOB, SONAR_GREEN], 0, RELEASED, "", [NEWER_IN_PROGRESS_RUN]),
             id="a-lone-running-run-adds-no-pending-check",
         ),
