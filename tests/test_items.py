@@ -395,6 +395,7 @@ class TestParseOrigin:
         ],
     )
     def test_parse_origin_matches_the_one_origin_grammar(self, value: str, valid: bool) -> None:
+        """ITEM-19: an accepted origin is returned as typed, ASCII letters of either case only."""
         if valid:
             assert items.parse_origin(value) == value
             return

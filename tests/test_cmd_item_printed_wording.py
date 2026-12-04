@@ -3,6 +3,7 @@
 The case ids are the rows' ids. The forge is the only fake; `storage = "state-ref"` rows run
 on a real checkout and a bare `file://` remote."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -86,6 +87,22 @@ ROWS = {
         refused("'nope' is not an origin; use forge#n or host/owner/repo#n, e.g. gitlab#42"),
     ),
     "ITEM-36": Row(("item", "new", "--title", "  "), refused("--title must be a non-empty string")),
+    "ITEM-05-absolute": Row(
+        (*NEW, "--scope", "/etc/passwd"),
+        refused("claim scope must be repository-relative: '/etc/passwd'"),
+    ),
+    "ITEM-05-parent": Row(
+        (*NEW, "--scope", ".."),
+        refused("claim scope must be repository-relative: '..'"),
+    ),
+    "ITEM-05-home": Row(
+        (*NEW, "--scope", "~x"),
+        refused("claim scope must be repository-relative: '~x'"),
+    ),
+    "ITEM-05-duplicate": Row(
+        (*NEW, "--scope", "src/a.py", "--scope", "src/a.py"),
+        refused("claim scope contains duplicate paths"),
+    ),
     "ITEM-59": Row(
         (*NEW, "--size", "M"),
         refused("""--size "M" contradicts the piped block's size = "S\""""),
@@ -329,8 +346,9 @@ def test_the_command_prints_the_sentence_of_each_row(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: ITEM-89 -- a flag whose block value is a table, against a piped table; every other
-    row is named by its case id."""
+    """Spec: ITEM-05, ITEM-06, ITEM-10, ITEM-22, ITEM-29, ITEM-31, ITEM-34, ITEM-36,
+    ITEM-41, ITEM-59, ITEM-81, ITEM-89 -- each row prints or refuses with its sentence;
+    the case id names the row."""
     written = request.getfixturevalue(row.world)
     if row.first is not None:
         run_cli(list(row.first), capsys)
@@ -346,3 +364,24 @@ def test_the_command_prints_the_sentence_of_each_row(
 
     assert (result.status, result.stdout, result.stderr) == (row.status, row.stdout, row.stderr)
     assert (written() != before) == row.writes
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        pytest.param(["item", "new", "--title", "T", "--origin", "nope"], id="malformed-origin"),
+        pytest.param(["item", "new", "--title", " ", "--not-a-twin"], id="blank-title"),
+        pytest.param(["item", "show", "notanumber"], id="unreadable-item-reference"),
+    ],
+)
+def test_an_item_argument_refused_at_parse_prints_the_invalid_usage_envelope(
+    arguments: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ITEM-18: a malformed `--origin`, a blank `--title` and an item argument PIN-08 refuses
+    print the `ERROR:` line, exit `2`, and under `--json` the `invalid_usage` envelope."""
+    result = run_cli([*arguments, "--json"], capsys)
+
+    envelope = json.loads(result.stdout)
+    assert result.status == 2
+    assert (envelope["ok"], envelope["reason"]) == (False, "invalid_usage")
+    assert result.stderr == f"ERROR: {envelope['message']}\n"

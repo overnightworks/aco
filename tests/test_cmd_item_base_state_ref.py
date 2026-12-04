@@ -7,11 +7,17 @@ import uuid
 from pathlib import Path
 
 import pytest
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import fresh_observation, run_cli, set_git_identity
 from item_base import edit_item, edit_with_base, shown_body_hash
-from store_fixtures import SeedItem, state_ref_body, stored_item_file
+from store_fixtures import (
+    SeedItem,
+    seed_state_ref_checkout,
+    state_ref_body,
+    stored_item_file,
+)
 
-from aco import protocol, store
+from aco import body, protocol, store
 from aco.state_board import StateRefBoard
 
 ITEM_ID = "aco-000001"
@@ -169,3 +175,48 @@ def test_an_edit_with_a_body_holding_no_block_writes_nothing(
 
     assert (result.status, result.stderr) == (2, "ERROR: body malformed: aco: no aco block\n")
     assert stored_item_file(bare_remote, worktree, ITEM_ID) == before
+
+
+def test_an_edit_whose_block_holds_no_record_table_keeps_title_labels_and_blocked_by(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    bare_remote: Path,
+    worktree: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """ITEM-14: A delivered block carrying no `[record]` table leaves `title`, `labels` and
+    `blocked_by` as the earlier edit stored them."""
+    blocker_id = "aco-000002"
+    seed_state_ref_checkout(
+        monkeypatch,
+        tmp_path,
+        bare_remote,
+        worktree,
+        {
+            f"{ITEM_ID}.md": _item_body("Stored.").encode(),
+            f"{blocker_id}.md": _item_body("Blocker.").encode(),
+        },
+    )
+    renamed = state_ref_body(
+        "Renamed.", title="Renamed", labels=("urgent",), blocked_by=(blocker_id,)
+    )
+    assert edit_item(ITEM_ID, capsys, stdin=renamed).status == 0
+    kept_fields = ("title", "labels", "blocked_by")
+    before = body.parse_body(
+        stored_item_file(bare_remote, worktree, ITEM_ID).decode(), storage=body.Storage.STATE_REF
+    )
+
+    edited = edit_item(ITEM_ID, capsys, stdin=block_body(MINIMAL_BLOCK_TOML, before="Prose.\n\n"))
+
+    after = body.parse_body(
+        stored_item_file(bare_remote, worktree, ITEM_ID).decode(), storage=body.Storage.STATE_REF
+    )
+    assert before.record is not None
+    assert after.record is not None
+    assert edited.status == 0
+    assert {key: after.record[key] for key in kept_fields} == {
+        key: before.record[key] for key in kept_fields
+    }
+    assert after.record["title"] == "Renamed"
+    assert after.record["labels"] == ["urgent"]
+    assert after.record["blocked_by"] == [blocker_id]

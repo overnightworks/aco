@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import TextIO
 
 import pytest
+from block_rewrites import body_outside_record
 from board_fixtures import (
     MINIMAL_BLOCK_TOML,
     block_body,
@@ -51,7 +52,7 @@ from cli_fixtures import (
     worktrees_and_branches,
 )
 from github_fixtures import FakeForge, landing_pull_request
-from item_base import CURRENT_BASE, edit_item, edit_with_base, with_current_base
+from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
     LANE_BRANCH,
@@ -885,7 +886,7 @@ class TestMalformedItem:
     def test_a_repair_whose_record_does_not_resolve_refuses_before_any_write(
         self, record: dict[str, object], refusal: str
     ) -> None:
-        """A repair writes its `[record]` whole, so a relation
+        """ITEM-40: A repair writes its `[record]` whole, so a relation
         that would leave the item unreadable, or a close that skips `item
         close`'s claim guard, refuses; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
@@ -898,7 +899,7 @@ class TestMalformedItem:
         assert str(refused.value) == refusal
 
     def test_an_edit_adding_a_malformed_blocker_refuses_naming_its_repair(self) -> None:
-        """A blocker naming a malformed item refuses its
+        """ITEM-40: A blocker naming a malformed item refuses its
         repair before any write; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
         edit = _state_ref_body(
@@ -912,7 +913,7 @@ class TestMalformedItem:
         assert str(refused.value) == _malformed_item_refusal(_malformed_block(BLANK_TITLE_DEFECT))
 
     def test_a_malformed_item_whose_title_still_reads_stays_a_twin_candidate(self) -> None:
-        """An item malformed only by another field keeps its
+        """ITEM-42: An item malformed only by another field keeps its
         title in `item new`'s twin search, so no exact duplicate of it can
         be created unnamed."""
         content = _state_ref_body(
@@ -1681,12 +1682,11 @@ class TestStateRefBoardWrites:
     def test_close_item_sets_state_and_closed_at_keeps_the_rest_and_refuses_a_second_close(
         self, bare_remote: Path, worktree: Path
     ) -> None:
-        """`close_item` moves `state` to `CLOSED` and sets
+        """ITEM-08: `close_item` moves `state` to `CLOSED` and sets
         `closed_at`/`updated_at` to the timestamp it returns, every other
         record field and the body untouched; a second `close_item` on the
         same already-closed instance refuses by name, naming the date,
-        before ever reaching the writer (no second write reaches the
-        remote -- the oid this proof reads back is still the first
+        before ever reaching the writer (the remote oid stays the first
         close's)."""
         push_item_tree(bare_remote, worktree, _item_files())
         adapter = _fetch_state_ref_board(
@@ -1704,6 +1704,7 @@ class TestStateRefBoardWrites:
         after_record = _decoded_record(after.body, CHILD_A_ID)
         closed = (after_record.state, after_record.closed_at, after_record.updated_at)
         assert closed == (RecordState.CLOSED, closed_at, closed_at)
+        assert body_outside_record(after.body) == body_outside_record(before_body)
         assert (
             replace(
                 after_record,
@@ -3120,11 +3121,10 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """PIN-06: `aco item new --title X` writes a fresh task
-        skeleton plus `[record]` straight into `items/<id>.md` and prints
-        exactly the minted id; a second `aco board` invocation (its own
-        fresh fetch, standing in for a second process) shows the new item
-        open."""
+        """ITEM-01, PIN-06: `aco item new --title X` writes a fresh task skeleton plus
+        `[record]` straight into `items/<id>.md` and prints exactly the minted id; a second
+        `aco board` invocation (its own fresh fetch, standing in for a second process) shows
+        the new item open."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
 
         status = issue_claim.main(["item", "new", "--title", "Fresh Item"])
@@ -3151,7 +3151,7 @@ class TestCliStateRefForge:
     @pytest.mark.parametrize(
         ("flags", "key", "expected"),
         [
-            # Canonicalized (sorted, deduplicated) by the same `protocol.valid_scope`
+            # Canonicalized (sorted) by the same `protocol.valid_scope`
             # a live claim's own scope passes through -- never a second grammar.
             pytest.param(
                 ["--scope", "src/b.py", "--scope", "src/a.py"],
@@ -3181,6 +3181,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
+        """ITEM-04, ITEM-20: the sorted scope and the size land in the block's top-level field."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
 
         status = issue_claim.main(["item", "new", "--title", "Fresh Item", *flags])
@@ -3269,7 +3270,7 @@ class TestCliStateRefForge:
         prefix: str,
         block: dict[str, object],
     ) -> None:
-        """Under state-ref, `item new` stores the
+        """ITEM-58, ITEM-60: Under state-ref, `item new` stores the
         piped body as github does -- prose above a block its flags build,
         or a piped block the flags agree with -- never dropping it; every
         section left empty is named on stderr, one line each. Stdin carries
@@ -3350,7 +3351,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`--kind container` writes the
+        """ITEM-02: `--kind container` writes the
         container skeleton (a `Blocked by:` line ahead of the block) and
         `kind = "container"` in the record."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -3380,7 +3381,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`--parent aco-…` sets `record.parent`,
+        """ITEM-03: `--parent aco-…` sets `record.parent`,
         and a fresh `aco board --json` shows the new child under the
         container."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -3398,6 +3399,7 @@ class TestCliStateRefForge:
         stored = store.read_item_files(worktree, state.tip)[f"{printed}.md"].decode()
         record = _decoded_record(stored, printed)
         assert record.parent == CONTAINER_ID
+        assert "Parent: #" not in stored
 
         board_status = issue_claim.main(["board", "--json"])
         assert board_status == 0
@@ -3489,7 +3491,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """PIN-20: `--origin gitlab#42` writes `record.origin`
+        """ITEM-19, PIN-20: `--origin gitlab#42` writes `record.origin`
         straight into `items/<id>.md` over a real `file://` remote through
         `main`, and a fresh `item show` (its own fetch, standing in for a
         second process) prints it in the header; `claim` then runs on that
@@ -3540,7 +3542,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """The header names id, number, state, and
+        """ITEM-07, ITEM-08: The header names id, number, state, and
         parent; a closed item is shown exactly like an open one (closing
         never deletes it); the body is printed byte-exact."""
         closed_id = "aco-000005"
@@ -3619,14 +3621,10 @@ class TestCliStateRefForge:
         planted: str,
         neighbours: dict[str, bytes],
     ) -> None:
-        """An item with an empty title, planted by hand beside `neighbours`,
-        does not stop `item new` or
-        `item show` of any other item -- its own child included, whose
-        header needs only the parent's id -- nor (ITEM-53,
-        ITEM-54, PIN-29), `item close` of an item it is neither, nor the
-        parent or a child of, nor `item edit --kind` of any item it is not a
-        child of: its readable record names no parent, so no Container
-        counts it as a child."""
+        """ITEM-37, ITEM-53: An item with an empty title, planted by hand beside `neighbours`,
+        does not stop `item new`, `item show`, `item close` or `item edit --kind` of any item
+        it is not the parent or a child of: its record names no parent. A child of a malformed
+        parent is shown and its kind edited all the same."""
         item_files = {**neighbours, f"{planted}.md": _blank_title_item()}
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
 
@@ -4175,7 +4173,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """Only the block's own top-level field changes, no stdin read, every
+        """ITEM-21: Only the block's own top-level field changes, no stdin read, every
         other byte (including `[record]`) untouched -- unlike the whole-body `item edit`."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         shown = issue_claim.main(["item", "show", str(CHILD_A_NUMBER), "--json"])
@@ -4192,6 +4190,7 @@ class TestCliStateRefForge:
         assert locate_block(after_body).data[key] == value
         before_record = _decoded_record(before_body, CHILD_A_ID)
         after_record = _decoded_record(after_body, CHILD_A_ID)
+        assert after_record.updated_at != before_record.updated_at
         assert replace(after_record, updated_at=before_record.updated_at) == before_record
 
     @pytest.mark.parametrize(
@@ -4320,7 +4319,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item edit --json` prints `{item, number, oid}` -- the
+        """ITEM-15: `aco item edit --json` prints `{item, number, oid, body_hash}` -- the
         freshly written blob's own oid, straight off `StateRefBoard.item_oid`,
         never a re-read."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -4341,6 +4340,7 @@ class TestCliStateRefForge:
         state = store.fetch_state(worktree=worktree, remote=remote_url)
         assert state.tip is not None
         assert payload["oid"] == state.items[CHILD_A_ID]
+        assert payload["body_hash"] == shown_body_hash(CHILD_A_ID, capsys)
 
     def test_item_edit_takes_title_labels_blocked_by_and_keeps_aco_owned_record_fields(
         self,
@@ -4350,10 +4350,9 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """A piped `[record]` naming a foreign `parent`,
-        `state = "closed"`, and a different `created_at` is silently
-        overwritten by this item's own stored values; the piped `title`,
-        `labels`, and `blocked_by` are taken as given."""
+        """ITEM-12, ITEM-13: A piped `[record]` naming a foreign `parent`, `state`,
+        `created_at`, `kind`, `origin`, and `closed_at` leaves this item's own stored
+        values; the piped `title`, `labels`, and `blocked_by` are taken as given."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         remote_url = f"file://{bare_remote}"
         before_state = store.fetch_state(worktree=worktree, remote=remote_url)
@@ -4365,13 +4364,14 @@ class TestCliStateRefForge:
         hostile_record = item_record(
             title="Renamed via edit",
             state="closed",
-            kind="task",
+            kind="container",
             parent=CHILD_A_ID,
             labels=("urgent",),
             blocked_by=(),
             closed_at="2020-01-01T00:00:00Z",
         )
         hostile_record["created_at"] = "2020-01-01T00:00:00Z"
+        hostile_record["origin"] = "gitlab#42"
         delivered_body = _state_ref_body(_CHILD_B_PROJECTION, hostile_record)
         edited = edit_item(str(CHILD_B_NUMBER), capsys, stdin=delivered_body)
 
@@ -4384,9 +4384,9 @@ class TestCliStateRefForge:
         assert after.title == "Renamed via edit"
         assert after.labels == ("urgent",)
         assert after.blocked_by == ()
-        assert after.state == before.state
-        assert after.parent == before.parent
-        assert after.created_at == before.created_at
+        stored = ("state", "parent", "created_at", "kind", "origin", "closed_at")
+        assert [getattr(after, f) for f in stored] == [getattr(before, f) for f in stored]
+        assert after.updated_at != before.updated_at
 
     def test_item_edit_sets_blocked_by_and_aco_next_skips_then_frees_it(
         self,
@@ -4935,7 +4935,7 @@ class TestCliStateRefForge:
         neighbours: dict[str, bytes],
         parent_closable: int | None,
     ) -> None:
-        """`parent_closable` carries the same
+        """ITEM-16: `parent_closable` carries the same
         number the text form's parent hint names. ITEM-54:
         beside an item whose record does not read, that item counts as the
         parent's child, so the parent's own close would refuse by it and
