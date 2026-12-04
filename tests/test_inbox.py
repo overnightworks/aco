@@ -677,7 +677,7 @@ def test_a_read_without_progress_reads_neither_the_sub_issues_nor_the_trunk(
     reading = inbox.read_context(context)
 
     assert reading.progress is None
-    assert ForgeOperation.LIST_CHILDREN not in {
+    assert ForgeOperation.BOARD_RELATIONS not in {
         request.operation for request in repository.request_log()
     }
 

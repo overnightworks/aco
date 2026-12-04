@@ -247,11 +247,10 @@ class IssueReference:
 @dataclass(frozen=True)
 class IssueDependency:
     """One `blocked_by` relation GitHub itself records for an issue -- same- or foreign-repository,
-    open or closed, issue or pull request. The board reads these, not a `Blocked by:` section."""
+    open or closed. The board reads these, not a `Blocked by:` section."""
 
     reference: IssueReference
     state: BlockerState
-    is_pull_request: bool
     closed_at: datetime | None = None
 
 
@@ -2457,9 +2456,8 @@ def freed_item_numbers(
     those only ever describe the *currently* open issues, so a landed
     item's own `blocked_by` reference disappears from them the moment it
     closes -- exactly the fact this needs to name who it freed. `dependencies`
-    is `cmd_release._release_landing`'s one fetch, shared with `board_read.build_board`,
-    rather than a second `list_board_dependencies` round trip over
-    the same candidates.
+    comes from `cmd_release._release_landing`'s one relations read, shared with
+    `board_read.build_board`, rather than a second one over the same candidates.
     """
     repository = landed.repository
     freed: list[int] = []

@@ -138,7 +138,7 @@ def test_hits_that_change_no_listed_row_cost_the_probe_and_two_listings(
     assert (result.status, result.stdout, result.stderr) == (0, f"ACTIONABLE #{OTHER_ITEM}\n", "")
     assert len(ticks.pauses) == HITS * PAUSES_PER_PROBE
     assert cost <= HITS * REQUESTS_PER_HIT + FULL_READS * full_read
-    assert full_read > 2 * REQUESTS_PER_HIT + 1
+    assert full_read > REQUESTS_PER_HIT
     assert (builds_after_each_hit[:2], client.board_builds) == ([2, 3], FULL_READS)
 
 
