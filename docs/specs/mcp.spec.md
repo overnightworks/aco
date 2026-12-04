@@ -332,7 +332,7 @@ Decided by the head.
 - MCP-112: One request asks the forge for issue bodies of the tracked owner holding `ruled_on` and any searched word: `ruled_on AND (a OR b) in:body is:issue user:<owner>` (see E-MCP-27).
 - MCP-113: The adapter sets the forge's `advanced_search` flag, which the group needs; the first hundred hits are taken, in the forge's best-match order.
 - MCP-114: A result past the hundred is no error: `searched.total` is the forge's count, so a session sees when the hits were a cut.
-- MCP-115: A found line is a ruled option line or a ruled yes/no line of an item, closed ones too, that a member wrote in a repository found (the prose after MCP-65); open, returned and withdrawn lines are left out.
+- MCP-115: A found line is a ruled option line or a ruled yes/no line of an item, closed ones too, that a member wrote in a repository found (repositories the scan found, except `state-ref`, a second forge host and a former remote name); open, returned and withdrawn lines are left out.
 - MCP-116: Found lines are ranked by Okapi BM25 (k1 1.2, b 0.75, idf `ln(1 + (N - n + 0.5) / (n + 0.5))`) of the question's words over each line's ranked text, counted over the found lines.
 - MCP-117: The ranked text of an option line is its `question`, `text`, the chosen option's `name` and `effect` or his `other` words, `area` and `topic`; of a yes/no line its `question` and `text`.
 - MCP-118: A line sharing no word is left out; equal ranks come newest `ruled_on` first, then repository, item descending, line. The rank reads words only, never which option he chose, how often or how fast.
