@@ -9,7 +9,11 @@ import pytest
 from board_fixtures import block_body
 from cli_fixtures import fresh_observation, real_git, run_cli
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
-from merged_release import adopt_state_ref_storage, arrange_merged_pull_request
+from merged_release import (
+    MergedPullRequest,
+    adopt_state_ref_storage,
+    arrange_merged_pull_request,
+)
 from store_fixtures import item_record, state_ref_tip
 
 from aco import body, items, protocol, store
@@ -38,6 +42,28 @@ def seed_open_item(clone: Path, remote: Path) -> None:
     )
 
 
+def arrange_state_ref_landing(
+    monkeypatch: pytest.MonkeyPatch,
+    clone: Path,
+    remote: Path,
+    *,
+    identity: protocol.ClaimIdentity | None,
+    lane_branch: str | None,
+) -> MergedPullRequest:
+    """A merged pull request, the open item and state-ref storage on the real state ref."""
+    landing = arrange_merged_pull_request(
+        monkeypatch,
+        clone,
+        remote,
+        identity=identity,
+        trailers=(f"Work-Item: #{WORK_ITEM_ISSUE}",),
+        pull_request_body="",
+    )
+    seed_open_item(clone, remote)
+    adopt_state_ref_storage(clone, lane_branch=lane_branch)
+    return landing
+
+
 @pytest.mark.parametrize(
     "branch_flags", [(), ("--branch", "main")], ids=["no-branch", "trunk-branch"]
 )
@@ -63,16 +89,9 @@ def test_a_merged_rerun_from_the_trunk_reports_no_lane_branch_and_removes_nothin
     default branch with or without `--branch` naming it, has no lane branch: it
     prints no `worktree:` line and `--json` `branch` `null`, and removes nothing, the
     lane's worktree and branch included."""
-    landing = arrange_merged_pull_request(
-        monkeypatch,
-        github_clone,
-        bare_remote,
-        identity=None,
-        trailers=(f"Work-Item: #{WORK_ITEM_ISSUE}",),
-        pull_request_body="",
+    landing = arrange_state_ref_landing(
+        monkeypatch, github_clone, bare_remote, identity=None, lane_branch=None
     )
-    seed_open_item(github_clone, bare_remote)
-    adopt_state_ref_storage(github_clone, lane_branch=None)
     lane_worktree = tmp_path / "lane"
     real_git(github_clone, "worktree", "add", "-q", str(lane_worktree), LANDING_BRANCH)
     monkeypatch.chdir(github_clone)
@@ -117,16 +136,13 @@ def test_a_state_ref_merged_release_names_the_landed_commit_in_its_json_outcome(
 ) -> None:
     """Spec: REL-36. The `outcome` of a state-ref `--merged <commit>` release reads
     `landed <commit>` while its `reason` stays `merged`."""
-    landing = arrange_merged_pull_request(
+    landing = arrange_state_ref_landing(
         monkeypatch,
         github_clone,
         bare_remote,
         identity=protocol.IssueIdentity(WORK_ITEM_ISSUE),
-        trailers=(f"Work-Item: #{WORK_ITEM_ISSUE}",),
-        pull_request_body="",
+        lane_branch=LANDING_BRANCH,
     )
-    seed_open_item(github_clone, bare_remote)
-    adopt_state_ref_storage(github_clone, lane_branch=LANDING_BRANCH)
 
     result = run_cli(
         [
