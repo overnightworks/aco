@@ -173,7 +173,7 @@ def test_more_than_one_block_of_numbers_costs_one_round_trip_per_block() -> None
     assert (set(relations), len(gh.queries)) == (set(numbers), 2)
 
 
-def test_a_graphql_rate_limit_is_transient_and_names_its_reset(
+def test_a_graphql_rate_limit_refuses_the_relations_read_as_transient_with_the_graphql_sentence(
     gh_server: FakeGh,
 ) -> None:
     """BOARD-77."""
