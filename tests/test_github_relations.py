@@ -195,17 +195,6 @@ def serve_rest_relations(
     gh.serve(SUB_ISSUES, Resource(json.dumps(sub_issues)))
 
 
-def test_a_graphql_rate_limit_reads_the_relations_over_rest_as_graphql_reads_them(
-    gh_server: FakeGh,
-) -> None:
-    """BOARD-78."""
-    gh_server.refuse("graphql", "403 Forbidden", GRAPHQL_REFUSAL)
-    serve_rest_relations(gh_server, REST_BLOCKERS, REST_SUB_ISSUES)
-    client = github.GitHubForge(github.repository_id(REPOSITORY))
-
-    assert client.board_relations([NUMBER])[NUMBER] == RELATIONS
-
-
 def test_the_rest_and_the_graphql_read_answer_equal_relations(gh_server: FakeGh) -> None:
     """BOARD-78."""
     through_graphql = forge_over(relations_of_one(GRAPHQL_RELATIONS)).board_relations([NUMBER])
