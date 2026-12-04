@@ -44,6 +44,8 @@ def test_a_returned_open_line_is_listed_with_its_date_and_note(
         returned_note,
     )
     assert listed["ruling"] is None
+    keys = list(listed)
+    assert keys[keys.index("other") + 1 :][:2] == ["returned_on", "returned_note"]
 
 
 def test_a_returned_line_keeps_the_fingerprint_it_had_before_it_was_sent_back(
