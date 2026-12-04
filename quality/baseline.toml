@@ -27,7 +27,7 @@
 "tests/test_cmd_land_after_merge_rerun.py" = 862
 "tests/test_cmd_land_preflight_claim.py" = 824
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 820
+"tests/test_cmd_reset.py" = 818
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5695
 "tests/test_store.py" = 3836
