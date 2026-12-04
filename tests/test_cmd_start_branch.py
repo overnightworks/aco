@@ -254,7 +254,7 @@ def test_start_branch_holds_a_wide_scope_to_the_width_gate_with_the_claims_wordi
 def test_start_branch_refuses_a_lane_another_agent_holds_and_builds_nothing(
     lane_world: LaneWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: START-33 (CLAIM-11)."""
+    """Spec: START-33 (CLAIM-11, CLAIM-12)."""
     identity = protocol.LaneIdentity()
     store.commit_transition(
         observed=fresh_observation(lane_world.clone, lane_world.remote),
