@@ -10462,7 +10462,7 @@ def test_main_refuses_a_malformed_item_reference_before_ever_dispatching(
     """`workboard.parse_item_reference` runs as an argparse `type=` inside
     `parse_args`, so its refusal must reach `cli.main`'s own error rendering
     rather than an argparse usage error or an unhandled exception."""
-    status = issue_claim.main(["claim", "not-an-item", "--scope", "README"])
+    status = issue_claim.main(["start", "not-an-item", "--scope", "README"])
 
     assert status == 2
     assert "is not an item reference" in capsys.readouterr().err

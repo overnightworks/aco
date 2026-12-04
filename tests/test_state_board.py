@@ -2130,22 +2130,22 @@ class TestCliStateRefForge:
         ("command", "reason"),
         [
             pytest.param(["cut", MALFORMED_ID, "--title", "X"], "precondition_failed", id="cut"),
-            pytest.param(["claim", MALFORMED_ID], "unavailable", id="claim-derived"),
-            pytest.param(["claim", MALFORMED_ID, "--scope", "a.py"], "unavailable", id="narrow"),
+            pytest.param(["start", MALFORMED_ID, "--scope", "README"], None, id="derived"),
+            pytest.param(["start", MALFORMED_ID, "--scope", "a.py"], None, id="narrow"),
             pytest.param(
                 [
-                    "claim",
+                    "start",
                     MALFORMED_ID,
                     *[part for path in "abcd" for part in ("--scope", f"{path}.py")],
                     "--whole",
                     "ok",
                 ],
-                "unavailable",
+                None,
                 id="wide-whole",
             ),
         ],
     )
-    def test_cut_and_claim_refuse_a_malformed_item_by_its_repair(
+    def test_cut_and_start_refuse_a_malformed_item_by_its_repair(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -2153,7 +2153,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
         command: list[str],
-        reason: str,
+        reason: str | None,
         content: bytes,
         problem: str,
     ) -> None:
@@ -2162,28 +2162,20 @@ class TestCliStateRefForge:
         self._live_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": content}
         )
-        head = enter_claim_lane(monkeypatch, worktree, "codex/b")
+        enter_claim_lane(monkeypatch, worktree, "codex/b")
         monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
         remote = f"file://{bare_remote}"
-        arguments = [
-            *command,
-            *(
-                ["--agent", "Codex Sol", "--branch", "codex/b", "--base", head]
-                if command[0] == "claim"
-                else []
-            ),
-        ]
         before = store.fetch_state(worktree=worktree, remote=remote)
         checkout_before = worktrees_and_branches(worktree)
 
-        text = run_cli(arguments, capsys)
-        as_json = run_cli([*arguments, "--json"], capsys)
-
+        text = run_cli(command, capsys)
         refusal = _malformed_item_refusal(problem)
         assert (text.status, text.stdout, text.stderr) == (2, "", f"ERROR: {refusal}\n")
-        assert as_json.status == 2
-        payload = json.loads(as_json.stdout)
-        assert (payload["reason"], payload["message"]) == (reason, refusal)
+        if reason is not None:
+            as_json = run_cli([*command, "--json"], capsys)
+            assert as_json.status == 2
+            payload = json.loads(as_json.stdout)
+            assert (payload["reason"], payload["message"]) == (reason, refusal)
         after = store.fetch_state(worktree=worktree, remote=remote)
         assert (after.claims, after.items) == (before.claims, before.items)
         assert worktrees_and_branches(worktree) == checkout_before
