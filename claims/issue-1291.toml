@@ -1,0 +1,8 @@
+claim_id = "fad7f1fed4f3492384fa184c42f24450"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
+branch = "claude/issue-1291-check-reads-in-three-calls"
+scope = ["docs/specs/check.spec.md", "quality/baseline.toml", "src/aco/cmd_check.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_pull_requests.py", "src/aco/policy.py", "src/aco/state_board.py", "tests"]
+opened_commit = "5eb8a4a9116810de50a4d5ede4e900995d59e81c"
+whole_reason = "The port method, its two adapters, the reads it replaces and check's dispatch change together, or check breaks between them."
