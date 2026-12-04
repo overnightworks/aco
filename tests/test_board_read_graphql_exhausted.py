@@ -138,6 +138,7 @@ RATE_LIMIT_SENTENCE = (
 def test_a_read_of_a_relation_refuses_with_the_rate_limit_sentence_while_graphql_is_refused(
     gh_server: FakeGh, capsys: pytest.CaptureFixture[str], command: list[str]
 ) -> None:
+    """BOARD-77."""
     serve_rest(
         gh_server,
         {

@@ -163,6 +163,7 @@ def test_nothing_asked_costs_no_round_trip() -> None:
 
 
 def test_more_than_one_block_of_numbers_costs_one_round_trip_per_block() -> None:
+    """BOARD-77."""
     gh = ScriptedGraphql()
     client = forge_over(gh)
     numbers = range(1, github_graphql.GRAPHQL_BATCH_SIZE + 2)
@@ -175,6 +176,7 @@ def test_more_than_one_block_of_numbers_costs_one_round_trip_per_block() -> None
 def test_a_graphql_rate_limit_is_transient_and_names_its_reset(
     gh_server: FakeGh,
 ) -> None:
+    """BOARD-77."""
     gh_server.serve("graphql", Resource(failure=(head_block("403 Forbidden"), GRAPHQL_REFUSAL)))
     client = github.GitHubForge(github.repository_id(REPOSITORY))
 

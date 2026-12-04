@@ -1726,7 +1726,7 @@ class TestStateRefBoardWrites:
         self, bare_remote: Path, worktree: Path
     ) -> None:
         """Proof 4/6: `create_child` mints an `aco-` id, records `parent`,
-        and the new child shows up under the container's `list_children` --
+        and the new child shows up under the container's `board_relations` --
         both on this same instance and on a freshly re-fetched one. A
         follow-up `link_child` call is the no-op it is ruled to be."""
         push_item_tree(bare_remote, worktree, _item_files())
@@ -2798,7 +2798,7 @@ class TestCliStateRefForge:
         commit, so the row removal refuses with the stale-oid CAS
         sentence (via `forge.ForgePartialChildCreationError`) while the
         child stays created and already carries `record.parent`. An
-        identical re-run finds that child through `list_children` (typed
+        identical re-run finds that child through `board_relations` (typed
         `record.parent`, never the `Parent:` prose line `cmd_cut._cut_child_body`
         would write for GitHub) and adopts it instead of minting a second
         one, then finishes the row removal against the now-current state."""
@@ -2904,7 +2904,7 @@ class TestCliStateRefForge:
         straight into the fresh child's `[record]` table and no `Parent:`
         prose line at all -- unlike `cmd_cut._cut_child_body`'s own
         skeleton. `cut`'s adoption key is `record.parent` alone
-        (`list_children`, never `body.names_parent`'s prose-line
+        (`board_relations`, never `body.names_parent`'s prose-line
         match), so it still adopts this child instead of minting a second
         one for the same slice row."""
         item_files = _item_files_with_container_slices(((1, "Slice C"),))

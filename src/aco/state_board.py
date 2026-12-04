@@ -622,23 +622,16 @@ class StateRefBoard:
             closed_at = None
             if blocker.record.closed_at is not None:
                 closed_at = datetime.fromisoformat(blocker.record.closed_at).astimezone(UTC)
-            dependencies.append(
-                workboard.IssueDependency(
-                    workboard.IssueReference(self.repository.path, blocker.record.number),
-                    workboard.BlockerState(blocker.record.state.value),
-                    closed_at,
-                )
-            )
+            reference = workboard.IssueReference(self.repository.path, blocker.record.number)
+            state = workboard.BlockerState(blocker.record.state.value)
+            dependencies.append(workboard.IssueDependency(reference, state, closed_at))
         return tuple(dependencies)
 
     def _unreadable_blocker(self, blocker_id: str) -> workboard.IssueDependency:
         """An unreadable blocker: its state does not read, so it
         keeps blocking until repaired, rather than refusing the whole board."""
-        return workboard.IssueDependency(
-            workboard.IssueReference(self.repository.path, items.item_number(blocker_id)),
-            workboard.BlockerState.OPEN,
-            None,
-        )
+        reference = workboard.IssueReference(self.repository.path, items.item_number(blocker_id))
+        return workboard.IssueDependency(reference, workboard.BlockerState.OPEN, None)
 
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
         return ()

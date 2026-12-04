@@ -233,7 +233,7 @@ def _adopt_existing_child(
     `cut` after a partial failure (`forge.ForgePartialChildCreationError`)
     adopts the child GitHub already recorded instead of risking a second one.
     Two sources can carry that child: already linked under
-    `container` (`list_children`), or an orphan -- one of the caller's own
+    `container` (`board_relations`), or an orphan -- one of the caller's own
     `open_issues` snapshot with no recorded parent at all, exactly the shape
     a failed `link_child` POST leaves behind. A title match alone is too
     weak to adopt an orphan: any unrelated open issue anywhere in the

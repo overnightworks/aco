@@ -340,9 +340,8 @@ def _board_fixture_environment(monkeypatch: pytest.MonkeyPatch) -> list[list[str
         elif "/issues?" in endpoint:
             rows = issues_json
         elif "graphql" in arguments:
-            return relations_answer(
-                blocked_by=relation_connection(relation_node(str(repository), 10))
-            )
+            blocker = relation_node(str(repository), 10)
+            return relations_answer(blocked_by=relation_connection(blocker))
         elif endpoint.startswith(f"repos/{repository}/pulls?state=open"):
             rows = open_prs_json
         elif endpoint.endswith("/events?per_page=100"):
