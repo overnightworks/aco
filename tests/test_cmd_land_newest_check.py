@@ -50,7 +50,6 @@ NEWER_GREEN_JOB = actions_check(2, "verdict", "success", NEWER_SUITE)
 SUPERSEDED_RUN = workflow_run(100, 7, PULL_REQUEST_EVENT, SUPERSEDED_SUITE)
 NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
 SONAR_GREEN = other_app_check(3, "Sonar", "success")
-CANCELLED_WITHOUT_CHECK_RUNS = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
 GITHUB_JOB_CANCELLED = (
     "ERROR: pull request #12 has non-successful checks: github.job (cancelled); land only "
     "after every check succeeds\n"
@@ -136,7 +135,7 @@ WORKFLOW_STILL_RUNNING = (
                 2,
                 "",
                 GITHUB_JOB_CANCELLED,
-                [SUPERSEDED_RUN, CANCELLED_WITHOUT_CHECK_RUNS],
+                [SUPERSEDED_RUN, NEWER_RUN],
             ),
             id="a-newer-run-completed-without-check-runs-supersedes-nothing",
         ),
@@ -148,7 +147,7 @@ WORKFLOW_STILL_RUNNING = (
                 "",
                 [
                     SUPERSEDED_RUN,
-                    workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE),
+                    NEWER_RUN,
                     workflow_run(102, 7, PULL_REQUEST_EVENT, EMPTY_SUITE),
                 ],
             ),
