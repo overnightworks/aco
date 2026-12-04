@@ -1,4 +1,4 @@
-"""The `whole` reason of a wide `aco claim`, on real temporary git worktrees
+"""The `whole` reason of a wide `aco start` or `aco claim --json`, on real temporary git worktrees
 and the real state ref: which reason lands on the claim, the bound a reason
 holds from the flag and from the item's body, and the refusals of a body whose
 `whole` or `size` is defective. The forge is the only fake."""
@@ -17,6 +17,7 @@ from claim_worktrees import (
     make_stand_in,
     serve_body,
     standing_claims,
+    start,
 )
 
 WIDE_SCOPE = ["a.py", "b.py", "c.py", "d.py"]
@@ -60,15 +61,15 @@ def test_a_wide_derived_scope_takes_its_reason_from_the_flag_before_the_body(
     """Spec: CLM-21, BODY-61. A wide scope is admitted by the item's own
     `whole` exactly as by `--whole REASON`, an explicit `--whole` wins, and
     that sentence lands on the claim."""
-    standpoint = stand_in()
+    standpoint = stand_in(at_main=True)
     served = serve_body(
         monkeypatch, complete_contract("Ship it.", scope=WIDE_SCOPE, whole=body_whole)
     )
 
-    status = claim("--claim-id", "cli-claim", *flags, scope=())
+    status = start(monkeypatch, *flags, scope=())
 
     assert status == 0
-    assert capsys.readouterr().out.startswith(f"CLAIMED issue #{ISSUE}: cli-claim\n")
+    assert f"CLAIMED issue #{ISSUE}: " in capsys.readouterr().out
     assert claimed_here(standpoint).whole_reason == reason
     assert_no_item_body_written(served)
 
@@ -85,14 +86,14 @@ def test_a_whole_beyond_its_bound_is_refused_from_the_flag_and_from_the_body(
     value: str,
 ) -> None:
     """Spec: CLM-21, CLM-36, BODY-62. The flag and the body hold one bound."""
-    standpoint = stand_in()
+    standpoint = stand_in(at_main=True)
     body_whole = value if source == "body" else "ok"
     served = serve_body(
         monkeypatch, complete_contract("Ship it.", scope=["a.py"], whole=body_whole)
     )
     flags = ("--whole", value) if source == "flag" else ()
 
-    status = claim(*flags, scope=())
+    status = start(monkeypatch, *flags, scope=())
 
     assert status == 2
     assert BOUND_SENTENCE in capsys.readouterr().err
@@ -127,7 +128,7 @@ def test_a_body_with_a_defective_whole_or_size_refuses_by_its_first_defect_and_w
 ) -> None:
     """Spec: CLM-22, CLM-37, BODY-52, BODY-62. A fresh claim never writes the claim or
     the item, whichever of the body's defects or the width gate it meets."""
-    standpoint = stand_in()
+    standpoint = stand_in(at_main=not as_json)
     entries: dict[str, str] = {} if value is None else {"whole": value}
     if field == "size":
         entries["size"] = "XL"
@@ -139,7 +140,9 @@ def test_a_body_with_a_defective_whole_or_size_refuses_by_its_first_defect_and_w
     if reason == "unavailable":
         expected = f"ERROR: {WIDE_REFUSAL}\n"
 
-    status = claim(*flags, *(("--json",) if as_json else ()), scope=scope)
+    status = (
+        claim(*flags, "--json", scope=scope) if as_json else start(monkeypatch, *flags, scope=scope)
+    )
 
     captured = capsys.readouterr()
     assert status == 2
