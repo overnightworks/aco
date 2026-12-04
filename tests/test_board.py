@@ -2853,7 +2853,6 @@ def test_an_issue_number_past_the_int_digit_limit_is_no_issue_number() -> None:
     """Spec: LAND-78."""
     number = "1" * 4301
     line = f"Work-Item: #{number}"
-
     assert workboard.closing_references(f"Closes #{number}", REPOSITORY) == frozenset()
     assert isinstance(
         workboard.parse_pull_request_classification(line, REPOSITORY), ClassificationDefect
@@ -2878,7 +2877,6 @@ def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
     number = "7" * digits
     parent_side = (4, int(number)) if is_reference else None
     slice_side = (int(number), 5) if is_reference else None
-
     assert workboard.slice_title_match(f"Title (#{number} Scheibe 4)") == parent_side
     assert workboard.slice_title_match(f"Scheibe 4 von #{number}") == parent_side
     assert workboard.slice_title_match(f"Title (#5 Scheibe {number})") == slice_side
@@ -2896,9 +2894,7 @@ def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
         pytest.param("#٣", id="non-ascii-digit"),
     ],
 )
-def test_a_trunk_trailer_number_past_the_digit_bound_is_a_classification_defect(
-    value: str,
-) -> None:
+def test_a_trunk_trailer_past_the_digit_bound_is_a_classification_defect(value: str) -> None:
     """Spec: LAND-78."""
     assert isinstance(workboard.trunk_commit_classification((value,), ()), ClassificationDefect)
 
