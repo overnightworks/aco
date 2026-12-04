@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import (
-    FROZEN_CLI_NOW,
     arguments_bash_hands_aco,
     count_context_reads,
     freeze_cli_now,
@@ -24,6 +23,7 @@ from cli_fixtures import (
 from store_fixtures import (
     blob,
     claim_intent,
+    expected_reset_bundle,
     lineage_observation,
     push_raw_state_tree,
     state_ref_tip,
@@ -42,12 +42,6 @@ def _bootstrap_output(stdout: str) -> tuple[tuple[str, ...], str | None]:
         r"^bootstrapped a fresh empty state at ([0-9a-f]{40})$", stdout, re.MULTILINE
     )
     return lines, printed.group(1) if printed is not None else None
-
-
-def _expected_reset_bundle(export_dir: Path, clone: Path, tip: str) -> Path:
-    return export_dir / (
-        f"aco-state-{clone.name}-{FROZEN_CLI_NOW.date().isoformat()}-{tip[:12]}.bundle"
-    )
 
 
 def _readable_reset(clone: Path, bare_remote: Path) -> str:
@@ -362,7 +356,7 @@ def test_reset_plans_or_performs_each_state(
     export_dir.mkdir(exist_ok=True)
     assert not list(export_dir.glob("*.bundle"))
     before = set(export_dir.iterdir())
-    bundle = _expected_reset_bundle(export_dir, clone, tip) if tip is not None else None
+    bundle = expected_reset_bundle(export_dir, clone, tip) if tip is not None else None
     arguments = ["reset", *case.arguments]
     if case.explicit_directory:
         arguments += ["--export-dir", str(export_dir)]
@@ -838,7 +832,7 @@ def test_reset_failure_leaves_the_state_intact(
     export_dir = clone.parent / "export"
     export_dir.mkdir()
     assert not list(export_dir.glob("*.bundle"))
-    bundle = _expected_reset_bundle(export_dir, clone, tip)
+    bundle = expected_reset_bundle(export_dir, clone, tip)
     with arrange(monkeypatch, clone, bare_remote, tip, bundle) as case:
         capsys.readouterr()
         result = run_cli(["reset", "--confirm", "--export-dir", str(export_dir)], capsys)
@@ -912,7 +906,7 @@ def test_reset_bundle_restores_the_released_history(
     export_dir.mkdir()
     capsys.readouterr()
     reset = run_cli(["reset", "--confirm", "--export-dir", str(export_dir)], capsys)
-    bundle = _expected_reset_bundle(export_dir, clone, before.tip)
+    bundle = expected_reset_bundle(export_dir, clone, before.tip)
     restored_remote = clone.parent / "restored-remote.git"
     init_bare_repository(restored_remote)
     restored = real_git(

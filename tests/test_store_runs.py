@@ -121,6 +121,7 @@ def test_a_runs_directory_of_run_files_is_accepted_and_names_each_claims_blob(
 def test_the_content_of_a_runs_file_is_never_read_by_the_state_read(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-79."""
     push_state_with_runs_entries(
         bare_remote,
         worktree,
@@ -147,6 +148,7 @@ def test_the_content_of_a_runs_file_is_never_read_by_the_state_read(
 def test_a_runs_entry_that_is_no_run_file_refuses_the_read_naming_it(
     bare_remote: Path, worktree: Path, mode: str, kind: str, name: str
 ) -> None:
+    """CAS-78."""
     entry_oid = blob(worktree, b"x") if kind == "blob" else raw_tree(worktree, [])
     push_state_with_runs_entries(bare_remote, worktree, [(mode, kind, entry_oid, name)])
 
@@ -229,6 +231,7 @@ def test_an_unrelated_write_carries_every_runs_file_unchanged(
 def test_an_unrelated_racer_does_not_lose_the_runs_write_it_raced(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-83."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     commit(worktree, bare_remote, "claim issue 42", claim_intent())
     observed = fresh_observation(worktree, bare_remote)
@@ -246,6 +249,7 @@ def test_an_unrelated_racer_does_not_lose_the_runs_write_it_raced(
 def test_a_runs_file_of_a_claim_id_with_no_live_claim_is_carried_by_every_write(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-80."""
     schema = blob(worktree, protocol.serialize_empty_schema_toml().encode())
     orphan = blob(worktree, b"orphan")
     runs_tree = raw_tree(worktree, [("100644", "blob", orphan, f"{OTHER_CLAIM_ID}.json")])

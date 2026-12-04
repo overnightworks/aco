@@ -202,6 +202,7 @@ class _MovesOnceThenSticksTransport:
 def test_bootstrap_creates_the_empty_state_tree_on_a_proven_empty_remote(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-02."""
     assert state_ref_tip(bare_remote) is None
 
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -289,7 +290,7 @@ def test_state_ref_is_never_checked_out(bare_remote: Path, worktree: Path) -> No
 def test_fetch_state_anchors_the_tip_without_creating_the_shared_state_ref(
     bare_remote: Path, worktree: Path, tmp_path: Path
 ) -> None:
-    """`fetch_state` never creates `STATE_REF` itself in the local, shared
+    """CAS-07: `fetch_state` never creates `STATE_REF` itself in the local, shared
     ref namespace -- it fetches straight into its own per-worktree anchor
     instead (`_fetch_into_anchor`), git's own
     per-worktree namespace, never the one `STATE_REF` reserves. It leaves
@@ -317,7 +318,7 @@ def test_fetch_state_anchors_the_tip_without_creating_the_shared_state_ref(
 def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage_stamp(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """`store.peek_state`: the tip comes from `ls_remote_state`'s own
+    """CAS-49: `store.peek_state`: the tip comes from `ls_remote_state`'s own
     answer and reads whatever tip is on the remote right now -- even one
     another writer landed after this worktree's own last observation --
     without ever anchoring it or stamping its own lineage, unlike
@@ -532,6 +533,7 @@ def test_fetch_state_rejects_a_malformed_or_unsupported_tree(
     expected_error: type[Exception],
     match: str,
 ) -> None:
+    """CAS-23, CAS-24, CAS-25, CAS-26."""
     push_custom_tree(bare_remote, worktree, parent=None, files=files)
 
     with pytest.raises(expected_error, match=match):
@@ -560,6 +562,7 @@ def test_fetch_state_rejects_schema_version_one_without_stamping_its_lineage(
 
 
 def test_fetch_state_rejects_a_tree_missing_schema_toml(bare_remote: Path, worktree: Path) -> None:
+    """CAS-22."""
     empty_tree = raw_tree(worktree, [])
     push_raw_state_tree(
         bare_remote, worktree, [("040000", "tree", empty_tree, store.CLAIMS_DIRECTORY)]
@@ -592,6 +595,7 @@ def test_fetch_state_refuses_a_resources_directory_as_an_unknown_entry(
 def test_fetch_state_rejects_a_claims_entry_that_is_not_a_directory(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-28."""
     schema_blob = blob(worktree, b"version = 2\n")
     claims_blob = blob(worktree, b"not a tree\n")
     push_raw_state_tree(
@@ -665,6 +669,7 @@ def _entry_object(worktree: Path, mode: str) -> str:
 def test_fetch_state_refuses_an_entry_whose_name_its_directory_does_not_accept(
     bare_remote: Path, worktree: Path, directory: str, name: str, refusal: str, mode: str
 ) -> None:
+    """CAS-29, CAS-30."""
     schema_blob = blob(worktree, b"version = 2\n")
     stray_object = _entry_object(worktree, mode)
     subtree = raw_tree(
@@ -1199,7 +1204,7 @@ def test_bootstrap_refuses_as_an_uncertain_write_once_a_sent_push_cannot_be_judg
 def test_push_retry_exhausts_and_names_a_stuck_lock_when_the_ref_never_moves(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """Rejection without advancement names a stuck lock.
+    """CAS-68: Rejection without advancement names a stuck lock.
 
     Exhaustion must never say "moved N times": that would blame a race
     that never happened.
@@ -1501,6 +1506,7 @@ def test_cli_bootstrap_with_a_path_for_repo_writes_no_state_ref(
 def test_fetch_state_fails_loud_when_schema_toml_is_not_a_file(
     bare_remote: Path, worktree: Path, mode: str, refusal: str
 ) -> None:
+    """CAS-74."""
     kind = _OBJECT_KIND_BY_MODE.get(mode, "blob")
     push_raw_state_tree(
         bare_remote, worktree, [(mode, kind, _entry_object(worktree, mode), "schema.toml")]
@@ -1517,6 +1523,7 @@ def test_fetch_state_fails_loud_when_a_blob_is_missing_from_the_object_database(
     # object database, not `ls-tree`, which happily lists a dangling entry; a real
     # remote would re-supply the object on the next fetch, so the failure is forced at
     # the `process` chokepoint.
+    """CAS-33."""
     push_custom_tree(
         bare_remote, worktree, parent=None, files={"schema.toml": _SCHEMA_TOML_VERSION_ONE}
     )
@@ -1609,7 +1616,7 @@ def _raw_commit_message(remote: Path, commit: str) -> str:
 def test_commit_transition_writes_the_exact_trailer_block_for_a_claim_and_a_landing(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """Pins every `key: value` line of a claim transition's and a landing
+    """CAS-06: Pins every `key: value` line of a claim transition's and a landing
     transition's own commit, read from the real pushed commit through
     `commit_transition`'s public write path, never `_transition_message`
     called directly (which could drift from what a real commit carries)."""
@@ -2097,29 +2104,52 @@ def test_an_exclusive_claim_is_stored_byte_identical_to_an_ordinary_lane_claim(
     assert state_ref_listing(bare_remote) == state_ref_listing(other_remote)
 
 
-def test_commit_transition_a_different_key_loser_that_exhausts_retries_names_a_stuck_lock(
-    bare_remote: Path, worktree: Path
+@pytest.mark.parametrize(
+    ("transport_factory", "present", "absent"),
+    [
+        pytest.param(
+            _AlwaysRejectingTransport,
+            ("rejected 32 pushes", "without the ref ever moving", "`aco reset`"),
+            ("held by",),
+            id="stuck-lock",
+        ),
+        pytest.param(_AlwaysRacingTransport, ("moved 32 times",), ("stuck", "lock"), id="race"),
+        pytest.param(
+            _MovesOnceThenSticksTransport,
+            (
+                "moved 1 time",
+                "rejected 31 pushes",
+                "without the ref moving after it last moved",
+            ),
+            (),
+            id="one-move-then-stuck",
+        ),
+    ],
+)
+def test_commit_transition_that_exhausts_its_retries_names_what_the_ref_did(
+    bare_remote: Path,
+    worktree: Path,
+    transport_factory: Callable[[], store.PushTransport],
+    present: tuple[str, ...],
+    absent: tuple[str, ...],
 ) -> None:
-    """The ref never actually moves under
-    `_AlwaysRejectingTransport`, so exhaustion names a stuck lock, never
-    "held by X" (there is no other real claim here to be held by) and never
-    a race (it never moved)."""
+    """CAS-15, CAS-16, CAS-17: exhaustion names a stuck lock when the ref never moved
+    (never "held by X", never a race), the race when a concurrent writer landed first every
+    attempt, and the true count when the ref moved once and then stuck."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    transport = _AlwaysRejectingTransport()
-
-    intent = _issue_claim_intent(42)
-    subject = store.TransitionSubject("claim issue 42")
     observed = fresh_observation(worktree, bare_remote)
-    with pytest.raises(protocol.ClaimUnavailableError, match="rejected 32 pushes") as raised:
+
+    with pytest.raises(protocol.ClaimUnavailableError) as raised:
         store.commit_transition(
             observed=observed,
-            subject=subject,
-            intent=intent,
-            transport=transport,
+            subject=store.TransitionSubject("claim issue 42"),
+            intent=_issue_claim_intent(42),
+            transport=transport_factory(),
         )
-    assert "without the ref ever moving" in str(raised.value)
-    assert "held by" not in str(raised.value)
-    assert "`aco reset`" in str(raised.value)
+
+    message = str(raised.value)
+    assert {fragment for fragment in present if fragment not in message} == set()
+    assert {fragment for fragment in absent if fragment in message} == set()
 
 
 _REPOSITORY_ROOT = Path(__file__).parent.parent
@@ -2253,53 +2283,6 @@ def test_the_deletion_advice_guard_lets_the_bundle_restore_fetch_through() -> No
     assert not _STATE_DELETION_ADVICE.search(restore)
 
 
-def test_commit_transition_a_different_key_loser_that_exhausts_retries_names_a_race(
-    bare_remote: Path, worktree: Path
-) -> None:
-    """A concurrent writer's commit
-    genuinely lands first every attempt, so exhaustion names the race, not
-    the stuck-lock repair sentence."""
-    store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    transport = _AlwaysRacingTransport()
-
-    intent = _issue_claim_intent(42)
-    subject = store.TransitionSubject("claim issue 42")
-    observed = fresh_observation(worktree, bare_remote)
-    with pytest.raises(protocol.ClaimUnavailableError, match="moved 32 times") as raised:
-        store.commit_transition(
-            observed=observed,
-            subject=subject,
-            intent=intent,
-            transport=transport,
-        )
-    assert "stuck" not in str(raised.value)
-    assert "lock" not in str(raised.value)
-
-
-def test_commit_transition_exhaustion_names_the_true_mix_when_the_ref_moves_once_then_sticks(
-    bare_remote: Path, worktree: Path
-) -> None:
-    """The mixed case for `commit_transition`: a
-    concurrent writer's commit lands first on exactly the first attempt,
-    then the ref sits fixed while the remaining 31 pushes are all rejected
-    -- the true count is one move, not "moved 32 times"."""
-    store.bootstrap(worktree=worktree, remote=str(bare_remote))
-    transport = _MovesOnceThenSticksTransport()
-
-    intent = _issue_claim_intent(42)
-    subject = store.TransitionSubject("claim issue 42")
-    observed = fresh_observation(worktree, bare_remote)
-    with pytest.raises(protocol.ClaimUnavailableError, match="moved 1 time") as raised:
-        store.commit_transition(
-            observed=observed,
-            subject=subject,
-            intent=intent,
-            transport=transport,
-        )
-    assert "rejected 31 pushes" in str(raised.value)
-    assert "without the ref moving after it last moved" in str(raised.value)
-
-
 def _another_writer_claims_issue_2(
     _monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> store.PushTransport | None:
@@ -2332,7 +2315,7 @@ def test_commit_transition_reads_the_ref_afresh_once_after_a_rejected_push(
     arrange: Callable[..., store.PushTransport | None],
     expected_claims: set[str],
 ) -> None:
-    """CAS-13, CAS-14: a push rejected against the
+    """CAS-13, CAS-14, CAS-58: a push rejected against the
     observation it was handed reads the ref afresh exactly once -- one
     `ls-remote`, one `fetch` -- then re-applies onto what it read, or, when
     its answer was lost after the remote took it, finds its own
@@ -2634,6 +2617,7 @@ def test_commit_transition_item_create_adds_a_file_and_preserves_the_claim_ledge
 def test_commit_transition_item_create_refuses_a_duplicate_id(
     bare_remote: Path, worktree: Path
 ) -> None:
+    """CAS-19."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
@@ -2686,9 +2670,9 @@ def test_commit_transition_item_edit_refuses_a_stale_expected_oid_without_clobbe
 def test_commit_transition_two_writers_different_item_ids_both_land(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """Same shape as the two-racer claim test on different keys: two item creates on distinct ids
-    both land, because every attempt patches its own tip's `items/` children with only the ids it
-    writes, never a copy of the parent tree's `items/` oid."""
+    """CAS-21: same shape as the two-racer claim test on different keys: two item creates on
+    distinct ids both land, because every attempt patches its own tip's `items/` children with
+    only the ids it writes, never a copy of the parent tree's `items/` oid."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),
@@ -2748,7 +2732,7 @@ def _linked_worktrees(main_repo: Path, tmp_path: Path, names: tuple[str, ...]) -
 def test_commit_transition_two_threads_creating_different_item_ids_both_land(
     tmp_path: Path, bare_remote: Path
 ) -> None:
-    """The same two-racer shape as the ten-thread claim
+    """CAS-21: The same two-racer shape as the ten-thread claim
     contention test above, for item writes -- two real threads, a
     barrier, no sleeps. Distinct ids never contend, so both creates land
     (the sequential version of this claim is
@@ -2995,7 +2979,7 @@ def test_status_git_call_count_is_independent_of_claim_count(
     git_call_spy: Counter[str],
     claim_count: int,
 ) -> None:
-    """`status`'s two store reads -- `fetch_state` then `claim_ages` -- make a
+    """CAS-18: `status`'s two store reads -- `fetch_state` then `claim_ages` -- make a
     fixed number of git calls regardless of how many live claims the state
     tree holds: one `ls-tree`/`archive` pair for the claims
     plus one batched `log` walk for their ages, never one
