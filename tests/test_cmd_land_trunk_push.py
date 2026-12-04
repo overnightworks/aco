@@ -14,8 +14,10 @@ from aco import forge
 RELEASED = "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\n"
 PUSH_SUITE = 501
 MANUAL_SUITE = 502
+NEWER_PUSH_SUITE = 503
 PUSH_RUN = workflow_run(1, 7, "push", PUSH_SUITE)
 MANUAL_RUN = workflow_run(2, 7, "workflow_dispatch", MANUAL_SUITE)
+NEWER_PUSH_RUN = workflow_run(3, 7, "push", NEWER_PUSH_SUITE)
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,16 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         ),
         pytest.param(
             TrunkRead(
+                [
+                    actions_check(1, "Lint", "failure", PUSH_SUITE),
+                    actions_check(2, "CI", "success", NEWER_PUSH_SUITE),
+                ],
+                [PUSH_RUN, NEWER_PUSH_RUN],
+            ),
+            id="an-older-push-run-of-a-workflow-is-not-judged",
+        ),
+        pytest.param(
+            TrunkRead(
                 [actions_check(1, "Gate", "failure", MANUAL_SUITE)],
                 [],
             ),
@@ -169,7 +181,7 @@ def test_land_judges_the_push_runs_of_the_trunk(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANDCMD-58, LANDCMD-54, LANDCMD-55."""
+    """Spec: LANDCMD-58, LANDCMD-103, LANDCMD-54, LANDCMD-55."""
     first_parent = real_git(github_clone, "rev-parse", "main").stdout.strip()
 
     def arrange(client: FakeForge, _head: str) -> None:
