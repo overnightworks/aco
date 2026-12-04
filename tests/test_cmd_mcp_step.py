@@ -54,7 +54,7 @@ def _witness_lock(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, operation: st
 def test_a_step_on_an_item_is_one_body_write_then_one_label_both_in_the_items_turn(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Spec: MCP-66, MCP-67, MCP-39, MCP-94"""
+    """Spec: MCP-66, MCP-67, MCP-39, MCP-94, MCP-44, MCP-46"""
     here.put_item(1, complete_contract("S1 Prepare the vault.\nS2 Rotate the key."), title="Key")
     before = body.locate_block(here.stored_body(1)).data
     lock_held_at_body = _witness_lock(monkeypatch, tmp_path, "update_item_body")
@@ -163,6 +163,7 @@ def test_a_title_opens_a_labelled_task_whose_body_is_complete_and_the_inbox_list
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    """MCP-47."""
     opened, inbox = serve_mcp(monkeypatch, step_line(1, item=None, title=TITLE), _inbox_line(2))
 
     created = here.stored_item(2)
@@ -252,6 +253,7 @@ def test_the_lookup_marks_the_item_a_member_wrote_with_that_title_and_step_or_op
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """MCP-48."""
     for number, item in standing.items():
         here.put_item(number, item.body, title=item.title, author_is_member=item.author_is_member)
     unmarked = {number: here.stored_item(number) for number in standing if number != expected_item}
@@ -313,6 +315,7 @@ def test_an_item_another_session_changed_after_the_lookup_is_not_overwritten(
 def test_a_refused_target_is_a_tool_error_with_its_sentence_and_writes_nothing(
     arrange: str, here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """MCP-50."""
     changes: dict[str, object] = {}
     match arrange:
         case "close":
@@ -375,6 +378,7 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """MCP-52."""
     here.answer_next_write(check_answer)
 
     [failed] = serve_mcp(monkeypatch, step_line(1))
@@ -403,6 +407,7 @@ def test_a_body_check_that_fails_is_the_calls_error_and_a_repeat_sets_the_label(
 def test_a_failed_label_after_the_body_says_the_step_stands_and_a_repeat_sets_the_label(
     error: protocol.ClaimError, here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """MCP-53."""
     fail_once(monkeypatch, "add_label", error, after_real_call=False)
 
     failed, repeated = serve_mcp(monkeypatch, step_line(1), step_line(2))
@@ -439,6 +444,7 @@ def test_a_failure_after_the_item_exists_is_finished_by_the_same_call_without_a_
     here: board_forge.BoardForge,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """MCP-53, MCP-54."""
     fail_once(monkeypatch, operation, error, after_real_call=after_real_call)
     line = step_line(1, item=None, title=TITLE)
 

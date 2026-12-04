@@ -321,6 +321,7 @@ _PRINT_WHETHER_STDIN_IS_THE_NULL_DEVICE = (
 
 @pytest.mark.parametrize("function", ["run_captured", "run_bounded_captured"])
 def test_a_child_started_without_input_reads_no_stdin(function: str) -> None:
+    """MCP-20."""
     # The test runner's own descriptor 0 is the null device already, so the
     # code under test runs in a process whose stdin is a pipe it could inherit.
     outer = (

@@ -90,7 +90,7 @@ def test_a_chat_answer_clears_the_wait_and_the_step_writes_now_and_keeps_the_ite
     arguments: dict[str, object],
     outcome: str,
 ) -> None:
-    """Spec: MCP-72, MCP-73, MCP-76. Example: E-MCP-20."""
+    """Spec: MCP-72, MCP-73, MCP-76, MCP-77. Example: E-MCP-20."""
     _put_step(here, table)
     before = body.locate_block(here.stored_body(1)).data
 
@@ -114,6 +114,7 @@ def test_a_chat_answer_clears_the_wait_and_the_step_writes_now_and_keeps_the_ite
 def test_a_label_the_forge_refuses_to_remove_keeps_the_answer_and_names_the_repair(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """MCP-77."""
     _put_step(here)
     here.fail_label_removals("the forge said no")
 

@@ -42,6 +42,7 @@ def _version(answer: dict[str, Any]) -> str:
 def test_a_message_after_a_reinstall_is_answered_by_the_installed_code(
     package: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """MCP-81."""
     relay_world.set_version(package, "50.0.0")
 
     def reinstall() -> None:
@@ -62,6 +63,7 @@ def test_a_message_after_a_reinstall_is_answered_by_the_installed_code(
 def test_a_fresh_process_that_cannot_run_is_answered_and_the_relay_serves_on(
     package: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """MCP-20, MCP-82."""
     cmd_rule = package / "cmd_rule.py"
     original = cmd_rule.read_text(encoding="utf-8")
 
@@ -103,6 +105,7 @@ def test_a_fresh_process_that_cannot_run_is_answered_and_the_relay_serves_on(
 def test_a_fresh_process_that_gives_no_answer_to_a_request_is_answered_with_its_reason(
     package: Path, monkeypatch: pytest.MonkeyPatch, code: str, reason: str
 ) -> None:
+    """MCP-82."""
     _broken(package, code)
 
     _, [answer] = relay_mcp(monkeypatch, _PING, _NOTIFICATION)
@@ -119,6 +122,7 @@ def _relayed(line: str, **options: float) -> dict[str, Any]:
 def test_a_fresh_process_that_runs_past_the_bound_is_answered_with_the_bound(
     package: Path,
 ) -> None:
+    """MCP-82."""
     _broken(package, "def serve(requests, replies):\n    import time\n    time.sleep(120)")
 
     answer = _relayed(_PING, timeout=2.0)
@@ -129,6 +133,7 @@ def test_a_fresh_process_that_runs_past_the_bound_is_answered_with_the_bound(
 def test_a_fresh_process_whose_answer_is_too_large_is_answered_with_that_reason(
     package: Path,
 ) -> None:
+    """MCP-82."""
     too_large = process.MAX_COMMAND_OUTPUT_BYTES + 1
     _broken(package, f"def serve(requests, replies):\n    replies.write('x' * {too_large})")
 
@@ -140,6 +145,7 @@ def test_a_fresh_process_whose_answer_is_too_large_is_answered_with_that_reason(
 def test_a_fresh_process_that_cannot_start_is_answered(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """MCP-82."""
     missing = str(tmp_path / "no-python")
     monkeypatch.setattr(sys, "executable", missing)
 

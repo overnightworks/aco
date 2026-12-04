@@ -47,6 +47,7 @@ def _mark(context: RunContext, step: str = STEP, card: item_step.StepCard = _CAR
 
 
 def test_the_step_keeps_a_multi_line_next_and_every_other_field_and_byte(clone: Path) -> None:
+    """MCP-44, MCP-46."""
     before = _stepped_item().replace('next = "X"', 'next = "S1 First.\\nS2 Second."')
     context, client = _world(clone, before)
 
@@ -109,6 +110,7 @@ def test_the_step_replaces_a_wait_of_another_kind(clone: Path) -> None:
 
 
 def test_the_label_is_set_after_the_body_is_written(clone: Path) -> None:
+    """MCP-44, MCP-46."""
     context, client = _world(clone, _stepped_item())
 
     _mark(context)
@@ -127,6 +129,7 @@ def test_the_label_is_set_after_the_body_is_written(clone: Path) -> None:
 def test_an_item_that_shows_nowhere_is_refused_before_any_write(
     state: forge.ItemState, author_is_member: bool, sentence: str, clone: Path
 ) -> None:
+    """MCP-50."""
     context, client = _world(clone, _stepped_item(), state=state, author_is_member=author_is_member)
 
     with pytest.raises(protocol.ClaimError, match=sentence):
@@ -136,6 +139,7 @@ def test_an_item_that_shows_nowhere_is_refused_before_any_write(
 
 
 def test_a_repeat_writes_no_body_and_still_calls_the_label(clone: Path) -> None:
+    """MCP-45."""
     context, client = _world(clone, _stepped_item())
     _mark(context)
     client.issue_references[NUMBER] = forge.ItemReference(
@@ -149,6 +153,7 @@ def test_a_repeat_writes_no_body_and_still_calls_the_label(clone: Path) -> None:
 
 
 def test_a_failed_body_check_refuses_with_its_sentence_and_sets_no_label(clone: Path) -> None:
+    """MCP-52."""
     context, client = _world(clone, _stepped_item())
     check_answer = forge.ForgeBodyNotVerifiedError(NUMBER, "timeout")
     client.update_item_body_error = check_answer
@@ -160,6 +165,7 @@ def test_a_failed_body_check_refuses_with_its_sentence_and_sets_no_label(clone: 
 
 
 def test_a_failed_label_says_the_step_stands_and_a_repeat_sets_the_label(clone: Path) -> None:
+    """MCP-53."""
     context, client = _world(clone, _stepped_item())
     client.add_label_error = forge.ForgeError("HTTP 403")
 
