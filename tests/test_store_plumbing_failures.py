@@ -52,6 +52,7 @@ def test_state_read_fails_loud_when_the_ref_vanishes_before_the_fetch(
     worktree: Path,
     read_state: Callable[..., object],
 ) -> None:
+    """CAS-05."""
     _probe_reports_a_tip_on_a_remote_without_one(monkeypatch)
 
     with pytest.raises(protocol.ClaimError, match="cannot fetch"):
@@ -82,7 +83,7 @@ def test_fetch_state_never_quotes_a_stray_stdout_line(
 def test_fetch_state_fails_loud_when_the_anchor_cannot_be_read_back(
     monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
-    """The fetch that lands the tip in `FETCH_ANCHOR_REF` and the
+    """CAS-50: The fetch that lands the tip in `FETCH_ANCHOR_REF` and the
     `rev-parse` that reads it back are two separate git calls -- a failure
     of the second (the ref vanishing in between, a vanishingly rare race)
     must refuse loud with git's own detail, never be read as an empty or

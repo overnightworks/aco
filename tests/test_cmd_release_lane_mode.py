@@ -76,7 +76,7 @@ def test_a_lane_release_naming_another_claim_id_than_the_live_claims_is_refused(
     bare_remote: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: CLAIM-17, REL-09."""
+    """Spec: CLAIM-17, REL-09, REL-10."""
     standpoint = stand_in(branch=DOCS_BRANCH, standing=lane_held_by_ada(DOCS_BRANCH, HELD_SCOPE))
     held_before = standing_claims(standpoint)
     tip_before = state_ref_tip(bare_remote)
@@ -118,6 +118,41 @@ def test_a_lane_release_releases_the_lane_claim_a_branch_outside_docs_and_fix_ho
     assert (result.status, result.stderr) == (0, "")
     assert (released["ok"], released["reason"], released["lane"]) == (True, "abandoned", True)
     assert standing_claims(standpoint) == []
+
+
+@pytest.mark.parametrize(
+    ("holder", "role_flags", "takeover"),
+    [
+        pytest.param(
+            "Bob",
+            (),
+            f"take the claim over with `aco handover --branch '{OUTSIDE_LANE_BRANCH}' "
+            "--from Bob --reason <text>`, or use",
+            id="another-agent-names-the-branch-route",
+        ),
+        pytest.param("Ada", ("--role", "reviewer"), "use", id="the-own-agent-names-no-route"),
+    ],
+)
+def test_a_lane_release_by_another_claimant_names_the_handover_route_of_the_branch(
+    stand_in: StandIn,
+    bare_remote: Path,
+    capsys: pytest.CaptureFixture[str],
+    holder: str,
+    role_flags: tuple[str, ...],
+    takeover: str,
+) -> None:
+    """Spec: REL-12, REL-41."""
+    stand_in(
+        branch=OUTSIDE_LANE_BRANCH,
+        standing=(Standing(HELD_SCOPE, branch=OUTSIDE_LANE_BRANCH, agent=holder),),
+    )
+    tip_before = state_ref_tip(bare_remote)
+
+    result = run_cli(lane_release_arguments(*role_flags), capsys)
+
+    assert (result.status, result.stdout) == (2, "")
+    assert result.stderr.startswith(f"ERROR: only the original claimant may release; {takeover} ")
+    assert state_ref_tip(bare_remote) == tip_before
 
 
 def test_a_lane_release_on_a_docs_branch_reads_the_state_ref_once(
