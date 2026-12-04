@@ -338,13 +338,13 @@ class GitHubForge:
         return dict(zip(ordered, reopened, strict=True))
 
     def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
-        return github_relations.read_relations(
-            self.repository,
-            numbers,
-            fetch=self._graphql_block,
-            concurrency=PARALLEL_FETCH_CONCURRENCY,
-            require_current_name=self._require_current_name,
+        reads = github_relations.Reads(
+            self._graphql_block,
+            self._listing,
+            self._require_current_name,
+            PARALLEL_FETCH_CONCURRENCY,
         )
+        return github_relations.read_relations(self.repository, numbers, reads)
 
     def landing(self, number: int) -> forge.Landing:
         try:

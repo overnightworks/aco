@@ -238,7 +238,7 @@ Each listed line is `aco rulings --json`'s line (RUL-10); an option line adds
 - ABRD-132: `percent` (rounded down) is 100 only when nothing is open or uncut and `null` while nothing is planned; a repo's line sums its top-level containers, a container with a parent anywhere has none.
 - ABRD-133: `progress.waiting` counts the repo's items that wait on the operator, `aco inbox`'s steps (E-ABRD-20).
 - ABRD-134: A failed read of a container's sub-issues or the trunk leaves that repo's `progress` as `{"error": "<sentence>"}` with no counts; its items stay listed (E-ABRD-21).
-- ABRD-194: A container's parent is the one its listing row names: a read asks the forge for the open-item listing and one relations read for every top-level container at once, and for no parent (E-ABRD-20).
+- ABRD-194: A container's parent is the one its listing row names: a read asks the forge for the open-item listing and one relations read of the top-level containers, over REST while GraphQL is rate-limited (BOARD-78), and for no parent (E-ABRD-20).
 - ABRD-135: The tab `Progress` shows per container a bar of `Landed` and `Closed otherwise` children and `closed/planned · percent %` (`7/48 · 14 %`); an unknown progress shows its sentence.
 - ABRD-136: A closed child is `landed` when a trunk commit (the last `5000` first-parent) names it in a `Work-Item:` trailer; a child in another repository never is; `landed` is at most `closed`.
 - ABRD-137: A container's `waiting` counts its open children in this repository that wait on the operator, `aco inbox`'s steps; `progress.waiting` stays the repo's total.

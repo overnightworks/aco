@@ -216,9 +216,13 @@ stamp (`docs/specs/github-responses.spec.md`).
 
 Relation reads stay outside the store. The blockers and sub-issues of the items a listing counts
 them for come from `github_relations.py` over GraphQL, one aliased read per repository per 100
-items. They go through the same `gh` chokepoint, so the call record counts them as GraphQL, and a
-GraphQL rate limit refuses the read with the usual rate-limit sentence (`docs/specs/board.spec.md`,
-BOARD-77).
+items. They go through the same `gh` chokepoint, so the call record counts them as GraphQL. A
+refusal under GitHub's GraphQL rate limit, and only that one, makes the same module read each
+item's blockers and sub-issues over REST and parse them as the GraphQL nodes are; every other
+failure, a secondary rate limit included, refuses the read with its own sentence
+(`docs/specs/board.spec.md`, BOARD-77, BOARD-78). The REST read is a fallback that the GraphQL peak of the
+account's other tools makes necessary today, and it goes once #1320's measurement shows the peak
+stays low.
 
 ### The recording store
 
