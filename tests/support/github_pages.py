@@ -178,26 +178,6 @@ def relation_node(repository: str, number: int, **fields: object) -> dict[str, o
     } | fields
 
 
-def rest_blocker(repository: str, number: int, **fields: object) -> dict[str, object]:
-    """One issue of `issues/{n}/dependencies/blocked_by` as REST carries it."""
-    return {
-        "number": number,
-        "state": "open",
-        "closed_at": None,
-        "repository": {"full_name": repository},
-    } | fields
-
-
-def rest_sub_issue(repository: str, number: int, **fields: object) -> dict[str, object]:
-    """One issue of `issues/{n}/sub_issues` as REST carries it."""
-    return {
-        "number": number,
-        "state": "open",
-        "title": f"Issue {number}",
-        "repository_url": f"{github_paging.API_ORIGIN}repos/{repository}",
-    } | fields
-
-
 def relation_connection(*nodes: dict[str, object], total: int | None = None) -> dict[str, object]:
     """One complete page of a relation: `total` is the node count unless a test says otherwise."""
     return {

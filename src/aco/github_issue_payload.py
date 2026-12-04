@@ -30,11 +30,6 @@ _PARENT_ISSUE_URL = re.compile(
 )
 
 
-def repository_path(repository_url: str) -> str:
-    """The `owner/name` of a row's `repository_url`, which GitHub spells `.../repos/owner/name`."""
-    return repository_url.rpartition("/repos/")[2]
-
-
 def parent_reference(value: object) -> workboard.IssueReference | None:
     """The issue a row's `parent_issue_url` names; GitHub leaves the field out of a parentless
     row, and the `--jq` filters send that as `null`."""

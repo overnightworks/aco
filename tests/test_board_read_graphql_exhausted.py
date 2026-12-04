@@ -1,6 +1,8 @@
-"""With every GraphQL call refused, a board read, `aco check <issue>` and `aco check <pull
-request>` still answer: a board whose listing counts no blocker and no child reads no relation, and
-one that reads a relation reads it over REST. The GitHub CLI is the only fake."""
+"""With every GraphQL call refused, a board whose listing counts no blocker and no child, `aco
+check -` and `aco check <pull request>` whose work item has no same-repository parent (No-Item
+included) still answer; a board with a relation to read, `aco check <issue>` and `aco check <pull
+request>` of a work item under a same-repository container, whose parent's children policy reads
+over GraphQL, refuse with the rate-limit sentence, exit 2. The GitHub CLI is the only fake."""
 
 import json
 from pathlib import Path
@@ -10,7 +12,7 @@ from board_fixtures import REPOSITORY, complete_contract
 from check_pull_request_fixtures import LANE_BRANCH, LANE_CLAIM
 from cli_fixtures import freeze_cli_now, run_cli
 from fake_gh import FakeGh, Resource
-from github_pages import api_head, api_pull_request, rest_blocker
+from github_pages import api_head, api_pull_request
 from rate_limit_fixtures import GRAPHQL_REFUSAL
 from store_fixtures import publish_claims_from_a_second_clone
 
@@ -123,20 +125,22 @@ BLOCKED_ITEM = OPEN_ITEM | {
     "state": "open",
     "issue_dependencies_summary": {"total_blocked_by": 1},
 }
-BLOCKER_ROW = rest_blocker(REPOSITORY, ITEM)
+RATE_LIMIT_SENTENCE = (
+    "ERROR: GitHub's GraphQL rate limit is reached; its reset time could not be read"
+)
 
 
 @pytest.mark.parametrize(
-    ("command", "status"),
+    "command",
     [
-        pytest.param(["board", "--json"], 0, id="a-board-with-a-blocked-item"),
-        pytest.param(["check", "91"], 3, id="a-check-of-the-blocked-issue"),
+        pytest.param(["board", "--json"], id="a-board-with-a-blocked-item"),
+        pytest.param(["check", "91"], id="a-check-of-the-blocked-issue"),
     ],
 )
-def test_a_read_of_a_relation_is_answered_over_rest_while_graphql_is_refused(
-    gh_server: FakeGh, capsys: pytest.CaptureFixture[str], command: list[str], status: int
+def test_a_read_of_a_relation_refuses_with_the_rate_limit_sentence_while_graphql_is_refused(
+    gh_server: FakeGh, capsys: pytest.CaptureFixture[str], command: list[str]
 ) -> None:
-    """BOARD-78."""
+    """BOARD-77."""
     serve_rest(
         gh_server,
         {
@@ -144,11 +148,9 @@ def test_a_read_of_a_relation_is_answered_over_rest_while_graphql_is_refused(
             f"{ISSUES}?state=closed": [],
             f"{PULLS}?state=open": [],
             f"{ISSUES}/91": BLOCKED_ITEM,
-            f"{ISSUES}/91/dependencies/blocked_by": [BLOCKER_ROW],
-            f"{ISSUES}/91/sub_issues": [],
         },
     )
 
     result = run_cli(command, capsys)
 
-    assert (result.status, f"#{ITEM}" in result.stdout + result.stderr) == (status, True)
+    assert (result.status, result.stderr.strip().splitlines()[-1]) == (2, RATE_LIMIT_SENTENCE)

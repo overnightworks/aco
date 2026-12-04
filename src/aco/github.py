@@ -338,13 +338,13 @@ class GitHubForge:
         return dict(zip(ordered, reopened, strict=True))
 
     def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
-        reads = github_relations.Reads(
-            self._graphql_block,
-            self._listing,
-            self._require_current_name,
-            PARALLEL_FETCH_CONCURRENCY,
+        return github_relations.read_relations(
+            self.repository,
+            numbers,
+            fetch=self._graphql_block,
+            concurrency=PARALLEL_FETCH_CONCURRENCY,
+            require_current_name=self._require_current_name,
         )
-        return github_relations.read_relations(self.repository, numbers, reads)
 
     def _landing_answer(self, number: int) -> str:
         return self._run(github_pull_requests.landing_request(self.repository, number))
@@ -709,9 +709,7 @@ class GitHubForge:
         number = value.get("number")
         repository_url = value.get("repository")
         repository = (
-            github_issue_payload.repository_path(repository_url)
-            if isinstance(repository_url, str)
-            else None
+            repository_url.rpartition("/repos/")[2] if isinstance(repository_url, str) else None
         )
         if (
             isinstance(number, bool)
