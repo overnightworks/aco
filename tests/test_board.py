@@ -1654,32 +1654,17 @@ def test_board_configuration_reads_and_validates_storage(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize(
-    ("content", "message"),
+    ("content", "keys"),
     [
-        pytest.param(
-            'body_contarct = "block"\n',
-            "unknown top-level key body_contarct",
-            id="a-misspelled-key",
-        ),
-        pytest.param(
-            'bodies = "block"\nannotation = "x"\n',
-            "unknown top-level key annotation, bodies",
-            id="several-keys-sorted",
-        ),
-        pytest.param(
-            'priority_labels = ["ux"]\n',
-            "unknown top-level key priority_labels",
-            id="a-removed-key",
-        ),
-        pytest.param(
-            'body_contract = "prose"\n',
-            "unknown top-level key body_contract",
-            id="the-folded-in-body-contract",
-        ),
+        ('body_contarct = "block"\n', "body_contarct"),
+        ('bodies = "block"\nannotation = "x"\n', "annotation, bodies"),
+        ('priority_labels = ["ux"]\n', "priority_labels"),
+        ('body_contract = "prose"\n', "body_contract"),
     ],
+    ids=["a-misspelled-key", "several-keys-sorted", "a-removed-key", "the-folded-in-body-contract"],
 )
 def test_board_configuration_refuses_an_unknown_key_by_name(
-    tmp_path: Path, content: str, message: str
+    tmp_path: Path, content: str, keys: str
 ) -> None:
     """PIN-33: a typo would otherwise leave the setting at its default, with
     nothing in any output saying the file's own value was never read."""
@@ -1689,7 +1674,9 @@ def test_board_configuration_refuses_an_unknown_key_by_name(
     with pytest.raises(ClaimError) as refused:
         workboard.load_config(config_path)
 
-    assert str(refused.value) == f"board configuration {config_path} has {message}"
+    assert (
+        str(refused.value) == f"board configuration {config_path} has unknown top-level key {keys}"
+    )
 
 
 def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> None:
