@@ -1,0 +1,8 @@
+claim_id = "357edf567992467abc2eb27657ed8cd7"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
+branch = "claude/issue-1289-graphql-relation-reads"
+scope = ["docs/ARCHITECTURE.md", "docs/specs/board.spec.md", "docs/specs/serve.spec.md", "quality/baseline.toml", "src/aco/board_read.py", "src/aco/cmd_check.py", "src/aco/cmd_cut.py", "src/aco/cmd_item_common.py", "src/aco/cmd_release.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_relations.py", "src/aco/inbox.py", "src/aco/policy.py", "src/aco/progress.py", "src/aco/state_board.py", "src/aco/workboard.py", "tests"]
+opened_commit = "44665a74f4f891b447108283a9284eddfb401009"
+whole_reason = "One port method replaces two in six forge implementations; splitting would carry both port shapes through every fake for one more lane."
