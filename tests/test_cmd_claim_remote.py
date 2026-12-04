@@ -20,8 +20,8 @@ from claim_worktrees import (
 from cli_fixtures import forbid_forge_resolution, real_git, set_agent_identity_env
 from store_fixtures import state_ref_tip
 
-from aco import cli as issue_claim
 from aco import checkout, protocol, store
+from aco import cli as issue_claim
 
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "README.md")
 

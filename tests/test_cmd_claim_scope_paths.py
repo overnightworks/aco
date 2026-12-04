@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from board_fixtures import complete_contract
 from claim_worktrees import (
-    ISSUE,
     LANE_MODE_BRANCH,
     StandIn,
     Standing,
@@ -20,8 +19,8 @@ from claim_worktrees import (
 )
 from cli_fixtures import forbid_forge_resolution, set_agent_identity_env
 
-from aco import cli as issue_claim
 from aco import checkout, protocol
+from aco import cli as issue_claim
 
 TRUNK_FILES = ("src/widget.py", "docs/PRODUCT.md")
 COMMA_PATH = "docs/report,v2.md"

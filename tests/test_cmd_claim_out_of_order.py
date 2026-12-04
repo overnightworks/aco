@@ -1,5 +1,5 @@
-"""`aco start` (`aco claim` for its replay and `--json`) beside a higher-ranked item or an open blocker, on real temporary
-git worktrees and the real state ref: the out-of-order refusal and its
+"""`aco start` (`aco claim` for its replay and `--json`) beside a higher-ranked item or an open
+blocker, on real temporary git worktrees and the real state ref: the out-of-order refusal and its
 downgrade, the items that do not rank, and the replay that skips the check.
 The forge is the only fake."""
 
@@ -115,7 +115,9 @@ def test_claim_allows_out_of_order_with_a_reason_and_records_it(
     standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, issues_behind_a_top_item(), dependencies=dependency_of_the_dependent())
 
-    status = start(monkeypatch, "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10)
+    status = start(
+        monkeypatch, "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10
+    )
 
     assert status == 0
     output = capsys.readouterr().out

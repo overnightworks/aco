@@ -3398,7 +3398,9 @@ def test_start_refuses_an_open_dependency_before_mutation(
     expected_blockers: str,
 ) -> None:
     issue, blocked_by = blocked_issue(10, "Work", *dependencies, labels=("security",))
-    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by)
+    _configured_start_board_client(
+        monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by
+    )
 
     assert (
         issue_claim.main(
@@ -3430,7 +3432,9 @@ def test_start_ignores_a_closed_dependency(
         9, state=BlockerState.CLOSED, closed_at=datetime(2026, 8, 20, tzinfo=UTC)
     )
     issue, blocked_by = blocked_issue(10, "Work", closed, labels=("security",))
-    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by)
+    _configured_start_board_client(
+        monkeypatch, tmp_path, open_issues=(issue,), dependencies=blocked_by
+    )
 
     assert (
         issue_claim.main(
@@ -6078,9 +6082,7 @@ def test_start_refuses_an_empty_labelled_idea_as_an_incomplete_body(
     idea = board_issue(10, "Operator idea", idea_body("Make it clearer."), labels=("idea",))
     _configured_start_board_client(monkeypatch, tmp_path, open_issues=(idea,))
 
-    exit_code = issue_claim.main(
-        ["--repo", REPOSITORY, "start", "10", "--scope", "src/work.py"]
-    )
+    exit_code = issue_claim.main(["--repo", REPOSITORY, "start", "10", "--scope", "src/work.py"])
 
     assert exit_code == 2
     assert "body incomplete: Now, Next, Done when" in capsys.readouterr().err

@@ -1911,6 +1911,13 @@ class TestCliStateRefForge:
     lazy-forge test in `test_cli.py` builds the real empty board and only
     forbids a `github.GitHubForge`."""
 
+    @staticmethod
+    def _start_proof_lane(monkeypatch: pytest.MonkeyPatch, item: str, *flags: str) -> int:
+        """`aco start` on `item` over `README` as Codex Sol, the lane a proof needs only a
+        live claim from."""
+        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        return issue_claim.main(["start", item, "--slug", "proof", "--scope", "README", *flags])
+
     def _enter_pinned_checkout(
         self, monkeypatch: pytest.MonkeyPatch, worktree: Path, *, canonical_remote: str = "origin"
     ) -> None:
@@ -2287,25 +2294,7 @@ class TestCliStateRefForge:
         assert rulings_out.splitlines()[0].startswith(f"{RULABLE_ID} ")
         assert f"#{RULABLE_NUMBER}" not in rulings_out
 
-        head = enter_claim_lane(monkeypatch, worktree)
-        claimed = issue_claim.main(
-            [
-                "claim",
-                str(RULABLE_NUMBER),
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
-        )
+        claimed = self._start_proof_lane(monkeypatch, str(RULABLE_NUMBER))
         assert claimed == 0
         capsys.readouterr()
 
@@ -2328,26 +2317,7 @@ class TestCliStateRefForge:
         reads the same item back -- neither ever resolves `gh`. The claim
         is made from a real linked worktree on its branch."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
-        head = enter_claim_lane(monkeypatch, worktree)
-
-        claimed = issue_claim.main(
-            [
-                "claim",
-                str(CHILD_A_NUMBER),
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
-        )
+        claimed = self._start_proof_lane(monkeypatch, str(CHILD_A_NUMBER))
         assert claimed == 0
         capsys.readouterr()
 
@@ -3563,26 +3533,11 @@ class TestCliStateRefForge:
         edited = edit_item(printed, capsys, stdin=filled_body)
         assert edited.status == 0
 
-        head = enter_claim_lane(monkeypatch, worktree)
-        claimed = issue_claim.main(
-            [
-                "claim",
-                printed,
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "origin-claim",
-                "--out-of-order",
-                "proving claim works on an item carrying an origin",
-            ]
+        claimed = self._start_proof_lane(
+            monkeypatch,
+            printed,
+            "--out-of-order",
+            "proving claim works on an item carrying an origin",
         )
         assert claimed == 0
 
@@ -4132,26 +4087,7 @@ class TestCliStateRefForge:
         in this class already exercises."""
         item_files = {**_item_files(), **_rulable_item_files()}
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
-        head = enter_claim_lane(monkeypatch, worktree)
-
-        claimed = issue_claim.main(
-            [
-                "claim",
-                CHILD_A_ID,
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
-        )
+        claimed = self._start_proof_lane(monkeypatch, CHILD_A_ID)
         assert claimed == 0
         capsys.readouterr()
 

@@ -14,8 +14,8 @@ from cli_fixtures import real_git, set_agent_identity_env, track_board_config
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import cli as issue_claim
 from aco import checkout, forge, protocol, store
+from aco import cli as issue_claim
 
 ISSUE = 72
 LANE_BRANCH = "codex/issue-72-claims"

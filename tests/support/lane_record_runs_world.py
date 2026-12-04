@@ -10,7 +10,15 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY, complete_contract
-from claim_worktrees import ISSUE, StandIn, Standing, held_by_ada, lane_held_by_ada, make_stand_in, started_worktree
+from claim_worktrees import (
+    ISSUE,
+    StandIn,
+    Standing,
+    held_by_ada,
+    lane_held_by_ada,
+    make_stand_in,
+    started_worktree,
+)
 from cli_fixtures import CliRun, real_git, run_cli, set_agent_identity_env
 from lane_record_fixtures import lane_record_object, write_lane_record_file
 from lane_run_entries import commit_runs_file

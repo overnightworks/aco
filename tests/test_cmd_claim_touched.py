@@ -1,5 +1,5 @@
-"""`aco start` (and `aco claim --json`) beside the claims other agents hold whose branches changed paths
-outside their scope: the overlap a touched path makes, and the warnings an
+"""`aco start` (and `aco claim --json`) beside the claims other agents hold whose branches changed
+paths outside their scope: the overlap a touched path makes, and the warnings an
 unread branch or trunk leaves, on real temporary git worktrees and the real
 state ref. The forge is the only fake."""
 
@@ -237,7 +237,9 @@ def test_an_unread_lane_shared_reading_warns_once_and_every_claim_overlaps_on_it
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-82"""
-    standpoint = stand_in(at_main=True, standing=bob("src/work.py"), board_config='lane_shared = ["docs/b.md"]\n')
+    standpoint = stand_in(
+        at_main=True, standing=bob("src/work.py"), board_config='lane_shared = ["docs/b.md"]\n'
+    )
     serve_item(monkeypatch, ("src/work.py", "src/widget.py"))
     answered = stub_one_git_call(
         monkeypatch,
