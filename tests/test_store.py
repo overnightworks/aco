@@ -2138,13 +2138,13 @@ def test_commit_transition_that_exhausts_its_retries_names_what_the_ref_did(
     attempt, and the true count when the ref moved once and then stuck."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     observed = fresh_observation(worktree, bare_remote)
+    subject = store.TransitionSubject("claim issue 42")
+    intent = _issue_claim_intent(42)
+    transport = transport_factory()
 
     with pytest.raises(protocol.ClaimUnavailableError) as raised:
         store.commit_transition(
-            observed=observed,
-            subject=store.TransitionSubject("claim issue 42"),
-            intent=_issue_claim_intent(42),
-            transport=transport_factory(),
+            observed=observed, subject=subject, intent=intent, transport=transport
         )
 
     message = str(raised.value)
