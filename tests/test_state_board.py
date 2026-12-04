@@ -80,6 +80,7 @@ from aco import cli as issue_claim
 from aco.body import (
     BLOCK_FENCE_INFO,
     CONTAINER_SKELETON_PROSE,
+    RECORD_KEY,
     ItemKind,
     RecordState,
     Storage,
@@ -603,6 +604,15 @@ def _decoded_record(body: str, item_id: str) -> items.ItemRecord:
     parsed = parse_body(body, storage=Storage.STATE_REF)
     assert parsed.record is not None
     return items.parse_item_record(item_id, parsed.record)
+
+
+def _body_outside_record(body: str) -> tuple[str, str, dict[str, object]]:
+    """`body`'s text above and below the `aco` block's interior and that block's
+    top-level keys but `[record]` -- what a write to the record alone leaves
+    as it was."""
+    located = locate_block(body)
+    other_keys = {key: value for key, value in located.data.items() if key != RECORD_KEY}
+    return body[: located.content_start], body[located.content_end :], other_keys
 
 
 class _UnusedItemWriter:
@@ -1705,6 +1715,7 @@ class TestStateRefBoardWrites:
         after_record = _decoded_record(after.body, CHILD_A_ID)
         closed = (after_record.state, after_record.closed_at, after_record.updated_at)
         assert closed == (RecordState.CLOSED, closed_at, closed_at)
+        assert _body_outside_record(after.body) == _body_outside_record(before_body)
         assert (
             replace(
                 after_record,
