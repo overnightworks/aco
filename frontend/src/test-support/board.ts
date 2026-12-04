@@ -16,8 +16,7 @@ import type {
 	ProgressRead,
 	RepoReading,
 	RuledOptionLine,
-	OldStepRead,
-	PasteStepRead,
+	StepRead,
 	YesNoLine
 } from '../types';
 
@@ -141,41 +140,18 @@ export function repo(overrides: Partial<RepoReading> = {}): RepoReading {
 	};
 }
 
-/** A step waiting on the operator, as `GET /api/board` lists it, in the paste form. */
-export function stepRead(overrides: Partial<PasteStepRead> = {}): PasteStepRead {
+/** A step waiting on the operator, as `GET /api/board` lists it,  */
+export function stepRead(overrides: Partial<StepRead> = {}): StepRead {
 	return {
 		number: 7,
 		title: 'Release',
 		step: 'Run the release.',
 		since: '2026-11-01',
 		url: 'https://github.com/owner/repo/issues/7',
-		form: 'paste',
 		purpose: 'Release the build.',
 		paste: 'make release',
 		paste_kind: 'command',
 		expected: 'The page shows green.',
-		actions: null,
-		answer: null,
-		fingerprint: 'step-fingerprint',
-		...overrides
-	};
-}
-
-/** A step stored with `actions`, as `GET /api/board` lists it: the old form. */
-export function oldStepRead(overrides: Partial<OldStepRead> = {}): OldStepRead {
-	return {
-		number: 7,
-		title: 'Release',
-		step: 'Run the release.',
-		since: '2026-11-01',
-		url: 'https://github.com/owner/repo/issues/7',
-		form: 'old',
-		purpose: 'Release the build.',
-		paste: null,
-		paste_kind: null,
-		expected: 'The page shows green.',
-		actions: 'open https://example.test/run\nclick Run',
-		answer: null,
 		fingerprint: 'step-fingerprint',
 		...overrides
 	};

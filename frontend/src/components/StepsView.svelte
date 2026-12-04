@@ -6,12 +6,10 @@
 		COPY_FAILED_LABEL,
 		COPY_LABEL,
 		NO_STEPS_TEXT,
-		OLD_FORM_LABEL,
 		OPEN_LABEL,
 		pasteOf,
 		stepCount,
 		stepGroups,
-		storedTexts,
 		STEPS_REGION_LABEL,
 		waitingSinceText
 	} from '../app/model/steps';
@@ -65,6 +63,7 @@
 			{#each repo.steps as step (step.number)}
 				{@const key = `${repo.name}#${step.number}`}
 				{@const copyKey = `${key}:${step.fingerprint}`}
+				{@const paste = pasteOf(step)}
 				<article
 					aria-labelledby="step-{key}"
 					aria-current={key === current ? 'true' : undefined}
@@ -82,28 +81,20 @@
 						{step.title}
 					</h3>
 					<p class="since">{waitingSinceText(step)}</p>
-					{#if step.form === 'old'}
-						<p><span class="old-form">{OLD_FORM_LABEL}</span> {step.step}</p>
-						{#each storedTexts(step) as stored, index (index)}
-							<p class="stored">{stored}</p>
-						{/each}
+					<p>{step.step}</p>
+					<p>{step.purpose}</p>
+					{#if 'link' in paste}
+						<a class="open" href={paste.link} target="_blank" rel="noopener noreferrer">
+							{OPEN_LABEL}
+						</a>
 					{:else}
-						{@const paste = pasteOf(step)}
-						<p>{step.step}</p>
-						<p>{step.purpose}</p>
-						{#if 'link' in paste}
-							<a class="open" href={paste.link} target="_blank" rel="noopener noreferrer">
-								{OPEN_LABEL}
-							</a>
-						{:else}
-							<pre>{paste.command}</pre>
-							<button type="button" class="copy" onclick={() => copy(copyKey, paste.command)}>
-								{copies[copyKey] ?? COPY_LABEL}
-							</button>
-						{/if}
-						<p><b>Expected</b> {step.expected}</p>
-						<p class="answer">{ANSWER_TEXT}</p>
+						<pre>{paste.command}</pre>
+						<button type="button" class="copy" onclick={() => copy(copyKey, paste.command)}>
+							{copies[copyKey] ?? COPY_LABEL}
+						</button>
 					{/if}
+					<p><b>Expected</b> {step.expected}</p>
+					<p class="answer">{ANSWER_TEXT}</p>
 					<StepAnswer repo={repo.name} {step} {decisions} />
 				</article>
 			{/each}
@@ -164,17 +155,6 @@
 		font-size: 13px;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
-	}
-	.stored {
-		white-space: pre-wrap;
-	}
-	.old-form {
-		padding: 1px 8px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--surface-2);
-		font-size: 12px;
-		color: var(--fg-2);
 	}
 	.copy,
 	.open {

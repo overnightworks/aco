@@ -29,7 +29,17 @@ from github_pages import (
 )
 from option_cards import card, card_body, open_option_entry
 
-from aco import body, forge, inbox, lane_measure, progress, repositories, rulings, workboard
+from aco import (
+    body,
+    forge,
+    inbox,
+    item_step,
+    lane_measure,
+    progress,
+    repositories,
+    rulings,
+    workboard,
+)
 from aco.board import board
 from aco.body import ItemKind
 from aco.lane_record import LaneOutcome, LaneRecord
@@ -37,9 +47,10 @@ from aco.routing_line import RoutingLine
 
 _CARD = card_body(card())
 _REPOSITORY = forge.RepositoryId("github.com", ("owner",), "repo")
-_NO_CARD = {
-    **dict.fromkeys(("purpose", "paste", "paste_kind", "expected", "actions", "answer")),
-    "form": "old",
+_PASTE = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
+_LISTED = {
+    **_PASTE,
+    "paste_kind": "command",
     "since": "2026-11-01",
     "url": "https://github.com/owner/repo/issues/9",
 }
@@ -250,7 +261,11 @@ def _step_issue(
     operator_wait = (
         {"operator": "Do the thing.", "since": date(2026, 11, 1)} if wait is None else wait
     )
-    text = complete_contract("Work.", wait=operator_wait) if body_text is None else body_text
+    text = (
+        complete_contract("Work.", wait=operator_wait, step=_PASTE)
+        if body_text is None
+        else body_text
+    )
     return board_issue(
         number, f"Item {number}", text, labels=labels, author_is_member=author_is_member
     )
@@ -267,6 +282,7 @@ def test_a_members_item_with_an_operator_wait_is_a_step_without_the_label() -> N
             "Item 9",
             "Rotate the key.",
             date(2026, 11, 1),
+            item_step.StepCard(**_PASTE),
             url="https://github.com/owner/repo/issues/9",
         ),
     )
@@ -288,82 +304,75 @@ def test_a_labelled_item_without_an_operator_wait_is_no_step() -> None:
 
 def test_a_steps_text_is_its_operator_wait_not_the_blocks_next() -> None:
     wait = {"operator": "Rotate the key.", "since": date(2026, 11, 1)}
-    issues = (_step_issue(9, body_text=complete_contract("Cut the slice.", wait=wait)),)
+    issues = (
+        _step_issue(9, body_text=complete_contract("Cut the slice.", wait=wait, step=_PASTE)),
+    )
 
     [found] = inbox.steps(issues, repository=_REPOSITORY, storage=body.Storage.GITHUB)
 
     assert found.wait_text == "Rotate the key."
 
 
-_PASTE = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
-_OLD_TABLE = {"purpose": "Why.", "actions": "Do\nthis.", "expected": "See that.", "answer": "Say."}
-_LONG_STEP = " ".join(["word"] * 16)
-
-
-def _listed(table: dict[str, object] | None, step: str = "Rotate.") -> dict[str, object]:
-    """What `step_json` lists for an item whose operator `wait` is `step` and whose block
+def _listed(table: dict[str, object]) -> dict[str, object]:
+    """What `step_json` lists for an item whose operator `wait` is `Rotate.` and whose block
     holds `table`."""
-    wait = {"operator": step, "since": date(2026, 11, 1)}
-    fields: dict[str, Any] = {} if table is None else {"step": table}
-    issues = (_step_issue(9, body_text=complete_contract("Work.", wait=wait, **fields)),)
+    wait = {"operator": "Rotate.", "since": date(2026, 11, 1)}
+    issues = (_step_issue(9, body_text=complete_contract("Work.", wait=wait, step=table)),)
     [found] = inbox.steps(issues, repository=_REPOSITORY, storage=body.Storage.GITHUB)
     return inbox.step_json(found)
 
 
 @pytest.mark.parametrize(
-    ("table", "step", "listed"),
+    ("table", "listed"),
     [
+        pytest.param(_PASTE, {}, id="command"),
         pytest.param(
-            _PASTE,
-            "Rotate.",
-            {**_NO_CARD, **_PASTE, "form": "paste", "paste_kind": "command"},
-            id="command",
-        ),
-        pytest.param(
-            {**_PASTE, "asked_by": "chief"},
-            "Rotate.",
-            {**_NO_CARD, **_PASTE, "form": "paste", "paste_kind": "command", "asked_by": "chief"},
-            id="stored-role-is-listed",
+            {**_PASTE, "asked_by": "chief"}, {"asked_by": "chief"}, id="stored-role-is-listed"
         ),
         pytest.param(
             {**_PASTE, "paste": "https://example.test/run"},
-            "Rotate.",
-            {**_NO_CARD, **_PASTE, "paste": "https://example.test/run", "form": "paste"}
-            | {"paste_kind": "link"},
+            {"paste": "https://example.test/run", "paste_kind": "link"},
             id="link",
         ),
         pytest.param(
-            {**_PASTE, "paste": "make a; make b"},
-            "Rotate.",
-            {**_NO_CARD, **_PASTE, "paste": "make a; make b", "form": "old"},
-            id="stored-paste-breaking-a-rule",
+            {**_PASTE, "paste": "make a; make b"}, {"paste": "make a; make b"}, id="long-command"
         ),
         pytest.param(
             {**_PASTE, "paste": "javascript://x"},
-            "Rotate.",
-            {**_NO_CARD, **_PASTE, "paste": "javascript://x", "form": "old"},
-            id="stored-paste-with-a-foreign-scheme",
+            {"paste": "javascript://x", "paste_kind": "command"},
+            id="foreign-scheme-is-no-link",
         ),
-        pytest.param(
-            _PASTE,
-            _LONG_STEP,
-            {**_NO_CARD, **_PASTE, "form": "old"},
-            id="stored-step-line-breaking-a-rule",
-        ),
-        pytest.param(
-            _OLD_TABLE,
-            "Rotate.",
-            {**_NO_CARD, **_OLD_TABLE, "form": "old"},
-            id="actions-with-answer",
-        ),
-        pytest.param(None, "Rotate.", {**_NO_CARD, "form": "old"}, id="no-table"),
     ],
 )
-def test_a_step_is_of_the_paste_form_only_when_its_card_keeps_the_rules(
-    table: dict[str, object] | None, step: str, listed: dict[str, object]
+def test_a_step_lists_its_card_and_opens_only_an_accepted_link(
+    table: dict[str, object], listed: dict[str, object]
 ) -> None:
-    """Spec: MCP-39, MCP-68, MCP-89, MCP-94, MCP-109"""
-    assert _listed(table, step) == {**listed, "number": 9, "title": "Item 9", "step": step}
+    """Spec: MCP-39, MCP-68, MCP-94, MCP-109"""
+    assert _listed(table) == {
+        **_LISTED,
+        "number": 9,
+        "title": "Item 9",
+        "step": "Rotate.",
+        **listed,
+    }
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        pytest.param(None, id="no-table"),
+        pytest.param(
+            {"purpose": "Why.", "actions": "Do\nthis.", "expected": "See that."}, id="actions"
+        ),
+    ],
+)
+def test_an_item_without_a_paste_table_is_no_step(table: dict[str, object] | None) -> None:
+    """Spec: MCP-71"""
+    wait = {"operator": "Rotate.", "since": date(2026, 11, 1)}
+    fields: dict[str, Any] = {} if table is None else {"step": table}
+    issues = (_step_issue(9, body_text=complete_contract("Work.", wait=wait, **fields)),)
+
+    assert inbox.steps(issues, repository=_REPOSITORY, storage=body.Storage.GITHUB) == ()
 
 
 def test_only_an_item_a_member_wrote_and_the_store_could_read_is_a_step() -> None:
@@ -421,7 +430,10 @@ def test_a_steps_url_is_its_items_page_and_none_without_item_pages(
 def test_an_item_with_an_operator_wait_and_a_waiting_line_is_in_both_lists() -> None:
     wait = {"operator": "Rotate.", "since": date(2026, 11, 1)}
     carded = _step_issue(
-        5, body_text=complete_contract("Work.", wait=wait, expectation=[open_option_entry()])
+        5,
+        body_text=complete_contract(
+            "Work.", wait=wait, step=_PASTE, expectation=[open_option_entry()]
+        ),
     )
 
     reading = inbox.read_issues((carded,), repository=_REPOSITORY, storage=body.Storage.GITHUB)
@@ -441,6 +453,7 @@ def test_the_answer_lists_steps_always_and_gives_an_unavailable_entry_none() -> 
         "Item 9",
         "Rotate the key.",
         date(2026, 11, 1),
+        item_step.StepCard(**_PASTE),
         url="https://github.com/owner/repo/issues/9",
     )
 
@@ -451,7 +464,7 @@ def test_the_answer_lists_steps_always_and_gives_an_unavailable_entry_none() -> 
 
     repositories_read = cast("list[dict[str, Any]]", answer["repositories"])
     assert repositories_read[0]["steps"] == [
-        {**_NO_CARD, "number": 9, "title": "Item 9", "step": "Rotate the key."}
+        {**_LISTED, "number": 9, "title": "Item 9", "step": "Rotate the key."}
     ]
     assert repositories_read[1]["steps"] == []
 
@@ -462,7 +475,9 @@ def test_one_read_of_a_checkout_lists_its_open_items_once_for_its_rows_and_its_s
     del isolated_global_git_config
     repository = board_checkout(tmp_path / "repository")
     wait = {"operator": "Rotate.", "since": date(2026, 11, 1)}
-    waiting_body = complete_contract("Work.", wait=wait, expectation=[open_option_entry()])
+    waiting_body = complete_contract(
+        "Work.", wait=wait, step=_PASTE, expectation=[open_option_entry()]
+    )
     repository.put_item(5, waiting_body)
     context = run_context(None).for_directory(repository.directory)
 

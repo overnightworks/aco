@@ -22,8 +22,6 @@ from store_fixtures import SeedItem, state_ref_body
 from aco import body, forge, protocol, store
 
 PASTE_STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See it."}
-ACTIONS_STEP = {"purpose": "Why.", "actions": "Run the script.", "expected": "See it."}
-ACTIONS_STEP_WITH_ANSWER = {**ACTIONS_STEP, "answer": "The code."}
 UNTIL_WAIT = {"until": date(2026, 9, 30), "since": date(2026, 8, 31)}
 LABEL = "needs-operator"
 REASON = "ran make rotate"
@@ -74,21 +72,12 @@ def _surrounding_bytes(raw: str) -> tuple[str, str]:
     return raw[: located.content_start], raw[located.content_end :]
 
 
-def _stepped(step: dict[str, str] | None) -> str:
+def _stepped(step: dict[str, str]) -> str:
     return holding_for_the_operator(item_body(card()), step)
 
 
 @pytest.mark.usefixtures("github_world", "frozen_today")
 class TestStepWithdrawn:
-    @pytest.mark.parametrize(
-        "step",
-        [
-            pytest.param(PASTE_STEP, id="paste-table"),
-            pytest.param(ACTIONS_STEP, id="actions-table"),
-            pytest.param(ACTIONS_STEP_WITH_ANSWER, id="actions-table-with-answer"),
-            pytest.param(None, id="no-table"),
-        ],
-    )
     @pytest.mark.parametrize(
         "typed_reason",
         [
@@ -100,13 +89,12 @@ class TestStepWithdrawn:
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
-        step: dict[str, str] | None,
         typed_reason: str,
     ) -> None:
         """Spec: WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27, Never 8 --
         one body write of exactly the body read, `next` kept and `now` the head's sentence,
-        the label removed after it, a step of any stored form."""
-        raw = _stepped(step)
+        the label removed after it."""
+        raw = _stepped(PASTE_STEP)
         client = serve_forge(monkeypatch, _served(raw))
         result = run_cli(["withdraw", "7", "--step", "--reason", typed_reason], capsys)
         written = client.item_bodies[7]

@@ -332,7 +332,7 @@ def test_a_step_answer_on_a_state_ref_item_clears_the_step_and_writes_now_withou
     checkout: _StateRefCheckout, state_ref_board: BoardClient
 ) -> None:
     """ABRD-168, ABRD-169: one state-ref commit, no forge label to remove, the item open."""
-    step = {"purpose": "Why.", "actions": "Do this.", "expected": "See it."}
+    step = {"purpose": "Why.", "paste": "make rotate", "expected": "See it."}
     checkout.seed({f"{_FIRST_ID}.md": state_ref_item_file(wait=OPERATOR_WAIT, step=step)})
     commits = checkout.commits()
 
@@ -348,7 +348,7 @@ def test_a_step_answer_on_a_state_ref_item_clears_the_step_and_writes_now_withou
     )
 
 
-def test_a_hand_written_paste_step_on_a_state_ref_item_is_listed_in_the_paste_form(
+def test_a_hand_written_paste_step_on_a_state_ref_item_is_listed(
     checkout: _StateRefCheckout, state_ref_board: BoardClient
 ) -> None:
     """Spec: ABRD-157, MCP-94"""
@@ -357,11 +357,7 @@ def test_a_hand_written_paste_step_on_a_state_ref_item_is_listed_in_the_paste_fo
 
     listed = state_ref_board.listed_step(_FIRST)
 
-    assert (listed["form"], listed["paste_kind"], listed["paste"]) == (
-        "paste",
-        "command",
-        "make rotate",
-    )
+    assert (listed["paste_kind"], listed["paste"]) == ("command", "make rotate")
     assert (listed["since"], listed["url"]) == ("2026-08-31", None)
 
 
