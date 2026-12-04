@@ -721,8 +721,7 @@ def _configured_board_client(
     dependencies: Mapping[int, tuple[IssueDependency, ...]] = MappingProxyType({}),
     lane_worktree: bool = True,
 ) -> FakeForge:
-    """A `FakeForge` client wired the way every board-reading claim test needs, over a fake
-    lane worktree unless `lane_worktree` is off."""
+    """A `FakeForge` client wired the way every board-reading claim test needs."""
     client = FakeForge()
     monkeypatch.setattr(client, "list_open_board_issues", lambda: open_issues)
     monkeypatch.setattr(client, "list_open_board_pull_requests", lambda: open_pull_requests)
@@ -742,7 +741,6 @@ def _configured_start_board_client(
     tmp_path: Path,
     *,
     open_issues: tuple[Issue, ...] = (),
-    open_pull_requests: tuple[workboard.PullRequest, ...] = (),
     dependencies: Mapping[int, tuple[IssueDependency, ...]] = MappingProxyType({}),
 ) -> FakeForge:
     """`_configured_board_client` over the real repository `start` builds its worktree in."""
@@ -751,14 +749,12 @@ def _configured_start_board_client(
         monkeypatch,
         tmp_path,
         open_issues=open_issues,
-        open_pull_requests=open_pull_requests,
         dependencies=dependencies,
         lane_worktree=False,
     )
     for issue in open_issues:
-        client.issue_references[issue.number] = forge.ItemReference(
-            forge.ItemState.OPEN, issue.title, issue.body
-        )
+        reference = forge.ItemReference(forge.ItemState.OPEN, issue.title, issue.body)
+        client.issue_references[issue.number] = reference
     return client
 
 
@@ -5775,10 +5771,8 @@ def test_claim_names_a_defective_body_by_its_body_contract_check(
 def test_board_shows_freed_from_a_sole_closed_local_dependency_and_start_reaches_mutation(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A complete block item whose sole dependency is closed passes body
-    checks and reaches claim mutation: FREED on the projection,
-    and `claim` (without `--out-of-order`) actually posts a claim comment
-    through the fake, not just a non-blocked projection."""
+    """A complete block item whose sole dependency is closed passes body checks and reaches
+    claim mutation: FREED on the projection, and `start` (without `--out-of-order`) claims it."""
     closed_dependency = (
         block_dependency(
             151, state=BlockerState.CLOSED, closed_at=datetime(2026, 8, 20, tzinfo=UTC)
