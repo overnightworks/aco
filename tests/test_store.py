@@ -2978,7 +2978,7 @@ def test_status_git_call_count_is_independent_of_claim_count(
     git_call_spy: Counter[str],
     claim_count: int,
 ) -> None:
-    """`status`'s two store reads -- `fetch_state` then `claim_ages` -- make a
+    """CAS-18: `status`'s two store reads -- `fetch_state` then `claim_ages` -- make a
     fixed number of git calls regardless of how many live claims the state
     tree holds: one `ls-tree`/`archive` pair for the claims
     plus one batched `log` walk for their ages, never one
