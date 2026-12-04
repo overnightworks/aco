@@ -73,22 +73,6 @@ NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
             ),
             id="old-red-new-pending-waits",
         ),
-    ],
-)
-def test_land_judges_only_the_newest_run_of_a_check_name(
-    case: RunsCase,
-    github_clone: Path,
-    bare_remote: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Spec: LANDCMD-56, LANDCMD-45."""
-    assert_land_outcome(case, github_clone, bare_remote, monkeypatch, capsys)
-
-
-@pytest.mark.parametrize(
-    "case",
-    [
         pytest.param(
             RunsCase(
                 [CANCELLED_JOB, NEWER_GREEN_JOB], 0, RELEASED, "", [SUPERSEDED_RUN, NEWER_RUN]
@@ -151,14 +135,14 @@ def test_land_judges_only_the_newest_run_of_a_check_name(
         ),
     ],
 )
-def test_land_ignores_the_check_runs_of_a_superseded_workflow_run(
+def test_land_judges_the_check_runs_that_count_on_the_head(
     case: RunsCase,
     github_clone: Path,
     bare_remote: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANDCMD-103, LANDCMD-45."""
+    """Spec: LANDCMD-56, LANDCMD-103, LANDCMD-45."""
     assert_land_outcome(case, github_clone, bare_remote, monkeypatch, capsys)
 
 
