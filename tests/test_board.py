@@ -2842,6 +2842,7 @@ def test_board_recovers_an_open_item_a_merged_pull_request_already_landed() -> N
 
 
 def test_a_non_ascii_digit_in_a_hash_reference_is_not_an_issue_number() -> None:
+    """Spec: LAND-78."""
     qualified = workboard.closing_references(f"Closes {REPOSITORY}#٣", REPOSITORY)
     work_item = workboard.parse_pull_request_classification("Work-Item: #٣", REPOSITORY)
     assert qualified == frozenset()
@@ -2849,6 +2850,7 @@ def test_a_non_ascii_digit_in_a_hash_reference_is_not_an_issue_number() -> None:
 
 
 def test_an_issue_number_past_the_int_digit_limit_is_no_issue_number() -> None:
+    """Spec: LAND-78."""
     number = "1" * 4301
     line = f"Work-Item: #{number}"
 
@@ -2872,6 +2874,7 @@ def test_an_issue_number_past_the_int_digit_limit_is_no_issue_number() -> None:
 def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
     digits: int, is_reference: bool
 ) -> None:
+    """Spec: LAND-78."""
     number = "7" * digits
     parent_side = (4, int(number)) if is_reference else None
     slice_side = (int(number), 5) if is_reference else None
@@ -2896,6 +2899,7 @@ def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
 def test_a_trunk_trailer_number_past_the_digit_bound_is_a_classification_defect(
     value: str,
 ) -> None:
+    """Spec: LAND-78."""
     assert isinstance(workboard.trunk_commit_classification((value,), ()), ClassificationDefect)
 
 
