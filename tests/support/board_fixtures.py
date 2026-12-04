@@ -259,12 +259,9 @@ def block_dependency(
     *,
     repository: str = REPOSITORY,
     state: workboard.BlockerState = workboard.BlockerState.OPEN,
-    is_pull_request: bool = False,
     closed_at: datetime | None = None,
 ) -> workboard.IssueDependency:
-    return workboard.IssueDependency(
-        workboard.IssueReference(repository, number), state, is_pull_request, closed_at
-    )
+    return workboard.IssueDependency(workboard.IssueReference(repository, number), state, closed_at)
 
 
 def blocked_issue(
