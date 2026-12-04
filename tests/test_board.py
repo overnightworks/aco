@@ -2212,11 +2212,10 @@ def test_parse_body_reads_slice_entries_as_still_uncut() -> None:
 
 def test_parse_body_projects_scope_top_level_and_per_slice_canonically() -> None:
     """Spec: BODY-53 -- both the block's own `scope` and a `[[slice]]` row's `scope` project
-    sorted regardless of the order they were written in: the
-    same normalisation `render_block` renders them in. A duplicate entry is
-    never silently dropped here; `protocol.valid_scope` already refuses one
-    as a defect before this projection is ever built (proven for `claim` in
-    `test_claim_scope_must_be_canonical_repository_relative_paths`), so the
+    sorted regardless of the order they were written in: the same normalisation
+    `render_block` renders them in. A duplicate entry is never silently dropped here;
+    `protocol.valid_scope` already refuses one as a defect before this projection is ever built
+    (proven for `claim` in `test_claim_scope_must_be_canonical_repository_relative_paths`), so the
     only reordering left for an already-valid list is the sort."""
     toml_text = (
         f"{MINIMAL_BLOCK_TOML}"
