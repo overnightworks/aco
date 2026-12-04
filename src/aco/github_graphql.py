@@ -162,7 +162,7 @@ class BodyRevision:
     deleted: bool
 
 
-def _is_instant(text: str) -> bool:
+def is_instant(text: str) -> bool:
     """Whether `text` is an RFC 3339 instant with real calendar and clock values."""
     if protocol.RFC3339_TIMESTAMP_PATTERN.fullmatch(text) is None:
         return False
@@ -182,7 +182,7 @@ def _parsed_revision(node: object) -> BodyRevision:
     if (
         not isinstance(text, str | None)
         or not isinstance(edited_at, str)
-        or not _is_instant(edited_at)
+        or not is_instant(edited_at)
         or not isinstance(login, str | None)
     ):
         raise malformed_response(_EDIT_HISTORY_SUBJECT)

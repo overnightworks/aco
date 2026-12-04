@@ -12,7 +12,14 @@ import pytest
 from board_fixtures import REPOSITORY, board_issue, complete_contract
 from cli_fixtures import real_git, set_agent_identity_env
 from github_fixtures import FakeForge, serve_forge
-from github_pages import api_head, api_pull_request, listing_answer
+from github_pages import (
+    api_head,
+    api_pull_request,
+    listing_answer,
+    relation_connection,
+    relation_node,
+    relations_answer,
+)
 from store_fixtures import publish_claims_from_a_second_clone, state_ref_tip
 
 from aco import board_read, checkout, forge, github, workboard
@@ -22,6 +29,7 @@ from aco.github import GitHubForge
 STALE = "overnightworks/agent-providers"
 CURRENT = "overnightworks/agent-runtime"
 OTHER = "overnightworks/other-repo"
+ANOTHER = "overnightworks/another-repo"
 RENAMED_SENTENCE = f"GitHub renamed {STALE} to {CURRENT}; point the canonical remote at {CURRENT}"
 
 
@@ -43,29 +51,18 @@ def _pull_request_reply(repository: str) -> str:
     return json.dumps(api_pull_request(title="Land it", head=head, merged_at=None))
 
 
-def _blocker_reply(repository: str, number: int = 7) -> str:
-    return json.dumps(
-        {
-            "number": number,
-            "state": "open",
-            "closedAt": None,
-            "repository": repository,
-            "isPullRequest": False,
-        }
-    )
+def _blockers_reply(*blockers: dict[str, object]) -> str:
+    return relations_answer(blocked_by=relation_connection(*blockers))
+
+
+def _children_reply(*children: dict[str, object]) -> str:
+    return relations_answer(sub_issues=relation_connection(*children))
 
 
 SITES = {
     "sub-issue": Site(
-        lambda repository: json.dumps(
-            {
-                "number": 72,
-                "repository": _reference_url(repository),
-                "state": "open",
-                "title": "Child",
-            }
-        ),
-        lambda client: client.list_children(79),
+        lambda repository: _children_reply(relation_node(repository, 72)),
+        lambda client: client.board_relations([79]),
     ),
     "parent": Site(
         lambda repository: json.dumps(
@@ -73,7 +70,10 @@ SITES = {
         ),
         lambda client: client.parent_issue(72),
     ),
-    "blocker": Site(_blocker_reply, lambda client: client.list_board_dependencies(72)),
+    "blocker": Site(
+        lambda repository: _blockers_reply(relation_node(repository, 7)),
+        lambda client: client.board_relations([72]),
+    ),
     "pull-request": Site(_pull_request_reply, lambda client: client.landing(12)),
 }
 
@@ -133,20 +133,20 @@ def test_a_case_only_difference_refuses_the_same_way() -> None:
 
 
 def test_two_differing_references_cost_one_lookup() -> None:
-    reply = "\n".join((_blocker_reply(OTHER, 7), _blocker_reply(OTHER, 8)))
+    reply = _blockers_reply(relation_node(OTHER, 7), relation_node(ANOTHER, 8))
     gh = ScriptedGitHub(STALE, reply)
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
-    dependencies = client.list_board_dependencies(72)
+    dependencies = client.board_relations([72])[72].blockers()
 
     assert (len(dependencies), gh.lookups) == (2, 1)
 
 
 def test_a_foreign_blocker_is_returned_as_foreign_after_one_agreeing_lookup() -> None:
-    gh = ScriptedGitHub(STALE, _blocker_reply(OTHER))
+    gh = ScriptedGitHub(STALE, _blockers_reply(relation_node(OTHER, 7)))
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
-    dependencies = client.list_board_dependencies(150)
+    dependencies = client.board_relations([150])[150].blockers()
 
     assert (dependencies[0].reference, gh.lookups) == (workboard.IssueReference(OTHER, 7), 1)
 
@@ -164,7 +164,7 @@ def test_a_foreign_sub_issue_is_returned_as_foreign_after_one_agreeing_lookup() 
     gh = ScriptedGitHub(STALE, SITES["sub-issue"].reply(OTHER))
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
-    children = client.list_children(79)
+    children = client.board_relations([79])[79].children
 
     foreign = [child for child in children if isinstance(child, workboard.ForeignChild)]
     assert ([str(child.reference) for child in foreign], gh.lookups) == ([f"{OTHER}#72"], 1)
