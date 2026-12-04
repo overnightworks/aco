@@ -204,7 +204,7 @@ def test_a_build_stage_no_agent_ran_counts_under_none_and_names_no_model(
 def test_json_carries_the_same_figures_under_the_shared_envelope(
     recorded: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: STATS-11, STATS-12, STATS-21."""
+    """Spec: STATS-11, STATS-12."""
     status, stdout, stderr = stats(capsys, "2026-11-01..2026-11-07", "tag:builder-opus", "--json")
 
     payload = json.loads(stdout)
@@ -260,6 +260,16 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
             }
         ],
     }
+
+
+def test_json_names_a_stages_several_choices_as_a_mapping_read_without_order(
+    recorded: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: STATS-21."""
+    _status, stdout, _stderr = stats(capsys, "2026-11-01..2026-11-09", UNUSED_TAG, "--json")
+
+    build_choices = json.loads(stdout)["a"]["stages"]["build"]["choices"]
+    assert build_choices == {"opus-5.5/high": 1, "sonnet-5.5/high": 2}
 
 
 @pytest.fixture
