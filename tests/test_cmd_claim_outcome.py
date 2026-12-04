@@ -1,5 +1,5 @@
 """What `aco claim` leaves behind and prints, on real temporary git
-worktrees and the real state ref: a lane claim released again, the `--json`
+worktrees and the real state ref: a lane opened by start released again, the `--json`
 object of a claim made, and the `--json` refusal of a conflict and of a
 failed write. The forge is the only fake."""
 
@@ -40,12 +40,16 @@ def test_a_lane_claim_and_its_release_never_name_an_issue_number(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn
 ) -> None:
     """Spec: CLM-06, REL-03."""
-    standpoint = stand_in(branch=LANE_MODE_BRANCH)
+    standpoint = stand_in(at_main=True)
     set_agent_identity_env(monkeypatch, {"ACO_AGENT": "Codex Sol"})
 
-    claimed = claim("--role", "builder", scope=("docs/guide.md",), agent=None, issue=None)
+    claimed = issue_claim.main(
+        ["--repo", REPOSITORY, "start", "--branch", LANE_MODE_BRANCH, "--scope", "docs/guide.md"]
+    )
     [live] = standing_claims(standpoint)
-    released = issue_claim.main(["--repo", REPOSITORY, "release", "--abandoned", "stopped"])
+    released = issue_claim.main(
+        ["--repo", REPOSITORY, "release", "--branch", LANE_MODE_BRANCH, "--abandoned", "stopped"]
+    )
 
     assert (claimed, live.identity, live.branch, live.scope) == (
         0,
