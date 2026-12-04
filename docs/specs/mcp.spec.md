@@ -71,7 +71,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | `read_attempts` with arguments | — | — | MCP-156 |
 | the description of `read_attempts` | — | — | MCP-157 |
 | an open item a member wrote whose block has an operator `wait` | — | — | MCP-39, MCP-41, MCP-94 |
-| an item labelled `needs-operator` without an operator `wait` | — | — | MCP-71 |
+| an item labelled `needs-operator` without an operator `wait` or without a `step` table with a `paste` | — | — | MCP-71 |
 | such an item a non-member wrote, or one the store could not read | — | — | MCP-42 |
 | several such items in one repository, or one that also has a waiting line | — | — | MCP-43 |
 | a step on an open item a member wrote | — | — | MCP-44, MCP-46 |
@@ -693,7 +693,7 @@ Setup: test-forge; the host started `aco mcp` in the checkout of `owner/a`; `own
 > {"jsonrpc":"2.0","id":39,"method":"tools/call","params":{"name":"read_inbox"}}
 < {"jsonrpc":"2.0","id":39,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[]},{"repository":"owner/b","count":{"lines":2,"steps":1}}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/b"}}}
-< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0}},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>","form":"paste"}]}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0}},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>"}]}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/x"}}}
 < {"jsonrpc":"2.0","id":41,"result":{"content":[{"type":"text","text":"no repository owner/x found; read_inbox lists them"}],"isError":true}}
 ```
