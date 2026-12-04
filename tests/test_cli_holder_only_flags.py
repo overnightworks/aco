@@ -51,7 +51,7 @@ def test_a_flag_that_named_another_identity_or_claim_is_refused_before_any_read(
     command: list[str],
     removed_flag: str,
 ) -> None:
-    """Spec: REL-12, LANDCMD-10, RESC-14, HANDOVER-01, LANREC-52, LANREC-55."""
+    """Spec: HANDOVER-16, LANREC-52, LANREC-55."""
     reads = count_context_reads(monkeypatch)
     capsys.readouterr()
 
