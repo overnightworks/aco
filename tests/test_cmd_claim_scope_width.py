@@ -354,7 +354,7 @@ def test_claim_under_state_ref_storage_refuses_repo_as_invalid_usage_before_the_
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: CLM-18."""
+    """Spec: CLM-18, CLM-26."""
 
     standpoint = stand_in(board_config='storage = "state-ref"\n', more_trunk_files=FOUR_NEW_FILES)
 

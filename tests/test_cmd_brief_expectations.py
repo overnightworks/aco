@@ -49,6 +49,7 @@ def test_brief_prints_a_ruled_line_as_its_question_chosen_option_and_contract(
     letter: str,
     github_clone: object,
 ) -> None:
+    """BRIEF-29: a ruled option line prints as its question, ruling and chosen option."""
     serve_item(
         monkeypatch,
         item_body(
@@ -76,6 +77,7 @@ def test_brief_prints_a_ruled_line_as_its_question_chosen_option_and_contract(
 def test_brief_prints_a_line_ruled_other_as_his_answer_without_options(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], github_clone: object
 ) -> None:
+    """BRIEF-30: a line ruled other prints his answer and question and no option."""
     serve_item(monkeypatch, item_body(other_card()))
 
     stdout = brief_stdout(capsys)
@@ -99,6 +101,7 @@ def test_brief_keeps_prose_around_the_block_verbatim(
     shown: str,
     github_clone: object,
 ) -> None:
+    """BRIEF-29: the bytes outside the block stay as stored."""
     serve_item(monkeypatch, item_body(ruled_card(), newline=newline))
 
     stdout = brief_stdout(capsys)
@@ -122,6 +125,7 @@ def test_brief_prints_open_returned_and_withdrawn_lines_as_stored(
     line: str,
     github_clone: object,
 ) -> None:
+    """BRIEF-31: open, returned and withdrawn lines print in full, content unchanged."""
     body = item_body(line)
     serve_item(monkeypatch, body)
 
@@ -145,6 +149,7 @@ def test_brief_prints_a_line_beside_a_ruled_one_in_full_and_in_order(
     line: str,
     github_clone: object,
 ) -> None:
+    """BRIEF-31: a line beside a ruled one prints in full."""
     serve_item(monkeypatch, item_body(line, yes_no_line=ruled_card()))
 
     stdout = brief_stdout(capsys)
@@ -162,6 +167,7 @@ def test_brief_prints_a_line_beside_a_ruled_one_in_full_and_in_order(
 def test_brief_prints_a_yes_no_line_as_stored(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], github_clone: object
 ) -> None:
+    """BRIEF-31: a yes/no line prints in full, content unchanged."""
     serve_item(monkeypatch, item_body(card()))
 
     stdout = brief_stdout(capsys)
@@ -172,6 +178,7 @@ def test_brief_prints_a_yes_no_line_as_stored(
 def test_brief_prints_a_malformed_body_byte_for_byte(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], github_clone: object
 ) -> None:
+    """BRIEF-31: a body that is not valid prints byte for byte."""
     body = item_body(ruled_card(("ruled_on = 2026-10-28\n", 'ruled_on = "gestern"\n')))
     serve_item(monkeypatch, body)
 
@@ -183,6 +190,7 @@ def test_brief_prints_a_malformed_body_byte_for_byte(
 def test_brief_json_body_keeps_ruled_lines_as_stored(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], github_clone: object
 ) -> None:
+    """BRIEF-31: the JSON body is as stored."""
     body = item_body(ruled_card())
     serve_item(monkeypatch, body)
 

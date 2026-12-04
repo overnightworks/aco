@@ -121,3 +121,9 @@ def test_a_state_ref_board_reads_no_file_at_a_commit() -> None:
 
     with pytest.raises(forge.ForgeUnsupportedError, match="no pull request landings"):
         board.file_at_commit(notes, "a" * 40)
+
+
+def test_a_state_ref_number_is_no_pull_request_though_an_item_holds_it() -> None:
+    board = _board_with_one_open_task()
+
+    assert board.find_landing(items.item_number(_ITEM_ID)) is None

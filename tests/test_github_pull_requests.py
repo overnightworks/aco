@@ -225,10 +225,11 @@ def landing_client(answer: object) -> github.GitHubForge:
         ),
         pytest.param(api_pull_request(body=None), {"body": ""}, id="no-body"),
         pytest.param(
-            api_pull_request(base={"ref": "release"}),
-            {"target_branch": "release"},
-            id="target-branch",
+            api_pull_request(base={"ref": "release", "repo": {"default_branch": "trunk"}}),
+            {"target_branch": "release", "default_branch": "trunk"},
+            id="target-and-default-branch-of-the-base-repository",
         ),
+        pytest.param(api_pull_request(changed_files=7), {"changed_files": 7}, id="changed-files"),
     ],
 )
 def test_the_landing_maps_a_pull_request_as_rest_carries_it(
@@ -248,6 +249,18 @@ def test_the_landing_maps_a_pull_request_as_rest_carries_it(
         pytest.param(api_pull_request(title=None), id="missing-title"),
         pytest.param(api_pull_request(base=None), id="missing-base"),
         pytest.param(api_pull_request(base={"ref": None}), id="missing-target-branch"),
+        pytest.param(api_pull_request(base={"ref": "main"}), id="missing-base-repository"),
+        pytest.param(
+            api_pull_request(base={"ref": "main", "repo": {}}), id="missing-default-branch"
+        ),
+        pytest.param(
+            api_pull_request(base={"ref": "main", "repo": {"default_branch": "-x"}}),
+            id="unsafe-default-branch",
+        ),
+        pytest.param(api_pull_request(changed_files=None), id="missing-changed-files"),
+        pytest.param(api_pull_request(changed_files=True), id="boolean-changed-files"),
+        pytest.param(api_pull_request(changed_files=-1), id="negative-changed-files"),
+        pytest.param(api_pull_request(changed_files="1"), id="textual-changed-files"),
         pytest.param(api_pull_request(head=api_head(sha=None)), id="missing-head-sha"),
         pytest.param(api_pull_request(head=api_head(sha="not-a-sha")), id="malformed-head-sha"),
         pytest.param(api_pull_request(head=api_head(ref=None)), id="missing-head-branch"),

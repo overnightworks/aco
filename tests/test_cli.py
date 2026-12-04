@@ -197,7 +197,7 @@ class _MinimalForgeReader:
     def _unsupported(self, *_arguments: object, **_keywords: object) -> NoReturn:
         raise NotImplementedError
 
-    landing = pull_request_changes = file_at_commit = _unsupported
+    landing = find_landing = pull_request_changes = file_at_commit = _unsupported
 
     def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:
         return self.dependencies_fetcher(number)
@@ -3187,10 +3187,10 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
     build_line: str | None,
 ) -> None:
-    """START-27, CLM-31: the item is closed after the claim's checks judged
+    """CLM-31, START-27: the item is closed after the claim's checks judged
     it open; the claim's write finds the item's blob no longer the one
     checked and refuses with CAS-20's sentence -- no live claim ever stands
-    on the closed item (CLM-31, START-27). The refusal is certain, so
+    on the closed item. The refusal is certain, so
     `start` removes its build whether or not the claim's push was sent
     (START-18); `claim` builds nothing."""
     repo, bare_remote, open_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
@@ -3771,6 +3771,7 @@ def test_start_refuses_a_container(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
+    """CLM-11: a target that is a container refuses, exit 2."""
     container = Issue(
         72,
         "Container work",
@@ -3806,7 +3807,7 @@ def test_start_refuses_a_freshly_cut_childs_incomplete_skeleton(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """`cut`'s fresh child from a row without `done_when` (CUT-25) is
+    """CLM-13: `cut`'s fresh child from a row without `done_when` (CUT-25) is
     defect-free but incomplete -- `now` and `next` filled, `done_when`
     empty -- so it is invisible to `next`, and refused here too, exactly as
     ruled: `start` requires a complete projection."""
@@ -4091,6 +4092,7 @@ def test_claim_json_refusal_carries_refused_issue_and_checks(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
+    """CLM-17: an error-level check under --json refuses with the issue and its checks."""
     _configured_board_client(monkeypatch, tmp_path)
     _stub_issue_reference(monkeypatch, {72: (forge.ItemState.CLOSED, "Title", "")})
     _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=72).branch)
@@ -4180,6 +4182,7 @@ def test_start_checks_a_slice_shaped_title_for_its_recorded_parent(
     parents: dict[int, workboard.ParentIssue],
     expect_warning: bool,
 ) -> None:
+    """CLM-14: a slice-shaped title with no recorded parent warns and claims, exit 0."""
     target = board_issue(1017, title, complete_contract("Claim #1017."))
     client = _configured_start_board_client(monkeypatch, tmp_path, open_issues=(target,))
     client.parents.update(parents)
@@ -5150,12 +5153,10 @@ def test_body_and_brief_config_printers_show_foreign_text_as_next_escapes_it(
     arrange: Callable[[pytest.MonkeyPatch, Path], list[str]],
     shown_as: str,
 ) -> None:
-    """`brief` and `item show` print a stored body
-    with ESC, RLO and U+2060 as their printable escapes while its line
-    feeds, TAB and Umlauts stay; the brief configuration's unknown-key
-    refusals and `brief --step`'s rules and checks escape the line feed
-    too, as every one-line printer does (BRIEF-23, ITEM-56, BRIEF-24;
-    BRIEF-25)."""
+    """BRIEF-23, BRIEF-24, BRIEF-25: `brief` and `item show` print a stored body with ESC, RLO and
+    U+2060 as their printable escapes while its line feeds, TAB and Umlauts stay; the brief
+    configuration's unknown-key refusals and `brief --step`'s rules and checks escape the line
+    feed too, as every one-line printer does (ITEM-56)."""
     block = "Hallo\\x1b[2J Welt\tÜber\\u202eRLO\n\\u2060WJ Größe"
     line = "Hallo\\x1b[2J Welt\tÜber\\u202eRLO\\n\\u2060WJ Größe"
     arguments = arrange(monkeypatch, tmp_path)
@@ -5192,9 +5193,8 @@ def test_brief_config_unknown_key_json_refusal_carries_the_escaped_key(
     arrange: Callable[[pytest.MonkeyPatch, Path], list[str]],
     refusal_after_path: str,
 ) -> None:
-    """Under `--json` the brief configuration's
-    unknown-key refusal is the `unavailable` envelope, its message and
-    stderr naming the key as `next` escapes it (BRIEF-24, BRIEF-17)."""
+    """BRIEF-24, BRIEF-17: under `--json` the brief configuration's unknown-key refusal is the
+    `unavailable` envelope, its message and stderr naming the key as `next` escapes it."""
     arguments = arrange(monkeypatch, tmp_path)
     config = Path.cwd() / workboard.BRIEF_CONFIG_PATH
     key = "Hallo\\x1b[2J Welt\tÜber\\u202eRLO\\n\\u2060WJ Größe"
@@ -5224,10 +5224,10 @@ def test_foreign_text_printers_json_keep_the_foreign_lines_as_stored(
     arrange: Callable[[pytest.MonkeyPatch, Path], list[str]],
     key: str,
 ) -> None:
-    """`--json` leaves a body's, a
+    """BRIEF-23, BRIEF-25, ITEM-56: `--json` leaves a body's, a
     rule's and a check's escaping to JSON, so a reader gets the foreign
-    lines back exactly as stored (BRIEF-23, ITEM-56, BRIEF-25): in the
-    body, or as one whole `rules`/`checks` entry."""
+    lines back exactly as stored: in the body, or as one whole `rules`/`checks`
+    entry."""
     arguments = arrange(monkeypatch, tmp_path)
 
     issue_claim.main([*arguments, "--json"])
@@ -9909,7 +9909,7 @@ UNREADABLE_ITEM_REFERENCE_REFUSAL = pytest.param(
 def test_a_refused_parse_under_json_prints_the_invalid_usage_envelope(
     arguments: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """OUT-06, PIN-08: a `--json` caller reads one object for every
+    """OUT-06, OUT-07, PIN-08: a `--json` caller reads one object for every
     refusal its command's own parse raises before that command ever runs --
     an outcome flag it requires, a flag it does not know, and a positional
     value its own reader refuses."""
@@ -9931,9 +9931,9 @@ def test_a_refused_parse_under_json_prints_the_invalid_usage_envelope(
 def test_a_refused_parse_without_json_keeps_the_usage_text(
     arguments: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """OUT-06's own Never clause: without `--json` the parser's refusal is
+    """OUT-06, OUT-09: without `--json` the parser's refusal is
     still argparse's own usage block and sentence on stderr, exit `2`, with
-    stdout untouched. An abbreviated option is one such refusal (OUT-09):
+    stdout untouched (OUT-06's own Never clause). An abbreviated option is one such refusal:
     `reset --conf --f` never stands for `--confirm --force-unreadable`, and
     `--jso` never asks for the envelope."""
     with pytest.raises(SystemExit) as exited:
@@ -10253,14 +10253,14 @@ def test_an_untrusted_board_config_refuses_every_store_command_by_name(
     config_on_disk: bool,
     refusal: str,
 ) -> None:
-    """A `.aco/board.toml` that is not tracked
+    """CLM-30: a `.aco/board.toml` that is not tracked
     never reads as `storage = "github"`'s silent default -- every store
     command, `land` included, refuses before any other work and writes
     nothing. A file present but untracked or ignored names the `git add -f`
     repair (PIN-01); a file absent altogether names the one-time adoption
     instead (PIN-32). `claim` in the main checkout on `main` refuses it
     ahead of CLM-01, since only the configuration names the canonical remote
-    whose recorded default branch CLM-01 judges (CLM-30)."""
+    whose recorded default branch CLM-01 judges."""
     repository, remote = real_repository_with_bare_remote(tmp_path)
     (repository / "README.md").write_text("hello\n")
     real_git(repository, "add", "README.md")
