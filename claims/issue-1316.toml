@@ -1,0 +1,8 @@
+claim_id = "8f43ce9d4670450b98ae51f629cfbc3c"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "558f9b804c073234d8203a39abcf7558ccb8f3ba"
+branch = "claude/issue-1316-tests-cite-the-release-and-lane-record-s"
+scope = ["quality/baseline.toml", "tests"]
+opened_commit = "96473efe84073b11e20663d02ed231bc4b433939"
+whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
