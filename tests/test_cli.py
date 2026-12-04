@@ -6382,11 +6382,10 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     landing_ref: str,
     use_sha: bool,
 ) -> None:
-    """REL-17, LAND-47, LAND-52: a merge, squash, or rebase
-    landing carrying `Work-Item:`/`aco-xxxxxx` in the trunk closes its item
-    and releases its claim in one commit, one CAS, whether `--merged` names
-    the exact sha or is given bare (the newest trunk commit naming this
-    item)."""
+    """REL-17, LAND-47, LAND-52: a merge, squash, or rebase landing carrying
+    `Work-Item:`/`aco-xxxxxx` in the trunk closes its item and releases its claim in one
+    commit, one CAS, whether `--merged` names the exact sha or is given bare (the newest
+    trunk commit naming this item)."""
     _repo, client = _landing_scenario(monkeypatch, tmp_path)
     args = ["release", str(number), "--agent", "Codex Sol", "--claim-id", f"claim-{number}"]
     if use_sha:
@@ -7519,10 +7518,9 @@ def test_cli_release_by_another_claimant_names_the_handover_route_without_a_writ
     session_role: str,
     repeat: str,
 ) -> None:
-    """REL-12, REL-41: a release by another agent or role names the handover
-    command as the successor's route before it mentions the coordinator
-    override -- the songmaker case is a claim taken with `--agent
-    claude-head` whose session later falls back to its session id."""
+    """REL-12, REL-41: a release by another agent or role names the handover command as the
+    successor's route before it mentions the coordinator override -- the songmaker case is a
+    claim taken with `--agent claude-head` whose session later falls back to its session id."""
     standing = request("mine", holder, issue=72, role="reviewer", branch="lane-72", scope=("src",))
     _patch_release_session(monkeypatch, FakeForge(), standing, agent=session, branch="lane-72")
 
@@ -8755,9 +8753,9 @@ def test_release_merged_prints_a_hint_instead_of_failing_when_the_board_is_unrea
 ) -> None:
     """Spec: REL-22. A forge outage -- or a state-ref item naming a missing parent the board
     read refuses on (PIN-16, LAND-65) -- that only shows after the release itself already
-    committed must not undo or fail it: the release's own
-    exit code and store effect stay exactly what a readable board would
-    have produced, with one hint line standing in for `freed`/`next`."""
+    committed must not undo or fail it: the release's own exit code and store effect stay
+    exactly what a readable board would have produced, with one hint line standing in for
+    `freed`/`next`."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
