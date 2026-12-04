@@ -1,8 +1,0 @@
-claim_id = "d8dd8ea5620b4f2a8082a977fe49f328"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "558f9b804c073234d8203a39abcf7558ccb8f3ba"
-branch = "claude/issue-1314-tests-cite-the-serve-and-board-specs-ids"
-scope = ["quality/baseline.toml", "tests"]
-opened_commit = "a73f80f901d64400155ba1cbfc5f266fba101239"
-whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
