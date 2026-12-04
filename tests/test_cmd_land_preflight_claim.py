@@ -28,11 +28,7 @@ from github_fixtures import (
 )
 from landing_refusals import RefusalLength, refusal_observations
 from lane_run_entries import publish_claims_with_runs
-from store_fixtures import (
-    claim_intent,
-    lineage_observation,
-    state_ref_tip,
-)
+from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
 from aco import body, forge, protocol, store, workboard
 
@@ -291,7 +287,9 @@ class TestLandClassification:
                 ClaimCase(
                     "pull request #12 targets 'develop', not the default branch 'main'",
                     pull_request=landing_pull_request(
-                        body="Work-Item: #72\n\nCloses #72", base_ref_name="develop"
+                        body="Work-Item: #72\n\nCloses #72",
+                        base_ref_name="develop",
+                        default_branch="main",
                     ),
                     item_reads=(),
                     file_reads=(),
