@@ -469,7 +469,7 @@ class ItemRelations:
     """The relations the forge records around one item: the issues that block it and its
     sub-issues, open or closed, in this repository or another. An adapter may defer the refusal of
     a stored blocker list it cannot read to `blockers()`, so a reader of the children alone never
-    meets it (the state-ref adapter does); a forge answer that is malformed refuses the whole read."""
+    meets it (the state-ref adapter does); a malformed forge answer refuses the whole read."""
 
     blocked_by: tuple[workboard.IssueDependency, ...] = ()
     children: workboard.ChildList = ()
