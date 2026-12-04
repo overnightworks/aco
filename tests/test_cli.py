@@ -9465,21 +9465,16 @@ def _land_scenario(
     tmp_path: Path,
     *,
     set_head: bool = True,
-    claim_agent: str = "Ada",
     branch: str = LANDING_BRANCH,
     issue: int | None = WORK_ITEM_ISSUE,
     body: str | None = None,
     board_config: str | None = None,
 ) -> tuple[Path, FakeForge]:
-    """`claim_agent`, when it differs from the `Ada` session identity set
-    below, stands a foreign claim against `land`'s real merge/checkout path, so a
-    `--coordinator-override --role coordinator` land of it can be proven
-    reaching the merge, not just proven refused without those flags.
-    `branch`/`issue`/`body`, when they name an issue-less lane instead of
+    """`branch`/`issue`/`body`, when they name an issue-less lane instead of
     the default `Work-Item:` scenario, stand `cmd_land._land_preflight`'s own
     `protocol.LaneIdentity` branch."""
     repo = _land_repository(tmp_path, set_head=set_head, branch=branch, board_config=board_config)
-    standing = request("landing", claim_agent, issue=issue, branch=branch, scope=("src",))
+    standing = request("landing", "Ada", issue=issue, branch=branch, scope=("src",))
     client = FakeForge(changes_by_number={12: landing_listing(MERGE_COMMIT_SHA, "src/x.py")})
     client.landings[12] = landing_pull_request(
         body=body or f"Work-Item: #{WORK_ITEM_ISSUE}\n\nCloses #{WORK_ITEM_ISSUE}",
