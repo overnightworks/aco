@@ -69,7 +69,6 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         required=True,
         help="why this session takes over, one line: the restart order that gives it the authority",
     )
-    parser.add_argument("--agent", help="the acting agent's name; the new holder")
     report.add_json_flag(parser)
 
 
@@ -86,7 +85,7 @@ def _live_claim(
     protocol.require_state_ref(context.observation)
     try:
         return workboard.selected_store_claim(
-            context.observation, identity, branch, None, context.config.storage
+            context.observation, identity, branch, context.config.storage
         )
     except protocol.ClaimError as error:
         raise HandoverRefusedError(str(error)) from error

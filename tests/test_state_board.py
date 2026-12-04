@@ -5047,8 +5047,6 @@ class TestCliStateRefForge:
             [
                 "release",
                 str(CLOSE_BLOCKER_NUMBER),
-                "--agent",
-                "Codex Sol",
                 "--abandoned",
                 "stopped",
             ]
@@ -5267,7 +5265,7 @@ class TestCliStateRefForge:
                 id="item-close",
             ),
             pytest.param(
-                ["release", CHILD_B_ID, "--agent", "Codex Sol", "--abandoned", "not started"],
+                ["release", CHILD_B_ID, "--abandoned", "not started"],
                 f"issue {CHILD_B_ID} has no active build claim",
                 id="release",
             ),
@@ -5317,7 +5315,7 @@ class TestCliStateRefForge:
         self._claim_child_a(monkeypatch, worktree, capsys)
 
         rescoped = run_cli(
-            ["rescope", CHILD_A_ID, "--agent", "Codex Sol", "--add", str(Path.cwd() / "NOTES")],
+            ["rescope", CHILD_A_ID, "--add", str(Path.cwd() / "NOTES")],
             capsys,
         ).expect_success()
 
@@ -5405,6 +5403,7 @@ class TestCliStateRefForge:
         assert child_id in next_out
         assert f"#{child_number}" not in next_out
 
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
         head = enter_claim_lane(monkeypatch, worktree)
         claim_out = run_cli(
             [
@@ -5439,10 +5438,6 @@ class TestCliStateRefForge:
             [
                 "release",
                 child_id,
-                "--agent",
-                "Codex Sol",
-                "--claim-id",
-                "state-ref-claim",
                 "--abandoned",
                 "landed as 1234567890123456789012345678901234567890",
             ],

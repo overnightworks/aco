@@ -37,7 +37,7 @@ def stand_in(
 
 def lane_release_arguments(*flags: str) -> list[str]:
     """`aco release` without an item, as Ada abandons the lane with `flags`."""
-    return ["--repo", REPOSITORY, "release", "--agent", "Ada", *flags, "--abandoned", "stopped"]
+    return ["--repo", REPOSITORY, "release", *flags, "--abandoned", "stopped"]
 
 
 @pytest.mark.parametrize(
@@ -71,29 +71,6 @@ def test_a_lane_release_on_a_branch_outside_docs_and_fix_without_a_lane_claim_is
     assert sum(reads.observations.values()) == 1
 
 
-def test_a_lane_release_naming_another_claim_id_than_the_live_claims_is_refused(
-    stand_in: StandIn,
-    bare_remote: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Spec: CLAIM-17, REL-09, REL-10."""
-    standpoint = stand_in(branch=DOCS_BRANCH, standing=lane_held_by_ada(DOCS_BRANCH, HELD_SCOPE))
-    held_before = standing_claims(standpoint)
-    tip_before = state_ref_tip(bare_remote)
-
-    result = run_cli(
-        lane_release_arguments("--branch", DOCS_BRANCH, "--claim-id", "not-the-claim"), capsys
-    )
-
-    assert (result.status, result.stdout, result.stderr) == (
-        2,
-        "",
-        f"ERROR: lane '{DOCS_BRANCH}' has no active build claim\n",
-    )
-    assert standing_claims(standpoint) == held_before
-    assert state_ref_tip(bare_remote) == tip_before
-
-
 @pytest.mark.parametrize(
     "branch_flags",
     [
@@ -120,38 +97,25 @@ def test_a_lane_release_releases_the_lane_claim_a_branch_outside_docs_and_fix_ho
     assert standing_claims(standpoint) == []
 
 
-@pytest.mark.parametrize(
-    ("holder", "role_flags", "takeover"),
-    [
-        pytest.param(
-            "Bob",
-            (),
-            f"take the claim over with `aco handover --branch '{OUTSIDE_LANE_BRANCH}' "
-            "--from Bob --reason <text>`, or use",
-            id="another-agent-names-the-branch-route",
-        ),
-        pytest.param("Ada", ("--role", "reviewer"), "use", id="the-own-agent-names-no-route"),
-    ],
-)
 def test_a_lane_release_by_another_claimant_names_the_handover_route_of_the_branch(
     stand_in: StandIn,
     bare_remote: Path,
     capsys: pytest.CaptureFixture[str],
-    holder: str,
-    role_flags: tuple[str, ...],
-    takeover: str,
 ) -> None:
     """Spec: REL-12, REL-41."""
     stand_in(
         branch=OUTSIDE_LANE_BRANCH,
-        standing=(Standing(HELD_SCOPE, branch=OUTSIDE_LANE_BRANCH, agent=holder),),
+        standing=(Standing(HELD_SCOPE, branch=OUTSIDE_LANE_BRANCH, agent="Bob"),),
     )
     tip_before = state_ref_tip(bare_remote)
 
-    result = run_cli(lane_release_arguments(*role_flags), capsys)
+    result = run_cli(lane_release_arguments(), capsys)
 
     assert (result.status, result.stdout) == (2, "")
-    assert result.stderr.startswith(f"ERROR: only the original claimant may release; {takeover} ")
+    assert result.stderr.startswith(
+        "ERROR: only the original claimant may release; take the claim over with "
+        f"`aco handover --branch '{OUTSIDE_LANE_BRANCH}' --from Bob --reason <text>` "
+    )
     assert state_ref_tip(bare_remote) == tip_before
 
 
@@ -175,26 +139,16 @@ def test_a_lane_release_on_a_docs_branch_reads_the_state_ref_once(
     assert sum(reads.observations.values()) == 1
 
 
-@pytest.mark.parametrize(
-    ("storage_pin", "landing", "extra_flags"),
-    [
-        pytest.param(None, "12", ("--claim-id", "X"), id="claim-id-names-one-claim"),
-        pytest.param('storage = "state-ref"\n', MERGE_COMMIT_SHA, (), id="state-ref-storage"),
-    ],
-)
-def test_a_merged_lane_release_is_no_rerun_when_the_claim_id_or_the_storage_rules_it_out(
+def test_a_merged_lane_release_is_no_rerun_under_state_ref_storage(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     bare_remote: Path,
     capsys: pytest.CaptureFixture[str],
-    storage_pin: str | None,
-    landing: str,
-    extra_flags: tuple[str, ...],
 ) -> None:
-    """Spec: REL-03, REL-58. Only a github `--merged <pr>` without `--claim-id`
-    reads a branch outside `docs/` and `fix/` that no claim holds as a rerun; the
-    refusal comes before the forge is asked anything."""
-    stand_in(branch=OUTSIDE_LANE_BRANCH, board_config=storage_pin)
+    """Spec: REL-03, REL-58. Under `storage = "state-ref"` a `--merged` release on a branch outside
+    `docs/` and `fix/` that no claim holds is no rerun; the refusal comes before the forge is asked
+    anything."""
+    stand_in(branch=OUTSIDE_LANE_BRANCH, board_config='storage = "state-ref"\n')
     forbid_forge_resolution(monkeypatch)
     tip_before = state_ref_tip(bare_remote)
 
@@ -203,13 +157,10 @@ def test_a_merged_lane_release_is_no_rerun_when_the_claim_id_or_the_storage_rule
             "--repo",
             REPOSITORY,
             "release",
-            "--agent",
-            "Ada",
             "--branch",
             OUTSIDE_LANE_BRANCH,
             "--merged",
-            landing,
-            *extra_flags,
+            MERGE_COMMIT_SHA,
         ],
         capsys,
     )
@@ -247,8 +198,6 @@ def test_a_merged_release_refuses_a_lane_claim_that_sits_on_another_branch_than_
             "--repo",
             REPOSITORY,
             "release",
-            "--agent",
-            "Ada",
             "--branch",
             OUTSIDE_LANE_BRANCH,
             "--merged",
@@ -315,9 +264,7 @@ def test_a_merged_lane_release_with_no_claim_left_reports_nothing_left_to_releas
     real_git(github_clone, "checkout", "-q", DOCS_BRANCH)
     tip_before = state_ref_tip(bare_remote)
 
-    result = run_cli(
-        ["--repo", REPOSITORY, "release", "--agent", "Ada", "--merged", "12", *output_flags], capsys
-    )
+    result = run_cli(["--repo", REPOSITORY, "release", "--merged", "12", *output_flags], capsys)
 
     assert (result.status, result.stdout, result.stderr) == (0, expected_stdout, "")
     assert state_ref_tip(bare_remote) == tip_before

@@ -101,8 +101,6 @@ def test_a_merged_rerun_from_the_trunk_reports_no_lane_branch_and_removes_nothin
         [
             "release",
             str(WORK_ITEM_ISSUE),
-            "--agent",
-            "Ada",
             "--merged",
             landing.merge_commit,
             *branch_flags,
@@ -148,8 +146,6 @@ def test_a_state_ref_merged_release_names_the_landed_commit_in_its_json_outcome(
         [
             "release",
             str(WORK_ITEM_ISSUE),
-            "--agent",
-            "Ada",
             "--merged",
             landing.merge_commit,
             "--json",

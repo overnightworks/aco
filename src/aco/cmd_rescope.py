@@ -192,7 +192,6 @@ def _rescope_command(
         agent=parsed.agent,
         add=_rescope_scope_entries(paths.add, toplevel=path_checkout.toplevel, flag="--add"),
         drop=_rescope_scope_entries(paths.drop, toplevel=path_checkout.toplevel, flag="--drop"),
-        claim_id=parsed.claim_id,
         branch=branch,
         whole_reason=None if parsed.whole is None else body.bounded_whole_reason(parsed.whole),
     )
@@ -335,7 +334,6 @@ def _judged_selection(
             observed,
             requested.identity,
             requested.branch,
-            requested.claim_id,
             checkout_context.config.storage,
         )
     except protocol.ClaimError as error:

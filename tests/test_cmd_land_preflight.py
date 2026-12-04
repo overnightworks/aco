@@ -21,8 +21,6 @@ from store_fixtures import publish_claims_from_a_second_clone
 from aco import cli, cmd_land, forge, protocol
 
 HEAD_REQUIRED = "aco land needs --head <sha>, the head the reviewers saw: it merges only that state"
-OVERRIDE = ("--coordinator-override",)
-OVERRIDE_ROLE = "a coordinator override requires --role coordinator"
 
 
 @dataclass(frozen=True)
@@ -566,8 +564,6 @@ class TestLandEntry:
                 for merged in (False, True)
                 for name, sentence, arguments, head_omitted in (
                     ("head-omitted", HEAD_REQUIRED, (), True),
-                    ("override-omitted-role", OVERRIDE_ROLE, OVERRIDE, False),
-                    ("override-wrong-role", OVERRIDE_ROLE, (*OVERRIDE, "--role", "builder"), False),
                 )
             ),
             pytest.param(
@@ -605,31 +601,11 @@ class TestLandEntry:
                 ),
                 id="moved-head-and-not-open",
             ),
-            pytest.param(
-                LandingCase(
-                    landing_readiness(),
-                    "aco land is a github command; storage = state-ref has no pull requests to "
-                    "land",
-                    state_ref=True,
-                    arguments=("--coordinator-override",),
-                    requests=0,
-                ),
-                id="state-ref-and-override",
-            ),
-            pytest.param(
-                LandingCase(
-                    landing_readiness(),
-                    "a coordinator override requires --role coordinator",
-                    arguments=("--coordinator-override", "--head", "0" * 40),
-                    requests=0,
-                ),
-                id="override-and-moved-head",
-            ),
         ],
         indirect=True,
     )
     def test_refusal(self, world: LandingScenario, capsys: pytest.CaptureFixture[str]) -> None:
-        """Spec: LANDCMD-01, LANDCMD-19, LANDCMD-31 -- exact refusal and no writes."""
+        """Spec: LANDCMD-01, LANDCMD-31 -- exact refusal and no writes."""
         capsys.readouterr()
         observed, expected = refusal_observations(
             world,

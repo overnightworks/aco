@@ -131,7 +131,7 @@ LANREC-47 and the writer's part of LANREC-48 (Misses and its exclusions) bind th
 Decided by the head.
 
 A stored run is one span of a lane's stages, begun and added once; one workflow run may store several in sequence, and a lane may span several workflow runs. `aco lane-record begin` marks a run and `aco lane-record add` stores its record, both under the claim's id: the claim's runs file `runs/<claim-id>.json` of `refs/aco/state` (CAS-27, CAS-28), one file per live claim that has runs, which no command but these, `aco lane-record show` and a release reads. `<run>` is a run id, `<tip>` a full 40-digit commit sha, `<label>` the item as its storage names it (`#42`, `aco-xxxxxx`) or `lane <branch>`, and `<stage>` one of `build`, `review`, `fix`, `test`, `gate`. `<handover>` is the `aco handover` line of REL-41, by item or `--branch` for a lane claim, and `<claim>` names the claim a command works on: an `<item>`, or `--branch <branch>` for an issue-less or adopted lane; an `add` takes the item, if any, before its `<file>`.
-- LANREC-52: `aco lane-record begin <claim> --run <run> [--start-tip <tip>] [--agent NAME] [--json]` adds a begun entry and prints `BEGAN run <run> of <label>` (E-LANREC-12, E-LANREC-24).
+- LANREC-52: `aco lane-record begin <claim> --run <run> [--start-tip <tip>] [--json]` adds a begun entry and prints `BEGAN run <run> of <label>` (E-LANREC-12, E-LANREC-24).
 - LANREC-63: Another session refuses `only the holder may begin a run of <label>; take the claim over with <handover> (holder='…', this session='…')`, `add a run to` for an add (E-LANREC-13).
 - LANREC-68: A begin or an add for an unclaimed item, or for a `--branch` without a live lane claim (an issue claim's branch included), refuses with REL-09's sentence, exit `2` (E-LANREC-25).
 - LANREC-106: A begin, an add or a show naming both an item and `--branch`, or neither, refuses `name either an item or --branch, not both and not neither`, exit `2`, before any read (E-LANREC-25).
@@ -139,7 +139,7 @@ A stored run is one span of a lane's stages, begun and added once; one workflow 
 - LANREC-64: A begin of a run already added refuses `run <run> of <label> was added already; it cannot be begun again`, exit `2`.
 - LANREC-54: An entry stores whether it follows, judged once at its begin: the first entry when it has no start tip, a later one when the newest stored entry's end tip is its start tip or an ancestor of it.
 - LANREC-65: A start tip or end tip git cannot read, a first entry with a start tip and an earlier entry without an end tip do not follow.
-- LANREC-55: `aco lane-record add <claim> <file> --run <run> --end-tip <tip> --ran <stage>... [--agent NAME] [--json]` stores the file's record on that run and prints `ADDED run <run> to <label>: <n> stored`.
+- LANREC-55: `aco lane-record add <claim> <file> --run <run> --end-tip <tip> --ran <stage>... [--json]` stores the file's record on that run and prints `ADDED run <run> to <label>: <n> stored`.
 - LANREC-66: An add judges the file as `aco lane-record check` does (LANREC-31); a `--ran` stage whose slot in the file is `none` refuses `the record's stage <stage> is none, which --ran contradicts`.
 - LANREC-49: A run whose misses at a stage exceed its blocking refuses `misses.<stage> exceeds blocking.<stage>`, storing nothing: `--record` judges its file, an add the sums of LANREC-81 (E-LANREC-11).
 - LANREC-56: The same entry again prints `ALREADY ADDED run <run> to <label>: <n> stored` and changes nothing; another entry under an added run id refuses `run <run> of <label> has another entry stored already`.
@@ -148,7 +148,7 @@ A stored run is one span of a lane's stages, begun and added once; one workflow 
 - LANREC-59: A write that finds the stored runs changed since the command read them refuses `the stored runs of <label> were written since this command read them; run the same command again`.
 - LANREC-60: A begin or add lands one commit, `lane-record issue <n>` or `lane-record lane <branch>`, with CAS-06's trailers (intent `lane_record`), `run: <run>` and no `lane_` trailer, so no stats lane.
 - LANREC-69: With `--json` the successes report `begun`, `already_begun`, `added`, `already_added` or `shown`, and carry the claim's `branch` beside `item`, which is `null` for a lane.
-- LANREC-70: A begin or an add without `--agent` and without an agent identity in the environment refuses as every writing command does, before it reads anything.
+- LANREC-70: A begin or an add without an agent identity in the environment refuses as every writing command does, before it reads anything.
 - LANREC-61: Stored runs survive `aco handover` (the new holder may begin and add, the previous holder's add refuses as a non-holder's) and `aco rescope`.
 - LANREC-67: A release and a landing remove the claim's runs file in the release's own commit; a re-claimed item starts empty.
 - LANREC-62: A stored runs file that is not exactly the stored shape refuses `the stored runs of <label> cannot be used: <defect>` and writes nothing.

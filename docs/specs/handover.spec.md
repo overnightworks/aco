@@ -1,12 +1,12 @@
 # `aco handover`
 
-`aco handover (ITEM | --branch BRANCH) --from AGENT --reason TEXT [--agent AGENT] [--json]`
+`aco handover (ITEM | --branch BRANCH) --from AGENT --reason TEXT [--json]`
 makes the acting session the holder of the live claim on an item, or on an issue-less lane
 named by its branch, that `AGENT` holds. A head
 started by the operator's restart order takes over its dead predecessor's claim this
-way, so it lands, releases and rescopes as the holder without an override and without
+way, so it lands, releases and rescopes as the holder, without
 naming the predecessor as itself. The takeover is one claim transition, plus one record
-on the item for an item's claim. `--help` lists `--branch`, `--from`, `--reason`, `--agent`
+on the item for an item's claim. `--help` lists `--branch`, `--from`, `--reason`
 and `--json`, each with a help line. This file owns the `HANDED OVER` line, `handover`'s own refusals and its
 `reason` vocabulary; `docs/specs/claim-record.spec.md` owns the claim (CLAIM-75 the acting
 agent), `docs/specs/body-block.spec.md` the `handover` table (BODY-114..BODY-117),
@@ -36,7 +36,7 @@ Ruled by the operator.
 - HANDOVER-02: Only the holder changes: the claim's role, id, branch, scope and opened commit stay, and the claim is one state-ref commit away from the one before.
 - HANDOVER-03: That commit carries the trailers `intent: handover`, then `from: <agent>`, `to: <agent>` and `reason: <text>`, so the state ref's history keeps every takeover.
 - HANDOVER-04: The item's `aco` block gains `handover = { from, to, reason, on }`, `on` today's UTC date, written before the claim moves and replacing an earlier one (see E-HANDOVER-01).
-- HANDOVER-05: The new holder then lands, releases and rescopes the claim with no override and no `--agent` of the predecessor; the predecessor's next write refuses as a non-holder (see E-HANDOVER-02).
+- HANDOVER-05: The new holder then lands, releases and rescopes the claim as its holder; the predecessor's next write refuses as a non-holder (see E-HANDOVER-02).
 - HANDOVER-15: The claim's stored runs (LANREC-52) stay with the claim: the new holder begins and adds runs, and the previous holder's add refuses as a non-holder's (LANREC-61).
 - HANDOVER-06: A `--from` that is not the holder refuses `<label> is held by '<holder>', not by '<from>'; pass the holder as --from`, exit `2`, before any write (see E-HANDOVER-03).
 - HANDOVER-07: A session that already holds the claim, with no recorded takeover of the same `--from` and `--reason`, refuses `this session already holds <label>`, exit `2`, before any write.
@@ -48,7 +48,7 @@ Ruled by the operator.
 - HANDOVER-13: `--json` on a refusal prints the envelope with the table's `reason` and the refusal sentence as `message`, exit `2`.
 - HANDOVER-16: `aco handover --branch BRANCH --from AGENT --reason TEXT` makes the acting session the holder of the lane's live claim, prints `HANDED OVER lane <branch>: <from> -> <to>`, exit `0` (E-HANDOVER-05).
 - HANDOVER-17: Only the holder changes, in one state-ref commit with HANDOVER-03's trailers; a lane has no item body, so none is written and the reason lives in that commit alone.
-- HANDOVER-18: The new holder then lands, releases and rescopes the lane with no override; their refusals for a lane claim name this route (REL-41, CLAIM-37, CLAIM-38, LANDCMD-10).
+- HANDOVER-18: The new holder then lands, releases and rescopes the lane as its holder; their refusals for a lane claim name this route (REL-41, CLAIM-37, CLAIM-38, LANDCMD-10).
 - HANDOVER-19: A repeat, the acting session already holding the lane claim and `--from` naming it, prints `ALREADY HANDED OVER lane <branch>: <from> -> <to>`, exit `0`, writing nothing.
 - HANDOVER-20: A `--from` that is not the lane claim's holder, the acting session included, refuses `lane '<branch>' is held by '<holder>', not by '<from>'; pass the holder as --from`, exit `2`, before any write.
 - HANDOVER-21: An ITEM together with `--branch`, or neither, refuses `name either an item or --branch, not both and not neither`, exit `2`, before any read.
@@ -69,7 +69,7 @@ Ruled by the operator.
 
 - `aco handover` never checks that the predecessor is gone: aco cannot tell a live session from a dead one, so `--reason` carries the authority, normally the operator's restart order quoted in the successor's first message, and the record on the item is the audit.
 - A predecessor that is still alive finds its next `land`, `release` or `rescope` refused as a non-holder (HANDOVER-05); aco takes nothing from it by force.
-- `aco handover` never makes the acting session claim another agent's identity: `--agent` names the acting session, never the predecessor, and the predecessor's name appears only as `--from`.
+- `aco handover` never makes the acting session claim another agent's identity: the acting session is only ever the one that runs it, and the predecessor's name appears only as `--from`.
 - `aco handover` never changes a claim's role, scope, branch or id, and never moves a claim between items.
 - `aco handover` never takes an item's claim by `--branch`, nor a lane's by an item: it names one or the other.
 - `aco handover` never keeps an earlier handover in the item: the block holds the latest, and the state ref's history holds every one (HANDOVER-03).
@@ -98,13 +98,13 @@ The claim on `#42` is held by `Ada` as `builder`, with its branch and scope as b
 the issue body's block ends with
 `handover = { from = "Claude af547fd1", to = "Ada", reason = "restart order of the operator", on = <today> }`.
 
-### E-HANDOVER-02 — the new holder lands without an override
+### E-HANDOVER-02 — the new holder lands after the handover
 
 Setup: E-HANDOVER-01's, pull request `#57` open, mergeable, every check green, its head branch the claim's branch, and the claim storing one run that approves `<sha>` with risk `normal`
 
 ```console
 $ aco land 57 --head <sha>
-2> ERROR: only the original claimant may release; take the claim over with `aco handover 42 --from 'Claude af547fd1' --reason <text>`, or use an explicit coordinator override (holder='Claude af547fd1 (builder)', this session='Ada (builder)')
+2> ERROR: only the original claimant may release; take the claim over with `aco handover 42 --from 'Claude af547fd1' --reason <text>` (holder='Claude af547fd1 (builder)', this session='Ada (builder)')
 exit 2
 $ aco handover 42 --from 'Claude af547fd1' --reason 'restart order of the operator'
 HANDED OVER #42: Claude af547fd1 -> Ada

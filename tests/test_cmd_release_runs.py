@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from board_fixtures import REPOSITORY
 from claim_worktrees import assert_json_refusal_object
-from cli_fixtures import real_git, run_cli
+from cli_fixtures import real_git, run_cli, set_agent_identity_env
 from github_fixtures import WORK_ITEM_ISSUE
 from lane_record_fixtures import LANE_BRANCH, LANE_RECORD_TRAILERS, ROUTING
 from lane_record_runs_world import (
@@ -34,7 +34,7 @@ from lane_run_entries import commit_runs_file
 from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 from store_fixtures import state_ref_tip
 
-from aco import lane_runs, protocol, store
+from aco import checkout, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
 ROUTING_LINE_TRAILERS = (
@@ -345,7 +345,7 @@ def test_a_write_to_another_claim_between_the_read_and_the_push_is_applied_over(
 
 
 def test_the_new_holder_after_a_handover_releases_with_the_summed_trailers(
-    world: World, capsys: pytest.CaptureFixture[str]
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: LANREC-90."""
     store_two_runs(world, capsys)
@@ -358,20 +358,9 @@ def test_the_new_holder_after_a_handover_releases_with_the_summed_trailers(
         )
     )
 
-    status, _stdout, stderr = abandon(world, capsys, "stopped", "--agent", OTHER_AGENT)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: OTHER_AGENT})
 
-    assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
-
-
-def test_a_coordinator_override_releases_with_the_summed_trailers(
-    world: World, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: LANREC-90."""
-    store_two_runs(world, capsys)
-    override = ("--coordinator-override", "--role", "coordinator", "--agent", "Fleet Coordinator")
-
-    status, _stdout, stderr = abandon(world, capsys, "verified abandoned", *override)
+    status, _stdout, stderr = abandon(world, capsys, "stopped")
 
     assert (status, stderr) == (0, "")
     assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
@@ -454,9 +443,7 @@ def test_a_state_ref_release_of_a_merged_commit_closes_the_item_and_drops_the_ru
     adopt_state_ref_storage(github_clone, lane_branch=LANE_BRANCH)
     tip_before = state_ref_tip(bare_remote)
 
-    released = run_cli(
-        ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merge_commit], capsys
-    )
+    released = run_cli(["release", str(WORK_ITEM_ISSUE), "--merged", merge_commit], capsys)
 
     assert (released.status, released.stderr) == (0, "")
     shown = run_cli(["item", "show", str(WORK_ITEM_ISSUE)], capsys)

@@ -30,11 +30,6 @@ from landing_world_parts import landing_listing
 from aco import cmd_land, forge, protocol, workboard
 
 
-class ClaimHolder(Enum):
-    SELF = "Ada"
-    FOREIGN = "Grok"
-
-
 class HeldRole(Enum):
     BUILDER = "builder"
     COORDINATOR = "coordinator"
@@ -72,11 +67,9 @@ class MergeCase:
     branch: str = LANDING_BRANCH
     identity: protocol.ClaimIdentity = field(default_factory=lambda: protocol.IssueIdentity(72))
     body: str = "Work-Item: #72\n\nCloses #72"
-    holder: ClaimHolder = ClaimHolder.SELF
     role: HeldRole = HeldRole.BUILDER
     lane_worktree: LaneWorktree = LaneWorktree.ABSENT
     reviewed: ReviewedHead = ReviewedHead.FULL
-    arguments: tuple[str, ...] = ()
     trunk_config: str = ""
     head_config: str = ""
     quality_config: str | None = None
@@ -213,7 +206,6 @@ def world(
         branch=case.branch,
         body=case.body,
         methods=case.methods,
-        holder=case.holder.value,
         role=case.role.value,
         distinct_detail=case.distinct_detail,
         error=case.error,
@@ -251,7 +243,7 @@ def world(
 
 def land(world: MergeWorld, capsys: pytest.CaptureFixture[str]):
     head = world.head.upper() if world.case.reviewed is ReviewedHead.UPPERCASE else world.head
-    arguments = ["land", "12", "--head", head, *world.case.arguments]
+    arguments = ["land", "12", "--head", head]
     capsys.readouterr()
     return run_cli(arguments, capsys)
 
@@ -391,14 +383,6 @@ class TestLandMerge:
                     ),
                 ),
                 id="cell-35",
-            ),
-            pytest.param(
-                MergeCase(
-                    Landed(),
-                    holder=ClaimHolder.FOREIGN,
-                    arguments=("--coordinator-override", "--role", "coordinator"),
-                ),
-                id="coordinator-override-lands-a-foreign-claim",
             ),
             pytest.param(
                 MergeCase(Landed(), distinct_detail=True),

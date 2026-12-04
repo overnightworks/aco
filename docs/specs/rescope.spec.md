@@ -85,7 +85,7 @@ Decided by the head.
 Decided by the head.
 
 - RESC-27: A lane-mode rescope on a branch outside `docs/`/`fix/` resolves the lane when that branch holds a live lane claim; otherwise CLM-07's sentence refuses, exit `2`.
-- RESC-14: No live claim on this identity/branch, or a `--claim-id` not matching the one live claim, refuses `<identity> has no active build claim`, exit `2`; `rescope` and `release` share this lookup.
+- RESC-14: No live claim on this identity/branch refuses `<identity> has no active build claim`, exit `2`; `rescope` and `release` share this lookup.
 
 ## Combining the scope
 

@@ -164,7 +164,7 @@ def test_a_release_under_the_state_ref_counts_the_paths_its_claim_leaves_uncover
     adopt_state_ref_storage(github_clone, lane_branch=LANDING_BRANCH)
 
     result = run_cli(
-        ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merged.merge_commit],
+        ["release", str(WORK_ITEM_ISSUE), "--merged", merged.merge_commit],
         capsys,
     )
 

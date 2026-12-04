@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from claim_worktrees import (
+    ISSUE,
     StandIn,
     claim,
     claimed_here,
@@ -132,11 +133,13 @@ def test_claim_fills_the_agent_from_the_documented_chain(
 @pytest.mark.parametrize(
     ("claimed_by", "environ"),
     [
-        pytest.param("Codex Sol", {}, id="the-agent-flag"),
+        pytest.param(
+            "Codex Sol", {"ACO_AGENT": "Codex Sol"}, id="a-claim-taken-with-the-agent-flag"
+        ),
         pytest.param(None, {"GROK_SESSION_ID": "session-1"}, id="a-filled-session-identity"),
     ],
 )
-def test_the_agent_that_claimed_releases_its_claim_the_same_way(
+def test_the_session_that_is_the_claiming_agent_releases_its_claim(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     claimed_by: str | None,
@@ -146,10 +149,9 @@ def test_the_agent_that_claimed_releases_its_claim_the_same_way(
     standpoint = stand_in()
     serve_item(monkeypatch, ("src",))
     identity_from(monkeypatch, environ)
-    agent_flags = [] if claimed_by is None else ["--agent", claimed_by]
 
     claimed = claim("--role", "builder", agent=claimed_by)
-    released = release("--role", "builder", *agent_flags)
+    released = release()
 
     assert (claimed, released) == (0, 0)
     assert not standing_claims(standpoint)
@@ -168,8 +170,12 @@ def test_another_session_cannot_release_a_claim_and_the_holder_keeps_it(
     capsys.readouterr()
     identity_from(monkeypatch, {"CLAUDE_CODE_SESSION_ID": "session-2"})
 
-    status = release("--role", "builder")
+    status = release()
 
     assert status == 2
-    assert "original claimant" in capsys.readouterr().err
+    assert capsys.readouterr().err == (
+        "ERROR: only the original claimant may release; take the claim over with "
+        f"`aco handover {ISSUE} --from 'Grok session-1' --reason <text>` "
+        "(holder='Grok session-1 (builder)', this session='Claude session-2 (builder)')\n"
+    )
     assert claimed_here(standpoint).agent == "Grok session-1"

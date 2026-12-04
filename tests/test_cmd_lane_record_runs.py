@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from claim_worktrees import assert_json_refusal_object
-from cli_fixtures import real_git, run_cli
+from cli_fixtures import real_git, run_cli, set_agent_identity_env
 from lane_record_fixtures import marked
 from lane_record_runs_world import (
     END_TIP,
@@ -25,7 +25,7 @@ from lane_record_runs_world import (
     stale_runs_sentence,
 )
 
-from aco import lane_runs, protocol, store
+from aco import checkout, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
 
@@ -247,13 +247,21 @@ def test_an_add_of_a_file_that_check_refuses_refuses_with_the_same_sentence(
     assert refused.stderr == checked.stderr
 
 
+def become_the_other_agent(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: OTHER_AGENT})
+
+
 def assert_a_non_holder_is_refused_naming(
-    world: World, takeover: str, capsys: pytest.CaptureFixture[str]
+    world: World,
+    takeover: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    become_the_other_agent(monkeypatch)
     tip = world.state_tip()
 
-    begin = world.run(capsys, *begin_arguments(world, SECOND_RUN, "--agent", OTHER_AGENT))
-    add = world.run(capsys, *add_arguments(world, flags=("--agent", OTHER_AGENT)))
+    begin = world.run(capsys, *begin_arguments(world, SECOND_RUN))
+    add = world.run(capsys, *add_arguments(world))
 
     assert begin.stderr == (
         f"ERROR: only the holder may begin a run of {world.label}; "
@@ -270,7 +278,7 @@ def assert_a_non_holder_is_refused_naming(
 
 
 def test_a_non_holder_is_refused_a_begin_and_an_add_naming_the_takeover_and_the_holder(
-    world: World, capsys: pytest.CaptureFixture[str]
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: LANREC-63. Example: E-LANREC-13."""
     world.run(capsys, *begin_arguments(world))
@@ -279,17 +287,21 @@ def test_a_non_holder_is_refused_a_begin_and_an_add_naming_the_takeover_and_the_
         world,
         f"aco handover {world.label.removeprefix('#')} --from Ada --reason <text>",
         capsys,
+        monkeypatch,
     )
 
 
 def test_a_non_holder_of_a_lane_is_refused_a_begin_and_an_add_naming_the_takeover_by_branch(
-    lane_record_lane_world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_lane_world: World,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Spec: LANREC-63. Example: E-LANREC-13."""
     assert_a_non_holder_is_refused_naming(
         lane_record_lane_world,
         "aco handover --branch 'fix/lane-record' --from Ada --reason <text>",
         capsys,
+        monkeypatch,
     )
 
 
@@ -317,7 +329,7 @@ def test_an_unclaimed_item_refuses_with_the_release_commands_sentence(
 
 
 def test_stored_runs_survive_a_handover_and_only_the_new_holder_may_add(
-    world: World, capsys: pytest.CaptureFixture[str]
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: LANREC-61, HANDOVER-15."""
     world.run(capsys, *begin_arguments(world))
@@ -333,8 +345,9 @@ def test_stored_runs_survive_a_handover_and_only_the_new_holder_may_add(
     )
 
     late = world.run(capsys, *add_arguments(world))
-    added = world.run(capsys, *add_arguments(world, flags=("--agent", OTHER_AGENT)))
-    begun = world.run(capsys, *begin_arguments(world, SECOND_RUN, "--agent", OTHER_AGENT))
+    become_the_other_agent(monkeypatch)
+    added = world.run(capsys, *add_arguments(world))
+    begun = world.run(capsys, *begin_arguments(world, SECOND_RUN))
 
     assert world.stored_runs() != before
     assert late.status == 2
@@ -530,14 +543,15 @@ def test_json_add_reports_a_fresh_entry_as_added_and_a_repeat_as_already_added(
     assert json.loads(fresh.stdout)["stored"] == 1
 
 
-def test_json_refusals_name_their_reason(world: World, capsys: pytest.CaptureFixture[str]) -> None:
+def test_json_refusals_name_their_reason(
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Spec: LANREC-57, LANREC-63, LANREC-66, LANREC-89."""
     unbegun = world.run(capsys, *add_arguments(world), "--json")
-    stranger = world.run(
-        capsys, *begin_arguments(world, FIRST_RUN, "--agent", OTHER_AGENT, "--json")
-    )
     refused_file = world.record_file(version=2)
     unreadable = world.run(capsys, *add_arguments(world, file=refused_file), "--json")
+    become_the_other_agent(monkeypatch)
+    stranger = world.run(capsys, *begin_arguments(world, FIRST_RUN, "--json"))
 
     assert_json_refusal_object(unbegun.stderr, unbegun.stdout, reason="precondition_failed")
     assert_json_refusal_object(stranger.stderr, stranger.stdout, reason="precondition_failed")
@@ -595,7 +609,10 @@ def test_stored_runs_that_are_not_the_stored_shape_refuse_and_write_nothing(
 
 @pytest.mark.parametrize("command", ["begin", "add"])
 def test_a_non_holder_is_refused_as_one_before_the_stored_runs_are_read(
-    world: World, capsys: pytest.CaptureFixture[str], command: str
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
 ) -> None:
     """Spec: LANREC-63, LANREC-89."""
     world.commit_state(
@@ -610,11 +627,12 @@ def test_a_non_holder_is_refused_as_one_before_the_stored_runs_are_read(
         )
     )
     arguments = (
-        begin_arguments(world, FIRST_RUN, "--agent", OTHER_AGENT, "--json")
+        begin_arguments(world, FIRST_RUN, "--json")
         if command == "begin"
-        else add_arguments(world, flags=("--agent", OTHER_AGENT, "--json"))
+        else add_arguments(world, flags=("--json",))
     )
 
+    become_the_other_agent(monkeypatch)
     refused = world.run(capsys, *arguments)
 
     assert refused.status == 2

@@ -201,7 +201,6 @@ def _landing_intent(
     role: str = "builder",
     outcome: protocol.LandedRelease | None = None,
     operation_id: str = "op-2",
-    coordinator_override: bool = False,
 ) -> protocol.LandingIntent:
     return protocol.LandingIntent(
         item_id=item_id,
@@ -212,7 +211,6 @@ def _landing_intent(
         role=role,
         outcome=outcome if outcome is not None else protocol.LandedRelease(_LANDING_COMMIT),
         operation_id=operation_id,
-        coordinator_override=coordinator_override,
     )
 
 
@@ -235,18 +233,6 @@ def test_apply_landing_intent_closes_the_item_and_releases_the_claim_in_one_tran
     assert protocol.ClaimId("a1") in landed.consumed_ids
 
 
-def test_apply_landing_intent_allows_a_coordinator_override() -> None:
-    with_item = _claimed_state_with_item()
-
-    landed = protocol.apply(
-        with_item,
-        _landing_intent(agent="Coordinator", role="coordinator", coordinator_override=True),
-    )
-
-    assert "issue-42" not in landed.claims
-    assert landed.items == {_LANDING_ITEM_ID: _LANDING_ITEM_NEW_OID}
-
-
 @pytest.mark.parametrize(
     ("build_intent", "match"),
     [
@@ -258,12 +244,7 @@ def test_apply_landing_intent_allows_a_coordinator_override() -> None:
         pytest.param(
             lambda: _landing_intent(agent="Grace"),
             "only the original claimant may release",
-            id="wrong-claimant-no-override",
-        ),
-        pytest.param(
-            lambda: _landing_intent(coordinator_override=True),
-            "requires --role coordinator",
-            id="override-without-coordinator-role",
+            id="wrong-claimant",
         ),
         pytest.param(
             lambda: _landing_intent(item_expected=protocol.ObjectId("f" * 40)),
@@ -276,12 +257,10 @@ def test_apply_landing_intent_refuses(
     build_intent: Callable[[], protocol.LandingIntent], match: str
 ) -> None:
     """Every way a landing refuses before it ever touches `refs/aco/state`:
-    a claim id that names no live claim, a non-claimant with
-    no coordinator override, an override without the coordinator role --
-    all three `ReleaseIntent`'s own sentences, proven exactly in
+    a claim id that names no live claim, a non-claimant --
+    both `ReleaseIntent`'s own sentences, proven exactly in
     `test_store.py` (`test_apply_release_intent_refuses_releasing_a_claim_that_does_not_exist`,
-    `test_apply_release_intent_refuses_a_non_claimant_without_override`,
-    `test_apply_release_intent_refuses_a_coordinator_override_without_coordinator_role`)
+    `test_apply_release_intent_refuses_a_non_claimant`)
     -- and, the one check `LandingIntent` adds beyond `ReleaseIntent`, a
     stale item oid, which leaves the claim live rather than releasing it
     anyway."""

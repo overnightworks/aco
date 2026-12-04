@@ -214,8 +214,8 @@ cannot read needs `--force-unreadable` besides (`docs/specs/reset.spec.md`).
 - CAS-39: `aco reset` without `--confirm` prints five `would: ` lines -- export, delete-remote, delete-local, clear-stamps, bootstrap -- exit `0`, and touches nothing.
 - CAS-40: `aco reset`, confirmed or not, with a live claim in a readable state refuses before any write, stdout empty, naming each claim once: subject, holder, branch, id (see E-CAS-08).
 - CAS-62: That refusal reads `refs/aco/state holds <n> live claim(s); release them first, or reset after they are gone: <claims>`, `; `-joined, each claim ending `, release: <command>`.
-- CAS-63: Each `<command>` is `aco release` by item and `--claim-id`, or by `--branch` for a lane claim, as coordinator unless the runner holds it, and runs as printed once `<reason>` is filled (E-CAS-08).
-- CAS-64: Run from a session naming no agent identity, each `<command>` releases as its holder, `--agent <holder>` in place of the coordinator override, so it still runs as printed.
+- CAS-63: Each `<command>` is `aco release` by item and `--branch`, or by `--branch` for a lane claim, after REL-41's `aco handover` line and `&&` unless the runner holds it; it runs as printed (E-CAS-08).
+- CAS-64: Run from a session naming no agent identity, the refusal opens with OUT-05's sentence and every `<command>` leads with REL-41's `aco handover` line, since no session holds a claim.
 - CAS-41: `aco reset --confirm`, when the ref exists on the remote, exports its tip to a `git bundle`-verifiable `aco-state-<repo>-<date>-<12-hex>.bundle` under `--export-dir` before any deletion.
 - CAS-42: `aco reset --confirm` against an export path that already carries that bundle's name refuses `<path> already exists; refusing to overwrite an export`, before anything is deleted.
 - CAS-43: `aco reset --confirm` deletes `refs/aco/state` on the remote with `--force-with-lease` matched to the tip it read; a rejected or stale-leased push refuses and leaves the local ref untouched.
@@ -350,6 +350,6 @@ Setup: bare-remote, bootstrapped, run as `Ada`; a live claim on issue 42 by `Ada
 
 ```console
 $ aco reset --confirm --export-dir <tmp>
-2> ERROR: refs/aco/state holds 2 live claim(s); release them first, or reset after they are gone: issue #42 by Ada (builder) branch=ada/issue-42 claim=<claim-id>, release: aco release 42 --claim-id <claim-id> --abandoned <reason>; lane fix/typo by Bo (builder) branch=fix/typo claim=<claim-id>, release: aco release --branch fix/typo --role coordinator --coordinator-override --abandoned <reason>
+2> ERROR: refs/aco/state holds 2 live claim(s); release them first, or reset after they are gone: issue #42 by Ada (builder) branch=ada/issue-42 claim=<claim-id>, release: aco release 42 --branch ada/issue-42 --abandoned <reason>; lane fix/typo by Bo (builder) branch=fix/typo claim=<claim-id>, release: aco handover --branch 'fix/typo' --from Bo --reason <text> && aco release --branch fix/typo --abandoned <reason>
 exit 2
 ```

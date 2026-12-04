@@ -65,7 +65,7 @@ def _release_json(release_report: _ReleaseReport) -> None:
         "branch": released.branch,
         "claim_id": released.claim_id,
         "agent": release_report.agent,
-        "role": release_report.role if release_report.role is not None else released.role,
+        "role": released.role,
     }
     if isinstance(landing, _ReleaseLanding):
         payload["freed"] = list(landing.freed)
@@ -245,27 +245,19 @@ def _pending_landing_close(
     return None, reference
 
 
-@dataclass(frozen=True)
-class _ResolvedRelease:
-    """The live claim `release` targets and the role it releases under:
-    factored out of `run` so `_cmd_release_landed`
-    (the `storage = "state-ref"` `--merged <sha>` path) shares the exact
-    same selection, `--branch`/`--claim-id` agreement, and claimant checks
-    rather than a second copy of them."""
-
-    selected: protocol.ActiveClaim
-    resolved_role: str
-
-
 def _resolve_release_claimant(
     parsed: argparse.Namespace,
     observed: protocol.ClaimState,
     identity: protocol.ClaimIdentity,
     release_branch: str | None,
     storage: body.Storage,
-) -> _ResolvedRelease:
-    selected = select_release_claim(parsed, observed, identity, release_branch, storage)
-    return authorize_releaser(parsed, selected, workboard.item_labeller(storage))
+) -> protocol.ActiveClaim:
+    """The live claim `release` targets, once this session is proven its holder: factored out of
+    `run` so `_cmd_release_landed` (the `storage = "state-ref"` `--merged <sha>` path) shares
+    the exact same selection and claimant check rather than a second copy of them."""
+    selected = workboard.selected_store_claim(observed, identity, release_branch, storage)
+    authorize_releaser(parsed, selected, workboard.item_labeller(storage))
+    return selected
 
 
 def _is_adopted_lane(identity: protocol.ClaimIdentity, branch: str) -> bool:
@@ -281,7 +273,7 @@ def _unclaimed_rerun_branch(
     release_branch: str | None,
 ) -> str | None:
     """The release's own branch when a `--merged` release has nothing left
-    to release (REL-47): no `--claim-id` and no live claim on its
+    to release (REL-47): no live claim on its
     identity, the state a rerun after a completed release finds. The missing
     claim is the trigger, never a closed item: GitHub closes the item at
     merge time through `Closes #<n>`. For an issue-less lane the result is
@@ -289,10 +281,9 @@ def _unclaimed_rerun_branch(
     `_report_merged_pull_request_left_nothing` still refuses REL-09 when the
     pull request came from another branch (REL-54). On a branch outside
     `docs/`/`fix/` the lane exists only for this rerun (REL-58), so any live
-    claim on the branch, issue or lane, ends it. A `--claim-id` names one
-    claim, so its absence stays `select_release_claim`'s refusal; `None`
-    hands every other release to that selection."""
-    if parsed.merged is None or parsed.claim_id is not None or not release_branch:
+    claim on the branch, issue or lane, ends it. `None` hands every other release to the
+    claim selection."""
+    if parsed.merged is None or not release_branch:
         return None
     if protocol.claim_key(identity, release_branch) in observed.claims:
         return None
@@ -335,55 +326,20 @@ def _refuse_a_claim_the_landing_did_not_land(
         )
 
 
-def select_release_claim(
-    parsed: argparse.Namespace,
-    observed: protocol.ClaimState,
-    identity: protocol.ClaimIdentity,
-    release_branch: str | None,
-    storage: body.Storage,
-) -> protocol.ActiveClaim:
-    selected = workboard.selected_store_claim(
-        observed, identity, release_branch, parsed.claim_id, storage
-    )
-    if (
-        parsed.branch is not None
-        and parsed.claim_id is not None
-        and selected.branch != parsed.branch
-    ):
-        raise protocol.ClaimUnavailableError(
-            f"--branch {parsed.branch!r} and --claim-id {parsed.claim_id!r} disagree: the "
-            f"claim's own branch is {selected.branch!r}; drop --branch or pass its own value"
-        )
-    return selected
-
-
 def authorize_releaser(
     parsed: argparse.Namespace, selected: protocol.ActiveClaim, item_label: protocol.ItemLabel
-) -> _ResolvedRelease:
-    """This session's right to release `selected`: its own claimant, or an
-    explicit coordinator override. A claim held by another session
-    names `aco handover` as the successor's route before the override."""
-    role = parsed.role
-    if not parsed.coordinator_override:
-        if role is None:
-            role = selected.role
-        if (parsed.agent, role) != (selected.agent, selected.role):
-            route = (
-                item_handover.handover_route(
-                    selected.identity, selected.branch, selected.agent, item_label
-                )
-                if parsed.agent != selected.agent
-                else None
-            )
-            takeover = "use" if route is None else f"take the claim over with `{route}`, or use"
-            raise protocol.ClaimUnavailableError(
-                f"only the original claimant may release; {takeover} an explicit "
-                "coordinator override "
-                f"(holder={protocol.claimant_text(selected.agent, selected.role)!r}, "
-                f"this session={protocol.claimant_text(parsed.agent, role)!r})"
-            )
-    resolved_role = role if role is not None else selected.role
-    return _ResolvedRelease(selected, resolved_role)
+) -> None:
+    """This session's right to release `selected`: only its holder. A claim held by another
+    session names `aco handover` as the successor's route."""
+    if parsed.agent != selected.agent:
+        route = item_handover.handover_route(
+            selected.identity, selected.branch, selected.agent, item_label
+        )
+        raise protocol.ClaimUnavailableError(
+            f"only the original claimant may release; take the claim over with `{route}` "
+            f"(holder={protocol.claimant_text(selected.agent, selected.role)!r}, "
+            f"this session={protocol.claimant_text(parsed.agent, selected.role)!r})"
+        )
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -422,9 +378,7 @@ def release_transition(
     identity = protocol.lookup_identity(
         issue,
         release_branch or "",
-        merged_rerun=(
-            parsed.merged is not None and parsed.claim_id is None and storage is body.Storage.GITHUB
-        ),
+        merged_rerun=parsed.merged is not None and storage is body.Storage.GITHUB,
         holders=lambda: protocol.claims_on_branch(context.observation.claims, release_branch or ""),
     )
     if parsed.merged is not None and storage is body.Storage.STATE_REF:
@@ -439,24 +393,23 @@ def release_transition(
             parsed, context, identity, outcome, unclaimed_branch
         )
         return ReleaseEnding.NOTHING_LEFT
-    resolved = _resolve_release_claimant(parsed, observed, identity, release_branch, storage)
+    selected = _resolve_release_claimant(parsed, observed, identity, release_branch, storage)
     lane = (
-        _verify_and_close_merged_release(context, identity, outcome, resolved.selected)
+        _verify_and_close_merged_release(context, identity, outcome, selected)
         if isinstance(outcome, protocol.MergedRelease)
         else None
     )
     intent = protocol.ReleaseIntent(
-        claim_id=resolved.selected.claim_id,
+        claim_id=selected.claim_id,
         agent=parsed.agent,
-        role=resolved.resolved_role,
+        role=selected.role,
         outcome=outcome,
         operation_id=uuid.uuid4().hex,
-        coordinator_override=parsed.coordinator_override,
     )
     merge_commit, item = (None, None) if lane is None else (lane.merge_commit, lane.item)
     evidence = release_record.ReleaseEvidence(merge_commit, item, parsed.record)
     new_state = context.transition(
-        *release_record.release_write(context, resolved.selected, outcome, evidence, intent)
+        *release_record.release_write(context, selected, outcome, evidence, intent)
     )
     # Verifying the merge already fetched this ref, so reading it costs nothing.
     landing = worktree_cleanup = None
@@ -469,9 +422,8 @@ def release_transition(
         )
     _print_release_result(
         _ReleaseReport(
-            resolved.selected,
+            selected,
             parsed.agent,
-            resolved.resolved_role,
             outcome,
             landing,
             storage,
@@ -651,11 +603,11 @@ def _cmd_release_landed(
             context.fetched_trunk_ref,
         )
         return ReleaseEnding.NOTHING_LEFT
-    resolved = _resolve_release_claimant(parsed, observed, identity, release_branch, storage)
+    selected = _resolve_release_claimant(parsed, observed, identity, release_branch, storage)
     _refuse_a_claim_the_landing_did_not_land(
-        resolved.selected,
+        selected,
         landing_label,
-        resolved.selected.branch if parsed.branch is None else parsed.branch,
+        selected.branch if parsed.branch is None else parsed.branch,
         checkout.trunk_since(landings, commit),
         storage,
     )
@@ -666,30 +618,28 @@ def _cmd_release_landed(
         item_id=write.item_id,
         item_expected=write.expected,
         item_new_oid=new_oid,
-        claim_id=resolved.selected.claim_id,
+        claim_id=selected.claim_id,
         agent=parsed.agent,
-        role=resolved.resolved_role,
+        role=selected.role,
         outcome=outcome,
         operation_id=uuid.uuid4().hex,
-        coordinator_override=parsed.coordinator_override,
     )
     evidence = release_record.ReleaseEvidence(item=item)
     new_state = context.transition(
-        *release_record.release_write(context, resolved.selected, outcome, evidence, intent)
+        *release_record.release_write(context, selected, outcome, evidence, intent)
     )
     client.mark_landed(write, new_oid)
     landing = _landing_report(context, identity, new_state, storage, trunk_ref)
     worktree_cleanup = landed_worktree.cleanup_landed_worktree(
         parsed,
-        landed_worktree.landed_lane(identity, storage, commit, resolved.selected.branch, ()),
+        landed_worktree.landed_lane(identity, storage, commit, selected.branch, ()),
         context,
         context.fetched_trunk_ref,
     )
     _print_release_result(
         _ReleaseReport(
-            resolved.selected,
+            selected,
             parsed.agent,
-            resolved.resolved_role,
             outcome,
             landing,
             storage,
@@ -734,7 +684,6 @@ class _ReleaseReport:
 
     selected: protocol.ActiveClaim
     agent: str
-    role: str | None
     outcome: protocol.ReleaseOutcome
     landing: _ReleaseLanding | str | None
     storage: body.Storage
@@ -762,16 +711,12 @@ def _print_release_result(result: _ReleaseReport, *, as_json: bool) -> None:
 
 
 def _release_branch_for(parsed: argparse.Namespace) -> str | None:
-    if parsed.coordinator_override:
-        protocol.require_coordinator_override(parsed.role)
     if parsed.branch is not None:
         # An explicit --branch selects the lane identity by name, exactly
         # like claim's own --branch, but never requires the checkout to be
         # on it: a lane's worktree may be gone, or the release
         # may run from the coordinator's primary checkout.
         return parsed.branch
-    if parsed.issue is not None and parsed.claim_id is not None:
-        return None
     release_branch = checkout.current_branch()
     if release_branch:
         return release_branch
@@ -782,5 +727,5 @@ def _release_branch_for(parsed: argparse.Namespace) -> str | None:
             "an issue number"
         )
     raise protocol.ClaimUnavailableError(
-        "release without --claim-id requires a non-empty current branch; pass --claim-id"
+        "release requires a non-empty current branch; pass --branch"
     )

@@ -77,7 +77,7 @@ def recorded_handover(served: FakeForge) -> item_handover.ItemHandover | None:
 def test_a_handover_makes_the_acting_session_the_holder_and_records_it_on_the_item(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: HANDOVER-01, HANDOVER-02, HANDOVER-04."""
+    """Spec: CLAIM-51, HANDOVER-01, HANDOVER-02, HANDOVER-04."""
     standpoint = stand_in(standing=held_by_the_predecessor())
     served = serve_body(monkeypatch, complete_contract("Build it."))
     before = claimed_here(standpoint)
@@ -115,7 +115,7 @@ def test_the_state_ref_commit_names_both_agents_and_the_reason(
     assert f"intent: handover\nfrom: {PREDECESSOR}\nto: {SUCCESSOR}\nreason: {REASON}\n" in message
 
 
-def test_the_new_holder_rescopes_and_releases_without_an_override(
+def test_the_new_holder_rescopes_and_releases_the_claim(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: HANDOVER-05."""
@@ -140,10 +140,8 @@ def test_the_predecessor_is_refused_once_the_claim_has_moved(
     serve_body(monkeypatch, complete_contract("Build it."))
     run_cli(handover_arguments(), capsys)
 
-    result = run_cli(
-        rescope_arguments("--agent", PREDECESSOR, "--add", NEW_FILE),
-        capsys,
-    )
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    result = run_cli(rescope_arguments("--add", NEW_FILE), capsys)
 
     assert (result.status, result.stdout) == (2, "")
     assert f"holder='{SUCCESSOR} (builder)'" in result.stderr
@@ -352,7 +350,8 @@ def test_a_handover_under_state_ref_storage_records_on_the_item_and_repeats(
     taken = run_cli(handover, capsys)
     repeated = run_cli(handover, capsys)
     rescoped = run_cli(["rescope", item, "--add", NEW_FILE], capsys)
-    refused = run_cli(["rescope", item, "--agent", PREDECESSOR, "--add", NEW_FILE], capsys)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    refused = run_cli(["rescope", item, "--add", NEW_FILE], capsys)
     shown = run_cli(["item", "show", item], capsys)
 
     assert (taken.status, repeated.status, rescoped.status) == (0, 0, 0)
@@ -427,7 +426,7 @@ def test_a_lane_handover_makes_the_acting_session_the_holder_in_one_recorded_tra
     assert behind == parent
 
 
-def test_the_new_holder_rescopes_and_releases_a_lane_without_an_override(
+def test_the_new_holder_rescopes_and_releases_a_lane(
     stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: HANDOVER-18."""

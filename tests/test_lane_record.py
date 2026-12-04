@@ -646,9 +646,7 @@ def test_an_abandoned_release_leaves_a_record_from_its_reason(
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{CLAIMED_AT} +0000")
 
-    result = run_cli(
-        ["--repo", REPOSITORY, "release", "--agent", "Ada", "--abandoned", ROUTING], capsys
-    )
+    result = run_cli(["--repo", REPOSITORY, "release", "--abandoned", ROUTING], capsys)
 
     release_date, claim_date = (
         int(moment)
@@ -676,7 +674,7 @@ def test_a_release_is_dated_by_the_clock_the_record_reads(
     stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     freeze_cli_now(monkeypatch)
-    release = ["--repo", REPOSITORY, "release", "--agent", "Ada", "--abandoned", ROUTING]
+    release = ["--repo", REPOSITORY, "release", "--abandoned", ROUTING]
     day = FROZEN_CLI_NOW.date().isoformat()
 
     released = run_cli(release, capsys)

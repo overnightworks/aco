@@ -39,7 +39,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 | disjoint sibling prefixes | CLAIM-32 | CLAIM-35 | — |
 | claim opened over an hour ago | — | CLAIM-47, CLAIM-48 | CLAIM-49 |
 | state ref rewritten | — | CLAIM-50 | — |
-| foreign claim, coordinator override | CLAIM-51 | — | CLAIM-38, CLAIM-39, CLAIM-40 |
+| foreign claim | CLAIM-51 | — | CLAIM-38 |
 | hand-corrupted claim file | CLAIM-06, CLAIM-07, CLAIM-59..CLAIM-63, CLAIM-70 | CLAIM-06, CLAIM-07, CLAIM-59..CLAIM-63, CLAIM-70 | — |
 | hand-corrupted claim key | CLAIM-09, CLAIM-56, CLAIM-64..CLAIM-66 | CLAIM-09, CLAIM-56, CLAIM-64..CLAIM-66 | — |
 | item naming its own scope | CLAIM-53, CLAIM-54, CLAIM-55, CLAIM-67, CLAIM-68, CLAIM-73 | — | — |
@@ -94,8 +94,8 @@ Ruled by the operator.
 - CLAIM-13: Repeating an interrupted claim with the same claim id, agent, role, branch and scope returns that same live claim and writes no second record, exit `0`.
 - CLAIM-14: A claim id already on the ledger with different fields refuses `claim id '<claim-id>' is already on this ledger, active or released; release it, then claim again with a fresh claim id`.
 - CLAIM-15: A released claim id stays terminal: claiming with it again refuses with that same `already on this ledger, active or released` sentence, exit `2`.
-- CLAIM-16: `aco rescope` against a claim id with no live claim on its identity/branch, including a mismatched `--claim-id`, refuses the wording `rescope.spec.md` owns (RESC-14), exit `2`.
-- CLAIM-17: `aco release` against a claim id with no live claim on its identity/branch, including a mismatched `--claim-id`, refuses the wording `release.spec.md` owns (REL-09, REL-10), exit `2`.
+- CLAIM-16: `aco rescope` with no live claim on its identity/branch refuses the wording `rescope.spec.md` owns (RESC-14), exit `2`.
+- CLAIM-17: `aco release` with no live claim on its identity/branch refuses the wording `release.spec.md` owns (REL-09), exit `2`.
 - CLAIM-71: An exclusive claim, which only `aco adopt` requests, refuses on every write attempt while any live claim holds its branch, issue or lane, with CLAIM-11/12's sentence naming that holder.
 - CLAIM-72: Its exact replay returns the live claim as CLAIM-13 says; exclusivity is checked at write time only and never enters the claim record, which reads as an ordinary lane claim.
 
@@ -144,9 +144,9 @@ Decided by the head.
 
 - CLAIM-36: An omitted `--role` makes the record a `builder`, and `aco status` prints `<agent> (builder)`.
 - CLAIM-37: A rescope by a different agent refuses `only the original claimant may rescope`, REL-41's route, `(holder='Ada (builder)', this session='Bob (builder)')`, exit `2`.
-- CLAIM-38: A release by a different agent or role refuses, exit `2`, naming holder and session and, for another agent, the `aco handover` route before the override (REL-12, REL-41).
-- CLAIM-39: `--coordinator-override` without `--role coordinator` refuses `a coordinator override requires --role coordinator`, exit `2`.
-- CLAIM-40: `--coordinator-override --role coordinator` releases a foreign live claim and removes its record, so `aco status` prints `UNCLAIMED issue #42`, exit `0`.
+- CLAIM-38: A release by a different agent refuses, exit `2`, naming holder and session and the `aco handover` route (REL-12, REL-41).
+- CLAIM-39 (retired).
+- CLAIM-40 (retired).
 - CLAIM-41 (retired).
 - CLAIM-42 (retired).
 - CLAIM-43 (retired).
@@ -162,7 +162,7 @@ Decided by the head.
 - CLAIM-48: A claim older than one hour is marked, so its `aco status` line ends `3h 12m old`; at or under an hour it ends `0h 59m`.
 - CLAIM-49: `aco rescope` replaces only the scope: `claim=<claim-id>`, `base=<sha>` and the printed age keep counting from the first claim (see E-CLAIM-05).
 - CLAIM-50: A claim whose `opened_commit` is not an ancestor of the fetched tip refuses `<oid> is not an ancestor of <tip>; the ref may have been rewritten`, exit `2`.
-- CLAIM-51: A stale takeover is an override release and an ordinary claim: two state-ref commits and a fresh `claim=<claim-id>`.
+- CLAIM-51: A takeover of a stale claim is an `aco handover` (HANDOVER-01) which keeps the claim's id (HANDOVER-02).
 - CLAIM-52: Closing an item never removes its claim: it stays `CLAIMED` in `aco status`, but drops from `aco board`, which reads open issues only; `RECOVERY (close or re-project)` lists an open landed item.
 
 ## The item's own scope

@@ -1,7 +1,6 @@
 """Reset against real state refs, bundles, leases, and worktree lineage."""
 
 import re
-import shlex
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
@@ -10,7 +9,6 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import (
-    arguments_bash_hands_aco,
     count_context_reads,
     freeze_cli_now,
     fresh_observation,
@@ -29,7 +27,7 @@ from store_fixtures import (
     state_ref_tip,
 )
 
-from aco import checkout, process, protocol, session, store
+from aco import process, protocol, session, store
 from aco.state_export import EXPORT_BUNDLE_REF, export_state_bundle
 
 
@@ -390,112 +388,6 @@ def test_reset_plans_or_performs_each_state(
         )
         expected.update(bundle_verified=0, bundle_heads=f"{tip} {EXPORT_BUNDLE_REF}")
     assert actual == expected
-
-
-@pytest.mark.parametrize(
-    "mode, identified",
-    [
-        pytest.param([], True, id="dry-run"),
-        pytest.param(["--confirm"], True, id="confirm"),
-        pytest.param(["--confirm", "--force-unreadable"], True, id="forced"),
-        pytest.param([], False, id="no-identity"),
-    ],
-)
-def test_reset_refuses_live_claims_and_touches_nothing(
-    clone: Path,
-    bare_remote: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    mode: list[str],
-    identified: bool,
-) -> None:
-    """Spec: CAS-40, CAS-62, CAS-63, CAS-64, RESET-17 -- release every live claim first."""
-    store.bootstrap(worktree=clone, remote="origin")
-    for identity, agent, branch, claim_id, operation in (
-        (protocol.IssueIdentity(42), "Codex Sol", "codex/issue-42-reset", "claim-42", "op-42"),
-        (protocol.IssueIdentity(43), "Grok Ada", "codex/issue-43-reset", "claim-43", "op-43"),
-        (protocol.LaneIdentity(), "Grok Ada", "fix/reset-docs", "claim-lane", "op-lane"),
-    ):
-        store.commit_transition(
-            observed=fresh_observation(clone, "origin"),
-            subject=store.TransitionSubject("claim reset example"),
-            intent=claim_intent(
-                identity=identity,
-                agent=agent,
-                branch=branch,
-                claim_id=claim_id,
-                operation_id=operation,
-            ),
-        )
-    if identified:
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
-        releases = (
-            "aco release 42 --claim-id claim-42 --abandoned <reason>",
-            "aco release 43 --claim-id claim-43 --role coordinator --coordinator-override "
-            "--abandoned <reason>",
-            "aco release --branch fix/reset-docs --role coordinator --coordinator-override "
-            "--abandoned <reason>",
-        )
-    else:
-        monkeypatch.delenv(checkout.ACO_AGENT_ENV)
-        releases = (
-            "aco release 42 --claim-id claim-42 --agent 'Codex Sol' --abandoned <reason>",
-            "aco release 43 --claim-id claim-43 --agent 'Grok Ada' --abandoned <reason>",
-            "aco release --branch fix/reset-docs --agent 'Grok Ada' --abandoned <reason>",
-        )
-    tip = state_ref_tip(bare_remote)
-    lineage_before = lineage_observation(clone)
-    assert all(lineage_before)
-    assert not store.local_state_ref_exists(clone)
-    export_dir = clone.parent / "export"
-    export_dir.mkdir()
-    capsys.readouterr()
-
-    result = run_cli(["reset", *mode, "--export-dir", str(export_dir)], capsys)
-    remote = state_ref_tip(bare_remote)
-    files = tuple(export_dir.iterdir())
-    local = store.local_state_ref_exists(clone)
-    lineage = lineage_observation(clone)
-    real_git(clone, "checkout", "-q", "--detach")
-    printed_releases = re.findall(r", release: ([^;\n]+)", result.stderr)
-    advice_results = []
-    for command in printed_releases:
-        filled = command.replace("<reason>", shlex.quote("a stuck state ref"))
-        shell_status, arguments = arguments_bash_hands_aco(filled, clone.parent)
-        released = run_cli(arguments, capsys) if arguments else None
-        advice_results.append((shell_status, arguments[:1], released.status if released else None))
-    subsequent = run_cli(["reset"], capsys)
-    expected_error = (
-        "ERROR: refs/aco/state holds 3 live claim(s); release them first, "
-        "or reset after they are gone: "
-        "issue #42 by Codex Sol (builder) branch=codex/issue-42-reset claim=claim-42, "
-        f"release: {releases[0]}; "
-        "issue #43 by Grok Ada (builder) branch=codex/issue-43-reset claim=claim-43, "
-        f"release: {releases[1]}; "
-        "lane fix/reset-docs by Grok Ada (builder) branch=fix/reset-docs claim=claim-lane, "
-        f"release: {releases[2]}\n"
-    )
-    assert (
-        result.status,
-        result.stdout,
-        result.stderr,
-        remote,
-        files,
-        local,
-        lineage,
-        advice_results,
-        subsequent.status,
-    ) == (
-        2,
-        "",
-        expected_error,
-        tip,
-        (),
-        False,
-        lineage_before,
-        [(0, ["release"], 0)] * 3,
-        0,
-    )
 
 
 @pytest.mark.parametrize(

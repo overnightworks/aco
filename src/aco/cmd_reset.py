@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from . import body, checkout, protocol, state_export, store, workboard
+from . import body, checkout, item_handover, protocol, state_export, store, workboard
 from .session import RunContext
 
 # A short, still-practically-unique prefix of an `ObjectId`'s 40 hex
@@ -108,31 +108,42 @@ _ABANDONED_PLACEHOLDER = "--abandoned <reason>"
 def _abandoned_release_command(
     claim: protocol.ActiveClaim, storage: body.Storage, running_agent: str | None
 ) -> str:
-    """The `release --abandoned` advice that ends live `claim`:
-    an item claim by its item and claim id (so no attached branch is
-    needed, as reset needs none), a docs/ or fix/ lane claim by `--branch`;
-    from a session that names no identity, as its holder by `--agent`,
-    since `release` refuses without one and the holder is the only agent
-    reset knows; otherwise, unless `running_agent` holds it, as the
-    coordinator -- each the form `release` itself accepts, so the line runs
-    as printed once `<reason>` is filled in."""
-    target = (
-        ("--branch", claim.branch)
+    """The `release --abandoned` advice that ends live `claim`: an item claim by its item and its
+    `--branch`, a docs/ or fix/ lane claim by `--branch` alone, so the line needs no attached
+    branch. Only the holder releases, so a session that does not hold the claim, or names no
+    identity, takes it over with `aco handover` first; the line runs as printed once `<reason>`
+    and the handover's text are filled in."""
+    item = (
+        ()
         if isinstance(claim.identity, protocol.LaneIdentity)
-        else (workboard.item_argument(claim.identity.issue, storage), "--claim-id", claim.claim_id)
+        else (workboard.item_argument(claim.identity.issue, storage),)
     )
-    if running_agent is None:
-        releaser: tuple[str, ...] = ("--agent", claim.agent)
-    elif running_agent == claim.agent:
-        releaser = ()
-    else:
-        releaser = ("--role", protocol.COORDINATOR_ROLE, "--coordinator-override")
-    return f"{workboard.advice_command('release', *target, *releaser)} {_ABANDONED_PLACEHOLDER}"
+    command = workboard.advice_command("release", *item, "--branch", claim.branch)
+    release = f"{command} {_ABANDONED_PLACEHOLDER}"
+    if running_agent == claim.agent:
+        return release
+    route = item_handover.handover_route(
+        claim.identity, claim.branch, claim.agent, workboard.item_labeller(storage)
+    )
+    return f"{route} && {release}"
+
+
+def _running_agent_and_lead() -> tuple[str | None, str]:
+    """The session's identity and, when it names none, the identity sentence of OUT-05 that leads
+    the refusal, since every advised command needs an identity."""
+    try:
+        return checkout.resolved_agent(None), ""
+    except protocol.ClaimError as missing:
+        return None, f"{missing}; "
 
 
 def _reset_live_claims_sentence(
-    claims: Iterable[protocol.ActiveClaim], storage: body.Storage, running_agent: str | None
+    claims: Iterable[protocol.ActiveClaim],
+    storage: body.Storage,
+    running_agent: str | None,
+    identity_lead: str,
 ) -> str:
+    """The refusal naming every live claim with its release advice."""
     named = [
         f"{workboard.claim_subject(claim, storage)} by {claim.agent} ({claim.role}) "
         f"branch={claim.branch} claim={claim.claim_id}, release: "
@@ -140,7 +151,7 @@ def _reset_live_claims_sentence(
         for claim in claims
     ]
     return (
-        f"{store.STATE_REF} holds {len(named)} live claim(s); release them first, "
+        f"{identity_lead}{store.STATE_REF} holds {len(named)} live claim(s); release them first, "
         f"or reset after they are gone: {'; '.join(named)}"
     )
 
@@ -258,9 +269,10 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """
     worktree, remote, state = _reset_observation(context)
     if isinstance(state, protocol.ClaimState) and state.claims:
+        running_agent, identity_lead = _running_agent_and_lead()
         raise protocol.ClaimError(
             _reset_live_claims_sentence(
-                state.claims.values(), context.config.storage, checkout.session_agent()
+                state.claims.values(), context.config.storage, running_agent, identity_lead
             )
         )
     plan = _build_reset_plan(

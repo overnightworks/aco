@@ -450,7 +450,7 @@ def test_a_rescope_of_a_lane_claim_takes_no_item_lock(
     standpoint = stand_in(
         branch=OUTSIDE_LANE_BRANCH, standing=lane_held_by_ada(OUTSIDE_LANE_BRANCH, HELD_SCOPE)
     )
-    arguments = ["rescope", "--agent", "Ada", "--add", f"{standpoint.directory}/{NEW_FILE}"]
+    arguments = ["rescope", "--add", f"{standpoint.directory}/{NEW_FILE}"]
 
     result = run_cli(["--repo", REPOSITORY, *arguments], capsys)
 

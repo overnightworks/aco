@@ -3367,7 +3367,7 @@ def test_apply_release_intent_refuses_releasing_a_claim_that_does_not_exist() ->
         protocol.apply(STATE_WITH_TIP, release)
 
 
-def test_apply_release_intent_refuses_a_non_claimant_without_override() -> None:
+def test_apply_release_intent_refuses_a_non_claimant() -> None:
     """The refusal names both claimants it compared, like rescope's."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     release = protocol.ReleaseIntent(
@@ -3382,57 +3382,23 @@ def test_apply_release_intent_refuses_a_non_claimant_without_override() -> None:
         protocol.apply(claimed, release)
 
     assert str(error.value) == (
-        "only the original claimant may release; use an explicit coordinator override "
+        "only the original claimant may release "
         "(holder='Ada (builder)', this session='Grace (builder)')"
     )
 
 
-def test_apply_release_intent_allows_a_coordinator_override() -> None:
-    """Spec: CLAIM-40."""
-    claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
-    release = protocol.ReleaseIntent(
-        claim_id=protocol.ClaimId("a1"),
-        agent="Coordinator",
-        role="coordinator",
-        outcome=protocol.AbandonedRelease("stale takeover"),
-        operation_id="op-2",
-        coordinator_override=True,
-    )
-
-    released = protocol.apply(claimed, release)
-
-    assert "issue-42" not in released.claims
-
-
-def test_apply_release_intent_refuses_a_coordinator_override_without_coordinator_role() -> None:
-    """Spec: CLAIM-39."""
-    claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
+def test_a_claim_released_by_its_holder_can_be_claimed_by_another_agent() -> None:
+    """The holder's release then another agent's claim, two `apply` calls -- never a
+    `TakeoverIntent`."""
+    claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1"))
     release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
         agent="Ada",
         role="builder",
-        outcome=protocol.AbandonedRelease("stale takeover"),
-        operation_id="op-2",
-        coordinator_override=True,
-    )
-
-    with pytest.raises(protocol.ClaimUnavailableError, match="requires --role coordinator"):
-        protocol.apply(claimed, release)
-
-
-def test_stale_takeover_is_release_then_claim() -> None:
-    """Spec: CLAIM-51. Coordinator stale-takeover: override-release then claim, two `apply`
-    calls -- never a `TakeoverIntent`."""
-    claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1"))
-    override_release = protocol.ReleaseIntent(
-        claim_id=protocol.ClaimId("a1"),
-        agent="Coordinator",
-        role="coordinator",
         outcome=protocol.AbandonedRelease("stale, no activity for 3 days"),
         operation_id="op-2",
-        coordinator_override=True,
     )
-    freed = protocol.apply(claimed, override_release)
+    freed = protocol.apply(claimed, release)
 
     retaken = protocol.apply(
         freed,
