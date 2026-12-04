@@ -139,6 +139,22 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         pytest.param(
             TrunkRead(
                 [actions_check(1, "CI", "success", PUSH_SUITE)],
+                '{"id": 1, "suite": 501, "event": "push"}',
+                "trunk: unreadable at {sha7}: GitHub returned a malformed workflow run\n",
+            ),
+            id="a-workflow-run-without-a-workflow-is-unreadable",
+        ),
+        pytest.param(
+            TrunkRead(
+                [actions_check(1, "CI", "success", PUSH_SUITE)],
+                '{"id": true, "workflow": 7, "suite": 501, "event": "push"}',
+                "trunk: unreadable at {sha7}: GitHub returned a malformed workflow run\n",
+            ),
+            id="a-workflow-run-with-a-boolean-id-is-unreadable",
+        ),
+        pytest.param(
+            TrunkRead(
+                [actions_check(1, "CI", "success", PUSH_SUITE)],
                 "[1]",
                 "trunk: unreadable at {sha7}: GitHub returned a malformed workflow run\n",
             ),
