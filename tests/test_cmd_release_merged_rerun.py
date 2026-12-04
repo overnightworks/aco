@@ -82,8 +82,6 @@ def test_a_merged_rerun_from_the_trunk_reports_no_lane_branch_and_removes_nothin
         [
             "release",
             str(WORK_ITEM_ISSUE),
-            "--agent",
-            "Ada",
             "--merged",
             landing.merge_commit,
             *branch_flags,

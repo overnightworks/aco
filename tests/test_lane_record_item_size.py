@@ -160,7 +160,7 @@ def test_a_state_ref_release_of_an_item_records_the_size_its_record_declares(
     adopt_state_ref_storage(github_clone, lane_branch=LANE_BRANCH)
 
     result = run_cli(
-        ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merged.merge_commit],
+        ["release", str(WORK_ITEM_ISSUE), "--merged", merged.merge_commit],
         capsys,
     )
 

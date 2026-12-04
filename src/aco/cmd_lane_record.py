@@ -190,7 +190,6 @@ def _add_item_argument(command: argparse.ArgumentParser) -> None:
 
 def _add_run_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("--run", required=True, type=_run_id, help="the run's id")
-    command.add_argument("--agent", help="the acting agent's name; it must hold the claim")
     report.add_json_flag(command)
 
 
@@ -276,7 +275,7 @@ class _ClaimRuns:
 def _session_agent(parsed: argparse.Namespace) -> str:
     """The acting agent's name; a command with none refuses before it reads anything."""
     try:
-        return checkout.resolved_agent(parsed.agent)
+        return checkout.resolved_agent(None)
     except protocol.ClaimError as error:
         raise lane_runs.RunsRefusedError(str(error)) from error
 
@@ -318,7 +317,7 @@ def _live_claim(parsed: argparse.Namespace, context: RunContext) -> _LiveClaim:
             identity = protocol.LaneIdentity()
         label = lane_runs.stored_runs_label(identity, parsed.branch, storage)
         claim = workboard.selected_store_claim(
-            context.observation, identity, parsed.branch, None, storage
+            context.observation, identity, parsed.branch, storage
         )
     except protocol.ClaimError as error:
         raise lane_runs.RunsRefusedError(str(error)) from error

@@ -2503,14 +2503,12 @@ def selected_store_claim(
     observed: protocol.ClaimState,
     identity: protocol.ClaimIdentity,
     branch: str | None,
-    claim_id: str | None,
     storage: Storage,
 ) -> protocol.ActiveClaim:
     """The one live store claim `rescope`/`release` names: at most one claim
     is ever live per identity (the store's own invariant), so this is a
     direct key lookup, never the ledger's filter-then-disambiguate walk.
-    `claim_id`, when given, is a safety check against that one claim, not a
-    selector among several -- there are never several. A refusal names the
+    A refusal names the
     item in `storage`'s form.
     """
     if isinstance(identity, protocol.LaneIdentity) and not branch:
@@ -2519,7 +2517,7 @@ def selected_store_claim(
             "docs/ or fix/ lane branch, or pass an issue number"
         )
     selected = observed.claims.get(protocol.claim_key(identity, branch or ""))
-    if selected is None or (claim_id is not None and selected.claim_id != claim_id):
+    if selected is None:
         raise no_active_build_claim(identity, branch or "", storage)
     return selected
 

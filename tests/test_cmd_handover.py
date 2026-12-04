@@ -140,10 +140,8 @@ def test_the_predecessor_is_refused_once_the_claim_has_moved(
     serve_body(monkeypatch, complete_contract("Build it."))
     run_cli(handover_arguments(), capsys)
 
-    result = run_cli(
-        rescope_arguments("--agent", PREDECESSOR, "--add", NEW_FILE),
-        capsys,
-    )
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    result = run_cli(rescope_arguments("--add", NEW_FILE), capsys)
 
     assert (result.status, result.stdout) == (2, "")
     assert f"holder='{SUCCESSOR} (builder)'" in result.stderr
@@ -352,7 +350,8 @@ def test_a_handover_under_state_ref_storage_records_on_the_item_and_repeats(
     taken = run_cli(handover, capsys)
     repeated = run_cli(handover, capsys)
     rescoped = run_cli(["rescope", item, "--add", NEW_FILE], capsys)
-    refused = run_cli(["rescope", item, "--agent", PREDECESSOR, "--add", NEW_FILE], capsys)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    refused = run_cli(["rescope", item, "--add", NEW_FILE], capsys)
     shown = run_cli(["item", "show", item], capsys)
 
     assert (taken.status, repeated.status, rescoped.status) == (0, 0, 0)

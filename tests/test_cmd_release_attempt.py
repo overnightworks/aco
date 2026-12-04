@@ -143,7 +143,7 @@ def test_a_state_ref_release_refuses_a_running_attempt_and_passes_after_its_outc
     )
     seed_open_item(github_clone, bare_remote, attempt=OPEN_TABLE)
     adopt_state_ref_storage(github_clone, lane_branch=LANDING_BRANCH)
-    release = ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", landing.merge_commit]
+    release = ["release", str(WORK_ITEM_ISSUE), "--merged", landing.merge_commit]
 
     refused = run_cli(release, capsys)
     claim_kept = state_ref_claims(github_clone, bare_remote) != {}

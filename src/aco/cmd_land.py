@@ -245,14 +245,10 @@ def _land_preflight(
     then `claims_provider`, the local read of `refs/aco/state` (`run` read it before, for the
     stored runs), and finally this session's own authorization against the
     exact claim just proven to exist (`cmd_release.authorize_releaser`, `release`'s
-    own claimant/coordinator-override check): a
-    claim held by another agent or role refuses here, before the merge,
+    own claimant check): a claim held by another agent refuses here, before the merge,
     rather than only once the delegated `release --merged` step runs after
     it, and a claim that stores no run, without `--record`, refuses as LANREC-100
-    right after (`release_record.require_lane_record`). `run`'s own entry already validated
-    `--coordinator-override`'s role -- before this preflight, and before
-    the fresh/rerun split that skips it entirely on a rerun -- so this
-    function itself never repeats that check.
+    right after (`release_record.require_lane_record`).
     """
     number = parsed.pull_request
     readiness = settled_readiness(lambda: client.landing_readiness(number), pause_between_reads)
@@ -294,12 +290,8 @@ def _land_authorized_claim(
         if isinstance(structural, workboard.WorkItemClassification)
         else protocol.LaneIdentity()
     )
-    selected = cmd_release.select_release_claim(
-        argparse.Namespace(branch=None, claim_id=None),
-        observed,
-        identity,
-        detail.source_branch,
-        context.storage,
+    selected = workboard.selected_store_claim(
+        observed, identity, detail.source_branch, context.storage
     )
     cmd_release.authorize_releaser(parsed, selected, workboard.item_labeller(context.storage))
     release_record.require_lane_record(
@@ -510,13 +502,10 @@ def _land_release(
     release_parsed = argparse.Namespace(
         issue=issue,
         agent=parsed.agent,
-        role=parsed.role,
         branch=branch,
         merged=str(parsed.pull_request),
         abandoned=None,
         record=parsed.record,
-        claim_id=None,
-        coordinator_override=parsed.coordinator_override,
         keep_worktree=parsed.keep_worktree,
         # `land` has no `--json` mode of its own (docs/specs/land.spec.md): the
         # delegated release path always reports in text, exactly as every
@@ -586,7 +575,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     a resumed run -- skips preflight and the merge itself: `merge_landing` never runs twice.
     What judges the lane is checked here, before that fresh/rerun split, since a rerun skips
     `_land_preflight` and a check placed only there left it free to delete the branch and close
-    the item: `--coordinator-override`'s role and `--record`'s verdict and risk class at entry,
+    the item: `--record`'s verdict and risk class at entry,
     then the stored runs of the claims on the pull request's head branch, once that branch is
     read; the lane record every other landing needs is judged in `_land_preflight`, which a rerun
     skips. A refusal after a signal reached the door exits 130 instead of 2."""
@@ -612,8 +601,6 @@ def _land(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimUnavailableError(_LAND_HEAD_REQUIRED_REFUSAL)
     if context.config.storage is not body.Storage.GITHUB:
         raise protocol.ClaimUnavailableError(_LAND_GITHUB_ONLY_REFUSAL)
-    if parsed.coordinator_override:
-        protocol.require_coordinator_override(parsed.role)
     lane_record_file.require_landable_record(parsed.record, parsed.head)
     client = cast(github.GitHubForge, context.forge)
     detail = _land_read_head_checked(client, parsed.pull_request, client.repository.path)

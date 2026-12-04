@@ -196,7 +196,6 @@ class RescopeRequest:
     agent: str
     add: tuple[str, ...]
     drop: tuple[str, ...]
-    claim_id: str | None
     branch: str | None
     whole_reason: str | None = None
 
@@ -532,14 +531,6 @@ def combined_scope(
     if combined == current:
         raise ClaimUnavailableError("rescope does not change the claim scope")
     return valid_scope(list(combined))
-
-
-COORDINATOR_ROLE = "coordinator"
-
-
-def require_coordinator_override(role: str | None) -> None:
-    if role != COORDINATOR_ROLE:
-        raise ClaimUnavailableError("a coordinator override requires --role coordinator")
 
 
 # --- refs/aco/state: the claim-state tree ----------
@@ -908,8 +899,7 @@ class HandoverIntent:
 @dataclass(frozen=True)
 class ReleaseIntent:
     """Deletes `claims/<key>.toml`; `ids/` is unchanged (a released claim id is
-    terminal: never reused). The claimant may release its own claim; a coordinator may
-    release any claim with `coordinator_override=True`.
+    terminal: never reused). Only the claimant may release its own claim.
 
     `outcome` (`MergedRelease` | `AbandonedRelease`) carries no tree effect
     of its own -- `apply` never inspects it -- but is carried on the intent
@@ -923,7 +913,6 @@ class ReleaseIntent:
     role: str
     outcome: ReleaseOutcome
     operation_id: str
-    coordinator_override: bool = False
     # The claim's runs file as the release read it; `apply` refuses a state whose file differs.
     expected_runs: ObjectId | None = None
 
@@ -1002,7 +991,6 @@ class LandingIntent:
     role: str
     outcome: LandedRelease
     operation_id: str
-    coordinator_override: bool = False
     expected_runs: ObjectId | None = None
 
 
@@ -1182,19 +1170,12 @@ def _apply_handover_intent(state: ClaimState, intent: HandoverIntent) -> ClaimSt
 
 
 def _authorize_release(current: ActiveClaim, intent: ReleaseIntent | LandingIntent) -> None:
-    """Raises unless `intent` may release `current`: the original claimant,
-    or an explicit coordinator override by role coordinator. Shared by
-    `ReleaseIntent` and `LandingIntent`: a landing's own claim
-    release is authorized exactly the way an ordinary release is, never a
-    second rule. Delegates its own role check to `require_coordinator_override`
-    -- the one printer for CLAIM-39's sentence,
-    never a second wording of the same refusal."""
-    if intent.coordinator_override:
-        require_coordinator_override(intent.role)
-        return
+    """Raises unless `intent` may release `current`: only the original claimant. Shared by
+    `ReleaseIntent` and `LandingIntent`: a landing's own claim release is authorized exactly the
+    way an ordinary release is, never a second rule."""
     if not _same_claimant(current, intent):
         raise ClaimUnavailableError(
-            "only the original claimant may release; use an explicit coordinator override "
+            "only the original claimant may release "
             f"(holder={claimant_text(current.agent, current.role)!r}, "
             f"this session={claimant_text(intent.agent, intent.role)!r})"
         )

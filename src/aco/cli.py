@@ -81,14 +81,6 @@ AGENT_HELP = (
     f"the acting agent's name; filled from a non-empty {checkout.IDENTITY_ENVIRONMENT_ORDER} "
     "when omitted"
 )
-EXPECTED_CLAIM_ID_HELP = (
-    "assert which claim you are acting on; the issue number or lane branch selects it, and "
-    "a differing id is refused rather than redirected"
-)
-ROLE_ON_LIVE_CLAIM_HELP = (
-    "the acting role; the selected claim's own role when omitted, and required to be "
-    "coordinator with --coordinator-override"
-)
 
 
 def _add_bootstrap_parser(commands: usage.Subcommands, name: str) -> None:
@@ -205,14 +197,11 @@ def _add_release_parser(commands: usage.Subcommands, name: str) -> None:
         nargs="?",
         help=LANE_RELEASE_HELP,
     )
-    release.add_argument("--agent", help=AGENT_HELP)
-    release.add_argument("--role", help=ROLE_ON_LIVE_CLAIM_HELP)
     release.add_argument(
         "--branch",
         help=(
             "the claim's lane branch; selects it without checking out that branch, unlike "
-            "claim's --branch, and defaults to the current checkout branch when omitted "
-            "together with --claim-id"
+            "claim's --branch, and defaults to the current checkout branch when omitted"
         ),
     )
     outcome = release.add_mutually_exclusive_group(required=True)
@@ -233,12 +222,6 @@ def _add_release_parser(commands: usage.Subcommands, name: str) -> None:
         help="why this claim ends without a landing",
     )
     cmd_lane_record.add_record_argument(release, writes="record an --abandoned lane")
-    release.add_argument("--claim-id", help=EXPECTED_CLAIM_ID_HELP)
-    release.add_argument(
-        "--coordinator-override",
-        action="store_true",
-        help="release another agent's claim as the coordinator; requires --role coordinator",
-    )
     release.add_argument(
         cmd_release.KEEP_WORKTREE_FLAG,
         action="store_true",
@@ -267,13 +250,6 @@ def _add_land_parser(commands: usage.Subcommands, name: str) -> None:
         ),
     )
     cmd_lane_record.add_record_argument(land, writes="record the landed lane")
-    land.add_argument("--agent", help=AGENT_HELP)
-    land.add_argument("--role", help=ROLE_ON_LIVE_CLAIM_HELP)
-    land.add_argument(
-        "--coordinator-override",
-        action="store_true",
-        help="land another agent's claim as the coordinator; requires --role coordinator",
-    )
     land.add_argument(
         cmd_release.KEEP_WORKTREE_FLAG,
         action="store_true",
@@ -323,7 +299,6 @@ def _add_rescope_parser(commands: usage.Subcommands, name: str) -> None:
         nargs="?",
         help=LANE_LOOKUP_HELP,
     )
-    rescope.add_argument("--agent", help=AGENT_HELP)
     rescope.add_argument(
         "--add",
         action="append",
@@ -338,7 +313,6 @@ def _add_rescope_parser(commands: usage.Subcommands, name: str) -> None:
             "an absolute or repository-relative path to drop; repeat --drop for more than one path"
         ),
     )
-    rescope.add_argument("--claim-id", help=EXPECTED_CLAIM_ID_HELP)
     rescope.add_argument("--whole", metavar="REASON", help=WHOLE_HELP)
     report.add_json_flag(rescope)
 
@@ -590,9 +564,10 @@ COMMANDS: dict[str, RepositoryCommand] = {
 
 
 def _resolve_agent_or_refuse(parsed: argparse.Namespace) -> int | None:
-    """Only identity failures own precondition_failed; handler failures do not."""
+    """Only identity failures own precondition_failed; handler failures do not. A command without
+    an `--agent` flag takes its identity from the session alone."""
     try:
-        parsed.agent = checkout.resolved_agent(parsed.agent)
+        parsed.agent = checkout.resolved_agent(getattr(parsed, "agent", None))
     except protocol.ClaimError as error:
         return report.refuse(
             PreDispatchReason.PRECONDITION_FAILED,

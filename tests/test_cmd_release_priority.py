@@ -64,7 +64,7 @@ def _on_the_state_ref(
     seed_open_item(clone, remote, number=LABELLED, labels=(FIRST_LABEL,))
     adopt_state_ref_storage(clone, lane_branch=LANDING_BRANCH)
     return (
-        ["release", str(WORK_ITEM_ISSUE), "--agent", "Ada", "--merged", merged.merge_commit],
+        ["release", str(WORK_ITEM_ISSUE), "--merged", merged.merge_commit],
         f"next: {items.format_item_id(LABELLED)} first score -10: Item",
     )
 

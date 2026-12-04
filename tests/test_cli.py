@@ -3540,6 +3540,7 @@ def test_release_ignores_body_contract_defects(
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     standing = request("held", issue=10, scope=("src/work.py",))
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
 
     assert (
         issue_claim.main(
@@ -3548,10 +3549,6 @@ def test_release_ignores_body_contract_defects(
                 REPOSITORY,
                 "release",
                 "10",
-                "--agent",
-                "Codex Sol",
-                "--claim-id",
-                "held",
                 "--abandoned",
                 "stopped",
             ]
@@ -6389,7 +6386,7 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     the exact sha or is given bare (the newest trunk commit naming this
     item)."""
     _repo, client = _landing_scenario(monkeypatch, tmp_path)
-    args = ["release", str(number), "--agent", "Codex Sol", "--claim-id", f"claim-{number}"]
+    args = ["release", str(number)]
     if use_sha:
         sha = real_git(_repo, "rev-parse", landing_ref).stdout.strip()
         args += ["--merged", sha]
@@ -6442,7 +6439,7 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
         f"hint: could not read the board to report what this write freed ({refusal}); "
         "run `aco board --json` once it is repaired"
     )
-    arguments = ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged"]
+    arguments = ["release", "10", "--merged"]
 
     status = issue_claim.main([*arguments, *(["--json"] if as_json else [])])
 
@@ -6462,9 +6459,7 @@ def test_release_merged_refuses_beside_an_items_entry_that_names_no_item(
     foreign entry's name before it closes the item or releases its claim."""
     _repo, client = _landing_scenario(monkeypatch, tmp_path, foreign_entry="NOTANID")
 
-    status = issue_claim.main(
-        ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged"]
-    )
+    status = issue_claim.main(["release", "10", "--merged"])
 
     assert (status, capsys.readouterr().err) == (
         2,
@@ -6483,7 +6478,7 @@ def test_release_merged_refuses_a_trunk_item_the_state_ref_has_no_entry_for(
     repo, client = _landing_scenario(monkeypatch, tmp_path)
     sha = real_git(repo, "rev-parse", "main~1").stdout.strip()
 
-    status = issue_claim.main(["release", "12", "--agent", "Codex Sol", "--merged", sha])
+    status = issue_claim.main(["release", "12", "--merged", sha])
 
     assert status == 2
     assert capsys.readouterr().err == (
@@ -6512,9 +6507,7 @@ def test_release_merged_refuses_a_landing_it_cannot_verify_under_the_state_ref_p
     repo, client = _landing_scenario(monkeypatch, tmp_path)
     sha = real_git(repo, "rev-parse", landing_ref).stdout.strip()
 
-    status = issue_claim.main(
-        ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged", sha]
-    )
+    status = issue_claim.main(["release", "10", "--merged", sha])
 
     assert status == 2
     assert capsys.readouterr().err == f"ERROR: {sha} {reason}\n"
@@ -6751,9 +6744,7 @@ def test_release_merged_under_state_ref_commits_once_then_refuses_a_replay_whose
     assert "claims/issue-10.toml" in _state_ref_paths(repo, tip_before)
     count_before = int(real_git(repo, "rev-list", "--count", tip_before).stdout.strip())
 
-    status = issue_claim.main(
-        ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged", sha]
-    )
+    status = issue_claim.main(["release", "10", "--merged", sha])
 
     assert status == 0
     tip_after = _state_ref_tip(repo, remote)
@@ -6766,9 +6757,7 @@ def test_release_merged_under_state_ref_commits_once_then_refuses_a_replay_whose
     assert _state_ref_item_state(repo, tip_after, 10) is body.RecordState.CLOSED
     capsys.readouterr()
 
-    replay_status = issue_claim.main(
-        ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged", sha]
-    )
+    replay_status = issue_claim.main(["release", "10", "--merged", sha])
 
     assert replay_status == 2
     assert capsys.readouterr().err == "ERROR: issue aco-00000a has no active build claim\n"
@@ -6802,7 +6791,7 @@ def test_release_merged_rerun_under_state_ref_writes_nothing_and_names_its_own_r
         f"kept -- no linked worktree on {branch} in this checkout; "
         f"run {rerun} in the checkout that holds it"
     )
-    release = ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged", sha]
+    release = ["release", "10", "--merged", sha]
     assert issue_claim.main(release) == 0
     assert capsys.readouterr().out.splitlines()[-1] == f"worktree: {kept}"
     tip_after_release = _state_ref_tip(repo, remote)
@@ -6843,7 +6832,7 @@ def _state_ref_landing_with_its_lane_worktree(
     real_git(
         repo, "worktree", "add", "-q", "-b", "codex/issue-10-claims", str(lane_worktree), "feature"
     )
-    landing = ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--merged", sha]
+    landing = ["release", "10", "--merged", sha]
     return repo, remote, lane_worktree, landing
 
 
@@ -6927,13 +6916,8 @@ def test_release_merged_rerun_under_state_ref_never_touches_a_lane_opened_after_
     landed_branch = "codex/issue-10-claims"
     newer_branch = reclaim_on or "codex/issue-10-again"
     newer_worktree = tmp_path / "issue-10-newer"
-    rerun = ["release", "10", "--agent", "Codex Sol", "--merged", sha, "--branch", landed_branch]
-    assert (
-        issue_claim.main(
-            ["release", "10", "--agent", "Codex Sol", "--claim-id", "claim-10", "--abandoned", "x"]
-        )
-        == 0
-    )
+    rerun = ["release", "10", "--merged", sha, "--branch", landed_branch]
+    assert issue_claim.main(["release", "10", "--abandoned", "x"]) == 0
     real_git(repo, "worktree", "add", "-q", "-b", newer_branch, str(newer_worktree), "main")
     if reclaim_on is not None:
         _land_real_claim(
@@ -6985,8 +6969,8 @@ def test_release_merged_rerun_under_state_ref_refuses_a_newer_claim_before_judgi
     sha = real_git(repo, "rev-parse", "main~2").stdout.strip()
     landed_branch = "codex/issue-10-claims"
     newer_branch = "codex/issue-10-again"
-    landing = ["release", "10", "--agent", "Codex Sol", "--merged", sha]
-    assert issue_claim.main([*landing, "--claim-id", "claim-10"]) == 0
+    landing = ["release", "10", "--merged", sha]
+    assert issue_claim.main(landing) == 0
     _land_real_claim(repo, remote, issue=10, claim_id="claim-10-again", branch=newer_branch)
     tip_before = _state_ref_tip(repo, remote)
     capsys.readouterr()
@@ -7247,7 +7231,7 @@ def test_release_merged_under_the_state_ref_pin_requires_an_issue(
     _write_state_ref_pin(repo)
     monkeypatch.chdir(repo)
 
-    status = issue_claim.main(["release", "--merged", "--agent", "Codex Sol", "--branch", "docs/x"])
+    status = issue_claim.main(["release", "--merged", "--branch", "docs/x"])
 
     assert status == 2
     assert capsys.readouterr().err == (
@@ -7285,7 +7269,7 @@ def _patch_release_session(
                 return "/repo"
             if tuple(arguments) == trunk_head:
                 return "refs/remotes/origin/main"
-            pytest.fail("explicit --claim-id must not inspect checkout branch")
+            pytest.fail("an explicit --branch must not inspect checkout branch")
 
         monkeypatch.setattr(checkout, "git_output", git)
         return
@@ -7341,7 +7325,7 @@ def test_selected_store_claim_refuses_a_lane_identity_without_a_branch() -> None
     identity = protocol.LaneIdentity()
     storage = body.Storage.GITHUB
     with pytest.raises(ClaimUnavailableError, match="lane release requires a non-empty"):
-        workboard.selected_store_claim(protocol.EMPTY_STATE, identity, "", None, storage)
+        workboard.selected_store_claim(protocol.EMPTY_STATE, identity, "", storage)
 
 
 def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
@@ -7355,16 +7339,13 @@ def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
     assert parsed.scope is None
 
 
-def test_cli_claim_role_argparse_default_unchanged_and_release_omits_role() -> None:
+def test_cli_claim_role_argparse_default_unchanged_and_release_parses_its_outcome() -> None:
     claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py"])
     released = issue_claim.parser().parse_args(["release", "42", "--merged", "12"])
 
     assert claimed.role == cmd_claim.DEFAULT_CLAIM_ROLE
-    assert released.role is None
     assert released.merged == "12"
     assert released.abandoned is None
-    assert released.claim_id is None
-    assert released.coordinator_override is False
 
 
 def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
@@ -7377,15 +7358,10 @@ def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
     assert released.merged == ""
 
 
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        ["claim", "42", "--role", "builder", "--scope", "src/widget.py"],
-        ["release", "42", "--role", "builder", "--abandoned", "stopped"],
-    ],
-)
-def test_claim_and_release_parse_omitted_agent(arguments: list[str]) -> None:
-    parsed = issue_claim.parser().parse_args(arguments)
+def test_claim_parses_omitted_agent() -> None:
+    parsed = issue_claim.parser().parse_args(
+        ["claim", "42", "--role", "builder", "--scope", "src/widget.py"]
+    )
     assert parsed.agent is None
 
 
@@ -7411,13 +7387,7 @@ def test_invalid_agent_identity_fails_before_git_and_github(
         command.extend(["--agent", explicit])
 
     forbid_github_construction(monkeypatch)
-    releases = [
-        ["release", "72", "--abandoned", "stopped"],
-        ["release", "72", "--role", "builder", "--abandoned", "stopped"],
-    ]
-    if explicit is not None:
-        for argv in releases:
-            argv.extend(["--agent", explicit])
+    releases = [] if explicit is not None else [["release", "72", "--abandoned", "stopped"]]
     for argv in (command, *releases):
         assert issue_claim.main(["--repo", REPOSITORY, *argv]) == 2
         captured = capsys.readouterr()
@@ -7451,7 +7421,6 @@ def test_missing_agent_identity_fails_closed_without_github(
     for argv in (
         command,
         ["release", "72", "--abandoned", "stopped"],
-        ["release", "72", "--role", "builder", "--abandoned", "stopped"],
     ):
         assert issue_claim.main(["--repo", REPOSITORY, *argv]) == 2
         captured = capsys.readouterr()
@@ -7488,13 +7457,12 @@ def test_cli_release_omitted_claim_id_releases_when_foreign_peer_exists_on_issue
 
 
 @pytest.mark.parametrize(
-    ("holder", "session", "arguments", "session_role", "repeat"),
+    ("holder", "session", "arguments", "repeat"),
     [
         pytest.param(
             "Ada",
             "Other",
             ("--abandoned", "stopped"),
-            "reviewer",
             "aco handover 72 --from Ada --reason <text>",
             id="abandoned",
         ),
@@ -7502,23 +7470,20 @@ def test_cli_release_omitted_claim_id_releases_when_foreign_peer_exists_on_issue
             "claude-head",
             "Claude s-1",
             ("--merged", "12"),
-            "reviewer",
             "aco handover 72 --from claude-head --reason <text>",
             id="merged-by-an-explicit-agent",
         ),
         pytest.param(
             "Claude s-1",
             "Other",
-            ("--merged", "12", "--role", "builder"),
-            "builder",
+            ("--merged", "12"),
             "aco handover 72 --from 'Claude s-1' --reason <text>",
-            id="other-role-and-a-quoted-agent",
+            id="a-quoted-agent",
         ),
         pytest.param(
             "Ada",
             "Other",
             ("--merged", "12", "--keep-worktree", "--json"),
-            "reviewer",
             "aco handover 72 --from Ada --reason <text>",
             id="keeps-the-worktree-and-json-flags",
         ),
@@ -7530,13 +7495,11 @@ def test_cli_release_by_another_claimant_names_the_handover_route_without_a_writ
     holder: str,
     session: str,
     arguments: tuple[str, ...],
-    session_role: str,
     repeat: str,
 ) -> None:
-    """REL-12: a release by another agent or role names the handover
-    command as the successor's route before it mentions the coordinator
-    override -- the songmaker case is a claim taken with `--agent
-    claude-head` whose session later falls back to its session id."""
+    """REL-12: a release by another agent names the handover command as the successor's route --
+    the songmaker case is a claim taken with `--agent claude-head` whose session later falls back
+    to its session id."""
     standing = request("mine", holder, issue=72, role="reviewer", branch="lane-72", scope=("src",))
     _patch_release_session(monkeypatch, FakeForge(), standing, agent=session, branch="lane-72")
 
@@ -7545,9 +7508,8 @@ def test_cli_release_by_another_claimant_names_the_handover_route_without_a_writ
 
     assert (released, captured.out == "") == (2, "--json" not in arguments)
     assert captured.err == (
-        f"ERROR: only the original claimant may release; take the claim over with `{repeat}`, "
-        f"or use an explicit coordinator override (holder='{holder} (reviewer)', "
-        f"this session='{session} ({session_role})')\n"
+        f"ERROR: only the original claimant may release; take the claim over with `{repeat}` "
+        f"(holder='{holder} (reviewer)', this session='{session} (reviewer)')\n"
     )
     assert store.fetch_state(worktree=Path("."), remote="origin").claims != {}
 
@@ -7566,60 +7528,7 @@ def test_cli_release_without_a_claim_names_the_github_item_by_its_forge_number(
     assert capsys.readouterr().err == "ERROR: issue #72 has no active build claim\n"
 
 
-def test_cli_release_explicit_claim_id_ignores_checkout_branch(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    standing = request("mine", "Ada", issue=72, role="reviewer", branch="lane-72", scope=("src",))
-    client = FakeForge()
-    _patch_release_session(monkeypatch, client, standing, forbid_git=True)
-
-    released = issue_claim.main(
-        [
-            "--repo",
-            REPOSITORY,
-            "release",
-            "72",
-            "--claim-id",
-            "mine",
-            "--abandoned",
-            "stopped",
-        ]
-    )
-    assert released == 0
-    assert store.fetch_state(worktree=Path("."), remote="origin").claims == {}
-
-
-@pytest.mark.parametrize(
-    "flags",
-    [
-        ("--coordinator-override", "--abandoned", "takeover"),
-        ("--coordinator-override", "--role", "builder", "--abandoned", "takeover"),
-        ("--coordinator-override", "--merged", "12"),
-    ],
-)
-def test_cli_release_override_fails_before_git_and_github(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    flags: tuple[str, ...],
-) -> None:
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
-    forbid_github_construction(monkeypatch)
-
-    def unused(arguments: list[str], **_kwargs: object) -> str:
-        pytest.fail("coordinator override must fail before git")
-
-    monkeypatch.setattr(checkout, "git_output", unused)
-
-    released = issue_claim.main(["--repo", REPOSITORY, "release", "72", *flags])
-    captured = capsys.readouterr()
-
-    assert released == 2
-    assert captured.out == ""
-    assert "ERROR:" in captured.err
-    assert "coordinator override" in captured.err
-
-
-def test_cli_release_omitted_claim_id_fails_closed_on_detached_head(
+def test_cli_release_fails_closed_on_detached_head(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -7633,7 +7542,7 @@ def test_cli_release_omitted_claim_id_fails_closed_on_detached_head(
     assert released == 2
     assert captured.out == ""
     assert "ERROR:" in captured.err
-    assert "pass --claim-id" in captured.err
+    assert "pass --branch" in captured.err
 
 
 def test_cli_dispatch_adapter_error_denies_with_exit_code_two(
@@ -8119,25 +8028,6 @@ def test_cli_release_without_json_prints_the_released_line(
             "abandoned: stopped",
         ),
         (
-            ["72"],
-            "lane-72",
-            {"issue": 72, "lane": None},
-            "reviewer",
-            (
-                "--claim-id",
-                "mine",
-                "--coordinator-override",
-                "--role",
-                "coordinator",
-                "--abandoned",
-                "verified abandoned",
-                "--json",
-            ),
-            "Fleet Coordinator",
-            "coordinator",
-            "abandoned: verified abandoned",
-        ),
-        (
             [],
             "docs/lane-cleanup",
             {"issue": None, "lane": True},
@@ -8147,27 +8037,8 @@ def test_cli_release_without_json_prints_the_released_line(
             "reviewer",
             "abandoned: stopped",
         ),
-        (
-            [],
-            "docs/lane-cleanup",
-            {"issue": None, "lane": True},
-            "reviewer",
-            (
-                "--claim-id",
-                "mine",
-                "--coordinator-override",
-                "--role",
-                "coordinator",
-                "--abandoned",
-                "verified abandoned",
-                "--json",
-            ),
-            "Fleet Coordinator",
-            "coordinator",
-            "abandoned: verified abandoned",
-        ),
     ],
-    ids=["issue-abandoned", "issue-override", "lane-abandoned", "lane-override"],
+    ids=["issue-abandoned", "lane-abandoned"],
 )
 def test_cli_release_json_prints_effective_posted_identity(
     monkeypatch: pytest.MonkeyPatch,
@@ -8186,13 +8057,7 @@ def test_cli_release_json_prints_effective_posted_identity(
         "mine", "Ada", issue=72, lane=lane, role=standing_role, branch=branch, scope=("src",)
     )
     client = FakeForge()
-    # Lane mode always derives its branch from the checkout, even with an explicit
-    # --claim-id (LaneIdentity carries no branch of its own), so git
-    # is only forbidden for the issue-mode explicit-claim-id case.
-    forbid_git = bool(issue_argument) and "--claim-id" in flags
-    _patch_release_session(
-        monkeypatch, client, standing, agent=agent, branch=branch, forbid_git=forbid_git
-    )
+    _patch_release_session(monkeypatch, client, standing, agent=agent, branch=branch)
 
     released = issue_claim.main(["--repo", REPOSITORY, "release", *issue_argument, *flags])
 
@@ -8224,7 +8089,7 @@ def test_cli_release_json_generic_refusal_reports_precondition_failed(
     """`release`'s own generic refusal bucket reports
     `reason: precondition_failed`."""
     _patch_status_cli(monkeypatch, FakeForge())
-    arguments = ["release", "72", "--agent", "Ada", "--claim-id", "mine", "--abandoned", "stopped"]
+    arguments = ["release", "72", "--abandoned", "stopped"]
 
     assert issue_claim.main(["--repo", REPOSITORY, *arguments, "--json"]) == 2
     captured = capsys.readouterr()
@@ -8273,8 +8138,8 @@ def _prepare_identity_or_release_branch_refusal(
             ["release", "72", "--abandoned", "stopped"],
             "Ada",
             "",
-            "release without --claim-id requires a non-empty current branch; pass --claim-id",
-            id="release-without-claim-id",
+            "release requires a non-empty current branch; pass --branch",
+            id="release-without-a-branch",
         ),
         pytest.param(
             ["release", "72", "--coordinator-override", "--abandoned", "takeover"],
@@ -8293,8 +8158,8 @@ def test_cli_identity_and_release_refusals_print_the_shared_envelope(
     branch: str | None,
     sentence: str | None,
 ) -> None:
-    """Identity resolution and `release`'s own branch and
-    override checks (REL-06..08) print the shared envelope (OUT-05); the text form keeps the bare
+    """Identity resolution and `release`'s own branch checks (REL-06) print the shared envelope
+    (OUT-05); the text form keeps the bare
     `ERROR:` sentence it always printed."""
     _prepare_identity_or_release_branch_refusal(monkeypatch, agent, branch)
     text_status = issue_claim.main(["--repo", REPOSITORY, *arguments])
@@ -8865,7 +8730,7 @@ def test_release_merged_refuses_a_non_numeric_pull_request_under_github(
     monkeypatch.setattr(
         github, "GitHubForge", lambda _repository: pytest.fail("the refusal reached the forge")
     )
-    arguments = ["release", "72", "--agent", "Codex Sol", "--claim-id", "claim-72"]
+    arguments = ["release", "72"]
     json_flag = ["--json"] if as_json else []
 
     status = issue_claim.main([*arguments, "--merged", merged, *json_flag])
@@ -8887,27 +8752,18 @@ def test_release_merged_refuses_a_non_numeric_pull_request_under_github(
     }
 
 
-@pytest.mark.parametrize(
-    "args",
-    [
-        pytest.param(("72", "--agent", "Other"), id="mismatched-claimant"),
-        pytest.param(("72", "--claim-id", "no-such-claim"), id="no-matching-claim"),
-    ],
-)
 def test_release_merged_unauthorized_makes_no_forge_call_close_or_comment(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    args: tuple[str, ...],
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Authorization gates every forge read and write on a
-    `--merged` release -- a mismatched claimant or an explicit claim id that
-    matches nothing never reaches the forge, so it can neither verify the
-    pull request, comment on its issue, nor close it; the forge is never
+    `--merged` release -- a mismatched claimant never reaches the forge, so it can neither verify
+    the pull request, comment on its issue, nor close it; the forge is never
     asked in the first place (`client.requests == 0`). An issue with no live
     claim at all has nothing to authorize; its landing still has to verify."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Other"})
 
-    status = issue_claim.main(["--repo", REPOSITORY, "release", *args, "--merged", "12"])
+    status = issue_claim.main(["--repo", REPOSITORY, "release", "72", "--merged", "12"])
 
     assert status == 2
     assert "ERROR:" in capsys.readouterr().err
@@ -9034,7 +8890,7 @@ def test_release_merged_by_sha_refuses_a_contradictory_trailer(
     _write_state_ref_pin(repo)
     sha = real_git(repo, "rev-parse", "main").stdout.strip()
 
-    status = issue_claim.main(["release", "20", "--agent", "Codex Sol", "--merged", sha])
+    status = issue_claim.main(["release", "20", "--merged", sha])
 
     assert status == 2
     err = capsys.readouterr().err
@@ -9051,7 +8907,7 @@ def test_release_merged_empty_refuses_when_no_trunk_commit_names_the_item(
     exactly as live afterward."""
     _landing_scenario(monkeypatch, tmp_path)
 
-    status = issue_claim.main(["release", "99", "--agent", "Codex Sol", "--merged"])
+    status = issue_claim.main(["release", "99", "--merged"])
 
     assert status == 2
     assert capsys.readouterr().err == (
@@ -9705,26 +9561,22 @@ def test_release_abandoned_prints_no_freed_or_next_lines(
 
 
 @pytest.mark.parametrize(
-    ("branch", "agent", "override", "explicit", "issue", "outcome_flags", "expected"),
+    ("branch", "agent", "explicit", "issue", "outcome_flags", "expected"),
     [
         pytest.param(
             LANE_BRANCH,
             "Ada",
-            False,
             True,
             None,
             ("--abandoned", "stopped"),
             0,
             id="docs-abandoned",
         ),
-        pytest.param(
-            LANE_BRANCH, "Ada", False, True, None, ("--merged", "12"), 0, id="docs-merged"
-        ),
-        pytest.param("dependabot/x", "Ada", False, True, None, ("--abandoned", "R"), 0, id="1"),
-        pytest.param("dependabot/x", "Bob", False, True, None, ("--abandoned", "R"), 2, id="2"),
-        pytest.param("dependabot/x", "Bob", True, True, None, ("--abandoned", "R"), 0, id="3"),
-        pytest.param("dependabot/x", "Ada", False, False, None, ("--abandoned", "R"), 0, id="4"),
-        pytest.param("dependabot/x", "Ada", False, True, 42, ("--abandoned", "R"), 0, id="7"),
+        pytest.param(LANE_BRANCH, "Ada", True, None, ("--merged", "12"), 0, id="docs-merged"),
+        pytest.param("dependabot/x", "Ada", True, None, ("--abandoned", "R"), 0, id="1"),
+        pytest.param("dependabot/x", "Bob", True, None, ("--abandoned", "R"), 2, id="2"),
+        pytest.param("dependabot/x", "Ada", False, None, ("--abandoned", "R"), 0, id="4"),
+        pytest.param("dependabot/x", "Ada", True, 42, ("--abandoned", "R"), 0, id="7"),
     ],
 )
 def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(
@@ -9732,7 +9584,6 @@ def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(
     capsys: pytest.CaptureFixture[str],
     branch: str,
     agent: str,
-    override: bool,
     explicit: bool,
     issue: int | None,
     outcome_flags: tuple[str, str],
@@ -9756,8 +9607,6 @@ def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(
         monkeypatch, client, standing, agent=agent, branch=branch, forbid_git=explicit
     )
     flags = ["--branch", branch] if explicit else []
-    if override:
-        flags += ["--coordinator-override", "--role", "coordinator"]
     arguments = ["release", *([] if issue is None else [str(issue)]), *flags, *outcome_flags]
     released = issue_claim.main(["--repo", REPOSITORY, *arguments])
 
@@ -9772,72 +9621,6 @@ def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(
         assert store.fetch_state(worktree=Path("."), remote="origin").claims == {}
         if outcome_flags[0] == "--abandoned":
             assert captured.out == f"RELEASED {subject}: mine\n"
-
-
-def test_release_branch_selects_a_coordinator_override_from_another_checkout(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """The headline scenario: naming the lane's own `--branch`
-    alongside `--claim-id` for a coordinator-override abandon works from any
-    checkout, not only one on the lane branch -- `forbid_git` fails the test
-    the moment anything but `rev-parse --show-toplevel` or the trunk's
-    recorded `HEAD` reaches git, so a checkout left on another branch
-    entirely can never block this release."""
-    standing = request(
-        "mine", "Ada", issue=None, branch=LANE_BRANCH, role="reviewer", scope=("docs",)
-    )
-    client = FakeForge()
-    _patch_release_session(monkeypatch, client, standing, forbid_git=True)
-
-    released = issue_claim.main(
-        [
-            "--repo",
-            REPOSITORY,
-            "release",
-            "--branch",
-            LANE_BRANCH,
-            "--claim-id",
-            "mine",
-            "--coordinator-override",
-            "--role",
-            "coordinator",
-            "--abandoned",
-            "stopped",
-        ]
-    )
-
-    assert released == 0
-    assert store.fetch_state(worktree=Path("."), remote="origin").claims == {}
-
-
-def test_release_refuses_a_branch_and_claim_id_naming_different_claims(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    standing = request("mine", "Ada", issue=72, branch="codex/issue-72-x", scope=("src",))
-    client = FakeForge()
-    _patch_release_session(monkeypatch, client, standing, forbid_git=True)
-
-    released = issue_claim.main(
-        [
-            "--repo",
-            REPOSITORY,
-            "release",
-            "72",
-            "--branch",
-            "codex/issue-99-other",
-            "--claim-id",
-            "mine",
-            "--abandoned",
-            "stopped",
-        ]
-    )
-
-    assert released == 2
-    assert capsys.readouterr().err == (
-        "ERROR: --branch 'codex/issue-99-other' and --claim-id 'mine' disagree: the claim's "
-        "own branch is 'codex/issue-72-x'; drop --branch or pass its own value\n"
-    )
-    assert store.fetch_state(worktree=Path("."), remote="origin").claims
 
 
 @pytest.mark.parametrize(

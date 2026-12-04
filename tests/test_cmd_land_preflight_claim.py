@@ -679,8 +679,8 @@ class TestLandItemAndClaim:
             pytest.param(
                 ClaimCase(
                     "only the original claimant may release; take the claim over "
-                    "with `aco handover 72 --from Grok --reason <text>`, or use "
-                    "an explicit coordinator override (holder='Grok "
+                    "with `aco handover 72 --from Grok --reason <text>` "
+                    "(holder='Grok "
                     "(builder)', this session='Ada (builder)')",
                     intents=(replace(ITEM_CLAIM, agent="Grok"),),
                     arguments=(),
@@ -691,8 +691,8 @@ class TestLandItemAndClaim:
             pytest.param(
                 ClaimCase(
                     "only the original claimant may release; take the claim over "
-                    "with `aco handover 72 --from Grok --reason <text>`, or use "
-                    "an explicit coordinator override (holder='Grok "
+                    "with `aco handover 72 --from Grok --reason <text>` "
+                    "(holder='Grok "
                     "(builder)', this session='Ada (builder)')",
                     intents=(replace(ITEM_CLAIM, agent="Grok"),),
                     arguments=("--keep-worktree",),
@@ -703,8 +703,8 @@ class TestLandItemAndClaim:
             pytest.param(
                 ClaimCase(
                     "only the original claimant may release; take the claim over "
-                    "with `aco handover 72 --from Grok --reason <text>`, or use "
-                    "an explicit coordinator override (holder='Grok "
+                    "with `aco handover 72 --from Grok --reason <text>` "
+                    "(holder='Grok "
                     "(builder)', this session='Ada (builder)')",
                     intents=(replace(ITEM_CLAIM, agent="Grok"),),
                     arguments=("--keep-worktree", "--head", MERGE_COMMIT_SHA.upper()),
@@ -714,20 +714,9 @@ class TestLandItemAndClaim:
             ),
             pytest.param(
                 ClaimCase(
-                    "only the original claimant may release; use an explicit "
-                    "coordinator override (holder='Ada "
-                    "(coordinator)', this session='Ada (builder)')",
-                    intents=(replace(ITEM_CLAIM, role="coordinator"),),
-                    arguments=("--role", "builder"),
-                    changes_reads=(12,),
-                ),
-                id="foreign-role",
-            ),
-            pytest.param(
-                ClaimCase(
                     "only the original claimant may release; take the claim over "
-                    "with `aco handover 72 --from Grok --reason <text>`, or use "
-                    "an explicit coordinator override (holder='Grok "
+                    "with `aco handover 72 --from Grok --reason <text>` "
+                    "(holder='Grok "
                     "(builder)', this session='Ada (builder)')",
                     intents=(replace(ITEM_CLAIM, agent="Grok"),),
                     arguments=(),

@@ -22,10 +22,10 @@ from claim_worktrees import (
     rescope_arguments,
     serve_body,
 )
-from cli_fixtures import count_context_reads, real_git, run_cli
+from cli_fixtures import count_context_reads, real_git, run_cli, set_agent_identity_env
 from store_fixtures import state_ref_tip
 
-from aco import protocol, store
+from aco import checkout, protocol, store
 
 TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
@@ -198,7 +198,8 @@ def test_a_rescope_by_another_agent_than_the_claimant_refuses_and_changes_nothin
     served = serve_body(monkeypatch, complete_contract("Build it."))
     tip = state_ref_tip(bare_remote)
 
-    result = run_cli(rescope_arguments("--agent", "Grok 4.6", "--add", NEW_FILE), capsys)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Grok 4.6"})
+    result = run_cli(rescope_arguments("--add", NEW_FILE), capsys)
 
     assert (result.status, result.stdout, result.stderr) == (
         2,
@@ -213,7 +214,10 @@ def test_a_rescope_by_another_agent_than_the_claimant_refuses_and_changes_nothin
 
 
 def test_a_rescope_of_a_lane_claim_by_another_agent_names_the_lane_handover_route(
-    stand_in: StandIn, bare_remote: Path, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    bare_remote: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: CLAIM-37, RESC-16."""
     standpoint = stand_in(
@@ -222,9 +226,8 @@ def test_a_rescope_of_a_lane_claim_by_another_agent_names_the_lane_handover_rout
     tip = state_ref_tip(bare_remote)
     added = f"{standpoint.directory}/{NEW_FILE}"
 
-    result = run_cli(
-        ["--repo", REPOSITORY, "rescope", "--agent", "Grok 4.6", "--add", added], capsys
-    )
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Grok 4.6"})
+    result = run_cli(["--repo", REPOSITORY, "rescope", "--add", added], capsys)
 
     assert (result.status, result.stdout, result.stderr) == (
         2,

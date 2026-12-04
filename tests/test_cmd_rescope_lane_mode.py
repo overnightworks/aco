@@ -30,7 +30,7 @@ def stand_in(
 
 def lane_rescope_arguments(directory: Path) -> list[str]:
     """`aco rescope` without an item, as Ada adds `NEW_FILE` from `directory`."""
-    return ["--repo", REPOSITORY, "rescope", "--agent", "Ada", "--add", f"{directory}/{NEW_FILE}"]
+    return ["--repo", REPOSITORY, "rescope", "--add", f"{directory}/{NEW_FILE}"]
 
 
 def test_a_rescope_adds_a_path_to_the_lane_claim_a_branch_outside_docs_and_fix_holds(

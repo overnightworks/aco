@@ -37,7 +37,7 @@ def stand_in(
 
 def lane_release_arguments(*flags: str) -> list[str]:
     """`aco release` without an item, as Ada abandons the lane with `flags`."""
-    return ["--repo", REPOSITORY, "release", "--agent", "Ada", *flags, "--abandoned", "stopped"]
+    return ["--repo", REPOSITORY, "release", *flags, "--abandoned", "stopped"]
 
 
 @pytest.mark.parametrize(
@@ -117,26 +117,16 @@ def test_a_lane_release_on_a_docs_branch_reads_the_state_ref_once(
     assert sum(reads.observations.values()) == 1
 
 
-@pytest.mark.parametrize(
-    ("storage_pin", "landing", "extra_flags"),
-    [
-        pytest.param(None, "12", ("--claim-id", "X"), id="claim-id-names-one-claim"),
-        pytest.param('storage = "state-ref"\n', MERGE_COMMIT_SHA, (), id="state-ref-storage"),
-    ],
-)
-def test_a_merged_lane_release_is_no_rerun_when_the_claim_id_or_the_storage_rules_it_out(
+def test_a_merged_lane_release_is_no_rerun_under_state_ref_storage(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     bare_remote: Path,
     capsys: pytest.CaptureFixture[str],
-    storage_pin: str | None,
-    landing: str,
-    extra_flags: tuple[str, ...],
 ) -> None:
-    """Spec: REL-03, REL-58. Only a github `--merged <pr>` without `--claim-id`
-    reads a branch outside `docs/` and `fix/` that no claim holds as a rerun; the
-    refusal comes before the forge is asked anything."""
-    stand_in(branch=OUTSIDE_LANE_BRANCH, board_config=storage_pin)
+    """Spec: REL-03, REL-58. Under `storage = "state-ref"` a `--merged` release on a branch outside
+    `docs/` and `fix/` that no claim holds is no rerun; the refusal comes before the forge is asked
+    anything."""
+    stand_in(branch=OUTSIDE_LANE_BRANCH, board_config='storage = "state-ref"\n')
     forbid_forge_resolution(monkeypatch)
     tip_before = state_ref_tip(bare_remote)
 
@@ -145,13 +135,10 @@ def test_a_merged_lane_release_is_no_rerun_when_the_claim_id_or_the_storage_rule
             "--repo",
             REPOSITORY,
             "release",
-            "--agent",
-            "Ada",
             "--branch",
             OUTSIDE_LANE_BRANCH,
             "--merged",
-            landing,
-            *extra_flags,
+            MERGE_COMMIT_SHA,
         ],
         capsys,
     )
@@ -189,8 +176,6 @@ def test_a_merged_release_refuses_a_lane_claim_that_sits_on_another_branch_than_
             "--repo",
             REPOSITORY,
             "release",
-            "--agent",
-            "Ada",
             "--branch",
             OUTSIDE_LANE_BRANCH,
             "--merged",
@@ -257,9 +242,7 @@ def test_a_merged_lane_release_with_no_claim_left_reports_nothing_left_to_releas
     real_git(github_clone, "checkout", "-q", DOCS_BRANCH)
     tip_before = state_ref_tip(bare_remote)
 
-    result = run_cli(
-        ["--repo", REPOSITORY, "release", "--agent", "Ada", "--merged", "12", *output_flags], capsys
-    )
+    result = run_cli(["--repo", REPOSITORY, "release", "--merged", "12", *output_flags], capsys)
 
     assert (result.status, result.stdout, result.stderr) == (0, expected_stdout, "")
     assert state_ref_tip(bare_remote) == tip_before

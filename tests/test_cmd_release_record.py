@@ -77,7 +77,7 @@ def test_an_abandoned_release_with_a_record_file_leaves_the_files_figures_not_th
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     record = write_lane_record_file(tmp_path, content)
 
-    release = ["--repo", REPOSITORY, "release", "--agent", "Ada", "--abandoned", ROUTING]
+    release = ["--repo", REPOSITORY, "release", "--abandoned", ROUTING]
 
     result = run_cli([*release, "--record", str(record)], capsys)
 
@@ -123,7 +123,7 @@ def test_a_release_refuses_a_record_it_cannot_use_before_any_write(
     outcome = extra or ("--abandoned", "stopped")
 
     result = run_cli(
-        ["--repo", REPOSITORY, "release", "--agent", "Ada", *outcome, "--record", str(record)],
+        ["--repo", REPOSITORY, "release", *outcome, "--record", str(record)],
         capsys,
     )
 
@@ -151,9 +151,7 @@ def test_a_record_for_a_landing_refuses_in_json_when_the_board_configuration_can
     )
     record = write_lane_record_file(tmp_path, lane_record_object())
 
-    result = run_cli(
-        ["release", "--agent", "Ada", "--merged", "12", "--record", str(record), "--json"], capsys
-    )
+    result = run_cli(["release", "--merged", "12", "--record", str(record), "--json"], capsys)
 
     assert result.status == 2
     assert_json_refusal_object(result.stderr, result.stdout, reason="precondition_failed")
@@ -173,7 +171,7 @@ def test_an_abandoned_release_accepts_a_record_whose_last_verdict_asks_for_revis
     verdicts = [{"stage": "gate", "verdict": "revise", "sha": "c" * 40}]
     record = write_lane_record_file(tmp_path, lane_record_object(verdicts=verdicts))
 
-    release = ["--repo", REPOSITORY, "release", "--agent", "Ada", "--abandoned", "stopped"]
+    release = ["--repo", REPOSITORY, "release", "--abandoned", "stopped"]
 
     result = run_cli([*release, "--record", str(record)], capsys)
 
