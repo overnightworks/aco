@@ -1,7 +1,7 @@
 """What `aco claim` leaves behind and prints, on real temporary git
 worktrees and the real state ref: a lane opened by start released again, the `--json`
-object of a claim made, and the `--json` refusal of a conflict and of a
-failed write. The forge is the only fake."""
+object of a claim made, and the `--json` refusal of a vanished target, of a
+conflict and of a failed write. The forge is the only fake."""
 
 import json
 from pathlib import Path
@@ -22,8 +22,8 @@ from claim_worktrees import (
 )
 from cli_fixtures import set_agent_identity_env
 
+from aco import board_read, forge, protocol, store
 from aco import cli as issue_claim
-from aco import protocol, store
 
 JSON_SCOPE = ("src/widget.py", "docs/guide.md")
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "tests/c.py", "scripts/d.py")
@@ -148,4 +148,30 @@ def test_claim_json_reports_unavailable_when_the_state_ref_cannot_be_written(
     captured = capsys.readouterr()
     assert status == 2
     assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
+    assert not standing_claims(standpoint)
+
+
+def test_claim_json_refuses_a_target_gone_missing_by_its_check_and_writes_no_claim(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: CLM-12. The target vanishes between the claim's reads: the open board no
+    longer lists it, and the slice rules' own lookup finds it missing."""
+    standpoint = stand_in()
+    served = serve_item(monkeypatch, ("docs",))
+    served.board_issues = ()
+    monkeypatch.setattr(
+        board_read,
+        "fetch_issue_reference",
+        lambda _client, _number: forge.ItemReference(forge.ItemState.MISSING, None, None),
+    )
+
+    status = claim("--json", scope=("docs",))
+
+    payload = json.loads(capsys.readouterr().out)
+    assert status == 2
+    assert [(check["check"], check["text"]) for check in payload["checks"]] == [
+        ("missing-issue", f"issue #{ISSUE} does not exist here")
+    ]
     assert not standing_claims(standpoint)
