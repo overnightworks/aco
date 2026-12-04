@@ -5226,10 +5226,10 @@ def test_foreign_text_printers_json_keep_the_foreign_lines_as_stored(
     arrange: Callable[[pytest.MonkeyPatch, Path], list[str]],
     key: str,
 ) -> None:
-    """`--json` leaves a body's, a
+    """BRIEF-23, BRIEF-25, ITEM-56: `--json` leaves a body's, a
     rule's and a check's escaping to JSON, so a reader gets the foreign
-    lines back exactly as stored (BRIEF-23, ITEM-56, BRIEF-25): in the
-    body, or as one whole `rules`/`checks` entry."""
+    lines back exactly as stored: in the body, or as one whole `rules`/`checks`
+    entry."""
     arguments = arrange(monkeypatch, tmp_path)
 
     issue_claim.main([*arguments, "--json"])
@@ -9932,9 +9932,9 @@ def test_a_refused_parse_under_json_prints_the_invalid_usage_envelope(
 def test_a_refused_parse_without_json_keeps_the_usage_text(
     arguments: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """OUT-06's own Never clause: without `--json` the parser's refusal is
+    """OUT-06, OUT-09: without `--json` the parser's refusal is
     still argparse's own usage block and sentence on stderr, exit `2`, with
-    stdout untouched. An abbreviated option is one such refusal (OUT-09):
+    stdout untouched (OUT-06's own Never clause). An abbreviated option is one such refusal:
     `reset --conf --f` never stands for `--confirm --force-unreadable`, and
     `--jso` never asks for the envelope."""
     with pytest.raises(SystemExit) as exited:
