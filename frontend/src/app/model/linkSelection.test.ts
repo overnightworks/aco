@@ -37,25 +37,25 @@ test('an open card resolves to its card key', () => {
 	});
 });
 
-test.each([
-	['a ruled option line', { item: 12, line: 4 }, 'Diese Karte ist schon entschieden.'],
-	['a ruled yes/no line', { item: 13, line: 1 }, 'Diese Karte ist schon entschieden.'],
-	['a line the item does not hold', { item: 12, line: 9 }, 'Diese Karte gibt es nicht mehr.'],
-	['an item the board does not list', { item: 99, line: 1 }, 'Diese Karte gibt es nicht mehr.']
-])('%s resolves to a note', (_name, target, note) => {
-	expect(resolveLink([OPEN], { kind: 'card', repo: 'acme/widgets', ...target })).toEqual({
-		kind: 'note',
-		note
-	});
-});
+test('ABRD-191: a card ruled, gone or in an unreadable repo resolves to its one note', () => {
+	const unreadable = repo({ name: 'acme/widgets', error: 'HTTP 502', items: [], steps: [] });
+	const link = (item: number, line: number) =>
+		({ kind: 'card', repo: 'acme/widgets', item, line }) as const;
+	const resolved = [
+		resolveLink([OPEN], link(12, 4)),
+		resolveLink([OPEN], link(13, 1)),
+		resolveLink([OPEN], link(12, 9)),
+		resolveLink([OPEN], link(99, 1)),
+		resolveLink([unreadable], link(12, 3))
+	];
 
-test('a repository that could not be read resolves to the unreadable note', () => {
-	const failed = repo({ name: 'acme/widgets', error: 'HTTP 502', items: [], steps: [] });
-
-	expect(resolveLink([failed], { kind: 'card', repo: 'acme/widgets', item: 12, line: 3 })).toEqual({
-		kind: 'note',
-		note: 'Dieses Repo ist gerade nicht lesbar.'
-	});
+	expect(resolved.map((target) => (target.kind === 'note' ? target.note : target.kind))).toEqual([
+		'Diese Karte ist schon entschieden.',
+		'Diese Karte ist schon entschieden.',
+		'Diese Karte gibt es nicht mehr.',
+		'Diese Karte gibt es nicht mehr.',
+		'Dieses Repo ist gerade nicht lesbar.'
+	]);
 });
 
 test('a repository the board does not serve resolves to the gone note', () => {

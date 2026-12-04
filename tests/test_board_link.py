@@ -29,6 +29,7 @@ _TOKEN = "t" * 43
 def test_the_url_carries_the_token_and_the_selection_in_the_fragment(
     selection: board_link.CardLink | board_link.StepLink | None, expected: str
 ) -> None:
+    """ABRD-187."""
     assert board_link.board_url(8765, _TOKEN, selection) == expected
 
 

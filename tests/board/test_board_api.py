@@ -280,6 +280,7 @@ def _drip_slower_than_the_deadline(board: BoardClient, head: bytes) -> bytes:
 def test_an_api_body_not_complete_by_the_deadline_answers_408_as_json(
     repository: BoardForge, send_body: Callable[[BoardClient, bytes], bytes]
 ) -> None:
+    """ABRD-11."""
     port = decision_port(repository)
     with serving(port, request_deadline_seconds=0.2) as board:
         answer = send_body(
@@ -421,6 +422,7 @@ def test_every_answer_is_uncached_unreferred_framed_by_none_and_never_cross_orig
     content_type: str,
     allow: str | None,
 ) -> None:
+    """ABRD-12, ABRD-13, ABRD-22."""
     presented = board.token if presented_own_token else None
     response = board.call_api(
         method, path.format(token=board.token), body, presented=presented, headers=_ORIGIN_ELSEWHERE

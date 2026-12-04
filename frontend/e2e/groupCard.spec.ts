@@ -191,7 +191,7 @@ for (const viewport of [
 			await expect(undo(page).last()).toBeFocused();
 		});
 
-		test('ABRD-86: a pick answers its point alone: it waits, the other points stay open, and the card stays with the points left, renumbered', async ({
+		test('ABRD-86, ABRD-156: a pick answers its point alone: it waits, the other points stay open, and the card stays with the points left, renumbered', async ({
 			page
 		}, testInfo) => {
 			await arrangeCards();
@@ -263,7 +263,7 @@ for (const viewport of [
 			await expectDecidedAnswer(page, 'B — Weg B', BOARD_PICK_HOW);
 		});
 
-		test('ABRD-155: the stage stays on the card until its last point is stored, then leaves it, the third point alone showing the one-point layout', async ({
+		test('ABRD-155, ABRD-156: the stage stays on the card until its last point is stored, then leaves it, the third point alone showing the one-point layout', async ({
 			page
 		}) => {
 			await arrangeCards();

@@ -16,7 +16,7 @@ from board_fixtures import (
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
 
-from aco import cmd_board, workboard
+from aco import body, cmd_board, workboard
 from aco.workboard import BoardConfig
 
 CONTAINER = 120
@@ -90,6 +90,35 @@ def test_board_json_reads_a_container_with_only_a_foreign_open_child_as_waiting_
     )
 
 
+@pytest.mark.parametrize(
+    "kind",
+    [
+        pytest.param(None, id="no-kind"),
+        pytest.param(body.ItemKind.TASK, id="non-container-kind"),
+    ],
+)
+def test_board_json_never_guesses_a_container_from_child_counts_alone(
+    kind: body.ItemKind | None,
+) -> None:
+    """BOARD-08: no `container` kind, so `container` is `null` despite child counts. E-BOARD-03."""
+    counted = board_issue(
+        CONTAINER,
+        "Counted",
+        complete_contract("Cut it."),
+        kind=kind,
+        children_closed=1,
+        children_total=2,
+    )
+    projected = projected_board(
+        (counted,), (), (), (), BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
+    )
+
+    payload = cmd_board.board_payload(projected)
+
+    items = cast("list[dict[str, object]]", payload["items"])
+    assert items[0]["container"] is None
+
+
 @pytest.fixture
 def checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     """The current directory is a board checkout; returns its forge repository."""
@@ -113,7 +142,7 @@ def test_board_url_prints_the_link_and_nothing_else(
     arguments: list[str],
     suffix: str,
 ) -> None:
-    """Spec: BOARD-62, BOARD-64"""
+    """Spec: ABRD-187, BOARD-62, BOARD-64"""
     run = run_cli(["board", "--url", *arguments], capsys)
 
     assert (run.status, run.stderr) == (0, "")

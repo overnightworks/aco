@@ -97,7 +97,7 @@ for (const viewport of [
 	test.describe(`${viewport.width}px picture enlargement`, () => {
 		test.use({ viewport });
 
-		test('TODAY opens in a dialog with its caption, and Close or Esc returns focus to it', async ({
+		test('ABRD-43: TODAY opens in a dialog with its caption, and Close or Esc returns focus to it', async ({
 			page
 		}, testInfo) => {
 			const card = await openCard(page, phone);
