@@ -73,9 +73,7 @@ def test_parse_claim_toml_rejects_a_missing_required_key() -> None:
 @pytest.mark.parametrize("corrupted", [CLAIM_BASE, TIP], ids=["base", "opened-commit"])
 def test_parse_claim_toml_rejects_a_malformed_commit_id(corrupted: protocol.ObjectId) -> None:
     """Spec: CLAIM-62."""
-    content = state_files.serialize_claim_toml(_sample_claim()).replace(
-        str(corrupted), "not-a-sha"
-    )
+    content = state_files.serialize_claim_toml(_sample_claim()).replace(str(corrupted), "not-a-sha")
 
     with pytest.raises(protocol.MalformedStateTreeError, match="malformed commit id"):
         state_files.parse_claim_toml(content, key="issue-42", tip=_OTHER_TIP)
