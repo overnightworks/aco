@@ -1,5 +1,5 @@
-"""Where `aco next` advises `claim` and where `start`, the cut it proposes for a nested
-container's row, and the claim it advises for a one-row item, run as printed, on real checkouts.
+"""Where `aco next` advises `start`, the cut it proposes for a nested
+container's row, and the start it advises for a one-row item, run as printed, on real checkouts.
 The forge is the only fake."""
 
 from collections.abc import Callable
@@ -26,7 +26,6 @@ NESTED = 299
 NESTED_LANE_BRANCH = "codex/issue-299-nested-epic"
 ROW_SCOPE = ("docs/nested.md", "src/it's here.py")
 RUN_FROM_THE_PRIMARY = "Run: aco start 72 --slug=ship-it\n"
-RUN_FROM_A_LANE = "Run: aco claim 72\n"
 
 
 @pytest.fixture
@@ -68,7 +67,7 @@ def primary_on_a_feature_branch(clone: Path) -> Path:
     ("arrange", "expected"),
     [
         pytest.param(lambda clone: clone, RUN_FROM_THE_PRIMARY, id="primary-on-the-trunk"),
-        pytest.param(lane_worktree, RUN_FROM_A_LANE, id="linked-worktree-on-a-lane-branch"),
+        pytest.param(lane_worktree, RUN_FROM_THE_PRIMARY, id="linked-worktree-on-a-lane-branch"),
         pytest.param(
             primary_on_a_feature_branch, RUN_FROM_THE_PRIMARY, id="primary-on-a-feature-branch"
         ),
@@ -76,14 +75,14 @@ def primary_on_a_feature_branch(clone: Path) -> Path:
         pytest.param(trunk_lane, RUN_FROM_THE_PRIMARY, id="linked-worktree-on-the-trunk-branch"),
     ],
 )
-def test_next_advises_claim_only_in_a_linked_worktree_on_a_lane_branch(
+def test_next_advises_start_from_every_kind_of_checkout(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     github_clone: Path,
     arrange: Callable[[Path], Path],
     expected: str,
 ) -> None:
-    """Spec: NEXT-02, NEXT-41."""
+    """Spec: NEXT-02."""
     monkeypatch.chdir(arrange(github_clone))
 
     stdout = run_cli(["next"], capsys).expect_success()
@@ -127,14 +126,17 @@ def serve_nested_container(monkeypatch: pytest.MonkeyPatch, nested: Issue) -> Fa
 
 
 @pytest.mark.parametrize(
-    ("top_level_scope", "expected_claim"),
+    ("top_level_scope", "expected_start"),
     [
         pytest.param(
             None,
-            "aco claim 299 --scope=docs/nested.md --scope='src/it'\"'\"'s here.py'",
+            "aco start 299 --slug=nested-epic --scope=docs/nested.md "
+            "--scope='src/it'\"'\"'s here.py'",
             id="row-scope-only",
         ),
-        pytest.param(("docs/top.md",), "aco claim 299", id="own-top-level-scope"),
+        pytest.param(
+            ("docs/top.md",), "aco start 299 --slug=nested-epic", id="own-top-level-scope"
+        ),
     ],
 )
 def test_next_proposes_a_nested_rows_cut_and_names_a_one_row_items_exact_scope(
@@ -144,7 +146,7 @@ def test_next_proposes_a_nested_rows_cut_and_names_a_one_row_items_exact_scope(
     bare_remote: Path,
     tmp_path: Path,
     top_level_scope: tuple[str, ...] | None,
-    expected_claim: str,
+    expected_start: str,
 ) -> None:
     """Spec: NEXT-03, NEXT-27, NEXT-30, NEXT-71, NEXT-16."""
     assert_github_world(github_clone, bare_remote)
@@ -164,19 +166,19 @@ def test_next_proposes_a_nested_rows_cut_and_names_a_one_row_items_exact_scope(
     after_retype = run_cli(["next"], capsys)
     assert after_retype.status == 0, after_retype.stderr
     run_line = after_retype.stdout.split("\nRun: ", 1)[1].splitlines()[0]
-    bash_status, claim_arguments = arguments_bash_hands_aco(run_line, tmp_path)
-    claimed = run_cli(claim_arguments, capsys)
+    bash_status, start_arguments = arguments_bash_hands_aco(run_line, tmp_path)
+    started = run_cli(start_arguments, capsys)
 
     assert before_retype.stdout.startswith(
         f"cut_slice #{NESTED}: Scheibe Z\nNext: aco cut {NESTED}\n"
     )
-    assert run_line == expected_claim
+    assert run_line == expected_start
     assert "\nparallel: none\nscope unknown: none\n" in after_retype.stdout
-    assert (before_retype.status, after_retype.status, bash_status, claimed.status) == (
+    assert (before_retype.status, after_retype.status, bash_status, started.status) == (
         0,
         0,
         0,
         0,
-    ), claimed.stderr
+    ), started.stderr
     state = store.peek_state(worktree=lane, remote=str(bare_remote))
     assert tuple(claim.scope for claim in state.claims.values()) == (top_level_scope or ROW_SCOPE,)

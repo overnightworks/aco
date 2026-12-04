@@ -1,5 +1,5 @@
-"""`aco adopt` through the real CLI (`docs/specs/adopt.spec.md`): its refusals, the build, the
-claim, the body write and the holder's rerun."""
+"""`aco start --pr` through the real CLI (`docs/specs/adopt.spec.md`): its refusals, the build, the
+claim, the body write and the holder's rerun; `aco adopt` runs the same adoption."""
 
 import json
 import re
@@ -55,7 +55,7 @@ def _fail_on_claim_state_read(monkeypatch: pytest.MonkeyPatch) -> None:
     [
         pytest.param(
             lambda world: track_board_config(world.clone, 'storage = "state-ref"\n'),
-            "aco adopt is a github command; storage = state-ref has no pull requests to adopt",
+            "aco start --pr is a github command; storage = state-ref has no pull requests to adopt",
             False,
             id="cell-1-state-ref",
         ),
@@ -90,56 +90,6 @@ def test_adopt_judges_the_pull_request_before_it_reads_any_claim_state(
     assert world.effects() == before
 
 
-@pytest.mark.parametrize(
-    ("arguments", "usage_error"),
-    [
-        pytest.param(
-            ["45", "--no-item", "chore"],
-            "aco adopt: error: argument --no-item: invalid choice: 'chore' (choose from",
-            id="cell-2-unknown-kind",
-        ),
-        pytest.param(
-            ["45"],
-            "aco adopt: error: the following arguments are required: --no-item",
-            id="cell-3-no-kind",
-        ),
-        pytest.param(
-            ["45", "46", "--no-item", "deps"],
-            "aco: error: unrecognized arguments: 46",
-            id="cell-4-two-pull-requests",
-        ),
-        pytest.param(
-            ["0", "--no-item", "deps"],
-            "aco adopt: error: argument pull_request: 0 is not a positive number",
-            id="cell-19-zero",
-        ),
-        pytest.param(
-            ["-1", "--no-item", "deps"],
-            "aco adopt: error: argument pull_request: -1 is not a positive number",
-            id="cell-20-negative",
-        ),
-        pytest.param(
-            ["abc", "--no-item", "deps"],
-            "aco adopt: error: argument pull_request: invalid int value: 'abc'",
-            id="cell-26-text",
-        ),
-    ],
-)
-def test_adopt_refuses_a_malformed_command_line_at_the_parser(
-    world: AdoptionWorld,
-    capsys: pytest.CaptureFixture[str],
-    arguments: list[str],
-    usage_error: str,
-) -> None:
-    """Spec: ADOPT-08 -- argparse's usage block and sentence, no forge read."""
-    result = run_cli(["adopt", *arguments], capsys)
-
-    assert (result.status, result.stdout) == (2, "")
-    assert result.stderr.startswith("usage: aco ")
-    assert result.stderr.splitlines()[-1].startswith(usage_error)
-    assert world.forge.requests == 0
-
-
 def _no_agent_identity(world: AdoptionWorld, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(checkout.ACO_AGENT_ENV)
 
@@ -151,6 +101,12 @@ def _no_agent_identity_and_a_state_ref_pin(
     track_board_config(world.clone, 'storage = "state-ref"\n')
 
 
+def _assert_start_identity_required(message: str) -> None:
+    assert (
+        message == f"ERROR: branch prefix is required: set {checkout.IDENTITY_ENVIRONMENT_ORDER}\n"
+    )
+
+
 def _assert_invalid_agent_message(message: str) -> None:
     assert message == "ERROR: agent must be one bounded non-empty line\n"
 
@@ -158,18 +114,12 @@ def _assert_invalid_agent_message(message: str) -> None:
 @pytest.mark.parametrize(
     ("arrange", "arguments", "assert_message"),
     [
-        pytest.param(_no_agent_identity, (), assert_missing_identity_message, id="missing"),
+        pytest.param(_no_agent_identity, (), _assert_start_identity_required, id="missing"),
         pytest.param(
             _no_agent_identity_and_a_state_ref_pin,
             (),
-            assert_missing_identity_message,
+            _assert_start_identity_required,
             id="missing-beside-a-state-ref-pin",
-        ),
-        pytest.param(
-            lambda _world, _monkeypatch: None,
-            ("--agent", " Ada"),
-            _assert_invalid_agent_message,
-            id="invalid-agent-option",
         ),
         pytest.param(
             lambda world, monkeypatch: (
@@ -182,7 +132,7 @@ def _assert_invalid_agent_message(message: str) -> None:
         ),
     ],
 )
-def test_adopt_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_the_pull_request(
+def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_the_pull_request(
     world: AdoptionWorld,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -190,7 +140,7 @@ def test_adopt_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_the
     arguments: tuple[str, ...],
     assert_message: Callable[[str], None],
 ) -> None:
-    """Spec: OUT-05 (checks, in order) -- a missing or invalid identity from `--agent` or the
+    """Spec: OUT-05 (checks, in order) -- a missing or invalid identity from the
     environment refuses first, before the storage pin and before any forge read, and writes
     nothing."""
     arrange(world, monkeypatch)
@@ -203,6 +153,23 @@ def test_adopt_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_the
     assert world.forge.requests == 0
     assert world.forge.issue_reference_lookups == []
     assert world.effects() == before
+
+
+def test_the_frozen_adopt_command_runs_the_adoption_of_start_pr_and_takes_its_agent_option(
+    world: AdoptionWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: OUT-05, ADOPT-20 -- `aco adopt` stays beside `start --pr`: it refuses a missing
+    identity naming `--agent`, and with the option adopts the pull request as `start --pr` does."""
+    monkeypatch.delenv(checkout.ACO_AGENT_ENV)
+    refused = run_cli(["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", "deps"], capsys)
+
+    adopted = run_cli(
+        ["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", "deps", "--agent", "Ada"], capsys
+    )
+
+    assert (refused.status, adopted.status, adopted.stderr) == (2, 0, "")
+    assert_missing_identity_message(refused.stderr)
+    assert adopted_claim(world).agent == "Ada"
 
 
 def _claim_the_branch_as(
@@ -292,22 +259,19 @@ def _list_files_named(count: int) -> Callable[[AdoptionWorld], None]:
         pytest.param(
             lambda world: world.pull_request_directory.mkdir(parents=True),
             "deps",
-            "{pull_request_directory} already exists; remove it, "
-            f"then adopt pull request #{ADOPTED_PULL_REQUEST} again",
+            "{pull_request_directory} already exists; remove it, then run start again",
             id="cell-10-directory-in-the-way",
         ),
         pytest.param(
             _occupy_the_pull_request_path_with_a_dangling_symlink,
             "deps",
-            "{pull_request_directory} already exists; remove it, "
-            f"then adopt pull request #{ADOPTED_PULL_REQUEST} again",
+            "{pull_request_directory} already exists; remove it, then run start again",
             id="cell-22-dangling-symlink-in-the-way",
         ),
         pytest.param(
             lambda world: real_git(world.clone, "branch", ADOPTED_BRANCH),
             "deps",
-            f"branch '{ADOPTED_BRANCH}' already exists here; remove it, "
-            f"then adopt pull request #{ADOPTED_PULL_REQUEST} again",
+            f"branch '{ADOPTED_BRANCH}' already exists here; remove it, then run start again",
             id="cell-11-local-branch",
         ),
         pytest.param(
@@ -319,13 +283,13 @@ def _list_files_named(count: int) -> Callable[[AdoptionWorld], None]:
         pytest.param(
             lambda world: publish_branch_tip(world.clone, "moved"),
             "deps",
-            f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run adopt again",
+            f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again",
             id="cell-13-tip-moved",
         ),
         pytest.param(
             lambda world: real_git(world.clone, "push", "-q", "origin", f":{ADOPTED_BRANCH}"),
             "deps",
-            f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run adopt again",
+            f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again",
             id="cell-23-head-branch-gone-from-the-remote",
         ),
         pytest.param(
@@ -406,7 +370,7 @@ def test_adopt_refuses_a_head_branch_that_moved_around_its_fetch(
 
     result = adopt(capsys, kind="deps")
 
-    assert result.stderr == refusal_line("moved while adopt read it; run adopt again")
+    assert result.stderr == refusal_line("moved while adopt read it; run start again")
 
 
 def test_adopt_refuses_in_a_linked_worktree_whose_git_directory_names_no_checkout(
@@ -415,7 +379,7 @@ def test_adopt_refuses_in_a_linked_worktree_whose_git_directory_names_no_checkou
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: ADOPT-15 -- START-24's sentence, with `adopt` named."""
+    """Spec: START-24 -- its sentence, with `start` named."""
     kept_elsewhere = tmp_path / "kept-elsewhere"
     real_git(
         tmp_path,
@@ -436,7 +400,7 @@ def test_adopt_refuses_in_a_linked_worktree_whose_git_directory_names_no_checkou
     assert (result.status, result.stdout) == (2, "")
     assert re.fullmatch(
         r"ERROR: main checkout unknown: git directory .* names no checkout; "
-        r"run adopt from the main checkout\n",
+        r"run start from the main checkout\n",
         result.stderr,
     )
     assert world.forge.requests == 0
@@ -567,7 +531,7 @@ def test_adopt_refuses_as_moved_when_the_remote_deletes_the_head_branch_during_t
 
     result = adopt(capsys)
 
-    sentence = f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run adopt again"
+    sentence = f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again"
     assert (result.status, result.stdout, result.stderr) == (2, "", f"ERROR: {sentence}\n")
     assert world.effects() == before
 
@@ -604,7 +568,7 @@ def test_adopt_judges_the_main_checkouts_pin_when_a_linked_worktree_pins_state_r
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: ADOPT-15, Never -- a linked worktree's own `.aco/board.toml` is never read."""
+    """Spec: START-24, Never -- a linked worktree's own `.aco/board.toml` is never read."""
     lane = tmp_path / "linked-lane"
     real_git(world.clone, "worktree", "add", "-q", str(lane), "-b", "linked-lane")
     (lane / ".aco" / "board.toml").write_text('storage = "state-ref"\n')
@@ -684,7 +648,7 @@ def _claimed_line(claim: protocol.ActiveClaim) -> str:
 def _removed_pair(world: AdoptionWorld) -> str:
     return (
         f"removed worktree {world.pull_request_directory} and branch "
-        f"'{ADOPTED_BRANCH}' this adopt created\n"
+        f"'{ADOPTED_BRANCH}' this start created\n"
     )
 
 
@@ -693,9 +657,9 @@ def test_adopt_builds_the_lane_claims_the_branch_and_appends_the_line(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Spec: ADOPT-20, ADOPT-12, ADOPT-14 (cell 20) -- a pull request that passes every check
-    is adopted: the worktree on the head branch, the exclusive claim at the head with the
-    overlap noted, one body write, the branch untouched."""
+    """Spec: START-38, ADOPT-20, ADOPT-12, ADOPT-14 (cell 20) -- a pull request that passes
+    every check is adopted by `start --pr`: the worktree on the head branch, the exclusive
+    claim at the head with the overlap noted, one body write, the branch untouched."""
     _claim_the_branch_as(
         "Bob",
         protocol.IssueIdentity(9),
@@ -919,7 +883,7 @@ def _a_claim_lands_between_the_observation_and_the_push(
     [
         pytest.param(
             _move_the_remote_tracking_ref_before_the_build,
-            refusal_line("moved while adopt read it; run adopt again"),
+            refusal_line("moved while adopt read it; run start again"),
             [],
             id="cell-23-built-head-differs",
         ),
@@ -994,8 +958,7 @@ def _the_claim_push_is_sent(
             False,
             2,
             "",
-            "ERROR: {pull_request_directory} already exists; remove it, "
-            f"then adopt pull request #{ADOPTED_PULL_REQUEST} again\n",
+            "ERROR: {pull_request_directory} already exists; remove it, then run start again\n",
             id="cell-28-rerun-names-the-kept-pair-of-a-missing-claim",
         ),
     ],
@@ -1021,7 +984,7 @@ def test_adopt_keeps_the_pair_of_an_unknown_claim_outcome_and_a_rerun_settles_it
     assert first.stderr.endswith(
         "the claim's push was sent, its outcome unknown; worktree "
         f"{world.pull_request_directory} and branch '{ADOPTED_BRANCH}' kept; "
-        "run adopt again to resume it\n"
+        "run start again to resume it\n"
     )
     assert world.pull_request_directory.is_dir()
     assert world.forge.body_writes == []
@@ -1075,7 +1038,7 @@ _the_write_times_out_after_it_landed = partial(
         pytest.param(
             partial(_the_re_read_serves, forge.ForgeTransientError("timeout")),
             refusal_line(
-                "body could not be read before writing (timeout); the claim stands; run adopt again"
+                "body could not be read before writing (timeout); the claim stands; run start again"
             ),
             [],
             id="cell-30b-re-read-fails",
@@ -1083,7 +1046,7 @@ _the_write_times_out_after_it_landed = partial(
         pytest.param(
             _the_forge_refuses_the_write,
             refusal_line(
-                "body not written (HTTP 403); the claim stands; run adopt again, or release it"
+                "body not written (HTTP 403); the claim stands; run start again, or release it"
             ),
             [],
             id="cell-31-write-refused",
@@ -1091,7 +1054,7 @@ _the_write_times_out_after_it_landed = partial(
         pytest.param(
             _the_write_times_out_after_it_landed,
             refusal_line(
-                "body write sent, outcome unknown (timeout); the claim stands; run adopt again"
+                "body write sent, outcome unknown (timeout); the claim stands; run start again"
             ),
             [ADOPTED_BODY],
             id="cell-32-write-times-out",
@@ -1100,7 +1063,7 @@ _the_write_times_out_after_it_landed = partial(
             _the_check_finds("ghost", kept=False),
             refusal_line(
                 "body written, but overwritten in the meantime by ghost at "
-                "2026-11-08T10:05:00Z; the claim stands; run adopt again"
+                "2026-11-08T10:05:00Z; the claim stands; run start again"
             ),
             [ADOPTED_BODY],
             id="cell-33-overwritten-in-the-meantime",
@@ -1119,7 +1082,7 @@ _the_write_times_out_after_it_landed = partial(
                 _the_write_fails_with,
                 forge.ForgeBodyNotVerifiedError(ADOPTED_PULL_REQUEST, "timeout"),
             ),
-            refusal_line("body written, not verified (timeout); the claim stands; run adopt again"),
+            refusal_line("body written, not verified (timeout); the claim stands; run start again"),
             [ADOPTED_BODY],
             id="cell-34-not-verified",
         ),
@@ -1256,7 +1219,7 @@ def test_adopt_keeps_the_words_around_an_overlong_forge_error_and_escapes_it(
     assert result.stderr.startswith(
         f"ERROR: pull request #{ADOPTED_PULL_REQUEST} body not written (gone\\x1b[31mxxx"
     )
-    assert result.stderr.endswith("…); the claim stands; run adopt again, or release it\n")
+    assert result.stderr.endswith("…); the claim stands; run start again, or release it\n")
     assert len(result.stderr) == 201
 
 

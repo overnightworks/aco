@@ -11,8 +11,9 @@ from cli_fixtures import (
     set_agent_identity_env,
 )
 from github_fixtures import FakeForge, serve_forge
+from store_fixtures import refuse_every_state_write
 
-from aco import checkout, forge, protocol, store, workboard
+from aco import checkout, forge, store, workboard
 from aco import cli as issue_claim
 
 _BRANCH = "codex/issue-314-fresh-slug-title"
@@ -100,10 +101,7 @@ def test_a_refusal_after_the_build_removes_the_lane_while_the_main_checkout_stan
     real_git(other, "commit", "-q", "--allow-empty", "-m", "the trunk moves on")
     real_git(other, "push", "-q", "origin", "HEAD:main")
 
-    def refuse_the_write(**_arguments: object) -> protocol.ClaimState:
-        raise protocol.ClaimUnavailableError("the store refuses")
-
-    monkeypatch.setattr(store, "commit_transition", refuse_the_write)
+    refuse_every_state_write(monkeypatch)
 
     assert _start() == 2
 

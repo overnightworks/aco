@@ -53,6 +53,7 @@ from . import (
     workboard,
 )
 from .session import RunContext
+from .usage import ITEM_REF_HELP, OUT_OF_ORDER_HELP, WHOLE_HELP, positive_int
 
 NEXT_PULL_DESCRIPTION = (
     "Name the one next action: pull, cut, check or close an item. Pulling is not "
@@ -67,23 +68,7 @@ CLAIM_DESCRIPTION = (
     "worktree on a non-main branch, the tree is clean, and every --scope value is "
     "a repository-relative path."
 )
-WHOLE_HELP = (
-    "one sentence why this wide scope does not split; required for more than "
-    "three paths, any directory, or, once the repository has at least twelve "
-    "versioned files, more than a quarter of them"
-)
 NOT_A_TWIN_HELP = "create even though an open or recently closed issue carries a similar title"
-START_DESCRIPTION = (
-    "Creates the item's linked worktree and branch from the canonical remote's own trunk "
-    "when neither exists yet, then claims it exactly as aco claim would; a second call "
-    "against the same worktree only claims, or reports the live claim."
-)
-# Shared by `claim` and `start`: CLM-09's own contract, spelled once so `start`'s pass-through
-# help text can never drift from what `claim` does with the flag (the reason is never stored).
-OUT_OF_ORDER_HELP = (
-    "refuses a claim without a reason when a higher-priority actionable item is free or "
-    "an open blocker remains; the reason is never stored, only downgrading the check"
-)
 
 LANE_ISSUE_HELP = "omit for lane mode, derived from a docs/ or fix/ checkout branch"
 LANE_LOOKUP_HELP = "omit for lane mode: a docs/ or fix/ branch, or one holding a live lane claim"
@@ -104,7 +89,6 @@ ROLE_ON_LIVE_CLAIM_HELP = (
     "the acting role; the selected claim's own role when omitted, and required to be "
     "coordinator with --coordinator-override"
 )
-ITEM_REF_HELP = "an item, as aco-xxxxxx, #n, or the bare number n"
 
 
 def _add_bootstrap_parser(commands: usage.Subcommands, name: str) -> None:
@@ -165,32 +149,6 @@ def _add_next_parser(commands: usage.Subcommands, name: str) -> None:
         ),
     )
     report.add_json_flag(next_command)
-
-
-def _add_start_parser(commands: usage.Subcommands, name: str) -> None:
-    start = commands.add_parser(
-        name,
-        help="create an item's linked worktree and branch, then claim it",
-        description=START_DESCRIPTION,
-    )
-    start.add_argument("item", type=workboard.parse_item_reference, help=ITEM_REF_HELP)
-    start.add_argument(
-        "--scope",
-        action="append",
-        help=(
-            "a repository-relative path; repeat --scope for more than one path; the item's "
-            "own body scope when omitted"
-        ),
-    )
-    start.add_argument(
-        "--slug",
-        help=(
-            "the worktree/branch slug; derived from the item's title (lowercase, at most "
-            "40 characters) when omitted"
-        ),
-    )
-    start.add_argument("--whole", metavar="REASON", help=WHOLE_HELP)
-    start.add_argument("--out-of-order", metavar="REASON", help=OUT_OF_ORDER_HELP)
 
 
 def _add_claim_parser(commands: usage.Subcommands, name: str) -> None:
@@ -324,16 +282,6 @@ def _add_land_parser(commands: usage.Subcommands, name: str) -> None:
             "worktree whose branch is already merged is removed"
         ),
     )
-
-
-def positive_int(text: str) -> int:
-    try:
-        number = int(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"invalid int value: {text!r}") from None
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"{text} is not a positive number")
-    return number
 
 
 def _add_adopt_parser(commands: usage.Subcommands, name: str) -> None:
@@ -599,6 +547,15 @@ class RepositoryCommand:
     resolves_agent: bool = False
 
 
+def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
+    """`start --pr` runs the adoption `adopt` runs, for this session's own identity; `cli`
+    chooses because a command never imports another (START-38)."""
+    if cmd_start.form(parsed) is not cmd_start.Form.PULL_REQUEST:
+        return cmd_start.run(parsed, context)
+    parsed.agent = checkout.required_session_agent()
+    return cmd_adopt.run(parsed, context)
+
+
 COMMANDS: dict[str, RepositoryCommand] = {
     "bootstrap": RepositoryCommand(
         _add_bootstrap_parser, lambda _parsed, context: cmd_bootstrap.run(context)
@@ -612,7 +569,7 @@ COMMANDS: dict[str, RepositoryCommand] = {
     "fleet-plans": RepositoryCommand(cmd_fleet_plans.add_parser, cmd_fleet_plans.run),
     "stats": RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
     "next": RepositoryCommand(_add_next_parser, cmd_next.run),
-    "start": RepositoryCommand(_add_start_parser, cmd_start.run),
+    "start": RepositoryCommand(cmd_start.add_parser, _run_start),
     "claim": RepositoryCommand(_add_claim_parser, cmd_claim.run, resolves_agent=True),
     "release": RepositoryCommand(_add_release_parser, cmd_release.run, resolves_agent=True),
     "land": RepositoryCommand(_add_land_parser, cmd_land.run, resolves_agent=True),

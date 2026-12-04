@@ -1320,10 +1320,8 @@ def session_agent() -> str | None:
     return None
 
 
-# One owner for `start`'s own path/branch naming scheme: the
-# same `<repo>-worktrees/issue-<n>-<slug>` / `<prefix>/issue-<n>-<slug>`
-# shape `ISOLATED_WORKTREE_RECIPE` already spells out by hand, so a lane
-# directory `start` creates looks exactly like one a person typed.
+# One owner for `start`'s own path/branch naming scheme: the same shape
+# `ISOLATED_WORKTREE_RECIPE` spells out by hand.
 _SLUG_MAX_LENGTH = 40
 _SLUG_COLLAPSE_PATTERN = re.compile(r"[^a-z0-9]+")
 
@@ -1352,28 +1350,30 @@ SLUG_SHAPE_RULE = (
 _SLUG_SHAPE_PATTERN = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
-def validate_slug(slug: str) -> str:
+def validate_slug(slug: str, *, subject: str = "--slug") -> str:
     """`slug`, refused by name when it does not match the shape
-    `slug_from_title` itself always produces:
-    `--slug` is never sanitized the way a derived slug is, so a value with
-    uppercase letters, punctuation, or a leading/trailing/doubled `-` is
-    refused outright rather than silently accepted into a worktree path and
-    branch name a derived slug could never produce."""
+    `slug_from_title` always produces: a given slug is never sanitized the
+    way a derived one is, so uppercase letters, punctuation, or a
+    leading/trailing/doubled `-` never reach a worktree path or branch name.
+    `subject` names where the slug came from."""
     if len(slug) > _SLUG_MAX_LENGTH or _SLUG_SHAPE_PATTERN.fullmatch(slug) is None:
-        raise ClaimError(f"--slug must be {SLUG_SHAPE_RULE}")
+        raise ClaimError(f"{subject} must be {SLUG_SHAPE_RULE}")
     return slug
 
 
-def branch_prefix_for_identity() -> str:
-    """`start`'s own branch prefix: `session_agent`'s own
-    identity rendered as a short git-branch-safe token -- its first word,
-    lowercased (`"Claude head (coordinator)"` -> `"claude"`, `"Grok <id>"`
-    -> `"grok"`); refused when none resolves, since a worktree/branch
-    scheme needs a real name, never a guess."""
+def required_session_agent() -> str:
+    """This session's own identity, refused when none resolves: a worktree,
+    branch or claim needs a real name, never a guess (START-03)."""
     agent = session_agent()
     if agent is None:
         raise ClaimError(f"branch prefix is required: set {IDENTITY_ENVIRONMENT_ORDER}")
-    return agent.split()[0].lower()
+    return agent
+
+
+def branch_prefix_for_identity() -> str:
+    """`start`'s own branch prefix: the identity's first word, lowercased
+    (`"Claude head (coordinator)"` -> `"claude"`, `"Grok <id>"` -> `"grok"`)."""
+    return required_session_agent().split()[0].lower()
 
 
 def refuse_unsafe_start_branch(branch: str, *, prefix: str) -> None:
@@ -1468,10 +1468,17 @@ def create_linked_worktree(
         raise ClaimError(process.git_failure_detail(result))
 
 
-# One owner for `existing_start_worktree`'s two naming-collision repair
-# clauses (Sonar S1192): a stray branch with no worktree of its own and an
-# existing worktree checked out on the wrong branch share the identical fix.
-_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR = "remove it, or pass --slug to choose a different worktree"
+@dataclass(frozen=True)
+class StartNaming:
+    """How `existing_start_worktree` words its naming collisions for one form of `start`:
+    whose worktree the branch would be, and the repair that form really accepts."""
+
+    owner: str
+    repair: str
+
+
+ITEM_NAMING = StartNaming("item's", "remove it, or pass --slug to choose a different worktree")
+BRANCH_NAMING = StartNaming("lane's", "remove it, or pass another --branch")
 
 
 def _own_common_directory() -> Path:
@@ -1525,36 +1532,31 @@ def _configured_worktree(*, directory: Path) -> str | None:
     return result.stdout.decode().strip()
 
 
-def _refuse_foreign_worktree(path: Path, existing: PathCheckout) -> None:
-    """Refuse to resume `existing` -- already resolved at `path` -- unless
-    it is a linked worktree of this same repository: the caller's own common git directory, read
-    from its own
-    cwd since `existing_start_worktree` always runs from the repository
-    it is building a sibling worktree for, must equal `existing`'s; a clean
-    linked worktree from a different repository that merely happens to sit
-    on the same branch name must never be adopted as this item's own.
+def _refuse_foreign_worktree(path: Path, existing: PathCheckout, naming: StartNaming) -> None:
+    """Refuse to resume `existing` -- already resolved at `path` -- unless it is a
+    linked worktree of this same repository: the caller's own common git directory
+    (`existing_start_worktree` runs from the repository it builds a sibling for)
+    must equal `existing`'s, so a clean worktree of another repository on the same
+    branch name is never adopted.
     """
     if existing.toplevel != path.resolve():
         raise ClaimError(
             f"worktree {path} is not a checkout root by itself (its own toplevel is "
-            f"{existing.toplevel}); {_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+            f"{existing.toplevel}); {naming.repair}"
         )
     if existing.kind is not CheckoutKind.LINKED_WORKTREE:
         raise ClaimError(
             f"worktree {path} is a repository's own main checkout, not a linked worktree; "
-            f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+            f"{naming.repair}"
         )
     if existing.common_directory != _own_common_directory():
-        raise ClaimError(
-            f"worktree {path} belongs to a different repository; "
-            f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
-        )
+        raise ClaimError(f"worktree {path} belongs to a different repository; {naming.repair}")
 
 
 NOT_A_WORKTREE_REFUSAL = "path exists and is not a worktree of this repository"
 
 
-def existing_start_worktree(path: Path, branch: str) -> bool:
+def existing_start_worktree(path: Path, branch: str, naming: StartNaming) -> bool:
     """Whether a prior `start`'s own worktree already stands at `path`,
     validated for resume, or nothing does and `start` may
     build there (it checks its claim first, so this only
@@ -1564,28 +1566,26 @@ def existing_start_worktree(path: Path, branch: str) -> bool:
     already at `path` has a detached HEAD (naming the git command that
     attaches it to `branch`), when a worktree already at `path` is dirty,
     or when something -- empty or not -- already sits at `path` without
-    being a worktree of this repository at all (`git worktree add` must never be left to adopt, and
-    potentially remove, an existing directory nobody offered up for
-    this)."""
+    being a worktree of this repository (`git worktree add` must never
+    adopt, and potentially remove, a directory nobody offered up)."""
     if not path.exists():
         if branch_exists(branch):
             raise ClaimError(
-                f"branch {branch!r} already exists and is not this item's worktree; "
-                f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+                f"branch {branch!r} already exists and is not this {naming.owner} worktree; "
+                f"{naming.repair}"
             )
         return False
     existing = resolve_path_checkout(path)
     if existing is None:
         raise ClaimError(NOT_A_WORKTREE_REFUSAL)
-    _refuse_foreign_worktree(path, existing)
+    _refuse_foreign_worktree(path, existing, naming)
     if is_detached_head(existing.branch):
         raise ClaimError(
             f"worktree {path} has a detached HEAD; run {_attach_command(path, branch)} first"
         )
     if existing.branch != branch:
         raise ClaimError(
-            f"worktree {path} exists on branch {existing.branch!r}, not {branch!r}; "
-            f"{_CHOOSE_A_DIFFERENT_WORKTREE_REPAIR}"
+            f"worktree {path} exists on branch {existing.branch!r}, not {branch!r}; {naming.repair}"
         )
     dirty = git_output(["status", "--porcelain"], directory=path)
     if dirty:

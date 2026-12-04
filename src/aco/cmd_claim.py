@@ -454,7 +454,7 @@ def _matching_store_claim(
     return None
 
 
-_LANE_CLAIM_SCOPE_REQUIRED = "lane claim requires --scope; a lane names no item to derive it from"
+LANE_CLAIM_SCOPE_REQUIRED = "lane claim requires --scope; a lane names no item to derive it from"
 
 
 _CLAIM_SCOPE_MISSING = "item names no scope; pass --scope"
@@ -832,7 +832,7 @@ def checked_claim(
     trunk before its worktree exists, or the HEAD of a lane worktree that
     already stands); the session's own checkout otherwise."""
     if isinstance(requested.identity, protocol.LaneIdentity) and not requested.scope:
-        raise protocol.ClaimUnavailableError(_LANE_CLAIM_SCOPE_REQUIRED)
+        raise protocol.ClaimUnavailableError(LANE_CLAIM_SCOPE_REQUIRED)
     open_by_number: dict[int, workboard.Issue] | None = None
     if requested.scope or not isinstance(requested.identity, protocol.IssueIdentity):
         # Scope already final (given, or a lane's own required value): the

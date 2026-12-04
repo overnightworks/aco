@@ -51,10 +51,9 @@ def _next_action_command(
     command for the same action. `close_container` has none: there is no
     command to run, and neither grammar invents one.
 
-    A `workboard.WorkItemAction` is `claim` where `next` runs in a checkout `claim`
-    accepts (`site.claims_in_place`), else `start` with the slug `start` itself
-    derives from the title, so the advice runs as printed from
-    the default branch's checkout too. Either drops `--scope` entirely for
+    A `workboard.WorkItemAction` is `start` with the slug `start` itself
+    derives from the title, so the advice runs as printed from any checkout.
+    It drops `--scope` entirely for
     an item carrying its own top-level `scope`; an item whose one `[[slice]]` row names paths claims
     exactly those; only an item naming neither still prints the
     placeholder, alongside `_SCOPE_UNKNOWN_NOTE`. A scope the width gate
@@ -66,8 +65,6 @@ def _next_action_command(
         return workboard.cut_command(action.container.number, storage)
     item = action.item
     pull = workboard.PullScope(item.scope, action.scope, item.whole, site.scope_is_wide)
-    if site.claims_in_place:
-        return workboard.work_item_claim_command(item.number, storage, pull)
     slug = _advised_slug(item.number, item.title, storage)
     return workboard.work_item_start_command(item.number, storage, slug, pull)
 
@@ -85,32 +82,14 @@ def _advised_slug(number: int, title: str, storage: body.Storage) -> str:
 @dataclass(frozen=True)
 class _PullSite:
     """What the checkout `next` runs in says about pulling its action:
-    whether `claim` accepts it in place, and whether the width gate calls
-    the action's scope wide there."""
+    whether the width gate calls the action's scope wide there."""
 
-    claims_in_place: bool
     scope_is_wide: bool
 
 
 def _pull_site(action: workboard.NextAction | None, context: session.RunContext) -> _PullSite:
     scope = action.scope if isinstance(action, workboard.WorkItemAction) else None
-    return _PullSite(
-        claims_in_place=_claims_in_place(context),
-        scope_is_wide=scope is not None and _checkout_scope_is_wide(scope, context),
-    )
-
-
-def _claims_in_place(context: session.RunContext) -> bool:
-    """Whether `claim` accepts a build claim in this run's checkout: a
-    linked worktree on an attached branch other than the default one, the
-    isolation `claim` itself requires (cli.CLAIM_DESCRIPTION)."""
-    here = checkout.resolve_path_checkout(context.toplevel)
-    return (
-        here is not None
-        and here.kind is checkout.CheckoutKind.LINKED_WORKTREE
-        and not checkout.is_detached_head(here.branch)
-        and not checkout.is_default_branch(here.branch, context.recorded_default_branch)
-    )
+    return _PullSite(scope_is_wide=scope is not None and _checkout_scope_is_wide(scope, context))
 
 
 class _NextReason(StrEnum):
