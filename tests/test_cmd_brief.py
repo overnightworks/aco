@@ -197,6 +197,29 @@ def test_brief_names_no_claim_beside_the_claims_of_other_items_and_of_lanes(
     ]
 
 
+def test_brief_of_an_item_naming_nothing_prints_an_empty_body_and_the_bare_sections(
+    monkeypatch: pytest.MonkeyPatch, github_clone: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """BRIEF-08: an item that names no item prints one empty line for the body, then the
+    sections of a lane with no live claim, never a refusal."""
+    freeze_cli_now(monkeypatch)
+    serve_forge(monkeypatch, FakeForge())
+
+    result = brief(capsys)
+
+    assert (result.status, result.stderr) == (0, "")
+    assert result.stdout.splitlines() == [
+        "",
+        "",
+        "CLAIM",
+        "no active claim",
+        "",
+        "TIP",
+        "",
+        "TOUCHED",
+    ]
+
+
 def test_brief_reports_branch_not_found_when_the_claim_branch_is_gone(
     monkeypatch: pytest.MonkeyPatch,
     github_clone: Path,
@@ -411,18 +434,49 @@ def test_brief_touched_lists_only_the_lane_own_change_whatever_trunk_landed(
     assert (result.status, result.stderr, touched) == (0, "", ["README.md"])
 
 
-@pytest.mark.parametrize("flags", [(), ("--json",)], ids=["text", "json"])
-def test_brief_refuses_naming_every_trunk_candidate_when_none_resolves(
-    lane: Lane, capsys: pytest.CaptureFixture[str], flags: tuple[str, ...]
-) -> None:
-    """Spec: BRIEF-17, BRIEF-20. A branchless remote and no local `main` or `master`."""
+def leave_no_trunk_candidate(lane: Lane) -> str:
     real_git(lane.clone, "remote", "set-head", "origin", "-d")
     real_git(lane.clone, "update-ref", "-d", "refs/remotes/origin/main")
     real_git(lane.clone, "branch", "-m", "main", "trunk")
-    sentence = (
+    return (
         "cannot determine the trunk: none of origin/HEAD, origin/main, origin/master,"
         " main or master resolves"
     )
+
+
+def leave_a_remote_branch_beside_no_trunk(lane: Lane) -> str:
+    real_git(lane.clone, "remote", "set-head", "origin", "-d")
+    real_git(lane.clone, "update-ref", "-d", "refs/remotes/origin/main")
+    real_git(lane.clone, "update-ref", "refs/remotes/origin/trunk", lane.base)
+    return (
+        "cannot determine the trunk: no origin/HEAD, origin/main or origin/master resolves;"
+        " run git remote set-head origin -a"
+    )
+
+
+def name_a_canonical_remote_that_is_not_configured(lane: Lane) -> str:
+    track_board_config(lane.directory, 'canonical_remote = "hub"\n')
+    return "cannot determine the trunk: canonical remote 'hub' is not configured"
+
+
+@pytest.mark.parametrize("flags", [(), ("--json",)], ids=["text", "json"])
+@pytest.mark.parametrize(
+    "arrange",
+    [
+        pytest.param(leave_no_trunk_candidate, id="no-candidate-resolves"),
+        pytest.param(leave_a_remote_branch_beside_no_trunk, id="remote-with-branches"),
+        pytest.param(name_a_canonical_remote_that_is_not_configured, id="no-url"),
+    ],
+)
+def test_brief_refuses_with_the_sentence_of_the_trunk_defect_it_found(
+    lane: Lane,
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
+    arrange: Callable[[Lane], str],
+) -> None:
+    """Spec: BRIEF-17, BRIEF-20, BRIEF-21, BRIEF-22: each trunk defect (no candidate resolves, a
+    remote with branches but no trunk, a remote with no URL) refuses in its own sentence, exit 2."""
+    sentence = arrange(lane)
 
     result = brief(capsys, *flags)
 
