@@ -424,8 +424,7 @@ def push_repository_trunk(repo: Path, remote_name: str) -> None:
 
 @pytest.fixture
 def empty_checkout(tmp_path: Path) -> Path:
-    """`tmp_path` as a repository with no commit and no remote, the toplevel
-    a command started there resolves."""
+    """`tmp_path` as a repository with no commit and no remote: the toplevel a command resolves."""
     real_git(tmp_path, "init", "-q", "-b", "main")
     return tmp_path
 
@@ -665,6 +664,8 @@ def dependabot_pull_request(head_sha: str) -> forge.Landing:
         title="Bump x",
         head_sha=head_sha,
         author_is_dependency_bot=True,
+        changed_files=1,
+        default_branch="main",
     )
 
 
@@ -698,8 +699,7 @@ class CliRun:
         return self.stdout
 
     def expect_refusal(self) -> str:
-        """The stderr of a run the CLI refused with exit 2; a failure shows
-        that stderr."""
+        """The stderr of a run the CLI refused with exit 2; a failure shows that stderr."""
         assert self.status == 2, self.stderr
         return self.stderr
 

@@ -13,6 +13,7 @@ from board_fixtures import (
     slice_entries,
 )
 from check_pull_request_fixtures import (
+    ITEM_WORLD,
     LANE_BRANCH,
     LANE_WORLD,
     PARENT,
@@ -69,62 +70,67 @@ def deps_world(listing: forge.PullRequestChanges | forge.ForgeError) -> PullRequ
     return replace(DEPS_WORLD, listing=listing)
 
 
-# Requests read the dispatch reference and landing, then the default branch;
-# a work item also reads the sub-issue relation unless its claim fails first,
-# a `deps` listing is one more, and so are a recorded parent's children unless
-# the parent itself is refused before them.
+# Requests read the pull request alone; a work item also reads the sub-issue
+# relation unless its claim fails first, a `deps` listing is one more, and so are
+# a recorded parent's children unless the parent itself is refused before them.
 DECLARATIONS = {
     "qualified-work-item": declares(
-        f"Work-Item: {WORK_ITEM}\n\nCloses #72", f"Work-Item: {WORK_ITEM}", 4
+        f"Work-Item: {WORK_ITEM}\n\nCloses #72", f"Work-Item: {WORK_ITEM}", 2
     ),
     "short-work-item": declares(
-        f"Work-Item: #72\n\nCloses {WORK_ITEM}", f"Work-Item: {WORK_ITEM}", 4
+        f"Work-Item: #72\n\nCloses {WORK_ITEM}", f"Work-Item: {WORK_ITEM}", 2
     ),
     "implements-is-no-closing-reference": declares(
-        "Work-Item: #72\n\nCloses #72\n\nImplements #80", f"Work-Item: {WORK_ITEM}", 4
+        "Work-Item: #72\n\nCloses #72\n\nImplements #80", f"Work-Item: {WORK_ITEM}", 2
     ),
-    "documentation": declares(NO_ITEM_BODY, "No-Item: docs", 3, LANE_WORLD),
+    "merged-pull-request": declares(
+        "Work-Item: #72\n\nCloses #72",
+        f"Work-Item: {WORK_ITEM}",
+        2,
+        replace(ITEM_WORLD, merged=True),
+    ),
+    "documentation": declares(NO_ITEM_BODY, "No-Item: docs", 1, LANE_WORLD),
     "keyword-and-value-in-any-case": declares(
-        "no-item:  DOCS \n\nTidy.", "No-Item: docs", 3, LANE_WORLD
+        "no-item:  DOCS \n\nTidy.", "No-Item: docs", 1, LANE_WORLD
     ),
 }
 
 CLASSIFICATION_REFUSALS = {
-    "no-classification-line": refused("Advances #72\n\nJust some prose.", NO_LINE, 2),
+    "no-classification-line": refused("Advances #72\n\nJust some prose.", NO_LINE, 1),
     "classification-line-in-a-fence": refused(
-        "Documents the convention:\n\n```\nWork-Item: #72\n```\n", NO_LINE, 2
+        "Documents the convention:\n\n```\nWork-Item: #72\n```\n", NO_LINE, 1
     ),
-    "work-item-and-no-item": refused("Work-Item: #72\nNo-Item: docs\n\nCloses #72", TWO_LINES, 2),
-    "two-no-item-lines": refused("No-Item: docs\nNo-Item: fix\n", TWO_LINES, 2),
+    "work-item-and-no-item": refused("Work-Item: #72\nNo-Item: docs\n\nCloses #72", TWO_LINES, 1),
+    "two-no-item-lines": refused("No-Item: docs\nNo-Item: fix\n", TWO_LINES, 1),
     "two-work-items": refused(
         "Work-Item: #72\nWork-Item: #73\n\nCloses #72\nCloses #73",
         "names two work items, #72 and #73; split it",
-        2,
+        1,
     ),
     "free-text-work-item": refused(
         "Work-Item: soon\n\nCloses #72",
         "carries `Work-Item: soon`; a work item reads OWNER/REPO#n or #n",
-        2,
+        1,
     ),
     "bare-number-work-item": refused(
         "Work-Item: 72\n\nCloses #72",
         "carries `Work-Item: 72`; a work item reads OWNER/REPO#n or #n",
-        2,
+        1,
     ),
     "unknown-no-item-kind": refused(
         "No-Item: chore\n\nHousekeeping.",
         "carries `No-Item: chore`; an issue-less pull request is docs, fix, or deps",
-        2,
+        1,
     ),
-    "branch-of-another-repository": refused(WORK_ITEM_BODY, FORK_REFUSAL, 2, FORK_WORLD),
-    "branch-of-another-repository-for-deps": refused("No-Item: deps", FORK_REFUSAL, 2, FORK_WORLD),
+    "branch-of-another-repository": refused(WORK_ITEM_BODY, FORK_REFUSAL, 1, FORK_WORLD),
+    "branch-of-another-repository-for-deps": refused("No-Item: deps", FORK_REFUSAL, 1, FORK_WORLD),
     "branch-of-another-repository-before-the-body": refused(
-        "Advances #72", FORK_REFUSAL, 2, FORK_WORLD
+        "Advances #72", FORK_REFUSAL, 1, FORK_WORLD
     ),
     "not-the-default-branch": refused(
         WORK_ITEM_BODY,
         "targets 'release', not the default branch 'trunk'",
-        3,
+        1,
         PullRequestWorld(target_branch="release", default_branch="trunk"),
     ),
 }
@@ -133,62 +139,62 @@ CLAIM_AND_CLOSING_REFUSALS = {
     "work-item-of-another-repository": refused(
         "Work-Item: other/repo#5\n\nCloses other/repo#5",
         "names work item other/repo#5 of another repository, which holds no claim here",
-        3,
+        1,
     ),
     "work-item-claimed-on-another-branch": refused(
-        WORK_ITEM_BODY, NO_CLAIM, 3, PullRequestWorld(claims=(OTHER_ITEM_BRANCH,))
+        WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=(OTHER_ITEM_BRANCH,))
     ),
     "work-item-without-any-claim": refused(
-        WORK_ITEM_BODY, NO_CLAIM, 3, PullRequestWorld(claims=())
+        WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=())
     ),
     "lane-claimed-on-another-branch": refused(
         NO_ITEM_BODY,
         NO_LANE,
-        3,
+        1,
         PullRequestWorld(claims=(OTHER_LANE_BRANCH,), head_branch=LANE_BRANCH),
     ),
     "item-claim-on-the-head-branch": refused(
         NO_ITEM_BODY,
         NO_LANE,
-        3,
+        1,
         PullRequestWorld(claims=(ITEM_CLAIM_ON_LANE_BRANCH,), head_branch=LANE_BRANCH),
     ),
     "lane-without-any-claim": refused(
-        NO_ITEM_BODY, NO_LANE, 3, PullRequestWorld(claims=(), head_branch=LANE_BRANCH)
+        NO_ITEM_BODY, NO_LANE, 1, PullRequestWorld(claims=(), head_branch=LANE_BRANCH)
     ),
     "issue-less-closing-reference": refused(
         "No-Item: fix\n\nCloses #72",
         f"declares no work item but closes {WORK_ITEM}; name it as the work item",
-        3,
+        1,
         LANE_WORLD,
     ),
     "lane-claim-before-closing-reference": refused(
         "No-Item: fix\n\nCloses #72",
         NO_LANE,
-        3,
+        1,
         PullRequestWorld(claims=(), head_branch=LANE_BRANCH),
     ),
     "deps-without-any-claim-before-the-configuration": refused(
-        DEPS_BODY, NO_LANE, 3, replace(LANE_WORLD, claims=())
+        DEPS_BODY, NO_LANE, 1, replace(LANE_WORLD, claims=())
     ),
     "deps-without-any-claim-before-the-listing": refused(
-        DEPS_BODY, NO_LANE, 3, replace(UNCLAIMED_DEPS_WORLD, listing=listing_of("uv.lock"))
+        DEPS_BODY, NO_LANE, 1, replace(UNCLAIMED_DEPS_WORLD, listing=listing_of("uv.lock"))
     ),
     "deps-closing-reference-before-the-configuration": refused(
-        "No-Item: deps\nCloses #5", DEPS_CLOSING_REFERENCE, 3, LANE_WORLD
+        "No-Item: deps\nCloses #5", DEPS_CLOSING_REFERENCE, 1, LANE_WORLD
     ),
     "deps-closing-reference-before-the-listing": refused(
-        "No-Item: deps\nCloses #5", DEPS_CLOSING_REFERENCE, 3, deps_world(listing_of("uv.lock"))
+        "No-Item: deps\nCloses #5", DEPS_CLOSING_REFERENCE, 1, deps_world(listing_of("uv.lock"))
     ),
     "missing-closing-reference": refused(
         "Work-Item: #72\n\nNo closing keyword here.",
         f"carries no closing reference for its work item {WORK_ITEM}",
-        4,
+        2,
     ),
     "closing-another-item": refused(
         "Work-Item: #72\n\nCloses #72\nCloses #99",
         f"closes {REPOSITORY}#99 besides its work item {WORK_ITEM}; a pull request lands one item",
-        4,
+        2,
     ),
 }
 
@@ -219,13 +225,13 @@ def test_a_pull_request_without_its_claim_or_its_own_closing_reference_is_refuse
 
 
 def listed_and_accepted(*paths: str) -> PullRequestCase:
-    return declares(DEPS_BODY, "No-Item: deps", 4, deps_world(listing_of(*paths)), (12,))
+    return declares(DEPS_BODY, "No-Item: deps", 2, deps_world(listing_of(*paths)), (12,))
 
 
 def listed_and_refused(
     message: str, listing: forge.PullRequestChanges | forge.ForgeError
 ) -> PullRequestCase:
-    return refused(DEPS_BODY, message, 4, deps_world(listing), (12,))
+    return refused(DEPS_BODY, message, 2, deps_world(listing), (12,))
 
 
 def listing_of_files(count: int, reported: int) -> forge.PullRequestChanges:
@@ -237,10 +243,10 @@ DEPENDENCY_ACCEPTANCES = {
     "listing-inside-the-dependency-paths": listed_and_accepted("uv.lock", "pyproject.toml"),
     "listing-in-a-directory-entry": listed_and_accepted(".github/workflows/a/b.yml"),
     "fix-is-not-judged-by-its-paths": declares(
-        "No-Item: fix", "No-Item: fix", 3, deps_world(listing_of("src/x.py"))
+        "No-Item: fix", "No-Item: fix", 1, deps_world(listing_of("src/x.py"))
     ),
     "documentation-is-not-judged-by-its-paths": declares(
-        NO_ITEM_BODY, "No-Item: docs", 3, deps_world(listing_of("src/x.py"))
+        NO_ITEM_BODY, "No-Item: docs", 1, deps_world(listing_of("src/x.py"))
     ),
 }
 
@@ -253,43 +259,43 @@ DEPENDABOT_WORLD = replace(
 
 DEPENDABOT_ROWS = {
     "dependabot-without-a-line-declares-deps": declares(
-        "Bumps ruff.", "No-Item: deps", 4, DEPENDABOT_WORLD, (12,)
+        "Bumps ruff.", "No-Item: deps", 2, DEPENDABOT_WORLD, (12,)
     ),
     "dependabot-with-a-fix-line-declares-fix": declares(
-        "No-Item: fix", "No-Item: fix", 3, DEPENDABOT_WORLD
+        "No-Item: fix", "No-Item: fix", 1, DEPENDABOT_WORLD
     ),
     "dependabot-with-a-malformed-line-is-refused": refused(
         "No-Item: deeps",
         "carries `No-Item: deeps`; an issue-less pull request is docs, fix, or deps",
-        2,
+        1,
         DEPENDABOT_WORLD,
     ),
     "dependabot-with-a-line-only-in-a-fence-declares-deps": declares(
-        "```\nNo-Item: fix\n```", "No-Item: deps", 4, DEPENDABOT_WORLD, (12,)
+        "```\nNo-Item: fix\n```", "No-Item: deps", 2, DEPENDABOT_WORLD, (12,)
     ),
     "dependabot-changing-a-path-outside-is-refused": refused(
         "Bumps ruff.",
         outside("src/x.py"),
-        4,
+        2,
         replace(DEPENDABOT_WORLD, listing=listing_of("src/x.py")),
         (12,),
     ),
     "dependabot-without-dependency-paths-is-refused": refused(
         "Bumps ruff.",
         NO_DEPENDENCY_PATHS,
-        3,
+        1,
         replace(DEPENDABOT_WORLD, dependency_paths=()),
     ),
     "dependabot-without-a-claim-is-refused": refused(
-        "Bumps ruff.", NO_LANE, 3, replace(DEPENDABOT_WORLD, claims=())
+        "Bumps ruff.", NO_LANE, 1, replace(DEPENDABOT_WORLD, claims=())
     ),
     "another-author-without-a-line-is-refused": refused(
-        "Bumps ruff.", NO_LINE, 2, replace(DEPENDABOT_WORLD, author_is_dependency_bot=False)
+        "Bumps ruff.", NO_LINE, 1, replace(DEPENDABOT_WORLD, author_is_dependency_bot=False)
     ),
 }
 
 DEPENDENCY_PATH_REFUSALS = {
-    "no-dependency-paths": refused(DEPS_BODY, NO_DEPENDENCY_PATHS, 3, LANE_WORLD),
+    "no-dependency-paths": refused(DEPS_BODY, NO_DEPENDENCY_PATHS, 1, LANE_WORLD),
     "path-outside": listed_and_refused(outside("src/x.py"), listing_of("uv.lock", "src/x.py")),
     "five-paths-outside": listed_and_refused(outside("a, b, c, and 2 more"), listing_of(*"edcba")),
     "rename-from-outside": listed_and_refused(
@@ -330,7 +336,7 @@ LISTING_REFUSALS = {
     "incomplete-listing-of-a-work-item-pull-request": refused(
         WORK_ITEM_BODY,
         "lists 2 of its 1 changed files; aco judges only a complete listing",
-        5,
+        3,
         item_world(listing_of_files(2, reported=1)),
         (12,),
     ),
@@ -350,7 +356,7 @@ LISTING_REFUSALS = {
     "malformed-listing": unavailable(
         DEPS_BODY,
         "GitHub returned a malformed changed file",
-        4,
+        2,
         deps_world(forge.ForgeMalformedResponseError("GitHub returned a malformed changed file")),
         (12,),
     ),
@@ -385,7 +391,7 @@ def item_noted(named: str, world: PullRequestWorld) -> PullRequestCase:
     return declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        5,
+        3,
         world,
         (12,),
         notes=(f"uncovered: {named}",),
@@ -403,13 +409,13 @@ COVERED_PATHS = {
     "directory-scope-covers-a-nested-path": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        4,
+        2,
         item_world(listing_of("docs/a/b.md"), scope=("docs",)),
     ),
     "tracked-lane-shared-file-covers": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        4,
+        2,
         item_world(listing_of("README.md", ".aco/board.toml"), shared=".aco/board.toml"),
     ),
 }
@@ -447,7 +453,7 @@ UNCOVERED_PATHS = {
     "docs-lane-outside-its-scope": declares(
         NO_ITEM_BODY,
         "No-Item: docs",
-        4,
+        2,
         replace(LANE_WORLD, listing=listing_of("other/x.py")),
         (12,),
         notes=("uncovered: other/x.py",),
@@ -455,7 +461,7 @@ UNCOVERED_PATHS = {
     "deps-lane-inside-dependency-paths-outside-its-claim": declares(
         DEPS_BODY,
         "No-Item: deps",
-        4,
+        2,
         NARROW_DEPS_WORLD,
         (12,),
         notes=("uncovered: uv.lock",),
@@ -477,7 +483,7 @@ def test_a_listing_the_claim_scope_covers_never_reads_the_trunk_configuration(
     """Spec: LAND-90"""
     git_calls = git_on_path(monkeypatch, tmp_path)
     covered = declares(
-        WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 4, item_world(listing_of("README.md"))
+        WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 2, item_world(listing_of("README.md"))
     )
 
     check_pull_request(covered, [])
@@ -556,7 +562,7 @@ PARENT_ACCEPTANCES = {
     "parent-in-another-repository-sets-no-parent-rule": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        4,
+        2,
         PullRequestWorld(parent=ParentWorld(complete_contract("keiner"), repository="other/repo")),
     ),
 }
@@ -608,7 +614,7 @@ PARENT_CLOSING_REFUSALS = {
         f"closes other/repo#{PARENT_ISSUE} besides its work item {WORK_ITEM}; "
         "a pull request lands one item",
         ParentWorld(complete_contract("keiner"), repository="other/repo"),
-        forge_requests=4,
+        forge_requests=2,
     ),
     "closing-the-parent-with-an-uncut-row": refused_with_parent(
         CLOSES_ITEM_AND_PARENT,
@@ -644,37 +650,37 @@ PARENT_REFUSALS = {
         WORK_ITEM_BODY,
         f"has parent {PARENT} with a body malformed: aco: no aco block",
         ParentWorld("## Now\nOld prose.\n"),
-        forge_requests=4,
+        forge_requests=2,
     ),
     "malformed-parent-block": refused_with_parent(
         WORK_ITEM_BODY,
         f"has parent {PARENT} with a body malformed: version: version must be exactly 1",
         ParentWorld(block_body('version = 2\nnow = "N"\nnext = "X"\ndone_when = "D"\n')),
-        forge_requests=4,
+        forge_requests=2,
     ),
     "first-defect-of-a-malformed-parent": refused_with_parent(
         WORK_ITEM_BODY,
         f"has parent {PARENT} with a body malformed: version: version must be exactly 1",
         ParentWorld(block_body("version = 2\n")),
-        forge_requests=4,
+        forge_requests=2,
     ),
     "parent-that-is-no-container": refused_with_parent(
         WORK_ITEM_BODY,
         NOT_A_CONTAINER.format("task"),
         ParentWorld(complete_contract("keiner"), kind=body.ItemKind.TASK),
-        forge_requests=4,
+        forge_requests=2,
     ),
     "parent-of-unknown-kind": refused_with_parent(
         WORK_ITEM_BODY,
         NOT_A_CONTAINER.format("unknown"),
         ParentWorld(complete_contract("keiner"), kind=None),
-        forge_requests=4,
+        forge_requests=2,
     ),
     "parent-defect-before-the-closing-reference": refused_with_parent(
         CLOSES_PARENT_ONLY,
         NOT_A_CONTAINER.format("task"),
         ParentWorld(complete_contract("keiner"), kind=body.ItemKind.TASK),
-        forge_requests=4,
+        forge_requests=2,
     ),
 }
 
