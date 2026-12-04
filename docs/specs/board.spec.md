@@ -154,7 +154,7 @@ does, before either reads a single issue -- cited there, not restated.
 - BOARD-74: Each item object carries `priority_level`, `critical`, `first` or `normal` (NEXT-78, NEXT-83), before `priority_category`.
 - BOARD-75: Each item object carries `priority_source` after `priority_level`: `head` when the label `priority:first` gave a `first` level, `caller` when the caller `operator` did, else `null`.
 - BOARD-76: `priority_bucket` is the item's critical label or `bug` when its own label or kind is critical, else `blocker`, `last-child` or `unlabelled`.
-- BOARD-77: A board reads the blockers and children of the items whose listing counts one over GraphQL, one read per repository per 100 items; GraphQL refused under a rate limit then refuses the board with OUT-13's sentence, exit `2`.
+- BOARD-77: A board reads the blockers and children of items whose listing counts one over GraphQL, one read per repository per 100 items; a GraphQL rate limit refuses the board (OUT-13), exit `2`.
 
 ## Never
 
