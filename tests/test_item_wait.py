@@ -101,6 +101,7 @@ def test_a_block_reads_its_one_wait(wait_line: str, expected: item_wait.ItemWait
     ],
 )
 def test_a_malformed_wait_is_a_body_defect(wait_line: str, printed: str) -> None:
+    """Spec: BODY-21, BODY-22, BODY-23, BODY-24, BODY-112, BODY-113"""
     assert _printed_defects(wait_line) == [printed]
 
 

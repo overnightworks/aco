@@ -64,6 +64,7 @@ def test_a_block_without_a_handover_reads_none() -> None:
     ],
 )
 def test_a_block_refuses_a_malformed_handover(handover_line: str, printed: str) -> None:
+    """Spec: BODY-114, BODY-115, BODY-116, BODY-117"""
     parsed = body.parse_body(block_body(MINIMAL_BLOCK_TOML + handover_line + "\n"))
 
     assert parsed.read_state is body.BodyReadState.MALFORMED

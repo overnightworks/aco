@@ -306,6 +306,7 @@ def test_render_block_places_scope_before_expectation_and_slice_tables() -> None
 
 
 def test_render_block_renders_scope_sorted() -> None:
+    """Spec: BODY-56"""
     data = {
         "version": 1,
         "now": "N",
