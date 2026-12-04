@@ -1,0 +1,8 @@
+claim_id = "7381713dab4d425caa9ace49eb29bb1f"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "8f9d170d08a60751810e0d6cb66a4fe5f25c8f0b"
+branch = "claude/issue-1307-landing-grammar-next-citations"
+scope = ["quality/baseline.toml", "tests"]
+opened_commit = "bb654605b71a1ff107af7575793908c7ed8386b2"
+whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
