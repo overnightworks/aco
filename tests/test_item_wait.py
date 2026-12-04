@@ -74,6 +74,11 @@ def test_a_block_reads_its_one_wait(wait_line: str, expected: item_wait.ItemWait
             id="blank-operator",
         ),
         pytest.param(
+            "wait = { operator = 3, since = 2026-11-01 }",
+            "body malformed: wait.operator: wait.operator must be a non-empty string",
+            id="operator-not-a-string",
+        ),
+        pytest.param(
             "wait = { trigger = 3, since = 2026-11-01 }",
             "body malformed: wait.trigger: wait.trigger must be a non-empty string",
             id="trigger-not-a-string",
@@ -101,6 +106,7 @@ def test_a_block_reads_its_one_wait(wait_line: str, expected: item_wait.ItemWait
     ],
 )
 def test_a_malformed_wait_is_a_body_defect(wait_line: str, printed: str) -> None:
+    """Spec: BODY-21, BODY-22, BODY-23, BODY-24, BODY-112, BODY-113"""
     assert _printed_defects(wait_line) == [printed]
 
 

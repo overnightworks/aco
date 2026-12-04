@@ -72,6 +72,7 @@ _LISTED = {
     ],
 )
 def test_an_item_is_listed_only_when_a_member_wrote_it(association: object, listed: bool) -> None:
+    """MCP-14."""
     client = board_issue_page_client(
         raw_board_issue(number=5, body=_CARD, authorAssociation=association)
     )
@@ -147,6 +148,7 @@ _YES_NO = {"text": "A plain expectation."}
 def test_only_an_open_option_line_waits_on_the_operator(
     entries: list[dict[str, object]], waiting_indexes: list[int]
 ) -> None:
+    """MCP-12."""
     waiting = inbox.waiting_rows(_read_rows(*entries))
 
     assert [line.index for row in waiting for line in row.lines] == waiting_indexes
@@ -160,6 +162,7 @@ def _repository(label: str, directory: Path) -> repositories.Repository:
 def test_the_read_lists_each_repository_in_discovery_order_and_names_the_failed_ones(
     tmp_path: Path,
 ) -> None:
+    """MCP-18."""
     good = _repository("a/good", tmp_path / "good")
     broken = _repository("b/broken", tmp_path / "broken")
     unreadable = _repository("c/unreadable", tmp_path / "unreadable")
@@ -223,6 +226,7 @@ def test_a_label_no_unavailable_checkout_carries_keeps_the_not_found_refusal(
 def test_the_repositories_are_read_concurrently_and_listed_in_discovery_order(
     tmp_path: Path,
 ) -> None:
+    """MCP-19."""
     labels = ["a/first", "b/second", "c/third"]
     discovery = repositories.Discovery(
         tmp_path, tuple(_repository(label, tmp_path / label) for label in labels), ()
@@ -289,6 +293,7 @@ def test_a_members_item_with_an_operator_wait_is_a_step_without_the_label() -> N
 
 
 def test_a_labelled_item_without_an_operator_wait_is_no_step() -> None:
+    """MCP-71."""
     labelled = (workboard.NEEDS_OPERATOR_LABEL,)
     trigger = {"trigger": "A second machine.", "since": date(2026, 11, 1)}
     issues = (
@@ -376,6 +381,7 @@ def test_an_item_without_a_paste_table_is_no_step(table: dict[str, object] | Non
 
 
 def test_only_an_item_a_member_wrote_and_the_store_could_read_is_a_step() -> None:
+    """MCP-42."""
     unreadable = replace(_step_issue(6), unreadable=body.ContractDefect("body", "unreadable"))
     issues = (
         _step_issue(3, author_is_member=False),

@@ -282,7 +282,7 @@ def test_render_block_round_trips_every_field() -> None:
 
 
 def test_render_block_places_scope_before_expectation_and_slice_tables() -> None:
-    """`render_block` reads its own fixed key order, never `data`'s
+    """Spec: BODY-56 -- `render_block` reads its own fixed key order, never `data`'s
     insertion order: a `scope` value that would land after
     `[[expectation]]`/`[[slice]]` if TOML bound bare keys to the previous
     table (it would -- `tomllib` attaches a bare `key = value` line to the
@@ -306,6 +306,7 @@ def test_render_block_places_scope_before_expectation_and_slice_tables() -> None
 
 
 def test_render_block_renders_scope_sorted() -> None:
+    """Spec: BODY-56"""
     data = {
         "version": 1,
         "now": "N",
@@ -1625,6 +1626,7 @@ def test_board_configuration_fails_loud_on_an_unreadable_file(
 
 
 def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) -> None:
+    """PIN-49: without an `idea_label` entry the label is `idea`; an empty value refuses."""
     config_path = tmp_path / "board.toml"
     config_path.write_text('idea_label = "idea"\n')
 
@@ -1639,22 +1641,8 @@ def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) 
         workboard.load_config(config_path)
 
 
-@pytest.mark.parametrize("value", ["block", "prose"])
-def test_board_configuration_refuses_body_contract_as_an_unknown_key(
-    tmp_path: Path, value: str
-) -> None:
-    config_path = tmp_path / "board.toml"
-    config_path.write_text(f'body_contract = "{value}"\n')
-
-    with pytest.raises(ClaimError) as refused:
-        workboard.load_config(config_path)
-
-    assert str(refused.value) == (
-        f"board configuration {config_path} has unknown top-level key body_contract"
-    )
-
-
 def test_board_configuration_reads_and_validates_storage(tmp_path: Path) -> None:
+    """PIN-02, PIN-03: an unset `storage` pins `github`; a value outside the two refuses."""
     config_path = tmp_path / "board.toml"
     assert workboard.load_config(config_path).storage is Storage.GITHUB
 
@@ -1666,26 +1654,30 @@ def test_board_configuration_reads_and_validates_storage(tmp_path: Path) -> None
         workboard.load_config(config_path)
 
 
-def test_board_configuration_refuses_an_unknown_key_by_name(tmp_path: Path) -> None:
-    """A typo would otherwise leave the setting at its default, with
+@pytest.mark.parametrize(
+    ("content", "keys"),
+    [
+        ('body_contarct = "block"\n', "body_contarct"),
+        ('bodies = "block"\nannotation = "x"\n', "annotation, bodies"),
+        ('priority_labels = ["ux"]\n', "priority_labels"),
+        ('body_contract = "prose"\n', "body_contract"),
+    ],
+    ids=["a-misspelled-key", "several-keys-sorted", "a-removed-key", "the-folded-in-body-contract"],
+)
+def test_board_configuration_refuses_an_unknown_key_by_name(
+    tmp_path: Path, content: str, keys: str
+) -> None:
+    """PIN-33: a typo would otherwise leave the setting at its default, with
     nothing in any output saying the file's own value was never read."""
     config_path = tmp_path / "board.toml"
-    config_path.write_text('body_contarct = "block"\n')
+    config_path.write_text(content)
 
     with pytest.raises(ClaimError) as refused:
         workboard.load_config(config_path)
 
-    assert str(refused.value) == (
-        f"board configuration {config_path} has unknown top-level key body_contarct"
+    assert (
+        str(refused.value) == f"board configuration {config_path} has unknown top-level key {keys}"
     )
-
-    config_path.write_text('bodies = "block"\nannotation = "x"\n')
-    with pytest.raises(ClaimError, match="unknown top-level key annotation, bodies"):
-        workboard.load_config(config_path)
-
-    config_path.write_text('priority_labels = ["ux"]\n')
-    with pytest.raises(ClaimError, match="unknown top-level key priority_labels"):
-        workboard.load_config(config_path)
 
 
 def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> None:
@@ -1980,7 +1972,7 @@ def test_parse_body_refuses_a_top_level_array_key_that_is_not_a_list(
 def test_parse_body_refuses_an_invalid_top_level_scope(
     scope_toml: str, expected_message_part: str
 ) -> None:
-    """An empty `scope` list is this module's own defect sentence; every
+    """Spec: BODY-54, BODY-55 -- an empty `scope` list is this module's own defect sentence; every
     other refusal (absolute, `..`, an empty entry) is `protocol.valid_scope`'s
     own sentence, forwarded verbatim -- the one path grammar `claim` already
     owns, never a second one."""
@@ -2029,10 +2021,10 @@ def test_parse_body_reads_a_valid_size(size: str) -> None:
 
 
 def test_parse_body_reads_no_size_as_none() -> None:
+    """Spec: BODY-57"""
     parsed = parse_body(block_body(MINIMAL_BLOCK_TOML))
 
-    assert parsed.read_state is BodyReadState.VALID
-    assert parsed.size is None
+    assert (parsed.read_state, parsed.size) == (BodyReadState.VALID, None)
 
 
 def test_parse_body_refuses_an_invalid_size() -> None:
@@ -2157,7 +2149,7 @@ def test_parse_body_refuses_scope_as_an_unknown_expectation_key() -> None:
 
 
 def test_parse_body_scope_defects_surface_through_the_body_check_rendering_path() -> None:
-    """`body.body_shape_check`, called directly by both `aco check -`
+    """Spec: BODY-54 -- `body.body_shape_check`, called directly by both `aco check -`
     and `check <item>`, renders `parse_body` defects through
     `body_defect_text`; verify that shared codec behavior here."""
     body = block_body(f"{MINIMAL_BLOCK_TOML}scope = []\n")
@@ -2210,12 +2202,11 @@ def test_parse_body_reads_slice_entries_as_still_uncut() -> None:
 
 
 def test_parse_body_projects_scope_top_level_and_per_slice_canonically() -> None:
-    """Both the block's own `scope` and a `[[slice]]` row's `scope` project
-    sorted regardless of the order they were written in: the
-    same normalisation `render_block` renders them in. A duplicate entry is
-    never silently dropped here; `protocol.valid_scope` already refuses one
-    as a defect before this projection is ever built (proven for `claim` in
-    `test_claim_scope_must_be_canonical_repository_relative_paths`), so the
+    """Spec: BODY-53 -- both the block's own `scope` and a `[[slice]]` row's `scope` project
+    sorted regardless of the order they were written in: the same normalisation
+    `render_block` renders them in. A duplicate entry is never silently dropped here;
+    `protocol.valid_scope` already refuses one as a defect before this projection is ever built
+    (proven for `claim` in `test_claim_scope_must_be_canonical_repository_relative_paths`), so the
     only reordering left for an already-valid list is the sort."""
     toml_text = (
         f"{MINIMAL_BLOCK_TOML}"

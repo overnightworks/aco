@@ -41,6 +41,7 @@ def _venv_with_aco(directory: Path) -> tuple[Path, Path, dict[str, bytes]]:
 def test_an_install_caught_half_written_is_refused_and_the_finished_one_is_served(
     tmp_path: Path,
 ) -> None:
+    """MCP-83."""
     python, purelib, files = _venv_with_aco(tmp_path / "venv")
     environment = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
     version_file = purelib / "aco" / "__init__.py"
