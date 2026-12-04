@@ -89,6 +89,7 @@ def test_a_write_by_the_holder_stores_the_runs_file_under_the_claim_id() -> None
 
 
 def test_a_write_replaces_the_runs_file_the_writer_read() -> None:
+    """CAS-81."""
     first = protocol.apply(claimed_state(), runs_intent())
 
     second = protocol.apply(first, runs_intent(expected=FIRST_OID, new_oid=SECOND_OID))
@@ -97,6 +98,7 @@ def test_a_write_replaces_the_runs_file_the_writer_read() -> None:
 
 
 def test_a_write_changes_no_claim() -> None:
+    """CAS-81."""
     before = claimed_state()
 
     written = protocol.apply(before, runs_intent())
@@ -105,6 +107,7 @@ def test_a_write_changes_no_claim() -> None:
 
 
 def test_a_write_for_a_claim_id_that_holds_no_live_claim_is_refused() -> None:
+    """CAS-82."""
     state = claimed_state()
     intent = runs_intent(claim_id=OTHER_CLAIM_ID)
 
@@ -113,6 +116,7 @@ def test_a_write_for_a_claim_id_that_holds_no_live_claim_is_refused() -> None:
 
 
 def test_a_write_by_another_agent_is_refused_with_the_intents_holder_sentence() -> None:
+    """CAS-82."""
     state = claimed_state()
     intent = runs_intent(agent="Bea")
 
@@ -133,6 +137,7 @@ def test_a_write_by_another_agent_is_refused_with_the_intents_holder_sentence() 
 def test_a_write_over_runs_that_changed_since_they_were_read_is_refused(
     stored: protocol.ObjectId | None, expected: protocol.ObjectId | None
 ) -> None:
+    """CAS-82."""
     state = claimed_state()
     if stored is not None:
         state = replace(state, runs={CLAIM_ID: stored})
@@ -158,6 +163,7 @@ def with_runs() -> protocol.ClaimState:
 
 
 def test_a_release_drops_the_runs_file_of_the_released_claim_only() -> None:
+    """CAS-84."""
     released = protocol.apply(with_runs(), release_intent(FIRST_OID))
 
     assert dict(released.runs) == {OTHER_CLAIM_ID: SECOND_OID}
@@ -165,6 +171,7 @@ def test_a_release_drops_the_runs_file_of_the_released_claim_only() -> None:
 
 
 def test_a_landing_drops_the_runs_file_of_the_landed_claim_only() -> None:
+    """CAS-84."""
     state = replace(with_runs(), items={ITEM_ID: ITEM_OID})
 
     landed = protocol.apply(state, landing_intent(FIRST_OID))
@@ -192,6 +199,7 @@ def test_a_release_of_a_claim_with_no_runs_file_leaves_the_runs_as_they_are() ->
 def test_a_release_or_landing_over_runs_that_differ_from_those_it_read_is_refused(
     kind: str, stored: protocol.ObjectId | None, expected: protocol.ObjectId | None
 ) -> None:
+    """CAS-85."""
     state = replace(claimed_state(), items={ITEM_ID: ITEM_OID}, runs={})
     if stored is not None:
         state = replace(state, runs={CLAIM_ID: stored})

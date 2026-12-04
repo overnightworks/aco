@@ -21,16 +21,16 @@
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3279
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11406
+"tests/test_cli.py" = 11417
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
 "tests/test_cmd_land_preflight_claim.py" = 824
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 824
+"tests/test_cmd_reset.py" = 820
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5695
-"tests/test_store.py" = 3852
+"tests/test_store.py" = 3836
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66
@@ -102,46 +102,7 @@
 
 [spec_citations]
 uncited = [
-    "CAS-02",
-    "CAS-04",
-    "CAS-05",
-    "CAS-06",
-    "CAS-07",
-    "CAS-15",
-    "CAS-16",
-    "CAS-17",
     "CAS-18",
-    "CAS-19",
-    "CAS-21",
-    "CAS-22",
-    "CAS-23",
-    "CAS-24",
-    "CAS-25",
-    "CAS-26",
-    "CAS-28",
-    "CAS-29",
-    "CAS-30",
-    "CAS-33",
-    "CAS-37",
-    "CAS-38",
-    "CAS-42",
-    "CAS-49",
-    "CAS-50",
-    "CAS-52",
-    "CAS-54",
-    "CAS-58",
-    "CAS-65",
-    "CAS-67",
-    "CAS-68",
-    "CAS-74",
-    "CAS-78",
-    "CAS-79",
-    "CAS-80",
-    "CAS-81",
-    "CAS-82",
-    "CAS-83",
-    "CAS-84",
-    "CAS-85",
     "ITEM-01",
     "ITEM-02",
     "ITEM-03",
@@ -183,33 +144,10 @@ uncited = [
     "ITEM-60",
     "ITEM-81",
     "LAND-89",
-    "LANREC-02",
-    "LANREC-05",
-    "LANREC-46",
     "LANREC-47",
-    "LANREC-95",
     "MCP-64",
     "MCP-85",
     "MCP-86",
-    "REL-01",
-    "REL-15",
-    "REL-17",
-    "REL-18",
-    "REL-19",
-    "REL-20",
-    "REL-21",
-    "REL-22",
-    "REL-31",
-    "REL-36",
-    "REL-40",
-    "REL-41",
-    "REL-42",
-    "REL-44",
-    "REL-45",
-    "REL-46",
-    "REL-52",
-    "REL-56",
-    "REL-73",
 ]
 
 [test_twins]
