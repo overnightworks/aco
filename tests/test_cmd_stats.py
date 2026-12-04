@@ -204,7 +204,7 @@ def test_a_build_stage_no_agent_ran_counts_under_none_and_names_no_model(
 def test_json_carries_the_same_figures_under_the_shared_envelope(
     recorded: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: STATS-11, STATS-12, STATS-21."""
+    """Spec: STATS-11, STATS-12."""
     status, stdout, stderr = stats(capsys, "2026-11-01..2026-11-07", "tag:builder-opus", "--json")
 
     payload = json.loads(stdout)

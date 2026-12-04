@@ -434,24 +434,14 @@ def test_brief_touched_lists_only_the_lane_own_change_whatever_trunk_landed(
     assert (result.status, result.stderr, touched) == (0, "", ["README.md"])
 
 
-@pytest.mark.parametrize("flags", [(), ("--json",)], ids=["text", "json"])
-def test_brief_refuses_naming_every_trunk_candidate_when_none_resolves(
-    lane: Lane, capsys: pytest.CaptureFixture[str], flags: tuple[str, ...]
-) -> None:
-    """Spec: BRIEF-17, BRIEF-20. A branchless remote and no local `main` or `master`."""
+def leave_no_trunk_candidate(lane: Lane) -> str:
     real_git(lane.clone, "remote", "set-head", "origin", "-d")
     real_git(lane.clone, "update-ref", "-d", "refs/remotes/origin/main")
     real_git(lane.clone, "branch", "-m", "main", "trunk")
-    sentence = (
+    return (
         "cannot determine the trunk: none of origin/HEAD, origin/main, origin/master,"
         " main or master resolves"
     )
-
-    result = brief(capsys, *flags)
-
-    refusal = {"ok": False, "reason": "unavailable", "message": sentence}
-    assert (result.status, result.stderr) == (2, f"ERROR: {sentence}\n")
-    assert result.stdout == (json.dumps(refusal) + "\n" if flags else "")
 
 
 def leave_a_remote_branch_beside_no_trunk(lane: Lane) -> str:
@@ -473,6 +463,7 @@ def name_a_canonical_remote_that_is_not_configured(lane: Lane) -> str:
 @pytest.mark.parametrize(
     "arrange",
     [
+        pytest.param(leave_no_trunk_candidate, id="no-candidate-resolves"),
         pytest.param(leave_a_remote_branch_beside_no_trunk, id="remote-with-branches"),
         pytest.param(name_a_canonical_remote_that_is_not_configured, id="no-url"),
     ],
@@ -483,8 +474,8 @@ def test_brief_refuses_with_the_sentence_of_the_trunk_defect_it_found(
     flags: tuple[str, ...],
     arrange: Callable[[Lane], str],
 ) -> None:
-    """BRIEF-21, BRIEF-22: a remote with branches but no trunk, and a remote with no URL, each
-    refuse in their own sentence, exit 2."""
+    """Spec: BRIEF-17, BRIEF-20, BRIEF-21, BRIEF-22: each trunk defect (no candidate resolves, a
+    remote with branches but no trunk, a remote with no URL) refuses in its own sentence, exit 2."""
     sentence = arrange(lane)
 
     result = brief(capsys, *flags)
