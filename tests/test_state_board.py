@@ -4351,10 +4351,9 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """ITEM-12, ITEM-13: A piped `[record]` naming a foreign `parent`,
-        `state = "closed"`, and a different `created_at` is silently
-        overwritten by this item's own stored values; the piped `title`,
-        `labels`, and `blocked_by` are taken as given."""
+        """ITEM-12, ITEM-13: A piped `[record]` naming a foreign `parent`, `state`,
+        `created_at`, `kind`, `origin`, and `closed_at` leaves this item's own stored
+        values; the piped `title`, `labels`, and `blocked_by` are taken as given."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         remote_url = f"file://{bare_remote}"
         before_state = store.fetch_state(worktree=worktree, remote=remote_url)
