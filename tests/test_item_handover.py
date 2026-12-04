@@ -42,6 +42,11 @@ def test_a_block_without_a_handover_reads_none() -> None:
             id="missing-from",
         ),
         pytest.param(
+            'handover = { from = 7, to = "Grace", reason = "R", on = 2026-11-15 }',
+            "body malformed: handover.from: handover.from must be a non-empty one-line string",
+            id="from-not-a-string",
+        ),
+        pytest.param(
             'handover = { from = "Ada", to = " ", reason = "R", on = 2026-11-15 }',
             "body malformed: handover.to: handover.to must be a non-empty one-line string",
             id="blank-to",
@@ -64,6 +69,7 @@ def test_a_block_without_a_handover_reads_none() -> None:
     ],
 )
 def test_a_block_refuses_a_malformed_handover(handover_line: str, printed: str) -> None:
+    """Spec: BODY-114, BODY-115, BODY-116, BODY-117"""
     parsed = body.parse_body(block_body(MINIMAL_BLOCK_TOML + handover_line + "\n"))
 
     assert parsed.read_state is body.BodyReadState.MALFORMED

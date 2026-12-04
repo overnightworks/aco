@@ -67,6 +67,18 @@ class TestOptionLineCheck:
             pytest.param(
                 card(
                     card_head(
+                        (
+                            'question = "Soll dein Song beim Sprung zum Ursprungs-Take offen '
+                            'bleiben?"',
+                            f'question = "{"x" * 160}"',
+                        )
+                    )
+                ),
+                id="question-of-exactly-160-characters",
+            ),
+            pytest.param(
+                card(
+                    card_head(
                         ("question = ", RETURNED_ON + RETURNED_NOTE + "question = "),
                         ('area = "Song-Seite"', 'area = "Anderer Bereich"'),
                     )
@@ -79,8 +91,8 @@ class TestOptionLineCheck:
     def test_a_complete_option_line_is_ok(
         self, capsys: pytest.CaptureFixture[str], line: str, newline: str
     ) -> None:
-        """Spec: BODY-85, BODY-87, BODY-89, BODY-94 -- the stored hash survives key order and CRLF;
-        a line with its head keeps the card editable."""
+        """Spec: BODY-35, BODY-85, BODY-87, BODY-89, BODY-94 -- the stored hash survives key
+        order and CRLF; a line with its head keeps the card editable."""
         result = run_cli(["check", "-"], capsys, stdin=card_body(line, newline=newline))
         assert (result.status, result.stdout, result.stderr) == (0, "body ok\n", "")
 
@@ -439,8 +451,8 @@ class TestOptionLineCheck:
     def test_a_defective_option_line_is_refused(
         self, capsys: pytest.CaptureFixture[str], line: str, defects: list[str]
     ) -> None:
-        """Spec: BODY-69, BODY-70, BODY-71, BODY-72, BODY-73, BODY-74, BODY-75, BODY-76,
-        BODY-77, BODY-78, BODY-79, BODY-80, BODY-81, BODY-82, BODY-83, BODY-84,
+        """Spec: BODY-34, BODY-69, BODY-70, BODY-71, BODY-72, BODY-73, BODY-74, BODY-75,
+        BODY-76, BODY-77, BODY-78, BODY-79, BODY-80, BODY-81, BODY-82, BODY-83, BODY-84,
         BODY-86, BODY-87, BODY-90, BODY-91, BODY-93 -- one sentence per
         refusal, in entry order."""
         assert check_defects(capsys, card_body(line)) == (2, defects)

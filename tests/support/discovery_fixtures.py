@@ -43,6 +43,42 @@ def write_config(config_file: Path, content: str) -> None:
     config_file.write_text(content, encoding="utf-8")
 
 
+def _a_missing_config_file(config_file: Path, _tmp_path: Path) -> str:
+    return f'{config_file} does not exist; create it with root = "<absolute path>"'
+
+
+def _a_malformed_config_file(config_file: Path, _tmp_path: Path) -> str:
+    write_config(config_file, "root = ")
+    return f"{config_file} is not valid TOML: "
+
+
+def _a_config_file_without_a_root(config_file: Path, _tmp_path: Path) -> str:
+    write_config(config_file, 'directory = "/somewhere"\n')
+    return f'{config_file} sets no root = "<absolute path>"'
+
+
+def _a_relative_root(config_file: Path, _tmp_path: Path) -> str:
+    write_config(config_file, 'root = "repositories"\n')
+    return f"{config_file}: root repositories is not an absolute path"
+
+
+def _a_root_that_is_no_directory(config_file: Path, tmp_path: Path) -> str:
+    missing = tmp_path / "no-such-root"
+    write_config(config_file, f'root = "{missing}"\n')
+    return f"{config_file}: root {missing} is not a directory"
+
+
+# Each arranges `config_file` (and its tmp dir) with one defect and returns the refusal that
+# names it.
+CONFIG_DEFECTS = [
+    pytest.param(_a_missing_config_file, id="no-file"),
+    pytest.param(_a_malformed_config_file, id="malformed"),
+    pytest.param(_a_config_file_without_a_root, id="no-root"),
+    pytest.param(_a_relative_root, id="relative-root"),
+    pytest.param(_a_root_that_is_no_directory, id="no-directory"),
+]
+
+
 def configure_root(tmp_path: Path, config_file: Path) -> Path:
     """The configured root, an existing empty directory."""
     directory = tmp_path / "root"

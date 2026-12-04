@@ -102,6 +102,7 @@ def test_initialize_without_params_still_answers() -> None:
 
 
 def test_ping_answers_an_empty_result() -> None:
+    """MCP-07."""
     assert serve(rpc_request("ping", request_id="p")) == {"jsonrpc": "2.0", "id": "p", "result": {}}
 
 
@@ -218,6 +219,7 @@ def test_tools_list_offers_record_answer_and_step_as_repeatable_writes(
 
 
 def test_the_record_answer_schema_takes_its_letters_from_the_grammar_and_offers_no_via() -> None:
+    """MCP-38."""
     schema = _tools()["record_answer"]["inputSchema"]
 
     assert set(schema["properties"]) == {
@@ -235,6 +237,7 @@ def test_the_record_answer_schema_takes_its_letters_from_the_grammar_and_offers_
 
 
 def test_no_tool_schema_carries_a_combinator_at_its_top() -> None:
+    """MCP-38."""
     combinators = {"oneOf", "anyOf", "allOf"}
 
     carried = {name for name, tool in _tools().items() if combinators & set(tool["inputSchema"])}
@@ -598,6 +601,7 @@ def test_an_unexpected_writer_exception_is_a_tool_error_naming_its_type_and_mess
 def test_an_argument_defect_is_a_tool_error_naming_it_and_nothing_is_written(
     tool: str, arguments: dict[str, object], sentence: str
 ) -> None:
+    """MCP-27, MCP-35."""
     writers: dict[str, Any] = {tool: reaches_nothing}
 
     result = serve(tool_call(arguments, name=tool), **writers)["result"]
@@ -636,6 +640,7 @@ def test_every_envelope_defect_is_named_in_one_error(
 def test_arguments_that_are_no_object_are_an_invalid_params_error_for_every_tool(
     name: str, arguments: object
 ) -> None:
+    """MCP-10."""
     message = rpc_request("tools/call", {"name": name, "arguments": arguments})
 
     error = serve(message)["error"]
@@ -666,6 +671,7 @@ def test_a_read_tool_called_with_a_key_is_a_tool_error_naming_it(name: str) -> N
 def test_a_call_of_an_unknown_tool_is_an_invalid_params_error(
     message: dict[str, object],
 ) -> None:
+    """MCP-10."""
     error = serve(message)["error"]
 
     assert error["code"] == -32602
@@ -673,6 +679,7 @@ def test_a_call_of_an_unknown_tool_is_an_invalid_params_error(
 
 @pytest.mark.parametrize("method", ["server/discover", "resources/list", "tools/unknown"])
 def test_any_other_method_is_not_found(method: str) -> None:
+    """MCP-09."""
     answer = serve(rpc_request(method, request_id=7))
 
     assert (answer["id"], answer["error"]["code"]) == (7, -32601)
@@ -687,6 +694,7 @@ def test_any_other_method_is_not_found(method: str) -> None:
     ],
 )
 def test_a_notification_is_never_answered(message: dict[str, object]) -> None:
+    """MCP-05."""
     tools = mcp_server.Tools(
         lambda _repository: INBOX,
         echoing_ask,
@@ -721,6 +729,7 @@ def test_a_notification_is_never_answered(message: dict[str, object]) -> None:
     ],
 )
 def test_malformed_input_is_answered_with_its_error_and_a_null_id(text: str, code: int) -> None:
+    """MCP-04."""
     answer = serve(text)
 
     assert (answer["id"], cast("dict[str, Any]", answer["error"])["code"]) == (None, code)
