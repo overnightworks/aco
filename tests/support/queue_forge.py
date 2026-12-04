@@ -4,7 +4,8 @@ pull request and the enqueue call pinned to a head."""
 import re
 from dataclasses import dataclass, field, replace
 
-from github_fixtures import FakeForge, merge_on_the_forge
+from github_fixtures import FakeForge
+from landing_world_parts import merge_on_the_forge
 
 from aco import forge, workboard
 
