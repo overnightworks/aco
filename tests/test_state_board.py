@@ -880,7 +880,7 @@ class TestMalformedItem:
     def test_a_repair_whose_record_does_not_resolve_refuses_before_any_write(
         self, record: dict[str, object], refusal: str
     ) -> None:
-        """A repair writes its `[record]` whole, so a relation
+        """ITEM-40: A repair writes its `[record]` whole, so a relation
         that would leave the item unreadable, or a close that skips `item
         close`'s claim guard, refuses; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
@@ -907,7 +907,7 @@ class TestMalformedItem:
         assert str(refused.value) == _malformed_item_refusal(_malformed_block(BLANK_TITLE_DEFECT))
 
     def test_a_malformed_item_whose_title_still_reads_stays_a_twin_candidate(self) -> None:
-        """An item malformed only by another field keeps its
+        """ITEM-42: An item malformed only by another field keeps its
         title in `item new`'s twin search, so no exact duplicate of it can
         be created unnamed."""
         content = _state_ref_body(
@@ -3122,11 +3122,9 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item new --title X` writes a fresh task
-        skeleton plus `[record]` straight into `items/<id>.md` and prints
-        exactly the minted id; a second `aco board` invocation (its own
-        fresh fetch, standing in for a second process) shows the new item
-        open."""
+        """ITEM-01: `aco item new --title X` writes a fresh task skeleton plus `[record]` straight
+        into `items/<id>.md` and prints exactly the minted id; a second `aco board` invocation
+        (its own fresh fetch, standing in for a second process) shows the new item open."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
 
         status = issue_claim.main(["item", "new", "--title", "Fresh Item"])
@@ -3183,6 +3181,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
+        """ITEM-04, ITEM-20: the sorted scope and the size land in the block's top-level field."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
 
         status = issue_claim.main(["item", "new", "--title", "Fresh Item", *flags])
@@ -3271,7 +3270,7 @@ class TestCliStateRefForge:
         prefix: str,
         block: dict[str, object],
     ) -> None:
-        """Under state-ref, `item new` stores the
+        """ITEM-58, ITEM-60: Under state-ref, `item new` stores the
         piped body as github does -- prose above a block its flags build,
         or a piped block the flags agree with -- never dropping it; every
         section left empty is named on stderr, one line each. Stdin carries
@@ -3352,7 +3351,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`--kind container` writes the
+        """ITEM-02: `--kind container` writes the
         container skeleton (a `Blocked by:` line ahead of the block) and
         `kind = "container"` in the record."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -3382,7 +3381,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`--parent aco-…` sets `record.parent`,
+        """ITEM-03: `--parent aco-…` sets `record.parent`,
         and a fresh `aco board --json` shows the new child under the
         container."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -3465,7 +3464,7 @@ class TestCliStateRefForge:
         expected_err_substring: str,
         patch_minting_collision: bool,
     ) -> None:
-        """`item new` refuses -- on an injected minting collision against every
+        """ITEM-18: `item new` refuses -- on an injected minting collision against every
         already-known id after three attempts, on an `--origin` that does
         not match `FORGE#N` or a blank `--title` (both refused
         before `argparse` even reaches `item new`'s own body), or on a
@@ -3492,7 +3491,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`--origin gitlab#42` writes `record.origin`
+        """ITEM-19: `--origin gitlab#42` writes `record.origin`
         straight into `items/<id>.md` over a real `file://` remote through
         `main`, and a fresh `item show` (its own fetch, standing in for a
         second process) prints it in the header; `claim` then runs on that
@@ -3543,7 +3542,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """The header names id, number, state, and
+        """ITEM-07, ITEM-08: The header names id, number, state, and
         parent; a closed item is shown exactly like an open one (closing
         never deletes it); the body is printed byte-exact."""
         closed_id = "aco-000005"
@@ -3622,7 +3621,7 @@ class TestCliStateRefForge:
         planted: str,
         neighbours: dict[str, bytes],
     ) -> None:
-        """An item with an empty title, planted by hand beside `neighbours`,
+        """ITEM-37, ITEM-53: An item with an empty title, planted by hand beside `neighbours`,
         does not stop `item new` or
         `item show` of any other item -- its own child included, whose
         header needs only the parent's id -- nor (ITEM-53,
@@ -4178,7 +4177,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """Only the block's own top-level field changes, no stdin read, every
+        """ITEM-21: Only the block's own top-level field changes, no stdin read, every
         other byte (including `[record]`) untouched -- unlike the whole-body `item edit`."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         shown = issue_claim.main(["item", "show", str(CHILD_A_NUMBER), "--json"])
@@ -4323,7 +4322,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item edit --json` prints `{item, number, oid}` -- the
+        """ITEM-15: `aco item edit --json` prints `{item, number, oid}` -- the
         freshly written blob's own oid, straight off `StateRefBoard.item_oid`,
         never a re-read."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -4353,7 +4352,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """A piped `[record]` naming a foreign `parent`,
+        """ITEM-12, ITEM-13: A piped `[record]` naming a foreign `parent`,
         `state = "closed"`, and a different `created_at` is silently
         overwritten by this item's own stored values; the piped `title`,
         `labels`, and `blocked_by` are taken as given."""
@@ -4712,7 +4711,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item close` sets `state = "closed"`
+        """ITEM-08: `aco item close` sets `state = "closed"`
         and `closed_at` (today) in the record, the item file stays and a
         fresh `item show` (its own fetch) reads it back closed; the closed
         item leaves `board` and `next`, and `TARGET`, the item it alone
@@ -4938,7 +4937,7 @@ class TestCliStateRefForge:
         neighbours: dict[str, bytes],
         parent_closable: int | None,
     ) -> None:
-        """`parent_closable` carries the same
+        """ITEM-16: `parent_closable` carries the same
         number the text form's parent hint names. ITEM-54:
         beside an item whose record does not read, that item counts as the
         parent's child, so the parent's own close would refuse by it and

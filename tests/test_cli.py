@@ -5152,7 +5152,7 @@ def test_body_and_brief_config_printers_show_foreign_text_as_next_escapes_it(
     arrange: Callable[[pytest.MonkeyPatch, Path], list[str]],
     shown_as: str,
 ) -> None:
-    """`brief` and `item show` print a stored body
+    """ITEM-56: `brief` and `item show` print a stored body
     with ESC, RLO and U+2060 as their printable escapes while its line
     feeds, TAB and Umlauts stay; the brief configuration's unknown-key
     refusals and `brief --step`'s rules and checks escape the line feed
@@ -10541,7 +10541,7 @@ def test_item_new_creates_a_github_issue_from_the_piped_body(
     created: list[tuple[str, str, body.ItemKind]],
     linked: list[tuple[int, int]],
 ) -> None:
-    """Under `storage = "github"`, `item new` opens one
+    """ITEM-26, ITEM-28, ITEM-30: Under `storage = "github"`, `item new` opens one
     issue of the organization's type for `--kind`, its body the piped one
     (plus `--scope`), recorded under `--parent` when given, and prints the
     issue number the way the state-ref path prints its id."""
@@ -10609,7 +10609,7 @@ def test_item_new_on_github_builds_the_block_its_piped_body_lacks(
     flags: tuple[str, ...],
     stored: tuple[str, str, body.ItemKind],
 ) -> None:
-    """`item new` builds the block from its flags below
+    """ITEM-26, ITEM-58: `item new` builds the block from its flags below
     the piped prose, keeps a piped block the flags agree with byte for byte,
     stores one a flag completes in its canonical rendering (ITEM-62), and
     reads nothing from a terminal."""
@@ -10657,11 +10657,10 @@ def test_item_new_retypes_a_task_parent_to_container_or_refuses(
     retyped: list[tuple[int, body.ItemKind]],
     created: list[tuple[str, str, body.ItemKind]],
 ) -> None:
-    """The #484 shape: an item becomes a container exactly when
-    it gets its first child, so `--parent` on an open Task retypes it to
-    Container and names that on stderr, instead of refusing `is not a
-    container`; stdout still carries only the created issue. A retype the
-    forge drops refuses exit 2 before anything is created (ITEM-46)."""
+    """ITEM-46: The #484 shape: an item becomes a container exactly when it gets its first
+    child, so `--parent` on an open Task retypes it to Container and names that on stderr,
+    instead of refusing `is not a container`; stdout still carries only the created issue. A
+    retype the forge drops refuses exit 2 before anything is created."""
     client = _item_new_github_client(monkeypatch, tmp_path)
     pipe_onto_stdin(ITEM_NEW_BODY)
     client.board_issues = (
@@ -10941,7 +10940,7 @@ def test_item_new_json_reports_a_created_issue_it_could_not_finish(
     failed: str,
     message: str,
 ) -> None:
-    """The issue exists once its create returns, so a failed
+    """ITEM-32: The issue exists once its create returns, so a failed
     sub-issue relation or an issue type GitHub dropped reports
     `partial_write` naming it and what is left, never a plain refusal that
     would read as "nothing created" nor a success."""
@@ -10976,7 +10975,7 @@ def test_item_new_rerun_on_github_meets_its_own_issue_as_a_twin(
     pipe_onto_stdin: Callable[[str], None],
     failure: str | None,
 ) -> None:
-    """ITEM-35: nothing guesses whether an open issue is an
+    """ITEM-33, ITEM-35: nothing guesses whether an open issue is an
     earlier run's own. The same command again meets the issue it created in
     the twin search and creates nothing; `--not-a-twin` creates a second
     one anyway, as ruled."""
@@ -11078,7 +11077,7 @@ def test_item_edit_writes_the_top_level_field_under_github_storage(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """Unlike the whole-body `item edit`, which refuses under `storage = "github"` by name."""
+    """ITEM-21: Unlike the whole-body `item edit`, which refuses under github storage by name."""
     client = _client_with_item(monkeypatch, tmp_path, RULE_ITEM, block_body(MINIMAL_BLOCK_TOML))
 
     exit_code = _edit_item_field(case)
@@ -11149,7 +11148,7 @@ def test_item_edit_size_refuses_an_invalid_value_before_any_write(
 def test_item_close_prints_json_under_the_state_ref_pin(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], empty_checkout: Path
 ) -> None:
-    """`item close ITEM --json` under `storage = "state-ref"`
+    """ITEM-16: `item close ITEM --json` under `storage = "state-ref"`
     prints the shared envelope, `reason: "closed"`, then `{"item", "number",
     "closed_at", "parent_closable"}`, and returns before the plain-text
     `CLOSED`/`freed:` lines, the branch
@@ -11185,7 +11184,7 @@ def test_item_show_reads_the_fake_forge_body_under_github_storage(
     number: int,
     empty_checkout: Path,
 ) -> None:
-    """Under `storage = "github"`, `item show` reads
+    """ITEM-11: Under `storage = "github"`, `item show` reads
     the issue body through the ordinary forge reader -- the same output
     shape `state-ref` prints, an id encoded from the plain issue number. A
     number past `aco-ffffff` is an ordinary forge number there: PIN-31
@@ -11210,6 +11209,7 @@ def test_item_show_reads_the_fake_forge_body_under_github_storage(
 def test_item_show_as_json_reads_the_fake_forge_body_under_github_storage(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], empty_checkout: Path
 ) -> None:
+    """ITEM-09, ITEM-11: `item show --json` prints the envelope the forge issue's own body fills."""
     client = FakeForge()
     client.issue_references[42] = forge.ItemReference(
         forge.ItemState.OPEN, "Title", "Body text.\n", False, parent=7

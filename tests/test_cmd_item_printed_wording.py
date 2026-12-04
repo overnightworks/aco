@@ -86,6 +86,14 @@ ROWS = {
         refused("'nope' is not an origin; use forge#n or host/owner/repo#n, e.g. gitlab#42"),
     ),
     "ITEM-36": Row(("item", "new", "--title", "  "), refused("--title must be a non-empty string")),
+    "ITEM-05-absolute": Row(
+        (*NEW, "--scope", "/etc/passwd"),
+        refused("claim scope must be repository-relative: '/etc/passwd'"),
+    ),
+    "ITEM-05-duplicate": Row(
+        (*NEW, "--scope", "src/a.py", "--scope", "src/a.py"),
+        refused("claim scope contains duplicate paths"),
+    ),
     "ITEM-59": Row(
         (*NEW, "--size", "M"),
         refused("""--size "M" contradicts the piped block's size = "S\""""),
@@ -329,8 +337,9 @@ def test_the_command_prints_the_sentence_of_each_row(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: ITEM-89 -- a flag whose block value is a table, against a piped table; every other
-    row is named by its case id."""
+    """Spec: ITEM-05, ITEM-06, ITEM-10, ITEM-22, ITEM-29, ITEM-31, ITEM-34, ITEM-36,
+    ITEM-41, ITEM-59, ITEM-81, ITEM-89 -- each row prints or refuses with its sentence;
+    the case id names the row."""
     written = request.getfixturevalue(row.world)
     if row.first is not None:
         run_cli(list(row.first), capsys)
