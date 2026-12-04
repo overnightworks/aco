@@ -7281,7 +7281,7 @@ def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
     assert parsed.scope is None
 
 
-def test_cli_claim_role_argparse_default_unchanged() -> None:
+def test_claim_role_defaults_to_the_default_claim_role() -> None:
     claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py"])
 
     assert claimed.role == cmd_claim.DEFAULT_CLAIM_ROLE
