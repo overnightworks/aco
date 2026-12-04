@@ -8,18 +8,17 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fake_gh import FakeGh, Resource
-from github_pages import head_block, listing_answer, paged_listing
+from github_pages import head_block, listing_answer, open_issues, paged_listing
 from rate_limit_fixtures import REST_REFUSAL
 
 from aco import forge, github, github_paging
 
 REPOSITORY = github.repository_id("example/agent-coordination")
 LISTING = f"repos/{REPOSITORY}/issues?per_page=100"
-SUB_ISSUES_PAGE_TWO = f"repos/{REPOSITORY}/issues/79/sub_issues?per_page=100&page=2"
+FIRST_ISSUES = "issues?state=open&per_page=100"
 JQ = ".[]"
 ROW = "row"
-FIRST_SUB_ISSUES = "sub_issues?per_page=100"
-SECOND_SUB_ISSUES = "sub_issues?per_page=100&page=2"
+SECOND_ISSUES = "issues?state=open&per_page=100&page=2"
 
 FAILED_PAGE_HEADERS = (
     "Content-Type: application/json; charset=utf-8",
@@ -28,16 +27,7 @@ FAILED_PAGE_HEADERS = (
     "X-Ratelimit-Remaining: 3499",
 )
 REFUSED_BODY = '{"message":"x"}'
-SUB_ISSUES = json.dumps(
-    [
-        {
-            "number": 5,
-            "repository_url": f"https://api.github.com/repos/{REPOSITORY}",
-            "state": "open",
-            "title": "T",
-        }
-    ]
-)
+OPEN_ISSUE = open_issues(range(5, 6))
 
 
 def refused_page(status: str, closing: str, *headers: str) -> Resource:
@@ -50,10 +40,10 @@ def refused_page(status: str, closing: str, *headers: str) -> Resource:
     )
 
 
-def first_sub_issue_page(gh: FakeGh) -> None:
-    """The first of two pages of sub-issues, each with one."""
-    gh.serve(FIRST_SUB_ISSUES, Resource(SUB_ISSUES, next_path=SUB_ISSUES_PAGE_TWO))
-    gh.serve(SECOND_SUB_ISSUES, Resource(SUB_ISSUES))
+def first_issue_page(gh: FakeGh) -> None:
+    """The first of two pages of the open-issue listing, each with one."""
+    gh.serve(FIRST_ISSUES, Resource(OPEN_ISSUE, next_path=f"repos/{REPOSITORY}/{SECOND_ISSUES}"))
+    gh.serve(SECOND_ISSUES, Resource(OPEN_ISSUE))
 
 
 def run_of(answers: list[str], calls: list[list[str]]) -> Callable[[list[str]], str]:
@@ -178,8 +168,8 @@ def test_a_listing_with_a_link_naming_no_next_page_ends_there() -> None:
     assert (values, len(calls)) == ((7,), 1)
 
 
-def sub_issues_of(client: github.GitHubForge) -> object:
-    return client.list_children(79)
+def open_issues_of(client: github.GitHubForge) -> object:
+    return client.list_open_board_issues()
 
 
 @pytest.mark.parametrize(
@@ -205,12 +195,12 @@ def sub_issues_of(client: github.GitHubForge) -> object:
 def test_a_failed_page_is_refused_in_the_message_gh_prints_without_the_head_block(
     closing: str, status: str, error: type[forge.ForgeError], gh_server: FakeGh
 ) -> None:
-    first_sub_issue_page(gh_server)
-    gh_server.serve(SECOND_SUB_ISSUES, refused_page(status, closing))
+    first_issue_page(gh_server)
+    gh_server.serve(SECOND_ISSUES, refused_page(status, closing))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(error) as refusal:
-        sub_issues_of(client)
+        open_issues_of(client)
 
     assert str(refusal.value) == f"{REFUSED_BODY}\n{closing}"
 
@@ -219,34 +209,34 @@ def test_a_rate_limit_on_the_second_page_is_transient_and_names_its_reset(
     gh_server: FakeGh,
 ) -> None:
     reset = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=30)
-    first_sub_issue_page(gh_server)
+    first_issue_page(gh_server)
     reset_header = f"X-RateLimit-Reset: {int(reset.timestamp())}"
-    gh_server.serve(SECOND_SUB_ISSUES, refused_page("403 Forbidden", REST_REFUSAL, reset_header))
+    gh_server.serve(SECOND_ISSUES, refused_page("403 Forbidden", REST_REFUSAL, reset_header))
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as refusal:
-        sub_issues_of(client)
+        open_issues_of(client)
 
     assert refusal.value.resets_at == reset
-    assert (len(gh_server.calls_to("sub_issues?per_page=100&page=2")), client.requests) == (1, 2)
+    assert (len(gh_server.calls_to(SECOND_ISSUES)), client.requests) == (1, 2)
 
 
 def test_an_empty_listing_costs_one_call(gh_server: FakeGh) -> None:
-    gh_server.serve(FIRST_SUB_ISSUES, Resource())
+    gh_server.serve(FIRST_ISSUES, Resource())
     client = github.GitHubForge(REPOSITORY)
 
-    children = client.list_children(79)
+    issues = client.list_open_board_issues()
 
-    assert (children, len(gh_server.calls())) == ((), 1)
+    assert (issues, len(gh_server.calls())) == ((), 1)
 
 
 def test_every_page_of_a_listing_counts_as_one_request(gh_server: FakeGh) -> None:
-    first_sub_issue_page(gh_server)
+    first_issue_page(gh_server)
     client = github.GitHubForge(REPOSITORY)
 
-    children = client.list_children(79)
+    issues = client.list_open_board_issues()
 
-    assert (len(children), client.requests, len(gh_server.calls())) == (2, 2, 2)
+    assert (len(issues), client.requests, len(gh_server.calls())) == (2, 2, 2)
 
 
 def test_the_branch_rules_read_still_reads_a_plan_without_rulesets_as_no_rule(

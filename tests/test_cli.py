@@ -9,7 +9,6 @@ import runpy
 import shlex
 import subprocess
 import sys
-import threading
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
@@ -91,7 +90,7 @@ from github_fixtures import (
     landing_pull_request,
     landing_readiness,
 )
-from github_pages import listing_answer
+from github_pages import listing_answer, relation_connection, relation_node, relations_answer
 from landing_world_parts import land_command_with_record, landing_listing
 from option_cards import card, decide, open_option_entry, returned_option_entry
 from reader_only_forge import ReaderOnlyForge
@@ -177,10 +176,9 @@ class _MinimalForgeReader:
     children_by_number: dict[int, tuple[ChildItem, ...]] = field(default_factory=dict)
     repository: forge.RepositoryId = field(default_factory=lambda: github.repository_id(REPOSITORY))
     requests: int = 0
-    observed_children_lookups: list[int] = field(default_factory=list)
+    observed_relation_lookups: list[int] = field(default_factory=list)
     observed_merged_pull_request_floors: list[datetime] = field(default_factory=list)
     lists_pull_requests: bool = True
-    dependencies_fetcher: Callable[[int], tuple[IssueDependency, ...]] = lambda _number: ()
 
     def item_reference(self, number: int) -> forge.ItemReference:
         return forge.ItemReference(state=forge.ItemState.MISSING)
@@ -198,9 +196,6 @@ class _MinimalForgeReader:
         raise NotImplementedError
 
     landing = find_landing = pull_request_changes = file_at_commit = _unsupported
-
-    def list_board_dependencies(self, number: int) -> tuple[IssueDependency, ...]:
-        return self.dependencies_fetcher(number)
 
     def list_open_board_issues(self) -> tuple[Issue, ...]:
         return self.open_issues
@@ -220,9 +215,13 @@ class _MinimalForgeReader:
     def newest_labelled_issues(self, label: str) -> tuple[Issue, ...]:
         return ()
 
-    def list_children(self, number: int) -> tuple[ChildItem, ...]:
-        self.observed_children_lookups.append(number)
-        return self.children_by_number.get(number, ())
+    def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        asked = tuple(dict.fromkeys(numbers))
+        self.observed_relation_lookups.extend(asked)
+        return {
+            number: forge.ItemRelations(children=self.children_by_number.get(number, ()))
+            for number in asked
+        }
 
 
 _LIVE_FETCH_ISSUE_REFERENCE = board_read.fetch_issue_reference
@@ -340,9 +339,9 @@ def _board_fixture_environment(monkeypatch: pytest.MonkeyPatch) -> list[list[str
             rows = merged_prs_json
         elif "/issues?" in endpoint:
             rows = issues_json
-        elif endpoint.startswith(f"repos/{repository}/issues/11/dependencies/blocked_by"):
-            blocker = {"number": 10, "state": "open", "closedAt": None, "isPullRequest": False}
-            rows = [{**blocker, "repository": str(repository)}]
+        elif "graphql" in arguments:
+            blocker = relation_node(str(repository), 10)
+            return relations_answer(blocked_by=relation_connection(blocker))
         elif endpoint.startswith(f"repos/{repository}/pulls?state=open"):
             rows = open_prs_json
         elif endpoint.endswith("/events?per_page=100"):
@@ -492,12 +491,11 @@ def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A trunk commit's own
-    `Work-Item:` trailer lands an item even when no merged pull request body
-    names it -- `landed_references` unions the trunk-derived set
-    (`entry.item` of each `BoardBuildInputs.trunk_landing_items` entry)
-    with the PR-derived one, so the union still holds an item a merge/squash
-    commit landed without a matching pull request body."""
+    """LAND-01, LAND-42, LAND-51: A trunk commit's own `Work-Item:` trailer lands an
+    item even when no merged pull request body names it -- `landed_references`
+    unions the trunk-derived set (`entry.item` of each
+    `BoardBuildInputs.trunk_landing_items` entry) with the PR-derived one -- and
+    the trailer alone never puts the open item into `recovery`."""
     _single_item_board_environment(monkeypatch, tmp_path)
     monkeypatch.setattr(
         checkout,
@@ -514,14 +512,14 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    ten = next(item for item in payload["items"] if item["number"] == 10)
-    assert ten["stage"] == "code-landed"
+    assert [item["stage"] for item in payload["items"] if item["number"] == 10] == ["code-landed"]
+    assert payload["recovery"] == []
 
 
 def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under `github`, a trunk-trailer landing (#10)
+    """LAND-42, LAND-44, LAND-54: Under `github`, a trunk-trailer landing (#10)
     and an older-style squash pull request with no trailer of its own (#11)
     both show as one row each in `board --json`'s `landings` array -- the
     trailer path winning for #10 even though pull request #89 also plainly
@@ -559,12 +557,11 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
 
     assert issue_claim.main([*board_command, "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    landings = {row["item"]: row for row in payload["landings"]}
-    assert landings.keys() == {10, 11}
-    assert landings[10]["sha"] == "a" * 40
-    assert landings[10]["pull_request"] is None
-    assert landings[11]["sha"] is None
-    assert landings[11]["pull_request"] == 90
+    fields = ("sha", "committed_at", "pull_request")
+    assert {row["item"]: tuple(map(row.get, fields)) for row in payload["landings"]} == {
+        10: ("a" * 40, "2026-08-29T00:00:00+00:00", None),
+        11: (None, "2026-08-18T00:00:00+00:00", 90),
+    }
 
 
 def test_board_naming_no_output_mode_refuses_before_any_read(
@@ -589,76 +586,55 @@ def test_board_serve_flag_is_an_unknown_argument(capsys: pytest.CaptureFixture[s
     assert "aco: error: unrecognized arguments: --serve" in capsys.readouterr().err
 
 
-def test_board_skips_the_children_list_for_a_container_with_zero_children(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+_UNBLOCKED = board_issue(10, "Unblocked", block_body(MINIMAL_BLOCK_TOML))
+_BLOCKED = replace(board_issue(11, "Blocked", block_body(MINIMAL_BLOCK_TOML)), blocked_by_count=1)
+_EMPTY_CONTAINER = replace(
+    board_issue(20, "Empty container", complete_contract("Ship #20.")),
+    kind=body.ItemKind.CONTAINER,
+    children_closed=0,
+    children_total=0,
+)
+_PARENT_CONTAINER = replace(
+    board_issue(30, "Container with children", complete_contract("Ship #30.")),
+    kind=body.ItemKind.CONTAINER,
+    children_closed=1,
+    children_total=2,
+)
+
+
+@pytest.mark.parametrize(
+    ("issues", "expected_asked"),
+    [
+        pytest.param((_UNBLOCKED, _EMPTY_CONTAINER, _PARENT_CONTAINER), [30], id="a-parent-item"),
+        pytest.param((_UNBLOCKED, _BLOCKED), [11], id="a-blocked-item"),
+        pytest.param(
+            (_UNBLOCKED, _BLOCKED, _PARENT_CONTAINER), [11, 30], id="a-blocked-item-and-a-container"
+        ),
+        pytest.param((_UNBLOCKED, _EMPTY_CONTAINER), [], id="no-item-with-a-relation"),
+    ],
+)
+def test_board_asks_for_the_relations_only_of_items_whose_listing_counts_one(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    issues: tuple[workboard.Issue, ...],
+    expected_asked: list[int],
 ) -> None:
-    """A container whose own summary already says 0/0 must never
-    pay for `list_children` -- there is no open child either way -- while a
-    container that does carry children still gets its detail list."""
-    issues = (
-        board_issue(10, "Plain item", complete_contract("Ship #10.")),
-        replace(
-            board_issue(20, "Empty container", complete_contract("Ship #20.")),
-            kind=body.ItemKind.CONTAINER,
-            children_closed=0,
-            children_total=0,
-        ),
-        replace(
-            board_issue(30, "Container with children", complete_contract("Ship #30.")),
-            kind=body.ItemKind.CONTAINER,
-            children_closed=1,
-            children_total=2,
-        ),
-    )
+    """BOARD-77. An item whose own count says 0 never pays for a relations lookup, and a board
+    with no relation to read makes none."""
     client = FakeForge()
     client.board_issues = issues
     client.children[30] = (ChildItem(31, ChildState.OPEN, "Child"),)
-    observed_children_calls: list[int] = []
-    original_list_children = client.list_children
-
-    def spy_list_children(number: int) -> tuple[object, ...]:
-        observed_children_calls.append(number)
-        return original_list_children(number)
-
-    monkeypatch.setattr(client, "list_children", spy_list_children)
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
-    _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
-    _patch_store_write(monkeypatch)
-
-    assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
-    payload = json.loads(capsys.readouterr().out)
-
-    assert observed_children_calls == [30]
-    # Open issues, open PRs, merged PRs, and exactly one `list_children`
-    # call (for #30, never #20) -- claims come from the store,
-    # never from a ledger-comments request. No issue here names a
-    # blocker, so an item with zero blockers costs no dependency request,
-    # on the fake exactly as on the real adapter.
-    assert payload["requests"] == client.requests == 4
-
-
-def test_board_skips_the_dependency_list_for_a_zero_blocker_item(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    """An
-    item whose own count already says 0 must never pay for its dependency
-    list, only the one that actually carries a blocker."""
-    unblocked = board_issue(10, "Unblocked", block_body(MINIMAL_BLOCK_TOML))
-    blocked = replace(
-        board_issue(11, "Blocked", block_body(MINIMAL_BLOCK_TOML)), blocked_by_count=1
-    )
-    client = FakeForge()
-    client.board_issues = (unblocked, blocked)
     client.board_dependencies[11] = (block_dependency(10),)
-    observed_dependency_calls: list[int] = []
-    original_list_board_dependencies = client.list_board_dependencies
+    asked: list[int] = []
+    original_board_relations = client.board_relations
 
-    def spy_list_board_dependencies(number: int) -> tuple[IssueDependency, ...]:
-        observed_dependency_calls.append(number)
-        return original_list_board_dependencies(number)
+    def spy_board_relations(numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        asked_numbers = tuple(numbers)
+        asked.extend(asked_numbers)
+        return original_board_relations(asked_numbers)
 
-    monkeypatch.setattr(client, "list_board_dependencies", spy_list_board_dependencies)
+    monkeypatch.setattr(client, "board_relations", spy_board_relations)
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
     monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
@@ -667,12 +643,9 @@ def test_board_skips_the_dependency_list_for_a_zero_blocker_item(
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
 
-    assert observed_dependency_calls == [11]
-    # Open issues, open PRs, merged PRs, and exactly one dependency lookup
-    # (for #11, never #10) -- the dependency lookup is the only blocker
-    # request, and claims come from the store, never a ledger
-    # comments request.
-    assert payload["requests"] == client.requests == 4
+    # Open issues, open PRs and merged PRs, plus one relations read when any item has one.
+    assert asked == expected_asked
+    assert payload["requests"] == client.requests == (4 if expected_asked else 3)
 
 
 def test_board_shows_open_and_total_instead_of_proposed(
@@ -1088,7 +1061,7 @@ def test_next_reports_the_highest_scored_actionable_item(
 def test_next_json_pins_the_raw_envelope_text_for_a_work_item_success(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """The raw bytes `next` prints on success (OUT-nn's own key order,
+    """NEXT-14, NEXT-44: The raw bytes `next` prints on success (OUT-nn's own key order,
     `ok`/`reason` first, and its trailing newline), not just the parsed dict
     `test_next_reports_the_highest_scored_actionable_item` already covers."""
     _configured_board_client(
@@ -3373,11 +3346,6 @@ def test_start_accepts_an_item_with_no_dependencies(
             (block_dependency(9), block_dependency(11)), "#9, #11", id="two-open-dependencies"
         ),
         pytest.param(
-            (block_dependency(9), block_dependency(11, is_pull_request=True)),
-            "#9, #11",
-            id="a-pull-request-dependency-blocks-like-any-other",
-        ),
-        pytest.param(
             (block_dependency(7, repository="overnightworks/other-repo"),),
             "overnightworks/other-repo#7",
             id="a-foreign-dependency-blocks-and-is-named-qualified",
@@ -3690,7 +3658,7 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
 def test_help_text_names_the_refusal_or_source_it_documents(
     capsys: pytest.CaptureFixture[str], command: str, substrings: tuple[str, ...]
 ) -> None:
-    """`claim --help`, `rescope --help` and `release --help` each name, in prose,
+    """NEXT-40: `claim --help`, `rescope --help` and `release --help` each name, in prose,
     the refusal or derivation source their own behaviour documents -- the
     out-of-order and wide-scope refusals, where an omitted `--scope` comes
     from, and which branches lane mode accepts; `next --help` names the label
@@ -4706,7 +4674,7 @@ def test_state_ref_next_prints_cuts_bash_runs_as_printed_and_cut_accepts(
     tmp_path: Path,
     advice_marker: str,
 ) -> None:
-    """Under a state-ref board a slice
+    """NEXT-31, NEXT-34: Under a state-ref board a slice
     title starting with `-` still reaches the child whole, and a second
     cuttable container behind the first action is named under `SKIPPED` with
     its own `cut`, never `container; claim a child` -- each command running
@@ -4761,7 +4729,7 @@ def test_state_ref_next_names_a_slice_row_line_with_a_control_character_instead_
     field: str,
     text: str,
 ) -> None:
-    """Spec: BODY-64 -- a first
+    """NEXT-32, BODY-64: A first
     uncut row whose title or `done_when`, stored before `item edit` refused
     it, holds a line break or another control character would split the
     printed `cut` over two lines, hand it to the terminal raw, or be refused
@@ -4887,7 +4855,7 @@ def test_state_ref_next_text_hands_the_terminal_no_raw_control_character(
 def test_state_ref_next_json_shares_the_quoted_skipped_prose(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The `SKIPPED` reason is
+    """NEXT-34: The `SKIPPED` reason is
     prose text and `--json` share, so its quoted slice title carries `"` and
     `\\` escaped."""
     issue_claim.main(["next", "--json"])
@@ -5277,7 +5245,7 @@ def test_state_ref_next_pulls_past_an_item_waiting_on_the_operator_and_claim_doe
 def test_state_ref_next_json_names_items_by_the_ids_its_text_prints(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Under a state-ref board every item `next --json`
+    """NEXT-35: Under a state-ref board every item `next --json`
     names -- the action, a `parallel` candidate, a `scope_unknown` one, a
     `close` one, a `skipped` one -- is the `aco-xxxxxx` id the text prints,
     never the integer behind it."""
@@ -5325,6 +5293,7 @@ def _next_json_item_references(
 def test_next_json_names_a_cuttable_container_slice(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    """NEXT-12."""
     container = Issue(
         181,
         "Epic",
@@ -5436,7 +5405,7 @@ def test_next_json_closes_a_container_with_no_slice_row_whose_next_line_names_wo
 def test_next_caps_the_parallel_text_list_at_three_and_counts_the_rest(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Text cap: five mutually disjoint candidates --
+    """NEXT-10: Text cap: five mutually disjoint candidates --
     the text form names only the first three, in board order, plus a
     trailing count; `--json` still carries every one with its full scope."""
     alpha = board_issue(60, "Alpha", complete_contract("Ship Alpha.", scope=["alpha/a.py"]))
@@ -5713,7 +5682,7 @@ def test_board_fetches_children_only_for_container_kinded_issues(
 
     projected = board_read.build_board(run_context_over(client), ())
 
-    assert client.observed_children_lookups == [90]
+    assert client.observed_relation_lookups == [90]
     container_item = next(item for item in projected.items if item.number == 90)
     assert container_item.container is not None
     assert container_item.container.open_children == (ChildItem(92, ChildState.OPEN, "Child"),)
@@ -5858,35 +5827,6 @@ def test_start_labels_a_local_dependency_under_the_state_ref_pin(
     assert status == 2
     assert workboard.item_label(9, body.Storage.STATE_REF) in refusal
     assert "#9" not in refusal
-
-
-def test_fetch_dependencies_bounds_concurrency_at_the_shared_constant() -> None:
-    concurrency = board_read.BOARD_CHILD_FETCH_CONCURRENCY
-    release = threading.Barrier(concurrency)
-    active = 0
-    peak = 0
-    lock = threading.Lock()
-    exceeded = threading.Event()
-
-    def fetch(number: int) -> tuple[IssueDependency, ...]:
-        nonlocal active, peak
-        del number
-        with lock:
-            active += 1
-            peak = max(peak, active)
-            if active > concurrency:
-                exceeded.set()
-        release.wait(timeout=5)
-        with lock:
-            active -= 1
-        return ()
-
-    client = _MinimalForgeReader(dependencies_fetcher=fetch)
-
-    board_read.fetch_dependencies(client, tuple(range(concurrency * 2)))
-
-    assert not exceeded.is_set()
-    assert peak == concurrency
 
 
 def test_validated_dependencies_refuses_a_length_mismatch() -> None:
@@ -6382,7 +6322,7 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     landing_ref: str,
     use_sha: bool,
 ) -> None:
-    """LAND-47, LAND-52: a merge, squash, or rebase
+    """LAND-47, LAND-52, LAND-59: a merge, squash, or rebase
     landing carrying `Work-Item:`/`aco-xxxxxx` in the trunk closes its item
     and releases its claim in one commit, one CAS, whether `--merged` names
     the exact sha or is given bare (the newest trunk commit naming this
@@ -6431,11 +6371,10 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     refusal: str,
     as_json: bool,
 ) -> None:
-    """LAND-65, PIN-17, PIN-34: an unrelated item whose stored
-    blockers the board read refuses -- one `items/` lacks, or one named
-    twice -- leaves the committed landing standing and prints one neutral
-    hint naming no forge, whose advice bash runs as printed and which reads
-    the same refusal back."""
+    """LAND-65, LAND-50, PIN-17, PIN-34: an unrelated item whose stored blockers
+    the board read refuses -- one `items/` lacks, or one named twice -- leaves
+    the landing and the released claim standing and prints one neutral hint
+    naming no forge, whose advice bash runs as printed and reads the same refusal back."""
     _landing_scenario(monkeypatch, tmp_path, unrelated_blocked_by)
     hint = (
         f"hint: could not read the board to report what this write freed ({refusal}); "
@@ -6450,6 +6389,8 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     assert hint in (captured.err if as_json else captured.out).splitlines()
     advice = hint.split("`")[1]
     assert arguments_bash_hands_aco(advice, tmp_path) == (0, ["board", "--json"])
+    claims = store.fetch_state(worktree=Path("."), remote="origin").claims
+    assert protocol.claim_key(protocol.IssueIdentity(10), "") not in claims
     advised = issue_claim.main(["board", "--json"])
     assert (advised, capsys.readouterr().err) == (2, f"ERROR: {refusal}\n")
 
@@ -7239,7 +7180,7 @@ def test_release_merged_under_the_state_ref_pin_requires_an_issue(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """An issue-less lane has no state-ref item to close, so
+    """LAND-56: An issue-less lane has no state-ref item to close, so
     `--merged` under `storage = "state-ref"` refuses it by name rather than
     resolving a trunk walk that could never apply."""
     repo = _landing_repository(tmp_path)
@@ -8714,7 +8655,7 @@ def test_release_merged_json_carries_the_parent_closable_number(
     assert payload["parent_closable"] == PARENT_OF_WORK_ITEM
 
 
-def test_release_merged_fetches_each_candidates_dependencies_only_once(
+def test_release_merged_reads_each_candidates_relations_only_once(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The `freed` report and the projected `next` pick share one dependency
@@ -8724,21 +8665,22 @@ def test_release_merged_fetches_each_candidates_dependencies_only_once(
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
     client.board_issues, client.board_dependencies = _two_dependants_freed_by_the_landing()
-    observed_dependency_calls: list[int] = []
-    original_list_board_dependencies = client.list_board_dependencies
+    observed_relation_calls: list[int] = []
+    original_board_relations = client.board_relations
 
-    def spy_list_board_dependencies(number: int) -> tuple[IssueDependency, ...]:
-        observed_dependency_calls.append(number)
-        return original_list_board_dependencies(number)
+    def spy_board_relations(numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
+        asked = tuple(numbers)
+        observed_relation_calls.extend(asked)
+        return original_board_relations(asked)
 
-    monkeypatch.setattr(client, "list_board_dependencies", spy_list_board_dependencies)
+    monkeypatch.setattr(client, "board_relations", spy_board_relations)
 
     exit_code = issue_claim.main(
         ["--repo", REPOSITORY, "release", str(WORK_ITEM_ISSUE), "--merged", "12"]
     )
 
     assert exit_code == 0
-    assert sorted(observed_dependency_calls) == [80, 81, 82, 83, 84]
+    assert sorted(observed_relation_calls) == [80, 81, 82, 83, 84]
 
 
 @pytest.mark.parametrize(

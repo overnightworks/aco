@@ -214,6 +214,12 @@ owns the parse of an answer's head, which paging, the store and the failure read
 is the one owner of a write readers see whole, shared with the recording store and the lineage
 stamp (`docs/specs/github-responses.spec.md`).
 
+Relation reads stay outside the store. The blockers and sub-issues of the items a listing counts
+them for come from `github_relations.py` over GraphQL, one aliased read per repository per 100
+items. They go through the same `gh` chokepoint, so the call record counts them as GraphQL, and a
+GraphQL rate limit refuses the read with the usual rate-limit sentence (`docs/specs/board.spec.md`,
+BOARD-77).
+
 ### The recording store
 
 `aco recording add FILE` copies a WebM or MP4 file into `recordings/` under the state directory,

@@ -80,7 +80,7 @@ def test_next_names_recovery_unless_reopened_after_the_last_declaring_merge(
     later_merges: tuple[datetime, ...],
     in_recovery: bool,
 ) -> None:
-    """Spec: LAND-81."""
+    """Spec: LAND-81, LAND-43, LAND-51."""
     merges = tuple(
         declaring_merge(140 + offset, merged_at)
         for offset, merged_at in enumerate((MERGED_AT, *later_merges))
