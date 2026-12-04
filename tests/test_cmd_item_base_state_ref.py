@@ -10,7 +10,12 @@ import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import fresh_observation, run_cli, set_git_identity
 from item_base import edit_item, edit_with_base, shown_body_hash
-from store_fixtures import SeedItem, state_ref_body, stored_item_file
+from store_fixtures import (
+    SeedItem,
+    seed_state_ref_checkout,
+    state_ref_body,
+    stored_item_file,
+)
 
 from aco import body, protocol, store
 from aco.state_board import StateRefBoard
@@ -173,15 +178,28 @@ def test_an_edit_with_a_body_holding_no_block_writes_nothing(
 
 
 def test_an_edit_whose_block_holds_no_record_table_keeps_title_labels_and_blocked_by(
-    seed_item: SeedItem,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     bare_remote: Path,
     worktree: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """ITEM-14: A delivered block carrying no `[record]` table leaves `title`, `labels` and
     `blocked_by` as the earlier edit stored them."""
-    seed_item(_item_body("Stored.").encode())
-    renamed = state_ref_body("Renamed.", title="Renamed", labels=("urgent",))
+    blocker_id = "aco-000002"
+    seed_state_ref_checkout(
+        monkeypatch,
+        tmp_path,
+        bare_remote,
+        worktree,
+        {
+            f"{ITEM_ID}.md": _item_body("Stored.").encode(),
+            f"{blocker_id}.md": _item_body("Blocker.").encode(),
+        },
+    )
+    renamed = state_ref_body(
+        "Renamed.", title="Renamed", labels=("urgent",), blocked_by=(blocker_id,)
+    )
     assert edit_item(ITEM_ID, capsys, stdin=renamed).status == 0
     kept_fields = ("title", "labels", "blocked_by")
     before = body.parse_body(
@@ -200,3 +218,4 @@ def test_an_edit_whose_block_holds_no_record_table_keeps_title_labels_and_blocke
         key: before.record[key] for key in kept_fields
     }
     assert after.record["title"] == "Renamed"
+    assert after.record["blocked_by"] == [blocker_id]
