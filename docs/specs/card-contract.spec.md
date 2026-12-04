@@ -43,7 +43,7 @@ Decided by the head.
 Decided by the head.
 
 - CARD-16: Importing `aco.card_contract` adds only standard-library modules, aco's card grammar and the pure modules it imports: never a forge, store, process, command or third-party module.
-- CARD-17: aco's `[project]` table declares no runtime dependency, so a wheel installed without the `serve` extra holds only `overnightworks-aco` and imports `aco.card_contract` (`scripts/package_smoke.sh` proves it on the built wheel).
+- CARD-17: aco's `[project]` table declares no runtime dependency, so a wheel installed without the `serve` extra imports `aco.card_contract` with only `overnightworks-aco` installed.
 
 ## Never
 
