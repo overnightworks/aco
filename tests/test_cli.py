@@ -5150,12 +5150,10 @@ def test_body_and_brief_config_printers_show_foreign_text_as_next_escapes_it(
     arrange: Callable[[pytest.MonkeyPatch, Path], list[str]],
     shown_as: str,
 ) -> None:
-    """`brief` and `item show` print a stored body
-    with ESC, RLO and U+2060 as their printable escapes while its line
-    feeds, TAB and Umlauts stay; the brief configuration's unknown-key
-    refusals and `brief --step`'s rules and checks escape the line feed
-    too, as every one-line printer does (BRIEF-23, ITEM-56, BRIEF-24;
-    BRIEF-25)."""
+    """`brief` and `item show` print a stored body with ESC, RLO and U+2060 as their printable
+    escapes while its line feeds, TAB and Umlauts stay; the brief configuration's unknown-key
+    refusals and `brief --step`'s rules and checks escape the line feed too, as every one-line
+    printer does (BRIEF-23, ITEM-56, BRIEF-24, BRIEF-25)."""
     block = "Hallo\\x1b[2J Welt\tÜber\\u202eRLO\n\\u2060WJ Größe"
     line = "Hallo\\x1b[2J Welt\tÜber\\u202eRLO\\n\\u2060WJ Größe"
     arguments = arrange(monkeypatch, tmp_path)
@@ -6406,35 +6404,6 @@ def test_release_merged_closes_and_releases_atomically_under_the_state_ref_pin(
     remaining = store.fetch_state(worktree=Path("."), remote="origin").claims
     assert protocol.claim_key(protocol.IssueIdentity(number), "") not in remaining
     assert len(remaining) == len(_LANDING_ITEM_NUMBERS) - 1
-
-
-def test_release_merged_json_names_the_landed_commit_under_the_state_ref_pin(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    """Spec: REL-36. The `outcome` of a state-ref `--merged` release reads `landed <sha>`
-    while its `reason` stays `merged`."""
-    repo, _client = _landing_scenario(monkeypatch, tmp_path)
-    sha = real_git(repo, "rev-parse", "main~2").stdout.strip()
-
-    status = issue_claim.main(
-        [
-            "release",
-            "10",
-            "--agent",
-            "Codex Sol",
-            "--claim-id",
-            "claim-10",
-            "--merged",
-            sha,
-            "--json",
-        ]
-    )
-
-    assert status == 0
-    payload = json.loads(capsys.readouterr().out)
-    assert (payload["outcome"], payload["reason"]) == (f"landed {sha}", "merged")
 
 
 @pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])

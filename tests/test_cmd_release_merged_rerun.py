@@ -107,3 +107,43 @@ def test_a_merged_rerun_from_the_trunk_reports_no_lane_branch_and_removes_nothin
     assert state_ref_tip(bare_remote) == tip_before
     assert lane_worktree.is_dir()
     assert real_git(github_clone, "branch", "--list", LANDING_BRANCH).stdout.strip()
+
+
+def test_a_state_ref_merged_release_names_the_landed_commit_in_its_json_outcome(
+    monkeypatch: pytest.MonkeyPatch,
+    github_clone: Path,
+    bare_remote: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: REL-36. The `outcome` of a state-ref `--merged <commit>` release reads
+    `landed <commit>` while its `reason` stays `merged`."""
+    landing = arrange_merged_pull_request(
+        monkeypatch,
+        github_clone,
+        bare_remote,
+        identity=protocol.IssueIdentity(WORK_ITEM_ISSUE),
+        trailers=(f"Work-Item: #{WORK_ITEM_ISSUE}",),
+        pull_request_body="",
+    )
+    seed_open_item(github_clone, bare_remote)
+    adopt_state_ref_storage(github_clone, lane_branch=LANDING_BRANCH)
+
+    result = run_cli(
+        [
+            "release",
+            str(WORK_ITEM_ISSUE),
+            "--agent",
+            "Ada",
+            "--merged",
+            landing.merge_commit,
+            "--json",
+        ],
+        capsys,
+    )
+
+    payload = json.loads(result.stdout)
+    assert (result.status, payload["outcome"], payload["reason"]) == (
+        0,
+        f"landed {landing.merge_commit}",
+        "merged",
+    )
