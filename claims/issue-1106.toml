@@ -1,8 +1,0 @@
-claim_id = "3dcc6e767b9e446fb76fe293eef7621f"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
-branch = "claude/issue-1106-old-form-step-reader-goes"
-scope = ["docs/specs/mcp.spec.md", "docs/specs/serve.spec.md", "docs/specs/withdraw.spec.md", "frontend/src/app/model/steps.ts", "frontend/src/components/StepsView.svelte", "frontend/src/components/StepsView.test.ts", "frontend/src/test-support/board.ts", "frontend/src/types.ts", "src/aco/board/static", "src/aco/inbox.py", "tests/board/test_board_api_steps.py", "tests/test_cmd_mcp.py", "tests/test_inbox.py"]
-opened_commit = "41f12fbc728683ae3d3edb6405888ffe4dd8e9f4"
-whole_reason = "One old form leaves at once from its reader, its board card, its specs and its tests; a split would leave a reader without a card or a card without data."
