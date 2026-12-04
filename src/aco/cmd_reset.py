@@ -120,17 +120,18 @@ _ABANDONED_PLACEHOLDER = "--abandoned <reason>"
 def _abandoned_release_command(
     claim: protocol.ActiveClaim, storage: body.Storage, running_agent: str | None
 ) -> str:
-    """The `release --abandoned` advice that ends live `claim`: an item claim by its item, a
-    docs/ or fix/ lane claim by `--branch`, so reset needs no attached branch. Only the holder
-    releases, so a session that does not hold the claim, or names no identity, takes it over
-    with `aco handover` first; the line runs as printed once `<reason>` and the handover's
-    text are filled in."""
-    target = (
-        ("--branch", claim.branch)
+    """The `release --abandoned` advice that ends live `claim`: an item claim by its item and its
+    `--branch`, a docs/ or fix/ lane claim by `--branch` alone, so the line needs no attached
+    branch. Only the holder releases, so a session that does not hold the claim, or names no
+    identity, takes it over with `aco handover` first; the line runs as printed once `<reason>`
+    and the handover's text are filled in."""
+    item = (
+        ()
         if isinstance(claim.identity, protocol.LaneIdentity)
         else (workboard.item_argument(claim.identity.issue, storage),)
     )
-    release = f"{workboard.advice_command('release', *target)} {_ABANDONED_PLACEHOLDER}"
+    command = workboard.advice_command("release", *item, "--branch", claim.branch)
+    release = f"{command} {_ABANDONED_PLACEHOLDER}"
     if running_agent == claim.agent:
         return release
     route = item_handover.handover_route(

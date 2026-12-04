@@ -232,8 +232,6 @@ def test_apply_landing_intent_closes_the_item_and_releases_the_claim_in_one_tran
     assert protocol.ClaimId("a1") in landed.consumed_ids
 
 
-
-
 @pytest.mark.parametrize(
     ("build_intent", "match"),
     [

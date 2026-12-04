@@ -3400,10 +3400,6 @@ def test_apply_release_intent_refuses_a_non_claimant() -> None:
     )
 
 
-
-
-
-
 def test_a_claim_released_by_its_holder_can_be_claimed_by_another_agent() -> None:
     """The holder's release then another agent's claim, two `apply` calls -- never a
     `TakeoverIntent`."""

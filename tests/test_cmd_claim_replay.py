@@ -24,10 +24,10 @@ from claim_worktrees import (
     serve_item,
     standing_claims,
 )
-from cli_fixtures import forbid_forge_resolution
+from cli_fixtures import forbid_forge_resolution, set_agent_identity_env
 from store_fixtures import fail_every_state_ref_push
 
-from aco import protocol
+from aco import checkout, protocol
 
 TRUNK_FILES = ("src/widget.py", "src/other.py", "tests/test_widget.py")
 CLAIM_ID = "live-claim"
@@ -201,7 +201,8 @@ def test_replay_does_not_resurrect_a_released_claim(
     standpoint = stand_in()
     serve_item(monkeypatch, ("src/widget.py",))
     assert claim("--claim-id", "released-claim", scope=("src/widget.py",)) == 0
-    assert release("--agent", "Codex Sol") == 0
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    assert release() == 0
     capsys.readouterr()
 
     status = claim("--claim-id", "released-claim", scope=("src/widget.py",))

@@ -112,26 +112,30 @@ def test_status_prints_each_display_control_of_a_stored_claim_as_its_escape(
     assert "\u202e" not in result.stdout
 
 
-def test_a_coordinator_override_releases_a_stored_claim_holding_a_display_control(
-    seeded_claim: protocol.ClaimIntent, capsys: pytest.CaptureFixture[str]
+def test_a_handover_lets_a_session_release_a_lane_claim_holding_a_display_control(
+    github_clone: Path, bare_remote: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: CLAIM-74, REL-13"""
-    released = run_cli(
-        [
-            "release",
-            str(ITEM),
-            "--role",
-            "coordinator",
-            "--coordinator-override",
-            "--abandoned",
-            "legacy holder",
-        ],
-        capsys,
-    )
-    status = run_cli(["status", str(ITEM)], capsys)
+    """Spec: CLAIM-74, REL-12"""
+    intent = _escaping_claim(protocol.LaneIdentity())
+    publish_claims_from_a_second_clone(github_clone, bare_remote, (intent,))
+    handover = [
+        "handover",
+        "--branch",
+        STORED_BRANCH,
+        "--from",
+        STORED_AGENT,
+        "--reason",
+        "legacy holder",
+    ]
+    release = ["release", "--branch", STORED_BRANCH, "--abandoned", "legacy holder"]
 
+    handed_over = run_cli(handover, capsys)
+    released = run_cli(release, capsys)
+    status = run_cli(["status"], capsys)
+
+    assert (handed_over.status, handed_over.stderr) == (0, "")
     assert (released.status, released.stderr) == (0, "")
-    assert (status.status, status.stdout) == (0, f"UNCLAIMED issue #{ITEM}\n")
+    assert (status.status, status.stdout) == (0, "UNCLAIMED repository\n")
 
 
 def test_status_of_a_lane_claim_prints_its_branch_escaped_in_the_subject(

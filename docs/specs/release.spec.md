@@ -10,7 +10,7 @@ trunk walk (`docs/specs/landing-grammar.spec.md`, `## What release --merged
 requires`), the exact `freed`/`next` line and `--json` shapes
 (`docs/specs/landing-grammar.spec.md` LAND-49), the missing-state-ref sentence
 (`docs/specs/ref-store-cas.spec.md` CAS-03), or a claimant refusal
-(`docs/specs/claim-record.spec.md` CLAIM-16, CLAIM-17, CLAIM-38..CLAIM-40, beyond REL-12's handover route) --
+(`docs/specs/claim-record.spec.md` CLAIM-16, CLAIM-17, CLAIM-38, beyond REL-12's handover route) --
 each is cited by ID.
 
 `<claim-id>` is the released claim's own id. `<subject>` is the same unquoted
@@ -31,21 +31,15 @@ in quoting the lane's branch: `issue <label>` or `lane '<branch>'`. A refusal re
 | `REASON` blank, padded, multiline, or over 512 characters | — | — | REL-02 |
 | lane mode, branch outside `docs/`/`fix/`, no live lane claim | REL-03 | REL-03, except REL-58 | REL-03 |
 | lane mode, branch holds a live lane claim | REL-57 | REL-57 | REL-57 |
-| github `--merged <pr>`, no `--claim-id`, branch outside `docs/`/`fix/` that no live claim holds (a branch such as `ada/issue-42` with no issue given reaches trailer validation; a `Work-Item:` trailer refuses under LAND-66/67, not REL-03) | — | REL-58 | — |
+| github `--merged <pr>`, branch outside `docs/`/`fix/` that no live claim holds (a branch such as `ada/issue-42` with no issue given reaches trailer validation; a `Work-Item:` trailer refuses under LAND-66/67, not REL-03) | — | REL-58 | — |
 | explicit `--branch` | REL-04 | REL-04 | REL-04 |
-| `--branch` omitted, issue + `--claim-id` both given | REL-05 | REL-05 | REL-05 |
 | `--branch` omitted, no issue, empty checkout branch | REL-06 | REL-06 | REL-06 |
-| `--branch` omitted, issue without `--claim-id`, empty checkout branch | REL-07 | REL-07 | REL-07 |
-| `--coordinator-override` without `--role coordinator` | REL-08 | REL-08 | REL-08 |
+| `--branch` omitted, issue given, empty checkout branch | REL-07 | REL-07 | REL-07 |
 | identity/branch resolve to no live claim | REL-09 | REL-09, REL-54 | REL-09 |
-| no live claim on the identity, no `--claim-id`, the landing verified | — | REL-47, REL-49..REL-51, REL-65, REL-66 | — |
+| no live claim on the identity, the landing verified | — | REL-47, REL-49..REL-51, REL-65, REL-66 | — |
 | a live claim off the landing's own branch | — | REL-48, REL-56 | — |
 | a live claim on that branch opened from a trunk already holding the landing | — | REL-53 | — |
-| `--claim-id` mismatches the resolved claim | REL-10 | REL-10 | REL-10 |
-| `--branch` and `--claim-id` disagree | REL-11 | REL-11 | REL-11 |
-| wrong claimant, no override | REL-12 (CLAIM-38) | REL-12 | REL-12 |
-| `--coordinator-override --role coordinator` | REL-13 (CLAIM-40) | REL-13 | REL-13 |
-| `--role` omitted | REL-14 | REL-14 | REL-14 |
+| wrong claimant | REL-12 (CLAIM-38) | REL-12 | REL-12 |
 | `refs/aco/state` not yet bootstrapped | REL-15 (CAS-03) | REL-15 | REL-15 |
 | pull request verification | — | LAND-29..39, 49, 50, 55, 62/63/64 | — |
 | `storage = "state-ref"` trunk verification | — | REL-17 (LAND-47, LAND-52, LAND-56, LAND-59) | — |
@@ -77,22 +71,22 @@ REL-58 resolve it from the explicit `--branch` or the checkout branch.
 
 - REL-03: A lane branch outside `docs/`/`fix/` refuses `branch '<branch>' is not an issueless lane; pass an issue number, or check out a branch prefixed 'docs/' or 'fix/'`, exit `2`, except as REL-57/58 say.
 - REL-57: A lane-mode release on a branch holding a live lane claim selects that claim whatever the branch's prefix; `aco start --branch` still refuses that branch (START-34).
-- REL-58: A github `--merged <pr>` lane release without `--claim-id`, on such a branch that no live claim holds, issue or lane, is REL-47's rerun once its merge verifies (REL-16, REL-17, REL-54).
+- REL-58: A github `--merged <pr>` lane release, on such a branch that no live claim holds, issue or lane, is REL-47's rerun once its merge verifies (REL-16, REL-17, REL-54).
 - REL-04: An explicit `--branch <branch>` selects that claim by name and never reads the checkout's current branch at all (see E-REL-01).
-- REL-05: `--branch` omitted together with an issue number and `--claim-id` skips reading the checkout branch entirely, the same as an explicit `--branch` would.
+- REL-05 (retired).
 - REL-06: `--branch` omitted, no issue, empty branch refuses `lane release requires a non-empty current branch; check out the docs/ or fix/ lane branch, or pass an issue number`, exit `2`.
-- REL-07: `--branch` omitted, issue given without `--claim-id`, empty current branch refuses `release without --claim-id requires a non-empty current branch; pass --claim-id`, exit `2`.
-- REL-08: `--coordinator-override` without `--role coordinator` refuses (CLAIM-39's sentence) before the checkout branch, git, or the forge are ever read.
+- REL-07: `--branch` omitted, issue given, empty current branch refuses `release requires a non-empty current branch; pass --branch`, exit `2`.
+- REL-08 (retired).
 
 ## Claim selection
 
 - REL-09: An identity/branch pair with no matching live claim refuses `<identity> has no active build claim`, exit `2`, unless REL-47 applies.
-- REL-10: A `--claim-id` mismatching the one claim already resolved refuses that same `has no active build claim` sentence: never a second selector among several claims.
-- REL-11: `--branch` and `--claim-id` naming different branches refuses, quoting both and the claim's own branch, exit `2` (see E-REL-04).
-- REL-12: A `release` by the wrong agent/role, no coordinator override, refuses before any write, naming the successor's `aco handover` route (REL-41) before the override (see E-REL-19, E-REL-34).
+- REL-10 (retired).
+- REL-11 (retired).
+- REL-12: A `release` by any session but the claim's holder refuses before any write, naming the successor's `aco handover` route (REL-41) (see E-REL-19, E-REL-34).
 - REL-41: The route is `aco handover <n> --from <holder> --reason <text>`, the holder shell-quoted, or `--branch '<branch>'` for `<n>` on a lane claim; the session's own agent names none (HANDOVER-16).
-- REL-13: `--coordinator-override --role coordinator` releases a foreign claim with no agent/role match (CLAIM-40's outcome, for release specifically).
-- REL-14: Omitting `--role` -- unlike `claim`'s own default `builder` -- reports the claim's own stored role, in text and in `--json` alike.
+- REL-13 (retired).
+- REL-14 (retired).
 - REL-15: A release before `aco bootstrap` has created `refs/aco/state` refuses (CAS-03's sentence), before any transition is attempted.
 
 ## A `--merged` release with nothing left to release
@@ -102,7 +96,7 @@ rerun, or REL-52's `<rerun>` from the checkout that holds the lane -- finds
 no live claim. Its trigger is that missing claim, never a closed item:
 GitHub closes the item at merge time through `Closes #<n>`.
 
-- REL-47: A `--merged` release without `--claim-id` whose identity has no live claim, once its landing verifies (REL-16, REL-17), closes nothing, releases nothing, and exits `0` (see E-REL-24).
+- REL-47: A `--merged` release whose identity has no live claim, once its landing verifies (REL-16, REL-17), closes nothing, releases nothing, and exits `0` (see E-REL-24).
 - REL-54: An issue-less lane's pull request merged from a branch other than the release's own is no such rerun: REL-09 refuses.
 - REL-49: Its text is `LANDED <landing> already; nothing left to release`, `<landing>` `pull request #<n>` or, under `storage = "state-ref"`, `commit <sha>`, then its `worktree:` line (REL-65).
 - REL-50: Its cleanup (REL-25..REL-34) acts on the pull request's own source branch, or under `storage = "state-ref"` on the release's own branch (REL-04, REL-06).
@@ -223,8 +217,6 @@ Residuals of REL-61:
 - Cleanup never judges a lane merged against a trunk guessed after a failed read of `<remote>/HEAD`, nor reads a failed git read of a worktree as no match: it keeps both, `worktree: kept -- git failure: <detail>` (REL-32). Under `storage = "state-ref"`, a failed read of `<remote>/HEAD` before the release's transition refuses with git's text and leaves the claim and `refs/aco/state` untouched; one that fails only at the cleanup's read after its fetch leaves the release committed and keeps the worktree and branch.
 - Under `github`, `release` never refuses on the released item's own body contract, and reads only an open work item's attempt stage (REL-23).
 - `--abandoned` never resolves a forge target, reads the board, or prints `freed`/`next`/`hint`, ever (LAND-39); nor does it ever remove a worktree or branch (REL-33).
-- `--claim-id` is never a second selector among several live claims: at most one claim is ever live per identity (`docs/specs/claim-record.spec.md`), so it only ever confirms or refuses the one claim identity/branch resolution already found.
-- A `--branch`/`--claim-id` disagreement is never silently resolved by preferring one: REL-11 refuses instead.
 - A forge outage discovered after the release's own store transition already committed never undoes or fails that transition (LAND-50): the claim stays released regardless of whether `freed`/`next` could be reported.
 - A worktree/branch cleanup problem after that same commit never undoes or fails it either (REL-28..REL-32, REL-34): the claim stays released regardless of whether cleanup removed anything.
 - Cleanup never touches the remote branch a forge merge already owns: only the local worktree and local branch are ever removed.
@@ -284,24 +276,13 @@ $ aco release 42 --abandoned stopped
 exit 2
 ```
 
-### E-REL-04 — `--branch` and `--claim-id` disagree
-
-Setup: bare-remote, bootstrapped, a live claim on issue `#42`, claim id
-`mine`, branch `ada/issue-42`
-
-```console
-$ aco release 42 --branch ada/issue-99 --claim-id mine --abandoned stopped
-2> ERROR: --branch 'ada/issue-99' and --claim-id 'mine' disagree: the claim's own branch is 'ada/issue-42'; drop --branch or pass its own value
-exit 2
-```
-
 ### E-REL-05 — `--json` on an abandoned release
 
 Setup: bare-remote, bootstrapped, a live claim on issue `#42`, claim id
 `mine`, agent `Ada`, role `builder`, branch `ada/issue-42`
 
 ```console
-$ aco release 42 --claim-id mine --abandoned "stopped for the day" --json
+$ aco release 42 --abandoned "stopped for the day" --json
 {"ok": true, "reason": "abandoned", "outcome": "abandoned: stopped for the day", "issue": 42, "lane": null, "branch": "ada/issue-42", "claim_id": "mine", "agent": "Ada", "role": "builder"}
 exit 0
 ```
@@ -507,7 +488,7 @@ Setup: bare-remote, fake `gh`, a live claim on issue `#42` held by `claude-head`
 
 ```console
 $ aco release 42 --merged 57
-2> ERROR: only the original claimant may release; take the claim over with `aco handover 42 --from claude-head --reason <text>`, or use an explicit coordinator override (holder='claude-head (builder)', this session='Claude s-1 (builder)')
+2> ERROR: only the original claimant may release; take the claim over with `aco handover 42 --from claude-head --reason <text>` (holder='claude-head (builder)', this session='Claude s-1 (builder)')
 exit 2
 ```
 
@@ -618,7 +599,7 @@ does not move. With no live claim on `aco-00002a` the same command meets REL-47 
 Setup: `storage = "github"`, issue `#72` claimed by `Ada (builder)` on `ada/issue-72`
 
 ```console
-$ aco release 72 --claim-id <claim-id> --merged ٧٢
+$ aco release 72 --merged ٧٢
 2> ERROR: --merged requires a pull request number under storage = github
 exit 2
 ```
@@ -724,7 +705,7 @@ Setup: bare-remote, a live claim on the issue-less lane `docs/deps` held by `cla
 
 ```console
 $ aco release --branch docs/deps --abandoned stopped
-2> ERROR: only the original claimant may release; take the claim over with `aco handover --branch 'docs/deps' --from claude-head --reason <text>`, or use an explicit coordinator override (holder='claude-head (builder)', this session='Claude s-1 (builder)')
+2> ERROR: only the original claimant may release; take the claim over with `aco handover --branch 'docs/deps' --from claude-head --reason <text>` (holder='claude-head (builder)', this session='Claude s-1 (builder)')
 exit 2
 ```
 
