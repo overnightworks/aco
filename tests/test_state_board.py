@@ -1686,8 +1686,7 @@ class TestStateRefBoardWrites:
         `closed_at`/`updated_at` to the timestamp it returns, every other
         record field and the body untouched; a second `close_item` on the
         same already-closed instance refuses by name, naming the date,
-        before ever reaching the writer (no second write reaches the
-        remote -- the oid this proof reads back is still the first
+        before ever reaching the writer (the remote oid stays the first
         close's)."""
         push_item_tree(bare_remote, worktree, _item_files())
         adapter = _fetch_state_ref_board(
