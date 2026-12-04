@@ -53,8 +53,11 @@ def landing_pull_request(
     merge_commit: str | None = None,
     title: str = "feat: land the lane",
     author_is_dependency_bot: bool = False,
+    changed_files: int = 1,
+    default_branch: str | None = None,
 ) -> forge.Landing:
-    """`merge_commit` defaults to a shared sha once `merged` is true and to `None` otherwise."""
+    """`merge_commit` defaults to a shared sha once `merged` is true and to `None` otherwise;
+    `default_branch` to the branch the pull request targets."""
     return forge.Landing(
         number,
         author,
@@ -67,6 +70,8 @@ def landing_pull_request(
         title,
         MERGE_COMMIT_SHA,
         author_is_dependency_bot,
+        changed_files,
+        base_ref_name if default_branch is None else default_branch,
     )
 
 
@@ -378,18 +383,21 @@ class FakeForge:
         self._run()
         return self.board_issues
 
-    def landing(self, number: int) -> forge.Landing:
+    def find_landing(self, number: int) -> forge.Landing | None:
         self._run()
         self.landing_reads.append(number)
-        detail = self.landings.get(number)
+        return self.landings.get(number)
+
+    def landing(self, number: int) -> forge.Landing:
+        detail = self.find_landing(number)
         if detail is None:
             raise protocol.ClaimError(f"GitHub has no pull request #{number}")
         return detail
 
-    def pull_request_changes(self, number: int) -> forge.PullRequestChanges:
+    def pull_request_changes(self, detail: forge.Landing) -> forge.PullRequestChanges:
         self._run()
-        self.changes_reads.append(number)
-        changes = self.changes_by_number[number]
+        self.changes_reads.append(detail.number)
+        changes = self.changes_by_number[detail.number]
         if isinstance(changes, forge.ForgeError):
             raise changes
         return changes

@@ -58,7 +58,7 @@ ACCEPTANCES = {
     "a-running-parent-of-another-repository-sets-no-requirement": declares(
         LAST_CHILD,
         f"Work-Item: {WORK_ITEM}",
-        4,
+        2,
         PullRequestWorld(
             parent=ParentWorld(
                 complete_contract("keiner", attempt=OPEN_TABLE), repository="other/repo"
