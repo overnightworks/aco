@@ -607,7 +607,7 @@ _PARENT_CONTAINER = replace(
 @pytest.mark.parametrize(
     ("issues", "expected_asked"),
     [
-        pytest.param((_UNBLOCKED, _EMPTY_CONTAINER, _PARENT_CONTAINER), [30], id="a-container"),
+        pytest.param((_UNBLOCKED, _EMPTY_CONTAINER, _PARENT_CONTAINER), [30], id="a-parent-item"),
         pytest.param((_UNBLOCKED, _BLOCKED), [11], id="a-blocked-item"),
         pytest.param(
             (_UNBLOCKED, _BLOCKED, _PARENT_CONTAINER), [11, 30], id="a-blocked-item-and-a-container"
