@@ -231,6 +231,7 @@ class TestMalformedRecordDefects:
     def test_a_malformed_record_field_fails_loud(
         self, overrides: dict[str, str], field: str, message: str
     ) -> None:
+        """Spec: BODY-17, BODY-18, BODY-19, BODY-20"""
         body = _item_body_with_record_toml(overrides)
 
         parsed = parse_body(body, storage=Storage.STATE_REF)

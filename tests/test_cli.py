@@ -1074,8 +1074,8 @@ def test_next_reports_the_highest_scored_actionable_item(
     expected_exit: int,
     expected_output: str | dict[str, object],
 ) -> None:
+    """Spec: BODY-51 -- an unfilled but valid block is skipped with BODY-12's sentence."""
     _configured_board_client(monkeypatch, tmp_path, open_issues=issues, dependencies=dependencies)
-
     assert issue_claim.main(["--repo", REPOSITORY, *arguments]) == expected_exit
     rendered = capsys.readouterr().out
 
@@ -1293,6 +1293,7 @@ def _claimed_line_id(out: str, subject: str) -> str:
 def test_start_creates_the_linked_worktree_and_claims_it(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    """START-05: `start` leaves the caller standing in its own working directory."""
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
 
@@ -1412,7 +1413,7 @@ def test_start_from_a_linked_worktree_checks_against_the_main_checkouts_board_co
 def test_start_inside_its_own_lane_worktree_reprints_the_live_claim(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """`start` run inside the item's own lane worktree
+    """START-20: `start` run inside the item's own lane worktree
     -- its branch the live claim's, its slug not the title's, work in
     progress in it -- reprints that claim instead of building another."""
     repo = _start_scenario(monkeypatch, tmp_path)
@@ -1620,7 +1621,7 @@ def test_a_refused_start_leaves_no_worktree_and_no_branch_behind(
     arguments: list[str],
     refusal: str,
 ) -> None:
-    """Spec: CLM-36, CLM-37, BODY-52. T5: matrix 13, 15.
+    """Spec: CLM-36, CLM-37, BODY-52, START-16. T5: matrix 13, 15.
 
     Every check that can refuse the claim runs
     before `start` builds, so a refusal builds nothing -- no worktree, no
@@ -1890,14 +1891,10 @@ def test_a_claim_refused_after_the_build_removes_what_start_built(
     refusal: str,
     removal: str,
 ) -> None:
-    """START-18, START-21, START-26: a claim refused between
-    the build and its push -- by the ledger, by the new worktree's own
-    checkout preconditions, or by a trunk that moved after the checks, a
-    live claim's rebuilt worktree included -- removes exactly the worktree
-    and branch this call built, and says so; when git
-    will not delete the branch the safe way, it says which branch stays and
-    why, and a delete that timed out reads the branch unknown with the check
-    that tells (START-30)."""
+    """START-18, START-21, START-26, START-30: a claim refused between the build and its push
+    removes exactly the worktree and branch this call built, and says so; when git will not
+    delete the branch the safe way, it says which stays and why, and a delete that timed out
+    reads the branch unknown with the check that tells."""
     repo = _start_scenario(monkeypatch, tmp_path)
     arrange(monkeypatch, repo)
     monkeypatch.chdir(repo)
@@ -2158,7 +2155,7 @@ def test_start_resume_refuses_a_scope_that_differs_from_the_live_claim(
     tmp_path: Path,
     arrange: Callable[[Path], None],
 ) -> None:
-    """An explicit `--scope` on resume that disagrees
+    """START-17: an explicit `--scope` on resume that disagrees
     with the live claim's own stored scope is refused rather than silently
     ignored, and with the worktree gone nothing is built again;
     the identical scope is accepted (covered by
@@ -2182,7 +2179,7 @@ def test_start_resume_refuses_a_scope_that_differs_from_the_live_claim(
 def test_start_resumes_a_wide_claim_without_repeating_whole(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """The stored claim's own `whole_reason` already
+    """START-04: the stored claim's own `whole_reason` already
     justifies a wide scope once; resuming it must not re-demand `--whole`."""
     repo, _remote = real_repository_with_bare_remote(tmp_path)
     for name in ("a.py", "b.py", "c.py", "d.py"):
@@ -2249,7 +2246,7 @@ def test_start_resume_refuses_when_the_worktree_toplevel_read_exits_nonzero(
 def test_start_mints_a_fresh_id_after_an_abandoned_release(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """An abandoned release frees the claim but
+    """START-11: an abandoned release frees the claim but
     never touches the worktree; the next `start` resumes that same worktree
     yet still mints a brand-new id, never reusing a terminal one a
     deterministic `start-314` id would have left behind."""
@@ -2277,7 +2274,7 @@ def test_start_mints_a_fresh_id_after_an_abandoned_release(
 def test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A `--merged` release removes #72's own
+    """START-11: a `--merged` release removes #72's own
     worktree and branch entirely; once the item reopens, `start` builds a
     fresh worktree and mints a brand-new id rather than failing before CAS
     on a terminal id a deterministic `start-72` would have left behind."""
@@ -2350,6 +2347,7 @@ def test_start_refuses_a_closed_or_missing_item(
     closed: bool,
     message: str,
 ) -> None:
+    """START-07: a closed or missing target refuses before any worktree or branch."""
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
     client = FakeForge()
@@ -2697,7 +2695,7 @@ def test_status_and_brief_show_the_trunks_lane_shared_files_or_its_defect(
     entries: list[dict[str, object]] | None,
     defect: str | None,
 ) -> None:
-    """Spec: STAT-19, STAT-20, STAT-21, STAT-22, PIN-41. On a real state-ref
+    """Spec: STAT-19, STAT-20, STAT-21, STAT-22, PIN-40, PIN-41, PIN-42. On a real state-ref
     board: `status`, `status --json`, `brief` and `brief --json` name the
     trunk's lane-shared entries, an entry naming no tracked file marked so. A
     trunk configuration this aco cannot read costs only that answer -- the
@@ -3189,7 +3187,7 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
     build_line: str | None,
 ) -> None:
-    """The item is closed after the claim's checks judged
+    """START-27, CLM-31: the item is closed after the claim's checks judged
     it open; the claim's write finds the item's blob no longer the one
     checked and refuses with CAS-20's sentence -- no live claim ever stands
     on the closed item (CLM-31, START-27). The refusal is certain, so
@@ -4760,7 +4758,7 @@ def test_state_ref_next_names_a_slice_row_line_with_a_control_character_instead_
     field: str,
     text: str,
 ) -> None:
-    """A first
+    """Spec: BODY-64 -- a first
     uncut row whose title or `done_when`, stored before `item edit` refused
     it, holds a line break or another control character would split the
     printed `cut` over two lines, hand it to the terminal raw, or be refused
@@ -5815,6 +5813,7 @@ def test_board_shows_freed_from_a_sole_closed_local_dependency_and_start_reaches
 def test_start_reports_a_foreign_dependency_and_the_out_of_order_warning(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    """START-04: `--scope` and `--out-of-order` reach the claim exactly as `claim` reads them."""
     issue, blocked_by = blocked_issue(
         304, "Foreign blocked", block_dependency(9, repository="overnightworks/other-repo")
     )
@@ -9910,7 +9909,7 @@ UNREADABLE_ITEM_REFERENCE_REFUSAL = pytest.param(
 def test_a_refused_parse_under_json_prints_the_invalid_usage_envelope(
     arguments: list[str], message: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """OUT-06: a `--json` caller reads one object for every
+    """OUT-06, PIN-08: a `--json` caller reads one object for every
     refusal its command's own parse raises before that command ever runs --
     an outcome flag it requires, a flag it does not know, and a positional
     value its own reader refuses."""
@@ -10889,7 +10888,7 @@ def test_item_new_on_github_refuses_before_creating_anything(
     closed: tuple[forge.ClosedIssue, ...],
     err: str,
 ) -> None:
-    """An invalid body (the same
+    """Spec: BODY-64 -- an invalid body (the same
     check `aco check <n>` applies, a slice title holding a display control
     included) or a possible twin refuses with exit 2 and creates no
     issue at all."""
@@ -11005,7 +11004,7 @@ def test_item_new_rerun_on_github_meets_its_own_issue_as_a_twin(
 def test_item_new_json_reports_ok_reason_created(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], empty_checkout: Path
 ) -> None:
-    """A fresh item's own `--json` success carries `reason:
+    """PIN-07: a fresh item's own `--json` success carries `reason:
     "created"` first, ahead of the minted `item`/`number` pair."""
     _write_state_ref_pin(empty_checkout)
     client = FakeForge(repository=forge.RepositoryId("file", (), str(empty_checkout)))

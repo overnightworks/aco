@@ -56,6 +56,7 @@ def _lane_worktree(repo: Path) -> Path:
 def test_start_leaves_the_lane_tracking_its_own_branch_so_a_bare_push_publishes_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """START-31: a fresh lane branch tracks its own remote branch, so a bare push publishes it."""
     repo, remote = _start_scenario(monkeypatch, tmp_path)
     trunk_before = real_git(remote, "rev-parse", "refs/heads/main").stdout
 
@@ -78,6 +79,7 @@ def test_start_leaves_the_lane_tracking_its_own_branch_so_a_bare_push_publishes_
 def test_start_rebuilding_a_gone_worktree_leaves_the_same_upstream(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """START-31: a rebuilt lane branch tracks its own remote branch too."""
     repo, _remote = _start_scenario(monkeypatch, tmp_path)
     assert _start() == 0
     real_git(repo, "worktree", "remove", str(_lane_worktree(repo)))
