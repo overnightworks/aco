@@ -1,0 +1,8 @@
+claim_id = "1ba1a4d96d494712b267b04e42124cb5"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "32a58bfca028d21addd59063d4a7042ff5090469"
+branch = "claude/issue-1311-body-version-and-scope-sentences"
+scope = ["docs/specs/body-block.spec.md", "quality/baseline.toml", "src/aco/body.py", "tests"]
+opened_commit = "649cc8789675ee627138cb4565e8bfb2cbdb3502"
+whole_reason = "One spec, its parser and the tests that prove both; tests/ because the refusal cases live in several modules."
