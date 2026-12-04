@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import type { postStep } from '../client';
 import { UNDO_SECONDS } from '../app/model/decision';
 import { afterEach, expect, test, vi } from 'vitest';
-import { inertBoard, oldStepRead, repo, stepRead } from '../test-support/board';
+import { inertBoard, repo, stepRead } from '../test-support/board';
 import { DecisionStore } from '../app/state/decision.svelte';
 import StepsView from './StepsView.svelte';
 
@@ -21,7 +21,7 @@ function stubClipboard(writeText: (text: string) => Promise<void>) {
 	vi.stubGlobal('navigator', { clipboard: { writeText } });
 }
 
-test('ABRD-159: a step of the paste form shows its title, step line, purpose, command in a box, expected result and the yes or no answer', () => {
+test('ABRD-159: a step shows its title, step line, purpose, command in a box, expected result and the yes or no answer', () => {
 	render(StepsView, { repos: [repo({ steps: [stepRead()] })], decisions: store() });
 
 	const card = screen.getByRole('article', { name: /Release/ });
@@ -86,75 +86,6 @@ test('ABRD-196: Öffnen opens the paste in a new tab without an opener', () => {
 	expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
-test.each([
-	['javascript:', 'javascript://x'],
-	['ftp://', 'ftp://host/x']
-])('ABRD-196: a stored %s paste of the old form is no link', (_name, paste) => {
-	render(StepsView, {
-		repos: [repo({ steps: [oldStepRead({ actions: null, paste, expected: 'Done.', url: null })] })],
-		decisions: store()
-	});
-
-	expect(screen.queryByRole('link')).toBeNull();
-	expect(screen.getByText(paste)).toBeInTheDocument();
-});
-
-test.each([
-	[
-		'actions',
-		oldStepRead({ actions: 'click Run' }),
-		['Release the build.', 'click Run', 'The page shows green.']
-	],
-	[
-		'an answer',
-		oldStepRead({ actions: 'click Run', answer: 'the report' }),
-		['Release the build.', 'click Run', 'The page shows green.', 'the report']
-	],
-	[
-		'a rule-breaking paste',
-		oldStepRead({ actions: null, paste: 'make a; make b' }),
-		['Release the build.', 'make a; make b', 'The page shows green.']
-	]
-])(
-	'ABRD-197: an old step with %s shows alte Form and its stored text, no Copy or Öffnen',
-	(_name, step, stored) => {
-		render(StepsView, { repos: [repo({ steps: [step] })], decisions: store() });
-
-		expect(screen.getByText('alte Form')).toBeInTheDocument();
-		for (const text of stored) {
-			expect(screen.getByText(text)).toBeInTheDocument();
-		}
-		expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
-		expect(screen.queryByRole('link', { name: 'Öffnen' })).toBeNull();
-		expect(document.querySelector('pre')).toBeNull();
-	}
-);
-
-test('ABRD-161: a step without a table shows its line and alte Form, with both answer buttons and no Copy', () => {
-	render(StepsView, {
-		repos: [
-			repo({
-				steps: [
-					oldStepRead({
-						purpose: null,
-						actions: null,
-						expected: null,
-						step: 'Run the release dispatch.'
-					})
-				]
-			})
-		],
-		decisions: store()
-	});
-
-	expect(screen.getByText('Run the release dispatch.')).toBeInTheDocument();
-	expect(screen.getByText('alte Form')).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Erfolgreich' })).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Fehlgeschlagen' })).toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
-	expect(screen.queryByText(/Antwort/)).toBeNull();
-});
-
 test('ABRD-162: no step anywhere says nothing waits', () => {
 	render(StepsView, { repos: [repo({ steps: [] })], decisions: store() });
 
@@ -204,18 +135,6 @@ test('ABRD-174: Fehlgeschlagen cannot send without a note', async () => {
 	expect(send).toBeEnabled();
 });
 
-test('ABRD-173: an old step that stores an answer offers Erfolgreich and Fehlgeschlagen and no report field', () => {
-	render(StepsView, {
-		repos: [repo({ steps: [oldStepRead({ answer: 'the green run id' })] })],
-		decisions: store()
-	});
-
-	expect(screen.getByRole('button', { name: 'Erfolgreich' })).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Fehlgeschlagen' })).toBeInTheDocument();
-	expect(screen.queryByLabelText('Bericht')).toBeNull();
-	expect(screen.queryByRole('button', { name: 'Senden' })).toBeNull();
-});
-
 test('ABRD-175: Undo inside the window removes the strip and brings the buttons back', async () => {
 	render(StepsView, { repos: [repo({ steps: [stepRead()] })], decisions: store() });
 
@@ -259,12 +178,8 @@ test('ABRD-176: a refused answer keeps every answer button disabled until Neu la
 	expect(screen.getByRole('button', { name: 'Fehlgeschlagen' })).toBeDisabled();
 });
 
-test.each([
-	['paste', stepRead()],
-	['old', oldStepRead()],
-	['without a table', oldStepRead({ purpose: null, actions: null, expected: null })]
-])('ABRD-198: a step of the %s form shows wartet seit and its date', (_name, step) => {
-	render(StepsView, { repos: [repo({ steps: [step] })], decisions: store() });
+test('ABRD-198: a step shows wartet seit and its date', () => {
+	render(StepsView, { repos: [repo({ steps: [stepRead()] })], decisions: store() });
 
 	expect(screen.getByText('wartet seit 01.11.2026')).toBeInTheDocument();
 });

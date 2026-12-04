@@ -1,4 +1,4 @@
-"""The `step` tool's arguments (`docs/specs/mcp.spec.md`, MCP-67 to MCP-70, MCP-89 to MCP-93),
+"""The `step` tool's arguments (`docs/specs/mcp.spec.md`, MCP-67 to MCP-70, MCP-90 to MCP-93),
 driven without a process: a message in, the answer line out, the writer a function the
 test passes."""
 
@@ -128,7 +128,7 @@ def test_a_missing_or_blank_card_field_is_refused_naming_the_field(
 def test_a_step_that_keeps_every_rule_reaches_the_writer_with_its_paste_stripped(
     paste: str, stored: str
 ) -> None:
-    """Spec: MCP-49, MCP-89"""
+    """Spec: MCP-49, MCP-90"""
     result = serve(tool_call(step_arguments(paste=paste), name="step"))["result"]
 
     assert result["structuredContent"]["card"]["paste"] == stored
