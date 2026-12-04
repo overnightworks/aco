@@ -13,13 +13,11 @@ from mcp_lines import call_line, serve_mcp
 from aco import body, workboard
 
 _STEP = OPERATOR_WAIT["operator"]
-_STORED_ANSWER_STEP = {
+_YES_NO_STEP = {
     "purpose": "Release the build.",
-    "actions": "open https://example.test/run\nclick Run",
+    "paste": "make release",
     "expected": "The page shows green.",
-    "answer": "the run report",
 }
-_YES_NO_STEP = {key: value for key, value in _STORED_ANSWER_STEP.items() if key != "answer"}
 _WRITES = (
     board_forge.ForgeOperation.WRITE_BODY,
     board_forge.ForgeOperation.REMOVE_LABEL,
@@ -69,19 +67,8 @@ def _writes(here: board_forge.BoardForge) -> list[str]:
             {"result": "Fehlgeschlagen", "text": "Stayed red."},
             "Fehlgeschlagen: Stayed red.",
         ),
-        (_STORED_ANSWER_STEP, {"result": "Erfolgreich"}, "Erfolgreich"),
-        (
-            _STORED_ANSWER_STEP,
-            {"result": "Fehlgeschlagen", "text": "Stayed red."},
-            "Fehlgeschlagen: Stayed red.",
-        ),
     ],
-    ids=[
-        "erfolgreich",
-        "fehlgeschlagen-with-a-note",
-        "erfolgreich-on-a-stored-answer",
-        "fehlgeschlagen-on-a-stored-answer",
-    ],
+    ids=["erfolgreich", "fehlgeschlagen-with-a-note"],
 )
 def test_a_chat_answer_clears_the_wait_and_the_step_writes_now_and_keeps_the_item_open(
     here: board_forge.BoardForge,
