@@ -147,6 +147,13 @@ def test_only_a_parentless_container_stays_top_level_beside_a_nested_one() -> No
             ),
             id="a-container-the-forge-gave-no-counts",
         ),
+        pytest.param(
+            (
+                replace(_container(10, closed=1)[0], unreadable=body.ContractDefect("body", "x")),
+                (),
+            ),
+            id="an-unreadable-container",
+        ),
     ],
 )
 def test_only_a_members_counted_container_is_shown(arranged: Arranged) -> None:
@@ -244,7 +251,7 @@ def test_a_nested_container_reads_no_children() -> None:
 
 
 def test_a_failed_child_read_is_a_visible_state_not_a_number() -> None:
-    """ABRD-138."""
+    """ABRD-135."""
 
     def failing_children(number: int) -> workboard.ChildList:
         raise forge.ForgeTransientError(f"no children of #{number}")
