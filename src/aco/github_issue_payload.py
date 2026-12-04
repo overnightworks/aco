@@ -183,14 +183,6 @@ def item_reference(value: object) -> forge.ItemReference:
     )
 
 
-def sub_issue_title(value: object) -> str:
-    """The title of one sub-issue object, refused by name when it is no text."""
-    title = value.get("title") if isinstance(value, dict) else None
-    if not isinstance(title, str):
-        raise forge.ForgeMalformedResponseError("GitHub returned a malformed sub-issue")
-    return title
-
-
 def created_issue_number(raw: str, kind: ItemKind, type_name: str) -> int:
     """The number of the issue `raw`, GitHub's answer to a create, names. Raises
     `forge.ForgeMalformedResponseError` unless it is an issue with a number, and

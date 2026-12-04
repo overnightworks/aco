@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from fake_gh import FakeGh, Resource
-from github_pages import head_block, sub_issues
+from github_pages import head_block, open_issues
 from rate_limit_fixtures import REST_REFUSAL
 
 from aco import forge, github, github_calls, github_probe, github_responses
@@ -501,17 +501,17 @@ def test_a_full_last_page_that_gained_a_row_is_found_and_its_re_read_answer_is_k
 ) -> None:
     """Spec: RESPONSES-14 -- the matrix row "a full last page gains a row, and the walk returns
     it"; the kept head of the full page names no next page."""
-    first, second = "sub_issues?per_page=100", "sub_issues?per_page=100&page=2"
-    next_path = f"repos/{REPOSITORY}/issues/79/{second}"
-    gh_server.serve(first, Resource(sub_issues(range(1, 101)), etag="P1"))
+    first, second = "issues?state=open&per_page=100", "issues?state=open&per_page=100&page=2"
+    next_path = f"repos/{REPOSITORY}/{second}"
+    gh_server.serve(first, Resource(open_issues(range(1, 101)), etag="P1"))
     client = github.GitHubForge(REPOSITORY)
-    walk = client.list_children(79)
-    gh_server.serve(first, Resource(sub_issues(range(1, 101)), etag="P1", next_path=next_path))
-    gh_server.serve(second, Resource(sub_issues(range(101, 102)), etag="P2"))
+    walk = client.list_open_board_issues()
+    gh_server.serve(first, Resource(open_issues(range(1, 101)), etag="P1", next_path=next_path))
+    gh_server.serve(second, Resource(open_issues(range(101, 102)), etag="P2"))
 
-    again = client.list_children(79)
+    again = client.list_open_board_issues()
     calls_before = len(gh_server.calls_to(first))
-    third = client.list_children(79)
+    third = client.list_open_board_issues()
 
     assert (len(walk), len(again), len(third)) == (100, 101, 101)
     assert len(gh_server.calls_to(first)) - calls_before == 1
