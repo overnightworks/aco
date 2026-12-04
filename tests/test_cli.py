@@ -2179,7 +2179,7 @@ def test_start_resume_refuses_a_scope_that_differs_from_the_live_claim(
 def test_start_resumes_a_wide_claim_without_repeating_whole(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """The stored claim's own `whole_reason` already
+    """START-04: the stored claim's own `whole_reason` already
     justifies a wide scope once; resuming it must not re-demand `--whole`."""
     repo, _remote = real_repository_with_bare_remote(tmp_path)
     for name in ("a.py", "b.py", "c.py", "d.py"):
