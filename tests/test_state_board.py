@@ -1042,11 +1042,14 @@ class TestStateRefBoardMethods:
         body = _state_ref_body(_CHILD_B_PROJECTION, record)
         adapter = _state_ref_board({f"{CHILD_B_ID}.md": body.encode()})
 
+        relations = forge.item_relations(adapter, CHILD_B_NUMBER)
+
+        assert relations.children == ()
         with pytest.raises(
             MalformedStateTreeError,
             match=f"^item {CHILD_B_ID} lists blocker aco-999999, which does not exist$",
         ):
-            forge.item_relations(adapter, CHILD_B_NUMBER).blockers()
+            relations.blockers()
 
     def test_the_children_of_an_item_with_a_dangling_blocker_still_read(self) -> None:
         """A reader of the children alone never meets the refusal of the blockers."""
