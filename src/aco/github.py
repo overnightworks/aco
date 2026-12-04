@@ -49,6 +49,7 @@ ISSUES_PER_PAGE = 100
 _READINESS_JQ = "{state,draft:.draft,headSha:.head.sha,mergeableState:.mergeable_state}"
 MALFORMED_PULL_REQUEST = github_pull_requests.MALFORMED_PULL_REQUEST
 MALFORMED_FILE_CONTENTS = "GitHub returned malformed file contents"
+MALFORMED_PARENT_ISSUE = "GitHub returned a malformed parent issue"
 MALFORMED_MERGE_SETTINGS = "GitHub returned malformed repository merge settings"
 # The combined-status endpoint's own aggregate `state` can be `pending`,
 # `failure`, or `error` with a `statuses` page that, this instant, names no
@@ -728,7 +729,7 @@ class GitHubForge:
             or repository is None
             or re.fullmatch(REPOSITORY_PATTERN, repository) is None
         ):
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue")
+            raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
         self._require_current_name(repository)
         return workboard.IssueReference(repository, number)
 
@@ -751,12 +752,12 @@ class GitHubForge:
             return None
         values = github_paging.json_values(raw, "parent issue")
         if len(values) != 1 or not isinstance(values[0], dict):
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue")
+            raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
         value = values[0]
         body = value.get("body")
         kind_raw = value.get("kind")
         if not isinstance(body, str) or (kind_raw is not None and not isinstance(kind_raw, str)):
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue")
+            raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
         return workboard.ParentIssue(
             self._parent_reference(value),
             body,
