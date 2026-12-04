@@ -758,11 +758,8 @@ class GitHubForge:
         kind_raw = value.get("kind")
         if not isinstance(body, str) or (kind_raw is not None and not isinstance(kind_raw, str)):
             raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
-        return workboard.ParentIssue(
-            self._parent_reference(value),
-            body,
-            github_issue_payload.issue_kind(kind_raw),
-        )
+        parent = self._parent_reference(value)
+        return workboard.ParentIssue(parent, body, github_issue_payload.issue_kind(kind_raw))
 
     def default_branch(self) -> str:
         branch = self._run(["api", f"repos/{self.repository}", "--jq", ".default_branch"])
