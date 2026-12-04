@@ -84,13 +84,10 @@ def test_a_step_on_an_item_is_one_body_write_then_one_label_both_in_the_items_tu
             "step": STEP,
             "since": board_forge.RULING_DAY.isoformat(),
             "url": "https://github.com/board-forge/here/issues/1",
-            "form": "paste",
             "purpose": "The old key must not outlive the rotation.",
             "paste": "make rotate",
             "paste_kind": "command",
             "expected": "The vault shows a new key.",
-            "actions": None,
-            "answer": None,
         }
     ]
 

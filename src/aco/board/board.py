@@ -52,14 +52,13 @@ def step_fingerprint(repo: str, item: int, step: inbox.Step) -> str:
     item, the step's text, its `since` and every stored field of its card, and binds the `repo`
     label it was read under, as `wire_fingerprint` does for a line. The JSON API
     and `checked_step` share this one function."""
-    card = step.card
     shown = json.dumps(
         [
             repo,
             item,
             step.wait_text,
             step.since.isoformat(),
-            card and item_step.step_table(card),
+            item_step.step_table(step.card),
         ],
         ensure_ascii=False,
     )

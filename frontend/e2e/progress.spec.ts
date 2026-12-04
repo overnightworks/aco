@@ -1,5 +1,5 @@
 import { expect, test } from './consoleGuard';
-import { arrange, container, item, type FinishedItem } from './itemFixture';
+import { arrange, container, item, stepTable, type FinishedItem } from './itemFixture';
 import { readBoardRuntime } from './runtime';
 
 // One shared board server backs every test in this file (see
@@ -27,7 +27,7 @@ for (const viewport of [
 					container(10, 'Song jump', { closed: [101, 102, 103], open: [20] }),
 					container(11, 'Nested part', { closed: [201], open: [202, 203] }, { parent: 10 }),
 					container(12, 'Share page', { open: [301, 302] }),
-					{ ...item(20, 'Pick a key'), waiting: true }
+					{ ...item(20, 'Pick a key'), step: stepTable() }
 				],
 				{ landed: [101, 102] }
 			);
@@ -118,7 +118,7 @@ for (const viewport of [
 				[
 					container(10, 'Song jump', { closed: [101], open: [20, 21] }),
 					container(12, 'Share page', { closed: [301] }),
-					{ ...item(21, 'Pick a key'), waiting: true }
+					{ ...item(21, 'Pick a key'), step: stepTable() }
 				],
 				{ laneRecords: FINISHED }
 			);
