@@ -2105,7 +2105,7 @@ class TestCliStateRefForge:
         if not live:
             assert not after.claims
 
-    MALFORMED_ITEM_SHAPES = pytest.mark.parametrize(
+    @pytest.mark.parametrize(
         ("content", "problem"),
         [
             pytest.param(
@@ -2126,29 +2126,12 @@ class TestCliStateRefForge:
             ),
         ],
     )
-
-    def _enter_malformed_item_lane(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        tmp_path: Path,
-        bare_remote: Path,
-        worktree: Path,
-        content: bytes,
-    ) -> str:
-        self._live_state_ref_checkout(
-            monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": content}
-        )
-        enter_claim_lane(monkeypatch, worktree, "codex/b")
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
-        return f"file://{bare_remote}"
-
-    @MALFORMED_ITEM_SHAPES
     @pytest.mark.parametrize(
-        "command",
+        ("command", "reason"),
         [
-            pytest.param(["cut", MALFORMED_ID, "--title", "X"], id="cut"),
-            pytest.param(["start", MALFORMED_ID], id="derived"),
-            pytest.param(["start", MALFORMED_ID, "--scope", "a.py"], id="narrow"),
+            pytest.param(["cut", MALFORMED_ID, "--title", "X"], "precondition_failed", id="cut"),
+            pytest.param(["start", MALFORMED_ID], None, id="derived"),
+            pytest.param(["start", MALFORMED_ID, "--scope", "a.py"], None, id="narrow"),
             pytest.param(
                 [
                     "start",
@@ -2157,6 +2140,7 @@ class TestCliStateRefForge:
                     "--whole",
                     "ok",
                 ],
+                None,
                 id="wide-whole",
             ),
         ],
@@ -2169,49 +2153,32 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
         command: list[str],
+        reason: str | None,
         content: bytes,
         problem: str,
     ) -> None:
         """Spec: CUT-40, PIN-14, PIN-15, PIN-43, ITEM-38. Example: E-CUT-10.
         E2: matrix B cells 1 to 9."""
-        remote = self._enter_malformed_item_lane(
-            monkeypatch, tmp_path, bare_remote, worktree, content
+        self._live_state_ref_checkout(
+            monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": content}
         )
+        enter_claim_lane(monkeypatch, worktree, "codex/b")
+        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        remote = f"file://{bare_remote}"
         before = store.fetch_state(worktree=worktree, remote=remote)
         checkout_before = worktrees_and_branches(worktree)
 
         text = run_cli(command, capsys)
-        assert (text.status, text.stdout, text.stderr) == (
-            2,
-            "",
-            f"ERROR: {_malformed_item_refusal(problem)}\n",
-        )
+        refusal = _malformed_item_refusal(problem)
+        assert (text.status, text.stdout, text.stderr) == (2, "", f"ERROR: {refusal}\n")
+        if reason is not None:
+            as_json = run_cli([*command, "--json"], capsys)
+            assert as_json.status == 2
+            payload = json.loads(as_json.stdout)
+            assert (payload["reason"], payload["message"]) == (reason, refusal)
         after = store.fetch_state(worktree=worktree, remote=remote)
         assert (after.claims, after.items) == (before.claims, before.items)
         assert worktrees_and_branches(worktree) == checkout_before
-
-    @MALFORMED_ITEM_SHAPES
-    def test_cut_refuses_a_malformed_item_as_json_precondition_failed(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        bare_remote: Path,
-        worktree: Path,
-        content: bytes,
-        problem: str,
-    ) -> None:
-        """Spec: CUT-40, PIN-14, PIN-15, ITEM-38. Example: E-CUT-10."""
-        self._enter_malformed_item_lane(monkeypatch, tmp_path, bare_remote, worktree, content)
-
-        as_json = run_cli(["cut", MALFORMED_ID, "--title", "X", "--json"], capsys)
-
-        assert as_json.status == 2
-        payload = json.loads(as_json.stdout)
-        assert (payload["reason"], payload["message"]) == (
-            "precondition_failed",
-            _malformed_item_refusal(problem),
-        )
 
     def test_whole_state_ref_board_and_repair(
         self,
