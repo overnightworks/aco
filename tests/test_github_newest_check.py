@@ -1,8 +1,9 @@
 """The GitHub adapter's check-run read keeps the newest run of each check name."""
 
 import pytest
+from board_fixtures import REPOSITORY
 from github_fixtures import MERGE_COMMIT_SHA
-from github_pages import checks_client
+from github_pages import checks_client, gh_api_prints, listing_answer
 
 from aco import forge, github
 
@@ -78,3 +79,64 @@ def test_check_read_refuses_a_run_without_an_integer_id(run_id: object) -> None:
 
     with pytest.raises(forge.ForgeMalformedResponseError, match="malformed check run"):
         client.commit_checks(MERGE_COMMIT_SHA)
+
+
+def test_check_read_names_a_pending_run_without_a_name_after_its_workflow() -> None:
+    """Spec: LANDCMD-104."""
+    workflow_runs = {
+        "total_count": 2,
+        "workflow_runs": [
+            {
+                "id": 1,
+                "workflow_id": 7,
+                "name": "ci",
+                "event": "pull_request",
+                "status": "completed",
+                "check_suite_id": 11,
+            },
+            {
+                "id": 2,
+                "workflow_id": 7,
+                "name": None,
+                "event": "pull_request",
+                "status": "queued",
+                "check_suite_id": 12,
+            },
+        ],
+    }
+    check_runs = {
+        "total_count": 2,
+        "check_runs": [
+            {
+                "id": 10,
+                "name": "build",
+                "status": "completed",
+                "conclusion": "success",
+                "app": {"slug": "github-actions"},
+                "check_suite": {"id": 11},
+            },
+            {
+                "id": 20,
+                "name": "sonar",
+                "status": "completed",
+                "conclusion": "success",
+                "app": {"slug": "sonarcloud"},
+                "check_suite": {"id": 11},
+            },
+        ],
+    }
+
+    def transport(arguments: list[str], *, input_data: bytes | None = None) -> str:
+        bodies = {
+            "actions/runs": workflow_runs,
+            "check-runs": check_runs,
+            "/status": {"state": "pending", "total_count": 0},
+        }
+        body = next(body for path, body in bodies.items() if path in arguments[1])
+        return listing_answer(arguments, gh_api_prints(arguments, body))
+
+    client = github.GitHubForge(github.repository_id(REPOSITORY), run=transport)
+
+    checks = client.commit_checks(MERGE_COMMIT_SHA)
+
+    assert names_and_conclusions(checks) == [("sonar", "success"), ("workflow 7", None)]

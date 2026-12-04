@@ -165,7 +165,7 @@ WORKFLOW_STILL_RUNNING = (
                     workflow_run(102, 7, PULL_REQUEST_EVENT, EMPTY_SUITE),
                 ],
             ),
-            id="a-queued-run-replaced-by-a-run-without-check-runs-still-waits",
+            id="a-queued-run-followed-by-a-run-without-check-runs-still-waits",
         ),
         pytest.param(
             RunsCase([NEWER_GREEN_JOB, SONAR_GREEN], 0, RELEASED, "", [NEWER_IN_PROGRESS_RUN]),
