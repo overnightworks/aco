@@ -5103,24 +5103,10 @@ class TestCliStateRefForge:
         self._live_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, _close_scenario_item_files()
         )
-        head = enter_claim_lane(monkeypatch, worktree)
+        enter_claim_lane(monkeypatch, worktree)
+        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
         claimed = issue_claim.main(
-            [
-                "claim",
-                str(CLOSE_BLOCKER_NUMBER),
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ]
+            ["start", str(CLOSE_BLOCKER_NUMBER), "--slug", "blocker", "--scope", "README"]
         )
         assert claimed == 0
         capsys.readouterr()
@@ -5135,8 +5121,6 @@ class TestCliStateRefForge:
                 str(CLOSE_BLOCKER_NUMBER),
                 "--agent",
                 "Codex Sol",
-                "--claim-id",
-                "state-ref-claim",
                 "--abandoned",
                 "stopped",
             ]
@@ -5340,23 +5324,21 @@ class TestCliStateRefForge:
         command takes back, never `issue #<n>`."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         self._claim_child_a(monkeypatch, worktree, capsys)
-        enter_claim_lane(monkeypatch, worktree, "docs/overlap", name="overlap-lane")
 
         overlapping = run_cli(
-            ["claim", "--branch", "docs/overlap", *self._CLAIMANT], capsys
+            ["start", "--branch", "docs/overlap", "--scope", "README"], capsys
         ).expect_success()
 
         assert re.search(rf"overlaps issue {CHILD_A_ID} on (\S+, )*README(?![\w./])", overlapping)
         assert f"#{CHILD_A_NUMBER}" not in overlapping
 
     _CHILD_A_BRANCH = "codex/issue-2-slice-a"
-    _CLAIMANT = ("--agent", "Codex Sol", "--scope", "README")
 
     @pytest.mark.parametrize(
         ("arguments", "refusal"),
         [
             pytest.param(
-                ["claim", CHILD_A_ID, "--branch", "codex/second", *_CLAIMANT],
+                ["start", CHILD_A_ID, "--slug", "second", "--scope", "README"],
                 f"issue {CHILD_A_ID} is claimed by Codex Sol (builder) on issue {CHILD_A_ID} "
                 f"branch {_CHILD_A_BRANCH}",
                 id="claim",
@@ -5429,10 +5411,10 @@ class TestCliStateRefForge:
         """A standing claim on the seeded actionable `CHILD_A`, scoped to
         `README`, made from its own linked worktree -- the one claim the
         overlap, refusal and rescope proofs share."""
-        enter_claim_lane(monkeypatch, worktree, self._CHILD_A_BRANCH)
-        run_cli(
-            ["claim", CHILD_A_ID, "--branch", self._CHILD_A_BRANCH, *self._CLAIMANT], capsys
-        ).expect_success()
+        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        run_cli(["start", CHILD_A_ID, "--scope", "README"], capsys).expect_success()
+        lane = worktree.parent / f"{worktree.name}-worktrees" / f"issue-{CHILD_A_NUMBER}-slice-a"
+        self._enter_pinned_checkout(monkeypatch, lane)
 
     def test_readme_week_without_a_forge_runs_end_to_end_against_a_fresh_bare_remote(
         self,
