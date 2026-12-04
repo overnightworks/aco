@@ -3294,6 +3294,8 @@ def test_apply_rescope_intent_replaces_scope_and_preserves_opened_commit() -> No
     claim = rescoped.claims["issue-42"]
     assert claim.scope == ("README.md",)
     assert claim.opened_commit == TIP
+    assert claim.claim_id == claimed.claims["issue-42"].claim_id
+    assert claim.base == claimed.claims["issue-42"].base
     assert rescoped.consumed_ids == claimed.consumed_ids
 
 
