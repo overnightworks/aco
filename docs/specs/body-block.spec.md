@@ -285,7 +285,7 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-54: `scope = []` prints `body malformed: scope: scope must name at least one path`, exit `2`; an empty `[[slice]]` row `scope` prints the `slice[0].scope` form. Absent `scope` means unknown, never empty.
 - BODY-55: A `scope = ["/etc/passwd"]` entry fails the same way `claim --scope` would: `body malformed: scope: claim scope must be repository-relative: '/etc/passwd'`.
 - BODY-111: A `scope = ["frontend/**"]` entry fails as CLM-38 does: `body malformed: scope: claim scope entries are paths or directories, not glob patterns: 'frontend/**'`.
-- BODY-56: A valid `scope` renders sorted, deduplicated, ahead of the first `[[expectation]]`/`[[slice]]` table — else TOML binds a bare key to the prior table — so a re-read names the same canonical `scope`.
+- BODY-56: A valid `scope` renders sorted ahead of the first `[[expectation]]`/`[[slice]]` table — else TOML binds a bare key to the prior table — so a re-read names the same canonical `scope`.
 
 ## `size`, the item's own estimate class
 

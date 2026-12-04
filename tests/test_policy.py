@@ -88,6 +88,7 @@ def test_listed_paths_judge_only_a_complete_listing(
 def test_dependency_paths_cover_only_canonical_paths_up_to_a_slash(
     entry: str, path: str, expected: str
 ) -> None:
+    """PIN-44, PIN-48: an entry covers a path exactly or below its slash, no other."""
     config = workboard.BoardConfig(dependency_paths=(entry,))
     defect = policy.dependency_rule_defect(config, lambda: frozenset({path}))
     assert defect == workboard.ClassificationDefect(expected)

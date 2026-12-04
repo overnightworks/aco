@@ -366,7 +366,7 @@ LISTING_REFUSALS = {
 def test_a_pull_request_inside_the_dependency_paths_or_of_another_kind_is_accepted(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-71, LAND-72, CHECK-01"""
+    """Spec: LAND-71, LAND-72, CHECK-01, PIN-44"""
     check_pull_request(case, flags)
 
 

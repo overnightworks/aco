@@ -733,7 +733,7 @@ def test_the_width_gate_refuses_when_the_first_toplevel_read_never_answered(
 def test_only_a_tracked_lane_shared_entry_leaves_a_path_outside_the_scope_covered(
     lane_shared: session.LaneSharedReading, granted: bool
 ) -> None:
-    """Spec: LAND-88, PIN-41"""
+    """Spec: LAND-88, PIN-37, PIN-41"""
     outside = session.paths_outside_claim(("src",), lane_shared, (".aco/board.toml",))
 
     assert (outside == ()) is granted
