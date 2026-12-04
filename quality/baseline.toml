@@ -13,7 +13,7 @@
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
 "src/aco/cmd_claim.py" = 1097
-"src/aco/github.py" = 999
+"src/aco/github.py" = 997
 "src/aco/protocol.py" = 1410
 "src/aco/state_board.py" = 917
 "src/aco/store.py" = 1498
@@ -21,7 +21,7 @@
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3288
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11650
+"tests/test_cli.py" = 11649
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
