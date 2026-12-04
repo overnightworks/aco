@@ -60,25 +60,28 @@ def workflow_runs(
     """The workflow runs at `sha`, grouped per workflow and event. A run a newer (higher id) one
     of its group replaced is superseded and its suite does not count; a suite no listed run owns
     counts. A newest run that replaced another and is not completed is one pending check named
-    after its workflow. With `push_only` only the newest runs a `push` started count, and no
-    check is pending."""
+    after its workflow. With `push_only` every suite a `push` started counts, and no check is
+    pending."""
     rows = read(f"repos/{repository}/actions/runs?head_sha={sha}&per_page=100", WORKFLOW_RUNS_JQ)
     groups: dict[tuple[int, str], list[_Run]] = {}
     for row in rows:
         fields = row if isinstance(row, dict) else {}
-        event = _text(fields.get("event"))
-        if push_only and event != PUSH_EVENT:
-            continue
         run = _Run(
             _integer(fields.get("id")),
             _text(fields.get("name")),
             _text(fields.get("status")) == COMPLETED,
             _integer(fields.get("suite")),
         )
+        event = _text(fields.get("event"))
         groups.setdefault((_integer(fields.get("workflow")), event), []).append(run)
     if push_only:
-        newest_suites = {max(group, key=lambda run: run.id).suite for group in groups.values()}
-        return WorkflowRuns(newest_suites.__contains__, ())
+        push_suites = {
+            run.suite
+            for (_, event), group in groups.items()
+            if event == PUSH_EVENT
+            for run in group
+        }
+        return WorkflowRuns(push_suites.__contains__, ())
     superseded: set[int] = set()
     pending: list[forge.CheckRun] = []
     for group in groups.values():

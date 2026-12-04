@@ -125,6 +125,10 @@ WORKFLOW_STILL_RUNNING = (
             id="a-newer-run-in-progress-with-green-checks-waits",
         ),
         pytest.param(
+            RunsCase([NEWER_GREEN_JOB, SONAR_GREEN], 0, RELEASED, "", [NEWER_IN_PROGRESS_RUN]),
+            id="a-lone-running-run-adds-no-pending-check",
+        ),
+        pytest.param(
             RunsCase(
                 [CANCELLED_JOB, NEWER_GREEN_JOB],
                 2,

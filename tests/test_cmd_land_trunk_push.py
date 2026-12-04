@@ -78,7 +78,8 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         pytest.param(
             TrunkRead(
                 [actions_check(1, "CI", "success", PUSH_SUITE)],
-                '{"id": 1, "workflow": 7, "suite": 501, "event": null}',
+                '{"id": 1, "workflow": 7, "name": "CI", "status": "completed", '
+                '"suite": 501, "event": null}',
                 "trunk: unreadable at {sha7}: GitHub returned a malformed workflow run\n",
             ),
             id="a-workflow-run-without-an-event-is-unreadable",
@@ -106,8 +107,9 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
                     actions_check(2, "CI", "success", NEWER_PUSH_SUITE),
                 ],
                 [PUSH_RUN, NEWER_PUSH_RUN],
+                "trunk: red at {sha7}: Lint (failure)\n",
             ),
-            id="an-older-push-run-of-a-workflow-is-not-judged",
+            id="an-older-push-run-of-a-workflow-is-still-judged",
         ),
         pytest.param(
             TrunkRead(
@@ -151,7 +153,7 @@ def checks_read_from(read: TrunkRead, sha: str) -> Callable[[bool], Checks]:
         pytest.param(
             TrunkRead(
                 [actions_check(1, "CI", "success", PUSH_SUITE)],
-                '{"id": 1, "suite": 501, "event": "push"}',
+                '{"id": 1, "name": "CI", "status": "completed", "suite": 501, "event": "push"}',
                 "trunk: unreadable at {sha7}: GitHub returned a malformed workflow run\n",
             ),
             id="a-workflow-run-without-a-workflow-is-unreadable",
@@ -181,7 +183,7 @@ def test_land_judges_the_push_runs_of_the_trunk(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANDCMD-58, LANDCMD-103, LANDCMD-54, LANDCMD-55."""
+    """Spec: LANDCMD-58, LANDCMD-54, LANDCMD-55."""
     first_parent = real_git(github_clone, "rev-parse", "main").stdout.strip()
 
     def arrange(client: FakeForge, _head: str) -> None:

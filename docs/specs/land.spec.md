@@ -21,7 +21,7 @@ and `canonical_remote` (`idea_label` and
 `merge_method` may change), `<title>` the pull request's own title, a "head" the pull request's own head commit read during
 preflight, `<actual>` that head's full sha, and `<reviewed>` the head its reviewers saw, the `--head` value lowercased: its
 full sha. "Checks" is every check run GitHub reports for the head sha
-(every page of `check-runs`), without those of a superseded workflow run and with a pending check for a newest one still going (LANDCMD-103, LANDCMD-104), keeping the
+(every page of `check-runs`), without those of a superseded workflow run and with a pending check for a newest run that superseded another and has not completed (LANDCMD-103, LANDCMD-104), keeping the
 newest run (highest id) of each check name, plus every combined-status context
 (`commits/<actual>/status`; an external context such as SonarCloud counts);
 "no checks" means both are empty. GitHub owns a check's own name -- no
@@ -230,7 +230,7 @@ The door is `quality merge`, which merges a pull request whose required `quality
 - LANDCMD-57: After every RELEASED ending, first landing or resumed rerun, `merged: <sha>` (the full 40-hex merge commit) follows the release's lines, before LANDCMD-54's and LANDCMD-17's.
 - LANDCMD-54: After a RELEASED ending, a red trunk at the merge's first parent prints `trunk: red at <sha7>: <check> (<conclusion>)` for its first failed check, not skipped or neutral; else nothing (E-LANDCMD-54).
 - LANDCMD-55: A trunk check read, or its workflow-run read, that fails after the merge prints `trunk: unreadable at <sha7>: <error>` instead and keeps exit `0`; the merge and release stand.
-- LANDCMD-58: LANDCMD-54 counts an Actions check run only when a `push` started its workflow run, every other check and status always, then applies LANDCMD-103 and LANDCMD-56 (E-LANDCMD-58a, E-LANDCMD-58b).
+- LANDCMD-58: LANDCMD-54 counts an Actions check run only when its workflow run was triggered by `push`, every other check and status always, and picks the newest per name after (E-LANDCMD-58a, E-LANDCMD-58b).
 
 Accepted residual: a squash-landed local branch behind or ahead of the pull request's recorded
 head is no clean lane on it (REL-42, REL-43), so its worktree still reads `kept -- not merged into
