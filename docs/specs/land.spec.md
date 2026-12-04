@@ -120,7 +120,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-44: An integer `<n>` below 1 refuses `argument pull_request: <n> is not a positive number`, exit `2`, at the argument parse, before any read.
 - LANDCMD-01: Under `storage = "state-ref"`, `aco land <n>` refuses `aco land is a github command; storage = state-ref has no pull requests to land`, exit `2`, before any read.
 - LANDCMD-19 (retired).
-- LANDCMD-77: `--record` is checked before any merge or write, a rerun too: LANREC-31 at parse, LANREC-38, 39, 44, 99 after LANDCMD-19, LANREC-98 and the runs' 99 after LANDCMD-50; it writes its record (LANREC-42).
+- LANDCMD-77: `--record` is checked before any merge or write, a rerun too: LANREC-31 at parse, LANREC-38, 39, 44, 99 after LANDCMD-01, LANREC-98 and the runs' 99 after LANDCMD-50; it writes its record (LANREC-42).
 - LANDCMD-31: `--head <reviewed>` refuses `pull request #<n> head is <actual>, not the reviewed <reviewed>; review the new head before landing`, exit `2`, unless the head equals `<reviewed>` (E-LANDCMD-31).
 - LANDCMD-32: Without `--head`, `aco land` refuses `aco land needs --head <sha>, the head the reviewers saw: it merges only that state`, exit `2`, before any read, on a rerun too (LANDCMD-18, 76).
 - LANDCMD-02: A pull request that is not open refuses `pull request #<n> is not open; it cannot be landed`, exit `2`.

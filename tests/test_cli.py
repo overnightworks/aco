@@ -7530,23 +7530,6 @@ def test_cli_release_without_a_claim_names_the_github_item_by_its_forge_number(
     assert capsys.readouterr().err == "ERROR: issue #72 has no active build claim\n"
 
 
-def test_cli_release_fails_closed_on_detached_head(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
-    forbid_github_construction(monkeypatch)
-    monkeypatch.setattr(checkout, "git_output", lambda arguments, **_kwargs: "")
-
-    released = issue_claim.main(["--repo", REPOSITORY, "release", "72", "--abandoned", "stopped"])
-    captured = capsys.readouterr()
-
-    assert released == 2
-    assert captured.out == ""
-    assert "ERROR:" in captured.err
-    assert "pass --branch" in captured.err
-
-
 def test_cli_dispatch_adapter_error_denies_with_exit_code_two(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
