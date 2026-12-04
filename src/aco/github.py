@@ -499,15 +499,15 @@ class GitHubForge:
 
     def commit_checks(self, sha: str, *, push_only: bool = False) -> tuple[forge.CheckRun, ...]:
         """Every check against `sha`: its check runs plus its combined commit status (SonarCloud
-        and the like); an Actions run counts unless a newer run of its workflow and event
-        supersedes it, and with `push_only` only among the runs a push started."""
-        counts = github_actions.suite_counts(
+        and the like); `github_actions.workflow_runs` says which Actions runs count and which
+        pending check stands for a newer run still going."""
+        runs = github_actions.workflow_runs(
             lambda path, jq: self._listing(path, jq, "workflow run"),
             self.repository,
             sha,
             push_only=push_only,
         )
-        return self._check_runs(sha, counts) + self._combined_status_checks(sha)
+        return self._check_runs(sha, runs.counts) + runs.pending + self._combined_status_checks(sha)
 
     def landing_readiness(self, number: int) -> forge.LandingReadiness:
         """Whether pull request `number` is safe to merge with its own pinned

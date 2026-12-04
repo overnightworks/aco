@@ -174,9 +174,18 @@ def other_app_check(run_id: int, name: str, conclusion: str) -> dict[str, object
     return {"id": run_id, "name": name, "conclusion": conclusion, "suite": None}
 
 
-def workflow_run(run_id: int, workflow: int, event: str, suite: int) -> dict[str, object]:
-    """The workflow run row GitHub lists for a commit."""
-    return {"id": run_id, "workflow": workflow, "event": event, "suite": suite}
+def workflow_run(
+    run_id: int, workflow: int, event: str, suite: int, *, status: str = "completed"
+) -> dict[str, object]:
+    """The workflow run row GitHub lists for a commit; the workflow is named `workflow-<id>`."""
+    return {
+        "id": run_id,
+        "workflow": workflow,
+        "name": f"workflow-{workflow}",
+        "event": event,
+        "status": status,
+        "suite": suite,
+    }
 
 
 def checks_client(

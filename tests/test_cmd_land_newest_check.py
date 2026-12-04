@@ -49,6 +49,12 @@ NEWER_GREEN_JOB = actions_check(2, "verdict", "success", NEWER_SUITE)
 SUPERSEDED_RUN = workflow_run(100, 7, PULL_REQUEST_EVENT, SUPERSEDED_SUITE)
 NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
 SONAR_GREEN = other_app_check(3, "Sonar", "success")
+NEWER_QUEUED_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE, status="queued")
+NEWER_IN_PROGRESS_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE, status="in_progress")
+WORKFLOW_STILL_RUNNING = (
+    "ERROR: pull request #12 has checks still running: workflow-7; wait for every check to "
+    "succeed\n"
+)
 
 
 @pytest.mark.parametrize(
@@ -97,6 +103,26 @@ SONAR_GREEN = other_app_check(3, "Sonar", "success")
                 [SUPERSEDED_RUN, NEWER_RUN],
             ),
             id="a-newer-run-still-running-waits",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, SONAR_GREEN],
+                2,
+                "",
+                WORKFLOW_STILL_RUNNING,
+                [SUPERSEDED_RUN, NEWER_QUEUED_RUN],
+            ),
+            id="a-newer-run-queued-without-check-runs-waits-beside-a-green-status",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB, SONAR_GREEN],
+                2,
+                "",
+                WORKFLOW_STILL_RUNNING,
+                [SUPERSEDED_RUN, NEWER_IN_PROGRESS_RUN],
+            ),
+            id="a-newer-run-in-progress-with-green-checks-waits",
         ),
         pytest.param(
             RunsCase(
@@ -155,7 +181,7 @@ def test_land_judges_the_check_runs_that_count_on_the_head(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANDCMD-56, LANDCMD-103, LANDCMD-45."""
+    """Spec: LANDCMD-56, LANDCMD-103, LANDCMD-104, LANDCMD-45."""
     assert_land_outcome(case, github_clone, bare_remote, monkeypatch, capsys)
 
 

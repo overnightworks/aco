@@ -21,7 +21,7 @@ and `canonical_remote` (`idea_label` and
 `merge_method` may change), `<title>` the pull request's own title, a "head" the pull request's own head commit read during
 preflight, `<actual>` that head's full sha, and `<reviewed>` the head its reviewers saw, the `--head` value lowercased: its
 full sha. "Checks" is every check run GitHub reports for the head sha
-(every page of `check-runs`), without those of a superseded workflow run (LANDCMD-103), keeping the
+(every page of `check-runs`), without those of a superseded workflow run and with a pending check for a newest one still going (LANDCMD-103, LANDCMD-104), keeping the
 newest run (highest id) of each check name, plus every combined-status context
 (`commits/<actual>/status`; an external context such as SonarCloud counts);
 "no checks" means both are empty. GitHub owns a check's own name -- no
@@ -62,7 +62,7 @@ order `merge`, `squash`, `rebase`.
 | no CI checks at all | LANDCMD-04 |
 | a check still running | LANDCMD-05 |
 | a check finished neither successful nor skipped | LANDCMD-06 |
-| a check run of a workflow run a newer run of the same workflow and event superseded | LANDCMD-103 |
+| a check run of a workflow run a newer run of the same workflow and event superseded, or that newer run not completed | LANDCMD-103, LANDCMD-104 |
 | the gate is adopted and only `quality / verdict`, with or without `quality / sonar`, did not succeed | LANDCMD-79, LANDCMD-80, LANDCMD-92, LANDCMD-93 |
 | pull request's own shape (classification line, cross-repository head, target branch) invalid | LANDCMD-07 (LAND-06..13, 32, 91, cited) |
 | the head removes `<path>`, changes `storage` or `canonical_remote` in it, or carries an invalid one | LANDCMD-22, LANDCMD-23, LANDCMD-24 |
@@ -142,7 +142,8 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-23: A head changing `storage` or `canonical_remote` in `<path>` refuses `pull request #<n> changes <setting> in <path>; aco land cannot release its claim across that change`, exit `2`.
 - LANDCMD-24: A head `<path>` the pin's own validator refuses prints `pull request #<n> carries an invalid <path>: <detail>`, exit `2`.
 - LANDCMD-08: A classified work item that is not open refuses `work item #<n> is not open; it cannot be landed`, exit `2`; an issue-less pull request skips this check.
-- LANDCMD-103: An Actions check run is ignored exactly when a newer run of its workflow and event on the head supersedes its workflow run (E-LANDCMD-103); LANDCMD-58's push filter applies first.
+- LANDCMD-103: An Actions check run whose workflow run a newer run of the same workflow and event on the head superseded never counts, whatever its name; every other check run counts, one whose suite the workflow-run listing lacks included (E-LANDCMD-103).
+- LANDCMD-104: While the newest run of a workflow and event that superseded another is not completed, the landing treats it as one pending check named after its workflow (E-LANDCMD-103).
 - LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
 - LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent or role, no coordinator override, refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.
@@ -349,7 +350,7 @@ merged: <sha>
 exit 0
 ```
 
-With B's check `verdict` still running, `aco land` refuses `pull request #12 has checks still running: verdict; wait for every check to succeed`, exit `2`, never on `github.job`.
+With B queued or in progress, with or without check runs yet and beside a green external status, `aco land` refuses `pull request #12 has checks still running: ci; wait for every check to succeed`, exit `2`, never lands and never names `github.job`; B's own running check `verdict` is named the same way.
 
 ### E-LANDCMD-74 — a draft pull request refuses and names the step that readies it
 
