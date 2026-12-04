@@ -1,6 +1,6 @@
 """The workflow runs GitHub Actions started at a commit, read to tell which check runs count."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 
 from . import forge
@@ -17,16 +17,18 @@ CHECK_RUNS_JQ = (
     "then .conclusion else null end)}"
 )
 Counts = Callable[[int], bool]
+Admission = Callable[[Collection[int]], Counts]
 MALFORMED_WORKFLOW_RUN = "GitHub returned a malformed workflow run"
 MALFORMED_CHECK_RUN = "GitHub returned a malformed check run"
 
 
 @dataclass(frozen=True)
 class WorkflowRuns:
-    """What the workflow runs at a commit say of its check runs: which suites `counts`, and the
-    `pending` checks standing for newest runs that replaced another and have not completed."""
+    """What the workflow runs at a commit say of its check runs: `admit` of the suites that carry
+    a check run gives which suites count, and the `pending` checks stand for newest runs that
+    replaced another and have not completed."""
 
-    counts: Counts
+    admit: Admission
     pending: tuple[forge.CheckRun, ...]
 
 
@@ -81,28 +83,47 @@ def workflow_runs(
             if event == PUSH_EVENT
             for run in group
         }
-        return WorkflowRuns(push_suites.__contains__, ())
+        return WorkflowRuns(lambda _carrying: push_suites.__contains__, ())
+    newest_runs = (
+        max(group, key=lambda run: run.id) for group in groups.values() if len(group) > 1
+    )
+    pending = tuple(forge.CheckRun(run.name, None) for run in newest_runs if not run.completed)
+    return WorkflowRuns(lambda carrying: _unsuperseded(groups.values(), carrying), pending)
+
+
+def _unsuperseded(groups: Iterable[list[_Run]], carrying: Collection[int]) -> Counts:
+    """The suites that count. A group's replacing run is its newest one that is not completed or
+    carries a check run; the suites of the runs older than it do not count. A group no run of
+    which replaces another loses no suite."""
     superseded: set[int] = set()
-    pending: list[forge.CheckRun] = []
-    for group in groups.values():
-        newest = max(group, key=lambda run: run.id)
-        superseded.update(run.suite for run in group if run is not newest)
-        if len(group) > 1 and not newest.completed:
-            pending.append(forge.CheckRun(newest.name, None))
-    return WorkflowRuns(lambda suite: suite not in superseded, tuple(pending))
+    for group in groups:
+        newest_first = sorted(group, key=lambda run: run.id, reverse=True)
+        replacing = next(
+            (
+                index
+                for index, run in enumerate(newest_first)
+                if not run.completed or run.suite in carrying
+            ),
+            None,
+        )
+        if replacing is not None:
+            superseded.update(run.suite for run in newest_first[replacing + 1 :])
+    return lambda suite: suite not in superseded
 
 
 def newest_per_name(
-    rows: Iterable[tuple[int, forge.CheckRun, object]], counts: Counts
+    rows: Iterable[tuple[int, forge.CheckRun, object]], admit: Admission
 ) -> tuple[forge.CheckRun, ...]:
     """Each check name's newest run (highest id); an Actions run (one with a check suite) counts
-    only when `counts` admits its suite, judged before the newest is chosen."""
-    named: dict[str, forge.CheckRun] = {}
-    for _, run, suite in sorted(rows, key=lambda row: row[0]):
-        if suite is None:
-            named[run.name] = run
-        elif isinstance(suite, bool) or not isinstance(suite, int):
+    only when `admit` of the suites carrying a check run admits its suite, judged before the
+    newest is chosen."""
+    ordered = sorted(rows, key=lambda row: row[0])
+    for _, _, suite in ordered:
+        if suite is not None and (isinstance(suite, bool) or not isinstance(suite, int)):
             raise forge.ForgeMalformedResponseError(MALFORMED_CHECK_RUN)
-        elif counts(suite):
+    counts = admit({suite for _, _, suite in ordered if isinstance(suite, int)})
+    named: dict[str, forge.CheckRun] = {}
+    for _, run, suite in ordered:
+        if suite is None or (isinstance(suite, int) and counts(suite)):
             named[run.name] = run
     return tuple(named.values())
