@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from claim_worktrees import (
+    ISSUE,
     StandIn,
     claim,
     claimed_here,
@@ -172,5 +173,9 @@ def test_another_session_cannot_release_a_claim_and_the_holder_keeps_it(
     status = release()
 
     assert status == 2
-    assert "original claimant" in capsys.readouterr().err
+    assert capsys.readouterr().err == (
+        "ERROR: only the original claimant may release; take the claim over with "
+        f"`aco handover {ISSUE} --from 'Grok session-1' --reason <text>` "
+        "(holder='Grok session-1 (builder)', this session='Claude session-2 (builder)')\n"
+    )
     assert claimed_here(standpoint).agent == "Grok session-1"
