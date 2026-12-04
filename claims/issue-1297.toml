@@ -1,8 +1,0 @@
-claim_id = "d31d1d798af744d7bc71d9452e01a1f2"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
-branch = "claude/issue-1297-body-block-spec-citations"
-scope = ["quality/baseline.toml", "tests"]
-opened_commit = "aa9bbac0ed275602a5548cd190330971f5bd097d"
-whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
