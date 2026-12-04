@@ -15,7 +15,7 @@ from cli_fixtures import CliRun, real_git, run_cli
 from github_fixtures import LANDING_BRANCH, MERGE_COMMIT_SHA, WORK_ITEM_ISSUE
 from merged_release import MergedPullRequest, arrange_merged_pull_request, state_ref_claims
 
-from aco import github, protocol
+from aco import forge, github, protocol
 from aco.workboard import MergeMethod
 
 LANE_BRANCH = "docs/tidy-readme"
@@ -249,6 +249,34 @@ def test_release_merged_closes_the_still_open_work_item(
         {WORK_ITEM_ISSUE: expected_comment},
     )
     assert state_ref_claims(github_clone, bare_remote) == {}
+
+
+def test_release_merged_stays_released_and_hints_the_board_read_after_a_forge_outage(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    github_clone: Path,
+    bare_remote: Path,
+) -> None:
+    """LAND-38, LAND-50: a forge outage once the release committed downgrades the report to
+    one hint, never the release itself."""
+    landing = arrange_issue_landing(monkeypatch, github_clone, bare_remote)
+
+    def outage() -> tuple[object, ...]:
+        raise forge.ForgeTransientError("simulated outage")
+
+    monkeypatch.setattr(landing.forge, "list_open_board_issues", outage)
+
+    result = release_merged(capsys, "72")
+
+    assert (result.status, result.stderr, state_ref_claims(github_clone, bare_remote)) == (
+        0,
+        "",
+        {},
+    )
+    assert (
+        "hint: could not read the board to report what this write freed (simulated outage); "
+        "run `aco board --json` once the forge is reachable"
+    ) in result.stdout.splitlines()
 
 
 ABANDONED_WAY_OUT = (

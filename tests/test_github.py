@@ -491,7 +491,7 @@ def test_github_adapter_closing_a_landed_item_never_reaches_close_when_the_comme
 
 
 def test_github_adapter_closing_a_landed_item_skips_a_repeated_comment() -> None:
-    """A rerun that finds its own `landed by PR #<n>` comment
+    """LAND-63: A rerun that finds its own `landed by PR #<n>` comment
     already posted -- the comment landed but a prior run crashed before the
     close -- skips straight to the close instead of posting it twice."""
     calls: list[list[str]] = []
