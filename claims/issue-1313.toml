@@ -1,0 +1,8 @@
+claim_id = "99be1eb6b7c5433d9a78ce04bcc80020"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "558f9b804c073234d8203a39abcf7558ccb8f3ba"
+branch = "claude/issue-1313-tests-cite-the-ref-store-cas-spec-s-ids"
+scope = ["quality/baseline.toml", "tests"]
+opened_commit = "73986f98775eceef402ddee24574b11c83b40d92"
+whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
