@@ -132,11 +132,13 @@ def test_claim_fills_the_agent_from_the_documented_chain(
 @pytest.mark.parametrize(
     ("claimed_by", "environ"),
     [
-        pytest.param("Codex Sol", {"ACO_AGENT": "Codex Sol"}, id="the-agent-flag"),
+        pytest.param(
+            "Codex Sol", {"ACO_AGENT": "Codex Sol"}, id="a-claim-taken-with-the-agent-flag"
+        ),
         pytest.param(None, {"GROK_SESSION_ID": "session-1"}, id="a-filled-session-identity"),
     ],
 )
-def test_the_agent_that_claimed_releases_its_claim_the_same_way(
+def test_the_session_that_is_the_claiming_agent_releases_its_claim(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     claimed_by: str | None,

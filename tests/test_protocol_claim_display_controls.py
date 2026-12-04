@@ -115,7 +115,7 @@ def test_status_prints_each_display_control_of_a_stored_claim_as_its_escape(
 def test_a_handover_lets_a_session_release_a_lane_claim_holding_a_display_control(
     github_clone: Path, bare_remote: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: CLAIM-74, REL-12"""
+    """Spec: CLAIM-74, HANDOVER-18"""
     intent = _escaping_claim(protocol.LaneIdentity())
     publish_claims_from_a_second_clone(github_clone, bare_remote, (intent,))
     handover = [

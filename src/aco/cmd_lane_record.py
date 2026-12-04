@@ -272,7 +272,7 @@ class _ClaimRuns:
         )
 
 
-def _session_agent(parsed: argparse.Namespace) -> str:
+def _session_agent() -> str:
     """The acting agent's name; a command with none refuses before it reads anything."""
     try:
         return checkout.resolved_agent(None)
@@ -367,7 +367,7 @@ def _follows(opened: _ClaimRuns, start_tip: str | None) -> bool:
 
 
 def _begin(parsed: argparse.Namespace, context: RunContext) -> int:
-    opened = _open_runs(parsed, context, lane_runs.RunsAction.BEGIN, _session_agent(parsed))
+    opened = _open_runs(parsed, context, lane_runs.RunsAction.BEGIN, _session_agent())
     merged = lane_runs.begin(
         opened.runs,
         run=parsed.run,
@@ -396,7 +396,7 @@ def _begin(parsed: argparse.Namespace, context: RunContext) -> int:
 
 
 def _add(parsed: argparse.Namespace, context: RunContext) -> int:
-    agent = _session_agent(parsed)
+    agent = _session_agent()
     try:
         record = read_record_file(parsed.file)
     except protocol.ClaimUnavailableError as error:
