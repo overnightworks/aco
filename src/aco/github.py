@@ -418,14 +418,14 @@ class GitHubForge:
             raise forge.ForgeMalformedResponseError(github_actions.MALFORMED_CHECK_RUN)
         return run_id, forge.CheckRun(name, conclusion), suite
 
-    def _check_runs(self, sha: str, suites: github_actions.Suites) -> tuple[forge.CheckRun, ...]:
-        """Each check name's newest run against `sha` among the `suites` that count, every page."""
+    def _check_runs(self, sha: str, counts: github_actions.Counts) -> tuple[forge.CheckRun, ...]:
+        """Each check name's newest run against `sha` among those `counts` admits, every page."""
         values = self._listing(
             f"repos/{self.repository}/commits/{sha}/check-runs?per_page={ISSUES_PER_PAGE}",
             github_actions.CHECK_RUNS_JQ,
             "check run",
         )
-        return github_actions.newest_per_name(map(self._check_run, values), suites)
+        return github_actions.newest_per_name(map(self._check_run, values), counts)
 
     def _combined_status_summary(self, sha: str) -> tuple[str, int]:
         """`sha`'s combined-status verdict and true total:
@@ -501,13 +501,13 @@ class GitHubForge:
         """Every check against `sha`: its check runs plus its combined commit status (SonarCloud
         and the like); an Actions run counts only when it is the newest of its workflow and event,
         and with `push_only` only among the runs a push started."""
-        suites = github_actions.counted_suites(
+        counts = github_actions.counted_suites(
             lambda path, jq: self._listing(path, jq, "workflow run"),
             self.repository,
             sha,
             push_only=push_only,
         )
-        return self._check_runs(sha, suites) + self._combined_status_checks(sha)
+        return self._check_runs(sha, counts) + self._combined_status_checks(sha)
 
     def landing_readiness(self, number: int) -> forge.LandingReadiness:
         """Whether pull request `number` is safe to merge with its own pinned

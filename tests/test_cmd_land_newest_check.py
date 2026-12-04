@@ -40,6 +40,7 @@ class RunsCase:
 
 SUPERSEDED_SUITE = 61
 NEWER_SUITE = 62
+UNLISTED_SUITE = 99
 PULL_REQUEST_EVENT = "pull_request"
 
 
@@ -47,6 +48,7 @@ CANCELLED_JOB = actions_check(1, "github.job", "cancelled", SUPERSEDED_SUITE)
 NEWER_GREEN_JOB = actions_check(2, "verdict", "success", NEWER_SUITE)
 SUPERSEDED_RUN = workflow_run(100, 7, PULL_REQUEST_EVENT, SUPERSEDED_SUITE)
 NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
+SONAR_GREEN = other_app_check(3, "Sonar", "success")
 
 
 @pytest.mark.parametrize(
@@ -117,6 +119,17 @@ NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
                 [workflow_run(100, 7, "workflow_dispatch", SUPERSEDED_SUITE), NEWER_RUN],
             ),
             id="an-older-run-of-another-event-stays-judged",
+        ),
+        pytest.param(
+            RunsCase(
+                [actions_check(1, "build", "failure", UNLISTED_SUITE), SONAR_GREEN],
+                2,
+                "",
+                "ERROR: pull request #12 has non-successful checks: build (failure); land only "
+                "after every check succeeds\n",
+                [NEWER_RUN],
+            ),
+            id="a-red-run-of-an-unlisted-suite-stays-judged",
         ),
         pytest.param(
             RunsCase(
