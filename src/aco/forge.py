@@ -467,18 +467,18 @@ class LandingReadiness:
 @dataclass(frozen=True)
 class ItemRelations:
     """The relations the forge records around one item: the issues that block it and its
-    sub-issues, open or closed, in this repository or another. An adapter may defer the refusal of
-    a stored blocker list it cannot read to `blockers()`, so a reader of the children alone never
-    meets it (the state-ref adapter does); a malformed forge answer refuses the whole read."""
+    sub-issues, open or closed, in this repository or another. An adapter may hold the refusal
+    of a stored blocker list it cannot read in place of the list, so a reader of the children
+    alone never meets it (the state-ref adapter does) and no reader of the blockers sees an
+    empty list in its place; a malformed forge answer refuses the whole read."""
 
-    blocked_by: tuple[workboard.IssueDependency, ...] = ()
+    _blockers: tuple[workboard.IssueDependency, ...] | ClaimError = ()
     children: workboard.ChildList = ()
-    blocker_refusal: ClaimError | None = None
 
     def blockers(self) -> tuple[workboard.IssueDependency, ...]:
-        if self.blocker_refusal is not None:
-            raise self.blocker_refusal
-        return self.blocked_by
+        if isinstance(self._blockers, ClaimError):
+            raise self._blockers
+        return self._blockers
 
 
 class BoardSource(Protocol):

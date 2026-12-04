@@ -516,7 +516,7 @@ class StateRefBoard:
         try:
             return forge.ItemRelations(self._blocked_by(number), children)
         except MalformedStateTreeError as refusal:
-            return forge.ItemRelations(children=children, blocker_refusal=refusal)
+            return forge.ItemRelations(refusal, children)
 
     def _children(self, item_id: str) -> tuple[workboard.ChildItem, ...]:
         """`item_id`'s children, every unreadable item that may be one counted open: its state

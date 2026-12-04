@@ -113,7 +113,7 @@ def _named_repositories(relations: Iterable[forge.ItemRelations]) -> set[str]:
     """Every repository the relations' blockers and foreign children sit in."""
     named: set[str] = set()
     for item in relations:
-        named.update(dependency.reference.repository for dependency in item.blocked_by)
+        named.update(dependency.reference.repository for dependency in item.blockers())
         named.update(
             child.reference.repository
             for child in item.children

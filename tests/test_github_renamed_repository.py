@@ -137,7 +137,7 @@ def test_two_differing_references_cost_one_lookup() -> None:
     gh = ScriptedGitHub(STALE, reply)
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
-    dependencies = client.board_relations([72])[72].blocked_by
+    dependencies = client.board_relations([72])[72].blockers()
 
     assert (len(dependencies), gh.lookups) == (2, 1)
 
@@ -146,7 +146,7 @@ def test_a_foreign_blocker_is_returned_as_foreign_after_one_agreeing_lookup() ->
     gh = ScriptedGitHub(STALE, _blockers_reply(relation_node(OTHER, 7)))
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
-    dependencies = client.board_relations([150])[150].blocked_by
+    dependencies = client.board_relations([150])[150].blockers()
 
     assert (dependencies[0].reference, gh.lookups) == (workboard.IssueReference(OTHER, 7), 1)
 

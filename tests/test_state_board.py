@@ -1033,7 +1033,7 @@ class TestStateRefBoardMethods:
         unknown = forge.item_relations(state_ref_board, 999999)
         unblocked = forge.item_relations(state_ref_board, CONTAINER_NUMBER)
 
-        assert (unknown, unblocked.blocked_by) == (forge.ItemRelations(), ())
+        assert (unknown, unblocked.blockers()) == (forge.ItemRelations(), ())
 
     def test_a_dangling_blocker_fails_the_blockers_read_not_the_children_read(self) -> None:
         adapter = _state_ref_board(
@@ -1061,7 +1061,7 @@ class TestStateRefBoardMethods:
             }
         )
 
-        dependencies = forge.item_relations(adapter, CHILD_B_NUMBER).blocked_by
+        dependencies = forge.item_relations(adapter, CHILD_B_NUMBER).blockers()
 
         assert dependencies[0].state is BlockerState.CLOSED
         assert dependencies[0].closed_at == datetime(2026, 9, 14, tzinfo=UTC)
@@ -1132,7 +1132,7 @@ class TestStateRefBoardAgainstARealStateTree:
 
     def test_lists_a_blocked_items_dependency(self, state_ref_board: StateRefBoard) -> None:
         assert (
-            forge.item_relations(state_ref_board, CHILD_B_NUMBER).blocked_by
+            forge.item_relations(state_ref_board, CHILD_B_NUMBER).blockers()
             == GITHUB_DEPENDENCIES[CHILD_B_NUMBER]
         )
 
