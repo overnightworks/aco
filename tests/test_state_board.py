@@ -3464,7 +3464,7 @@ class TestCliStateRefForge:
         expected_err_substring: str,
         patch_minting_collision: bool,
     ) -> None:
-        """ITEM-18: `item new` refuses -- on an injected minting collision against every
+        """`item new` refuses -- on an injected minting collision against every
         already-known id after three attempts, on an `--origin` that does
         not match `FORGE#N` or a blank `--title` (both refused
         before `argparse` even reaches `item new`'s own body), or on a
