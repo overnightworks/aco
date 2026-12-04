@@ -40,6 +40,15 @@ _RESET_STEP_ORDER: tuple[_ResetStep, ...] = (
 
 
 @dataclass(frozen=True)
+class _ResetExport:
+    """The remote tip a reset exports and the bundle it is exported to; a plan
+    holds one only when the remote state ref exists."""
+
+    tip: protocol.ObjectId
+    destination: Path
+
+
+@dataclass(frozen=True)
 class _ResetPlan:
     """Every fact `reset`'s five lines are built from, read once before
     anything is exported or deleted. The dry run
@@ -49,8 +58,7 @@ class _ResetPlan:
     about the same reset."""
 
     remote: str
-    remote_tip: protocol.ObjectId | None
-    export_destination: Path | None
+    export: _ResetExport | None
     local_ref_present: bool
     worktree_count: int
     unreadable_schema_version: int | None
@@ -77,13 +85,15 @@ def _build_reset_plan(
     export_directory: Path,
     today: date,
 ) -> _ResetPlan:
-    export_destination = None
+    export = None
     if state.tip is not None:
-        export_destination = export_directory / _reset_bundle_name(worktree.name, today, state.tip)
+        export = _ResetExport(
+            tip=state.tip,
+            destination=export_directory / _reset_bundle_name(worktree.name, today, state.tip),
+        )
     return _ResetPlan(
         remote=remote,
-        remote_tip=state.tip,
-        export_destination=export_destination,
+        export=export,
         local_ref_present=store.local_state_ref_exists(worktree),
         worktree_count=len(store.list_worktrees(worktree)),
         unreadable_schema_version=(
@@ -143,21 +153,21 @@ def _reset_unreadable_line(schema_version: int) -> str:
 
 
 def _reset_export_line(plan: _ResetPlan, *, done: bool) -> str:
-    if plan.export_destination is None:
+    if plan.export is None:
         return f"nothing to export: {store.STATE_REF} does not exist on {plan.remote}"
     verb = "exported" if done else "export"
-    restore = _reset_restore_command(plan.export_destination)
+    restore = _reset_restore_command(plan.export.destination)
     return (
-        f"{verb} {store.STATE_REF} at {plan.remote_tip} to "
-        f"{plan.export_destination} (restore with: {restore})"
+        f"{verb} {store.STATE_REF} at {plan.export.tip} to "
+        f"{plan.export.destination} (restore with: {restore})"
     )
 
 
 def _reset_delete_remote_line(plan: _ResetPlan, *, done: bool) -> str:
-    if plan.remote_tip is None:
+    if plan.export is None:
         return f"nothing to delete on {plan.remote}: {store.STATE_REF} does not exist"
     verb = "deleted" if done else "delete"
-    return f"{verb} {store.STATE_REF} on {plan.remote} (lease {plan.remote_tip})"
+    return f"{verb} {store.STATE_REF} on {plan.remote} (lease {plan.export.tip})"
 
 
 def _reset_delete_local_line(*, present: bool, done: bool) -> str:
@@ -203,15 +213,15 @@ def _execute_reset(*, worktree: Path, remote: str, plan: _ResetPlan) -> None:
     failure raises before anything else runs; a remote-deletion failure
     (rejected, or the lease gone stale) raises with the local ref left
     exactly as it was, and whatever export ran left on disk."""
-    if plan.export_destination is not None and plan.remote_tip is not None:
+    remote_tip = None
+    if plan.export is not None:
+        remote_tip = plan.export.tip
         state_export.export_state_bundle(
-            worktree=worktree,
-            tip=plan.remote_tip,
-            destination=plan.export_destination,
+            worktree=worktree, tip=remote_tip, destination=plan.export.destination
         )
     print(_reset_export_line(plan, done=True))
     local_deleted = store.delete_state_ref(
-        worktree=worktree, remote=remote, expected_remote_tip=plan.remote_tip
+        worktree=worktree, remote=remote, expected_remote_tip=remote_tip
     )
     print(_reset_delete_remote_line(plan, done=True))
     print(_reset_delete_local_line(present=local_deleted, done=True))
