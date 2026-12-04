@@ -1,0 +1,8 @@
+claim_id = "f99a02e09075465fb97968a01006a83f"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
+branch = "claude/issue-1292-holder-only-flags-go"
+scope = ["docs/specs/claim-record.spec.md", "docs/specs/handover.spec.md", "docs/specs/land.spec.md", "docs/specs/lane-record.spec.md", "docs/specs/ref-store-cas.spec.md", "docs/specs/release.spec.md", "docs/specs/rescope.spec.md", "quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_handover.py", "src/aco/cmd_land.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_release.py", "src/aco/cmd_rescope.py", "src/aco/cmd_reset.py", "src/aco/protocol.py", "src/aco/workboard.py", "tests"]
+opened_commit = "b41eff51d062a3195ab3248a10e5153b5a398dac"
+whole_reason = "The four flags leave in one diff because reset's advice, the release and land refusals, the specs and the intent fields name each other."
