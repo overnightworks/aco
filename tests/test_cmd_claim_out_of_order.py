@@ -222,6 +222,50 @@ def test_claim_json_refusal_reports_out_of_order_without_mutating(
     assert claimed_issues(standpoint) == []
 
 
+@pytest.mark.parametrize(
+    ("flags", "status", "stream"),
+    [
+        pytest.param((), 2, "err", id="refusal"),
+        pytest.param(("--out-of-order", OUT_OF_ORDER_REASON), 0, "out", id="warning"),
+    ],
+)
+def test_claim_shows_the_higher_priority_title_with_its_display_controls_escaped(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
+    status: int,
+    stream: str,
+) -> None:
+    """CLM-34: the refusal and its downgraded warning print the higher-ranked title with each
+    display control escaped."""
+    stand_in(at_main=True)
+    serve_board(
+        monkeypatch,
+        (claimable(10, "Lower work"), top_item("Top\x1b[2Jwork")),
+    )
+
+    exit_status = start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=10)
+
+    printed = getattr(capsys.readouterr(), stream)
+    assert exit_status == status
+    assert "Top\\x1b[2Jwork" in printed
+    assert "\x1b" not in printed
+
+
+def test_claim_json_keeps_the_higher_priority_title_as_stored(
+    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """CLM-34: the check `text` under `--json` keeps the title's display controls as stored."""
+    stand_in(branch=lane_branch(10))
+    serve_board(monkeypatch, (claimable(10, "Lower work"), top_item("Top\x1b[2Jwork")))
+
+    claim("--json", scope=CLAIMED_SCOPE, issue=10)
+
+    [check] = json.loads(capsys.readouterr().out)["checks"]
+    assert "Top\x1b[2Jwork" in check["text"]
+
+
 def test_claim_allows_an_open_dependency_with_out_of_order(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
