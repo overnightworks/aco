@@ -101,9 +101,6 @@
 [clones]
 
 [spec_citations]
-uncited = [
-    "LAND-89",
-]
 
 [test_twins]
 "tests/board/test_aco_source.py" = { helpers = 2 }
