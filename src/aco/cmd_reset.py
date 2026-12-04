@@ -140,15 +140,22 @@ def _abandoned_release_command(
     return f"{route} && {release}"
 
 
-def _reset_live_claims_sentence(
-    claims: Iterable[protocol.ActiveClaim], storage: body.Storage
-) -> str:
-    """The refusal naming every live claim with its release advice; a session that names no
-    identity gets the identity sentence of OUT-05 first, since every advised command needs one."""
+def _running_agent_and_lead() -> tuple[str | None, str]:
+    """The session's identity and, when it names none, the identity sentence of OUT-05 that leads
+    the refusal, since every advised command needs an identity."""
     try:
-        running_agent, identity_lead = checkout.resolved_agent(None), ""
+        return checkout.resolved_agent(None), ""
     except protocol.ClaimError as missing:
-        running_agent, identity_lead = None, f"{missing}; "
+        return None, f"{missing}; "
+
+
+def _reset_live_claims_sentence(
+    claims: Iterable[protocol.ActiveClaim],
+    storage: body.Storage,
+    running_agent: str | None,
+    identity_lead: str,
+) -> str:
+    """The refusal naming every live claim with its release advice."""
     named = [
         f"{workboard.claim_subject(claim, storage)} by {claim.agent} ({claim.role}) "
         f"branch={claim.branch} claim={claim.claim_id}, release: "
@@ -276,8 +283,11 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """
     worktree, remote, state = _reset_observation(context)
     if isinstance(state, protocol.ClaimState) and state.claims:
+        running_agent, identity_lead = _running_agent_and_lead()
         raise protocol.ClaimError(
-            _reset_live_claims_sentence(state.claims.values(), context.config.storage)
+            _reset_live_claims_sentence(
+                state.claims.values(), context.config.storage, running_agent, identity_lead
+            )
         )
     export = _resolved_reset_export_config(parsed, context.toplevel)
     plan = _build_reset_plan(

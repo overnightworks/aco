@@ -828,7 +828,7 @@ def parse_schema_toml(content: str, *, tip: ObjectId) -> ClaimState:
 # `store.py`'s commit loop is its one production caller, and refuses every
 # write-path command before this ever runs against `EMPTY_STATE` -- only
 # `bootstrap` may create the ref itself (done-when: a missing ref is never
-# created as a side effect of a claim/rescope/release/override/takeover/
+# created as a side effect of a claim/rescope/release/takeover/
 # item-write call).
 
 

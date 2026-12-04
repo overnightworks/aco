@@ -144,7 +144,7 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 - CLAIM-48: A claim older than one hour is marked, so its `aco status` line ends `3h 12m old`; at or under an hour it ends `0h 59m`.
 - CLAIM-49: `aco rescope` replaces only the scope: `claim=<claim-id>`, `base=<sha>` and the printed age keep counting from the first claim (see E-CLAIM-05).
 - CLAIM-50: A claim whose `opened_commit` is not an ancestor of the fetched tip refuses `<oid> is not an ancestor of <tip>; the ref may have been rewritten`, exit `2`.
-- CLAIM-51: A takeover of a stale claim is an `aco handover` (HANDOVER-01) and, once its holder releases, an ordinary claim: a fresh `claim=<claim-id>`.
+- CLAIM-51: A takeover of a stale claim is an `aco handover` (HANDOVER-01) which keeps the claim's id (HANDOVER-02).
 - CLAIM-52: Closing an item never removes its claim: it stays `CLAIMED` in `aco status`, but drops from `aco board`, which reads open issues only; `RECOVERY (close or re-project)` lists an open landed item.
 
 ## The item's own scope
