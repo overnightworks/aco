@@ -482,7 +482,7 @@ Prose only, no typed block.
 BODY
 2> body malformed: aco: no aco block
 exit 2
-$ aco claim 42 --scope README.md
+$ aco start 42 --scope README.md
 2> ERROR: body malformed: aco: no aco block
 exit 2
 ````

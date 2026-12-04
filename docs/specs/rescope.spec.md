@@ -129,7 +129,7 @@ unless its setup names another directory.
 
 ### E-RESC-01 — adding a path, seen in text and JSON
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built
 
 ```console
 $ aco rescope 42 --add <worktree>/AGENTS.md
@@ -144,7 +144,7 @@ After each call, issue #42's body names the same `scope` as the claim.
 
 ### E-RESC-02 — a relative entry is read against the checkout's toplevel
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`, run from `<worktree>/docs`
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built, run from `<worktree>/docs`
 
 ```console
 $ aco rescope 42 --add AGENTS.md
@@ -167,7 +167,7 @@ exit 2
 
 ### E-RESC-08 — a claim write failing after the body write names the body
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`, `origin` rejecting the claim's push
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built, `origin` rejecting the claim's push
 
 ```console
 $ aco rescope 42 --add AGENTS.md
@@ -177,7 +177,7 @@ exit 2
 
 ### E-RESC-09 — an item body without a block refuses before either write
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`, issue #42's body carrying no `aco` block
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built, issue #42's body carrying no `aco` block
 
 ```console
 $ aco rescope 42 --add AGENTS.md --json
@@ -188,7 +188,7 @@ exit 2
 
 ### E-RESC-03 — dropping the whole scope with nothing to add
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built
 
 ```console
 $ aco rescope 42 --drop <worktree>/README.md
@@ -209,7 +209,7 @@ exit 2
 
 ### E-RESC-05 — a path no claim can ever cover names why
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, a tracked `README.md`, already `aco claim 42 --scope README.md`
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, a tracked `README.md`, that `aco start 42 --scope README.md` built
 
 ```console
 $ aco rescope 42 --add <worktree>/README.md/x.py
@@ -270,7 +270,7 @@ The first run leaves the claim as it stood; the second finds the body already ho
 
 ### E-RESC-12 — a glob pattern refuses, the directory is the entry
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, already `aco claim 42 --scope README.md`
+Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42` that `aco start 42 --scope README.md` built
 
 ```console
 $ aco rescope 42 --add <worktree>/src/a?b
