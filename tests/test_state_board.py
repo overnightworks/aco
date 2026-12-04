@@ -1048,6 +1048,24 @@ class TestStateRefBoardMethods:
         ):
             forge.item_relations(adapter, CHILD_B_NUMBER).blockers()
 
+    def test_the_children_of_an_item_with_a_dangling_blocker_still_read(self) -> None:
+        """A reader of the children alone never meets the refusal of the blockers."""
+        adapter = _state_ref_board(
+            _item_files_with_container_slices((), blocked_by=("aco-ffffff",))
+        )
+
+        relations = forge.item_relations(adapter, CONTAINER_NUMBER)
+
+        assert {child.number for child in workboard.local_children(relations.children)} == {
+            CHILD_A_NUMBER,
+            CHILD_B_NUMBER,
+        }
+        with pytest.raises(
+            MalformedStateTreeError,
+            match=f"^item {CONTAINER_ID} lists blocker aco-ffffff, which does not exist$",
+        ):
+            relations.blockers()
+
     def test_the_blockers_read_carries_a_closed_blockers_closed_at(self) -> None:
         closed_blocker = item_record(title="Closed blocker", state="closed", kind="task")
         closed_blocker["closed_at"] = "2026-09-14T00:00:00Z"
