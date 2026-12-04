@@ -1625,6 +1625,7 @@ def test_board_configuration_fails_loud_on_an_unreadable_file(
 
 
 def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) -> None:
+    """PIN-49: without an `idea_label` entry the label is `idea`; an empty value refuses."""
     config_path = tmp_path / "board.toml"
     config_path.write_text('idea_label = "idea"\n')
 
@@ -1639,22 +1640,8 @@ def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) 
         workboard.load_config(config_path)
 
 
-@pytest.mark.parametrize("value", ["block", "prose"])
-def test_board_configuration_refuses_body_contract_as_an_unknown_key(
-    tmp_path: Path, value: str
-) -> None:
-    config_path = tmp_path / "board.toml"
-    config_path.write_text(f'body_contract = "{value}"\n')
-
-    with pytest.raises(ClaimError) as refused:
-        workboard.load_config(config_path)
-
-    assert str(refused.value) == (
-        f"board configuration {config_path} has unknown top-level key body_contract"
-    )
-
-
 def test_board_configuration_reads_and_validates_storage(tmp_path: Path) -> None:
+    """PIN-02, PIN-03: an unset `storage` pins `github`; a value outside the two refuses."""
     config_path = tmp_path / "board.toml"
     assert workboard.load_config(config_path).storage is Storage.GITHUB
 
@@ -1667,7 +1654,7 @@ def test_board_configuration_reads_and_validates_storage(tmp_path: Path) -> None
 
 
 def test_board_configuration_refuses_an_unknown_key_by_name(tmp_path: Path) -> None:
-    """A typo would otherwise leave the setting at its default, with
+    """PIN-33: a typo would otherwise leave the setting at its default, with
     nothing in any output saying the file's own value was never read."""
     config_path = tmp_path / "board.toml"
     config_path.write_text('body_contarct = "block"\n')
@@ -1685,6 +1672,10 @@ def test_board_configuration_refuses_an_unknown_key_by_name(tmp_path: Path) -> N
 
     config_path.write_text('priority_labels = ["ux"]\n')
     with pytest.raises(ClaimError, match="unknown top-level key priority_labels"):
+        workboard.load_config(config_path)
+
+    config_path.write_text('body_contract = "prose"\n')
+    with pytest.raises(ClaimError, match="unknown top-level key body_contract"):
         workboard.load_config(config_path)
 
 
