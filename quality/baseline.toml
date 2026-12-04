@@ -27,10 +27,10 @@
 "tests/test_cmd_land_after_merge_rerun.py" = 862
 "tests/test_cmd_land_preflight_claim.py" = 835
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 950
+"tests/test_cmd_reset.py" = 944
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5701
-"tests/test_store.py" = 3977
+"tests/test_store.py" = 3961
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66
@@ -152,46 +152,7 @@ uncited = [
     "BOARD-26",
     "BOARD-43",
     "BOARD-57",
-    "CAS-02",
-    "CAS-04",
-    "CAS-05",
-    "CAS-06",
-    "CAS-07",
-    "CAS-15",
-    "CAS-16",
-    "CAS-17",
     "CAS-18",
-    "CAS-19",
-    "CAS-21",
-    "CAS-22",
-    "CAS-23",
-    "CAS-24",
-    "CAS-25",
-    "CAS-26",
-    "CAS-28",
-    "CAS-29",
-    "CAS-30",
-    "CAS-33",
-    "CAS-37",
-    "CAS-38",
-    "CAS-42",
-    "CAS-49",
-    "CAS-50",
-    "CAS-52",
-    "CAS-54",
-    "CAS-58",
-    "CAS-65",
-    "CAS-67",
-    "CAS-68",
-    "CAS-74",
-    "CAS-78",
-    "CAS-79",
-    "CAS-80",
-    "CAS-81",
-    "CAS-82",
-    "CAS-83",
-    "CAS-84",
-    "CAS-85",
     "CLAIM-02",
     "CLAIM-04",
     "CLAIM-06",
