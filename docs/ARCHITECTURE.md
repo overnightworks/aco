@@ -216,10 +216,9 @@ stamp (`docs/specs/github-responses.spec.md`).
 
 Relation reads stay outside the store. The blockers and sub-issues of the items a listing counts
 them for come from `github_relations.py` over GraphQL, one aliased read per repository per 100
-items, in place of two REST reads per item, so the board's per-item reads no longer spend the core
-quota a conditional GET would spare. They go through the same `gh` chokepoint, so the call record
-counts them as GraphQL, and a GraphQL rate limit refuses the read with the usual rate-limit sentence
-(`docs/specs/board.spec.md`, BOARD-77).
+items. They go through the same `gh` chokepoint, so the call record counts them as GraphQL, and a
+GraphQL rate limit refuses the read with the usual rate-limit sentence (`docs/specs/board.spec.md`,
+BOARD-77).
 
 ### The recording store
 

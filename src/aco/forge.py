@@ -467,9 +467,9 @@ class LandingReadiness:
 @dataclass(frozen=True)
 class ItemRelations:
     """The relations the forge records around one item: the issues that block it and its
-    sub-issues, open or closed, in this repository or another. A blocker list the forge cannot
-    read stays unread until `blockers()` asks for it, so a reader of the children alone never
-    meets the refusal."""
+    sub-issues, open or closed, in this repository or another. An adapter may defer the refusal of
+    a stored blocker list it cannot read to `blockers()`, so a reader of the children alone never
+    meets it (the state-ref adapter does); a forge answer that is malformed refuses the whole read."""
 
     blocked_by: tuple[workboard.IssueDependency, ...] = ()
     children: workboard.ChildList = ()

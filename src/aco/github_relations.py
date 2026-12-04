@@ -1,5 +1,5 @@
 """The blockers and sub-issues of numbered issues, read over GraphQL: one aliased read per block
-of items, in place of two REST reads per item.
+of items.
 
 GitHub lists at most 100 sub-issues under a parent, so one page of each connection is complete;
 a connection that says otherwise, or whose count differs from the nodes it holds, is refused.
