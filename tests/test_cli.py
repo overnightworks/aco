@@ -596,7 +596,7 @@ _EMPTY_CONTAINER = replace(
     children_closed=0,
     children_total=0,
 )
-_CONTAINER_WITH_CHILDREN = replace(
+_FULL_CONTAINER = replace(
     board_issue(30, "Container with children", complete_contract("Ship #30.")),
     kind=body.ItemKind.CONTAINER,
     children_closed=1,
@@ -607,16 +607,10 @@ _CONTAINER_WITH_CHILDREN = replace(
 @pytest.mark.parametrize(
     ("issues", "expected_asked"),
     [
+        pytest.param((_UNBLOCKED, _EMPTY_CONTAINER, _FULL_CONTAINER), [30], id="a-container"),
+        pytest.param((_UNBLOCKED, _BLOCKED), [11], id="a-blocked-item"),
         pytest.param(
-            (_UNBLOCKED, _EMPTY_CONTAINER, _CONTAINER_WITH_CHILDREN),
-            [30],
-            id="a-container-with-children-only",
-        ),
-        pytest.param((_UNBLOCKED, _BLOCKED), [11], id="a-blocked-item-only"),
-        pytest.param(
-            (_UNBLOCKED, _BLOCKED, _CONTAINER_WITH_CHILDREN),
-            [11, 30],
-            id="a-blocked-item-and-a-container",
+            (_UNBLOCKED, _BLOCKED, _FULL_CONTAINER), [11, 30], id="a-blocked-item-and-a-container"
         ),
         pytest.param((_UNBLOCKED, _EMPTY_CONTAINER), [], id="no-item-with-a-relation"),
     ],
