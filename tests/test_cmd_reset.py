@@ -9,8 +9,6 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import (
-    FROZEN_CLI_NOW,
-    arguments_bash_hands_aco,
     count_context_reads,
     freeze_cli_now,
     fresh_observation,
