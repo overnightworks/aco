@@ -1,8 +1,0 @@
-claim_id = "9eb130b517634347b2a6b7ddbcdb87da"
-agent = "Claude b01e0c28-6e6f-4abd-9470-3811962550de"
-role = "builder"
-base = "38ffb306789b169b0eb6a8c941ec65ba01fad1de"
-branch = "claude/issue-1284-tests-open-lanes-with-start"
-scope = ["docs/specs", "quality/baseline.toml", "tests"]
-opened_commit = "85b500aafc9d2e7cf91af63599db74c4d49b83d2"
-whole_reason = "Every test module and spec example that opens a lane through claim or adopt switches together, so slice 3 deletes the commands with nothing left calling them."
