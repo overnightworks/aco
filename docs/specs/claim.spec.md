@@ -62,6 +62,8 @@ sentence.
 
 ## The checkout precondition
 
+Decided by the head.
+
 CLM-01 and CLM-02 both end with the same fix pointer, `; run git worktree add
 ../<repo>-worktrees/issue-<n>-<slug> -b <agent>/issue-<n>-<slug>`, appended
 to the clause each names below.
@@ -79,14 +81,20 @@ to the clause each names below.
 
 ## Identity: issue or lane
 
+Decided by the head.
+
 - CLM-06: Lane mode (the positional issue omitted) with no `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (see E-CLM-01).
 - CLM-07: A lane-mode branch not prefixed `docs/`/`fix/` refuses `branch '<branch>' is not an issueless lane; pass an issue number, or check out a branch prefixed 'docs/' or 'fix/'`, exit `2`.
 
 ## The scope's entries
 
+Decided by the head.
+
 - CLM-38: A `--scope` value holding `*` or `?` refuses `claim scope entries are paths or directories, not glob patterns: '<path>'`, exit `2`, before any write; `[` `]` stay valid (see E-CLM-11).
 
 ## Slice-rule checks against the open board
+
+Decided by the head.
 
 - CLM-08: A higher-ranked actionable item free elsewhere (CLM-39) refuses `higher-priority actionable item #<n> (score <n>) is free: <title>; use --out-of-order REASON to proceed`, exit `2` (see E-CLM-02).
 - CLM-09: `--out-of-order <reason>` turns CLM-08's/CLM-10's refusal into `WARNING: <same sentence>` beside `CLAIMED`, exit `0`; the reason is never stored, only downgrading the check (see E-CLM-03).
@@ -99,6 +107,8 @@ to the clause each names below.
 - CLM-28: Under `storage = "state-ref"` a slice-shaped title whose `#<parent>` lies past `aco-ffffff` names no item, so CLM-14 warns nothing.
 
 ## Replay and JSON
+
+Ruled by the operator.
 
 - CLM-15: A replayed request (CLAIM-13) skips every slice-rule check and still prints `CLAIMED issue #<n>: <claim-id>`, even against a now-blocked, lower-ranked target (see E-CLM-04).
 - CLM-16: With `--json`, a clean claim's warnings print to stderr not stdout, and land in the payload's `checks` array; without `--json` they print to stdout, ahead of `CLAIMED`.

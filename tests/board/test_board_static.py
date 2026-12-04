@@ -133,6 +133,7 @@ def test_resolve_contained_refuses_an_unservable_path(
     tmp_path: Path,
     arrange: Callable[[Path, Path], tuple[Path, str]],
 ) -> None:
+    """ABRD-23."""
     root, relative_path = arrange(static_root, tmp_path)
 
     assert static.resolve_contained(root, relative_path) is None
@@ -206,6 +207,7 @@ def test_start_board_refuses_to_bind_once_the_shell_is_missing(
 def test_the_shell_and_its_assets_need_no_token(
     repository: BoardForge, path: str, content_type: str
 ) -> None:
+    """ABRD-22."""
     with serving(decision_port(repository)) as board:
         response = board.call_api("GET", path, presented=None)
 
@@ -225,6 +227,7 @@ def test_the_shell_and_its_assets_need_no_token(
     ],
 )
 def test_an_unservable_path_answers_404(repository: BoardForge, path: str) -> None:
+    """ABRD-23."""
     with serving(decision_port(repository)) as board:
         response = board.call_api("GET", path, presented=None)
 
@@ -248,6 +251,7 @@ def test_posting_to_an_unknown_path_answers_404(repository: BoardForge) -> None:
 def test_a_method_the_shell_or_an_asset_does_not_serve_is_refused(
     repository: BoardForge, method: str, path: str
 ) -> None:
+    """ABRD-13, ABRD-22."""
     with serving(decision_port(repository)) as board:
         response = board.call_api(method, path, presented=None)
 
@@ -261,6 +265,7 @@ def test_a_method_the_shell_or_an_asset_does_not_serve_is_refused(
 def test_every_shell_and_asset_answer_carries_the_guard_headers(
     repository: BoardForge, path: str
 ) -> None:
+    """ABRD-12, ABRD-24."""
     with serving(decision_port(repository)) as board:
         response = board.call_api("GET", path, presented=None)
 
@@ -302,6 +307,7 @@ def _get_bytes(board: BoardClient, path: str) -> tuple[int, str, bytes]:
 
 
 def test_the_board_serves_every_font_its_stylesheet_names(repository: BoardForge) -> None:
+    """ABRD-124."""
     names = _FONT_URL.findall(_FONT_STYLESHEET.read_text(encoding="utf-8"))
     assert names
 
@@ -326,6 +332,7 @@ def test_each_font_family_the_board_names_ships_with_its_licence() -> None:
 
 @pytest.mark.parametrize("stylesheet", ["index.css", "fonts/fonts.css"])
 def test_a_built_stylesheet_loads_nothing_from_another_host(stylesheet: str) -> None:
+    """ABRD-124."""
     css = (static.STATIC_ROOT / "assets" / stylesheet).read_text(encoding="utf-8")
 
     targets = re.findall(r"url\(\s*[\"']?([^\"')]+)", css)

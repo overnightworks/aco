@@ -27,7 +27,7 @@
 "tests/test_cmd_land_after_merge_rerun.py" = 862
 "tests/test_cmd_land_preflight_claim.py" = 835
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 944
+"tests/test_cmd_reset.py" = 926
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5700
 "tests/test_store.py" = 3961
@@ -104,54 +104,6 @@
 
 [spec_citations]
 uncited = [
-    "ABRD-04",
-    "ABRD-05",
-    "ABRD-108",
-    "ABRD-11",
-    "ABRD-110",
-    "ABRD-111",
-    "ABRD-12",
-    "ABRD-124",
-    "ABRD-13",
-    "ABRD-136",
-    "ABRD-138",
-    "ABRD-139",
-    "ABRD-14",
-    "ABRD-145",
-    "ABRD-156",
-    "ABRD-172",
-    "ABRD-178",
-    "ABRD-179",
-    "ABRD-180",
-    "ABRD-181",
-    "ABRD-182",
-    "ABRD-183",
-    "ABRD-184",
-    "ABRD-185",
-    "ABRD-187",
-    "ABRD-19",
-    "ABRD-191",
-    "ABRD-22",
-    "ABRD-23",
-    "ABRD-24",
-    "ABRD-26",
-    "ABRD-27",
-    "ABRD-38",
-    "ABRD-43",
-    "ABRD-62",
-    "ABRD-93",
-    "ABRD-94",
-    "ABRD-95",
-    "ABRD-96",
-    "BOARD-01",
-    "BOARD-08",
-    "BOARD-11",
-    "BOARD-12",
-    "BOARD-13",
-    "BOARD-14",
-    "BOARD-26",
-    "BOARD-43",
-    "BOARD-57",
     "CAS-18",
     "CLAIM-02",
     "CLAIM-04",

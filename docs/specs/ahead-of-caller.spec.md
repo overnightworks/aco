@@ -19,6 +19,8 @@ The list of code built ahead of its caller: one entry per piece of code, naming 
 
 ## The file
 
+Ruled by the operator.
+
 - AHEAD-01: The file is `.aco/ahead-of-caller.toml`. A missing file, an empty file, or a file without `code` holds no entries.
 - AHEAD-02: A trunk path that holds no file (a directory, say) or a file git cannot show, or whose bytes are no UTF-8, makes the list unavailable with `<list> cannot be read: <error>`.
 - AHEAD-20: `<error>` is the failure's text.
@@ -39,12 +41,16 @@ The list of code built ahead of its caller: one entry per piece of code, naming 
 
 ## Reading items
 
+Decided by the head.
+
 - AHEAD-10: An item of this repository is read through this repository's own board, under both storages.
 - AHEAD-11: `<owner>/<repo>#<n>` is always that repository's GitHub issue.
 - AHEAD-13: Each distinct item is read once, however many entries name it.
 - AHEAD-14: A forge failure on one item makes only that entry `unreadable` with the failure's text; the other entries are judged.
 
 ## Red
+
+Ruled by the operator.
 
 - AHEAD-12: An entry is red unless its item is open: closed, missing (`not found or not accessible`), a pull request or unreadable. The released `aco` that does not read the file is unaffected.
 

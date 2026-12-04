@@ -99,6 +99,7 @@ def test_a_checkout_not_tracking_the_board_configuration_is_not_found(
 
 
 def test_a_linked_worktree_is_not_found_beside_its_checkout(tmp_path: Path) -> None:
+    """ABRD-111."""
     main = board_checkout(tmp_path / "main")
     real_git(main.directory, "worktree", "add", "--quiet", str(tmp_path / "linked"))
 
@@ -108,6 +109,7 @@ def test_a_linked_worktree_is_not_found_beside_its_checkout(tmp_path: Path) -> N
 
 
 def test_a_symlinked_directory_and_a_clone_inside_a_checkout_are_not_found(tmp_path: Path) -> None:
+    """ABRD-111."""
     outside = tmp_path / "outside"
     board_checkout(outside / "linked-to")
     root = tmp_path / "root"
@@ -123,6 +125,7 @@ def test_a_symlinked_directory_and_a_clone_inside_a_checkout_are_not_found(tmp_p
 
 
 def test_among_clones_of_one_repository_the_first_sorted_path_wins(tmp_path: Path) -> None:
+    """ABRD-14."""
     _tracked_checkout(tmp_path / "project-b", remote=_REMOTE)
     _tracked_checkout(tmp_path / "project-a", remote=_REMOTE)
 
@@ -132,6 +135,7 @@ def test_among_clones_of_one_repository_the_first_sorted_path_wins(tmp_path: Pat
 
 
 def test_a_clone_below_a_folder_of_the_root_is_never_taken(tmp_path: Path) -> None:
+    """ABRD-111."""
     _tracked_checkout(tmp_path / "tmp" / "project" / "1", remote=_REMOTE)
     _tracked_checkout(tmp_path / "zz-project", remote=_REMOTE)
 
@@ -144,6 +148,7 @@ def test_a_clone_below_a_folder_of_the_root_is_never_taken(tmp_path: Path) -> No
 def test_an_unreadable_directory_below_a_folder_of_the_root_is_never_listed(
     tmp_path: Path,
 ) -> None:
+    """ABRD-111."""
     kept = board_checkout(tmp_path / "kept")
     closed = tmp_path / "tmp" / "deep" / "closed"
     closed.mkdir(parents=True)
@@ -245,6 +250,7 @@ def test_a_remote_url_the_github_pattern_misses_is_read_without_asking_gh(
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads every directory")
 def test_a_direct_child_that_cannot_be_opened_is_unavailable_with_its_path(tmp_path: Path) -> None:
+    """ABRD-110."""
     kept = board_checkout(tmp_path / "kept")
     closed = tmp_path / "closed"
     closed.mkdir()
@@ -359,6 +365,7 @@ def _config_that_is_a_directory(config: Path) -> None:
 def test_a_config_file_that_cannot_be_read_is_refused_by_name(
     tmp_path: Path, arrange: Callable[[Path], None]
 ) -> None:
+    """ABRD-108."""
     config = tmp_path / "config.toml"
     arrange(config)
 

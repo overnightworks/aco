@@ -34,6 +34,7 @@ def _returned_entry(note: str | None) -> dict[str, object]:
 def test_a_returned_open_line_is_listed_with_its_date_and_note(
     repository: BoardForge, board: BoardClient, returned_note: str | None
 ) -> None:
+    """ABRD-62."""
     repository.put_item(12, item_body(_returned_entry(returned_note)), title="Song jump")
 
     listed = _listed_line(board)
@@ -43,6 +44,8 @@ def test_a_returned_open_line_is_listed_with_its_date_and_note(
         returned_note,
     )
     assert listed["ruling"] is None
+    keys = list(listed)
+    assert keys[keys.index("other") + 1 :][:2] == ["returned_on", "returned_note"]
 
 
 def test_a_returned_line_keeps_the_fingerprint_it_had_before_it_was_sent_back(

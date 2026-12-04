@@ -223,25 +223,6 @@ class ResetPlan:
         ),
         pytest.param(
             ResetPlan(
-                arrange=_readable_reset,
-                arguments=("--confirm", "--no-export"),
-                executed=True,
-                status=0,
-                lines=(
-                    "skipped export (--no-export): {ref} at {tip} not saved",
-                    "deleted {ref} on origin (lease {tip})",
-                    "no local {ref} to delete",
-                    "cleared lineage stamps and fetch anchors in 1 worktree",
-                    "bootstrapped a fresh empty state at {{fresh_tip}}",
-                ),
-                error="",
-                exports_bundle=False,
-                explicit_directory=True,
-            ),
-            id="no-export",
-        ),
-        pytest.param(
-            ResetPlan(
                 arrange=_never_reset,
                 arguments=(),
                 executed=False,
@@ -346,7 +327,7 @@ def test_reset_plans_or_performs_each_state(
     capsys: pytest.CaptureFixture[str],
     case: ResetPlan,
 ) -> None:
-    """Spec: CAS-39, CAS-41, CAS-43, CAS-44, CAS-45, RESET-01, RESET-02,
+    """Spec: CAS-39, CAS-41, CAS-43, CAS-44, RESET-01, RESET-02,
     RESET-03, RESET-09, RESET-12, RESET-14, RESET-15, RESET-16, RESET-17.
     """
     freeze_cli_now(monkeypatch)
@@ -521,6 +502,7 @@ def test_reset_refuses_live_claims_and_touches_nothing(
     "arguments",
     [
         pytest.param(["--bogus"], id="unknown-option"),
+        pytest.param(["--no-export"], id="no-export-flag"),
         pytest.param(["extra"], id="positional"),
         pytest.param(["--json"], id="json"),
         pytest.param(["--conf", "--f"], id="abbreviated"),

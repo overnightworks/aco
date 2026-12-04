@@ -77,7 +77,7 @@ def test_a_chat_answer_clears_the_wait_and_the_step_writes_now_and_keeps_the_ite
     arguments: dict[str, object],
     outcome: str,
 ) -> None:
-    """Spec: MCP-72, MCP-73, MCP-76, MCP-77. Example: E-MCP-20."""
+    """Spec: ABRD-178, MCP-72, MCP-73, MCP-76, MCP-77. Example: E-MCP-20."""
     _put_step(here, table)
     before = body.locate_block(here.stored_body(1)).data
 

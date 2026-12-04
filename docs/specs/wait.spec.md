@@ -18,6 +18,8 @@ option line neither ruled nor returned to its head (RUL-02's `open`).
 
 ## Behavior table
 
+Ruled by the operator.
+
 | state \ trigger | `aco wait ITEM --line N` or `aco wait` | `--json` |
 |---|---|---|
 | every named line open | WAIT-01, WAIT-07, WAIT-08, WAIT-09 | WAIT-02 |
