@@ -28,11 +28,7 @@ from github_fixtures import (
 )
 from landing_refusals import RefusalLength, refusal_observations
 from lane_run_entries import publish_claims_with_runs
-from store_fixtures import (
-    claim_intent,
-    lineage_observation,
-    state_ref_tip,
-)
+from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
 from aco import body, forge, protocol, store, workboard
 
