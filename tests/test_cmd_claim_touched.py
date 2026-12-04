@@ -1,4 +1,4 @@
-"""`aco claim` beside the claims other agents hold whose branches changed paths
+"""`aco start` (and `aco claim --json`) beside the claims other agents hold whose branches changed paths
 outside their scope: the overlap a touched path makes, and the warnings an
 unread branch or trunk leaves, on real temporary git worktrees and the real
 state ref. The forge is the only fake."""
@@ -16,6 +16,7 @@ from claim_worktrees import (
     make_stand_in,
     serve_item,
     standing_claims,
+    start,
 )
 from cli_fixtures import real_git, run_cli, stub_one_git_call
 
@@ -47,8 +48,17 @@ def bob(*commits: str, pushed_only: bool = False, unrelated: bool = False) -> tu
     )
 
 
+def printed_lines(capsys: pytest.CaptureFixture[str]) -> list[str]:
+    """What a start printed, less the worktree and branch it built."""
+    return [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if not line.startswith(("worktree: ", "branch: "))
+    ]
+
+
 def cost_line(capsys: pytest.CaptureFixture[str]) -> str:
-    return capsys.readouterr().out.splitlines()[1]
+    return printed_lines(capsys)[1]
 
 
 @pytest.mark.parametrize(
@@ -65,10 +75,10 @@ def test_a_touched_path_meets_a_claim_scope_without_a_rescope(
     peer: tuple[Standing, ...],
 ) -> None:
     """Spec: CLAIM-77, CLAIM-78"""
-    stand_in(standing=peer)
+    stand_in(at_main=True, standing=peer)
     serve_item(monkeypatch, ("src/work.py",))
 
-    status = claim(scope=("src/work.py",))
+    status = start(monkeypatch, scope=("src/work.py",))
 
     assert status == 0
     assert cost_line(capsys).endswith("; overlaps issue #55 on src/work.py")
@@ -91,10 +101,10 @@ def test_a_touched_path_the_landing_covers_adds_no_overlap(
     board_config: str | None,
 ) -> None:
     """Spec: CLAIM-77"""
-    stand_in(standing=peer, board_config=board_config)
+    stand_in(at_main=True, standing=peer, board_config=board_config)
     serve_item(monkeypatch, ("src/work.py", "docs/b.md"))
 
-    status = claim(scope=("src/work.py", "docs/b.md"))
+    status = start(monkeypatch, scope=("src/work.py", "docs/b.md"))
 
     assert status == 0
     assert cost_line(capsys).endswith("; overlaps no other open claims")
@@ -122,15 +132,15 @@ def test_a_claim_whose_branch_resolves_nowhere_overlaps_on_its_scope_alone_silen
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-79"""
-    stand_in(standing=bob())
+    stand_in(at_main=True, standing=bob())
     serve_item(monkeypatch, ("src/work.py",))
 
-    status = claim(scope=("src/work.py",))
+    status = start(monkeypatch, scope=("src/work.py",))
 
-    out = capsys.readouterr().out
+    lines = printed_lines(capsys)
     assert status == 0
-    assert "WARNING" not in out
-    assert out.splitlines()[1].endswith("; overlaps no other open claims")
+    assert "WARNING" not in "".join(lines)
+    assert lines[1].endswith("; overlaps no other open claims")
 
 
 def test_claim_json_lists_a_touched_peer_with_its_stored_scope(
@@ -177,13 +187,13 @@ def test_an_unreadable_branch_warns_before_claimed_and_the_claim_stands(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-80, CLAIM-81"""
-    standpoint = stand_in(standing=bob("src/work.py"))
+    standpoint = stand_in(at_main=True, standing=bob("src/work.py"))
     serve_item(monkeypatch, ("src/widget.py",))
     answered, warning = unreadable_branch(monkeypatch, standpoint)
 
-    status = claim(scope=("src/widget.py",))
+    status = start(monkeypatch, scope=("src/widget.py",))
 
-    lines = capsys.readouterr().out.splitlines()
+    lines = printed_lines(capsys)
     assert (status, lines[0], lines[1].startswith("CLAIMED issue #72: ")) == (0, warning, True)
     assert lines[2].endswith("; overlaps issue #55 on src/widget.py")
     assert answered
@@ -227,7 +237,7 @@ def test_an_unread_lane_shared_reading_warns_once_and_every_claim_overlaps_on_it
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-82"""
-    standpoint = stand_in(standing=bob("src/work.py"), board_config='lane_shared = ["docs/b.md"]\n')
+    standpoint = stand_in(at_main=True, standing=bob("src/work.py"), board_config='lane_shared = ["docs/b.md"]\n')
     serve_item(monkeypatch, ("src/work.py", "src/widget.py"))
     answered = stub_one_git_call(
         monkeypatch,
@@ -236,9 +246,9 @@ def test_an_unread_lane_shared_reading_warns_once_and_every_claim_overlaps_on_it
         stderr="fatal: no trunk",
     )
 
-    status = claim(scope=("src/work.py", "src/widget.py"))
+    status = start(monkeypatch, scope=("src/work.py", "src/widget.py"))
 
-    lines = capsys.readouterr().out.splitlines()
+    lines = printed_lines(capsys)
     assert (status, lines[0]) == (
         0,
         "WARNING: the trunk is unread, so every claim overlaps on its scope alone: fatal: no trunk",
@@ -252,13 +262,13 @@ def test_a_branch_sharing_no_history_with_the_trunk_prints_gits_own_detail(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-80"""
-    standpoint = stand_in(standing=bob("README.md", unrelated=True))
+    standpoint = stand_in(at_main=True, standing=bob("README.md", unrelated=True))
     serve_item(monkeypatch, ("README.md",))
     oid = real_git(standpoint.directory, "rev-parse", PEER_BRANCH).stdout.strip()
 
-    status = claim(scope=("README.md",))
+    status = start(monkeypatch, scope=("README.md",))
 
-    lines = capsys.readouterr().out.splitlines()
+    lines = printed_lines(capsys)
     assert (status, lines[0]) == (
         0,
         "WARNING: issue #55's branch is unread, so it overlaps on its scope alone: "
@@ -271,11 +281,11 @@ def test_a_touched_path_holding_a_display_control_prints_escaped_in_the_overlap_
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-34"""
-    standpoint = stand_in(standing=bob("src/a\u202eb.py"))
+    standpoint = stand_in(at_main=True, standing=bob("src/a\u202eb.py"))
     real_git(standpoint.directory, "config", "core.quotePath", "false")
     serve_item(monkeypatch, ("src",))
 
-    status = claim(scope=("src",))
+    status = start(monkeypatch, scope=("src",))
 
     assert status == 0
     assert cost_line(capsys).endswith("; overlaps issue #55 on src/a\\u202eb.py, src/widget.py")
@@ -286,10 +296,10 @@ def test_a_touched_path_longer_than_forty_characters_prints_in_full_in_the_overl
 ) -> None:
     """Spec: CLAIM-31, CLAIM-34"""
     long_path = "src/a-very-long-directory-name/with-a-long-file-name.py"
-    stand_in(standing=bob(long_path))
+    stand_in(at_main=True, standing=bob(long_path))
     serve_item(monkeypatch, ("src",))
 
-    status = claim(scope=("src",))
+    status = start(monkeypatch, scope=("src",))
 
     assert status == 0
     assert cost_line(capsys).endswith(f"; overlaps issue #55 on {long_path}, src/widget.py")
@@ -303,10 +313,10 @@ def test_a_touched_path_with_an_ascii_control_meets_a_claim_scope(
     peer = Standing(
         ("docs/b.md",), issue=55, branch=PEER_BRANCH, agent="Bob", commits=(controlled_path,)
     )
-    stand_in(standing=(peer,))
+    stand_in(at_main=True, standing=(peer,))
     serve_item(monkeypatch, ("src",))
 
-    status = claim(scope=("src",))
+    status = start(monkeypatch, scope=("src",))
 
     assert status == 0
     assert "; overlaps issue #55 on src/a" in cost_line(capsys)
