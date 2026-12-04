@@ -9,12 +9,11 @@ write instead calls the injected `ItemWriter` port: one compare-and-swap write t
 `items/<id>.md`, implemented in `session.StoreItemWriter` over `store`.
 
 `landing`, `pull_request_changes` and `file_at_commit` raise `ForgeUnsupportedError`: this adapter
-has no data for them. The two pull-request listings still return an empty tuple rather than raising:
-`board_read.build_board` calls them unconditionally for every board read, and "no pull requests
-exist here" is this adapter's honest answer, not a refusal; `lists_pull_requests` is `False`.
+has no data for them. `find_landing` and the two pull-request listings answer none rather than
+raising, as `board_read.build_board` and `check` call them for every read: "no pull requests exist
+here" is this adapter's honest answer, not a refusal; `lists_pull_requests` is `False`.
 `Board.recovery` -- purely pull-request-body-declared -- stays empty from that same emptiness.
-`Stage.CODE_LANDED` and the board's own Landungen view do not: both read
-`checkout.trunk_landings`'s trailer block from local git history instead.
+`Stage.CODE_LANDED` and the Landungen view read `checkout.trunk_landings` from git history instead.
 """
 
 from collections.abc import Iterable, Mapping
@@ -297,8 +296,7 @@ def _delivered_content_fields(
 
 
 class StateRefBoard:
-    """The `state-ref` storage pin's `BoardSource`/`ForgeReader`/`ForgeWriter`
-    adapter."""
+    """The `state-ref` storage pin's `BoardSource`/`ForgeReader`/`ForgeWriter` adapter."""
 
     lists_pull_requests = False
 
@@ -470,12 +468,15 @@ class StateRefBoard:
         )
 
     def item_references(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemReference]:
-        """Every one of `numbers`, read from the already-fetched `items/` tree, which costs
-        no round trip to batch."""
+        """Every one of `numbers`, read from the already-fetched `items/` tree."""
         return {number: self.item_reference(number) for number in numbers}
 
-    def pull_request_changes(self, number: int) -> forge.PullRequestChanges:
+    def pull_request_changes(self, detail: forge.Landing) -> forge.PullRequestChanges:
         raise forge.ForgeUnsupportedError("storage = state-ref has no pull request file listings")
+
+    def find_landing(self, number: int) -> forge.Landing | None:
+        del number
+        return None
 
     def landing(self, number: int) -> forge.Landing:
         raise forge.ForgeUnsupportedError(NO_PULL_REQUEST_LANDINGS)
@@ -657,8 +658,7 @@ class StateRefBoard:
     def list_recent_merged_board_pull_requests(
         self, since: datetime
     ) -> tuple[workboard.PullRequest, ...]:
-        # `since` keeps the protocol's name. State-ref lists no merged pull requests, so
-        # `Board.recovery` stays empty; the trunk walk feeds `Stage.CODE_LANDED` and Landungen.
+        # No merged pull requests: `Board.recovery` stays empty; `since` keeps the protocol's name.
         del since
         return ()
 
