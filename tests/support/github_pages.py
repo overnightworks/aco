@@ -8,7 +8,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from board_fixtures import REPOSITORY
 from github_fixtures import LANDING_BRANCH, MERGE_COMMIT_SHA
 
-from aco import github, github_paging
+from aco import forge, github, github_paging
+from aco.github import GitHubForge
 
 DEFAULT_PER_PAGE = 30
 
@@ -161,3 +162,50 @@ def sub_issues(numbers: range) -> str:
         for number in numbers
     ]
     return json.dumps(rows)
+
+
+def actions_check(run_id: int, name: str, conclusion: str | None, suite: int) -> dict[str, object]:
+    """The check run row an Actions job gives: it belongs to the workflow run of `suite`."""
+    return {"id": run_id, "name": name, "conclusion": conclusion, "suite": suite}
+
+
+def other_app_check(run_id: int, name: str, conclusion: str) -> dict[str, object]:
+    """The check run row another app gives: it belongs to no workflow run."""
+    return {"id": run_id, "name": name, "conclusion": conclusion, "suite": None}
+
+
+def workflow_run(
+    run_id: int, workflow: int, event: str, suite: int, *, status: str = "completed"
+) -> dict[str, object]:
+    """The workflow run row GitHub lists for a commit; the workflow is named `workflow-<id>`."""
+    return {
+        "id": run_id,
+        "workflow": workflow,
+        "name": f"workflow-{workflow}",
+        "event": event,
+        "status": status,
+        "suite": suite,
+    }
+
+
+def checks_client(
+    check_runs: Sequence[dict[str, object]],
+    workflow_runs: Sequence[dict[str, object]] | forge.ForgeError | str = (),
+) -> GitHubForge:
+    """The adapter when GitHub answers `check-runs` with `check_runs` and `actions/runs` with
+    `workflow_runs` (rows, a raw body, or an error it raises), page by page as the request's
+    `per_page` selects, and any other read as pending."""
+
+    def transport(arguments: list[str], *, input_data: bytes | None = None) -> str:
+        path = arguments[1]
+        if "check-runs" in path:
+            return paged_listing(arguments, check_runs)
+        if "actions/runs" in path:
+            if isinstance(workflow_runs, forge.ForgeError):
+                raise workflow_runs
+            if isinstance(workflow_runs, str):
+                return listing_answer(arguments, workflow_runs)
+            return paged_listing(arguments, workflow_runs)
+        return json.dumps({"state": "pending", "total": 0})
+
+    return GitHubForge(github.repository_id(REPOSITORY), run=transport)

@@ -418,18 +418,14 @@ class GitHubForge:
             raise forge.ForgeMalformedResponseError(github_actions.MALFORMED_CHECK_RUN)
         return run_id, forge.CheckRun(name, conclusion), suite
 
-    def _check_runs(
-        self, sha: str, suites: github_actions.Suites = None
-    ) -> tuple[forge.CheckRun, ...]:
-        """Each check name's newest run against `sha` among the `suites` admit, over every page."""
+    def _check_runs(self, sha: str, admit: github_actions.Admission) -> tuple[forge.CheckRun, ...]:
+        """Each check name's newest run against `sha` among those `admit` admits, every page."""
         values = self._listing(
             f"repos/{self.repository}/commits/{sha}/check-runs?per_page={ISSUES_PER_PAGE}",
-            '.check_runs[] | {id,name,suite:(if .app.slug == "github-actions" '
-            'then .check_suite.id else null end),conclusion:(if .status == "completed" '
-            "then .conclusion else null end)}",
+            github_actions.CHECK_RUNS_JQ,
             "check run",
         )
-        return github_actions.newest_per_name(map(self._check_run, values), suites)
+        return github_actions.newest_per_name(map(self._check_run, values), admit)
 
     def _combined_status_summary(self, sha: str) -> tuple[str, int]:
         """`sha`'s combined-status verdict and true total:
@@ -503,14 +499,15 @@ class GitHubForge:
 
     def commit_checks(self, sha: str, *, push_only: bool = False) -> tuple[forge.CheckRun, ...]:
         """Every check against `sha`: its check runs plus its combined commit status (SonarCloud
-        and the like); `push_only` drops Actions runs that something other than a push started."""
-        suites = github_actions.push_suites(
+        and the like); `github_actions.workflow_runs` says which Actions runs count and which
+        pending check stands for a newer run still going."""
+        admission = github_actions.workflow_runs(
             lambda path, jq: self._listing(path, jq, "workflow run"),
             self.repository,
             sha,
             push_only=push_only,
         )
-        return self._check_runs(sha, suites) + self._combined_status_checks(sha)
+        return self._check_runs(sha, admission) + self._combined_status_checks(sha)
 
     def landing_readiness(self, number: int) -> forge.LandingReadiness:
         """Whether pull request `number` is safe to merge with its own pinned

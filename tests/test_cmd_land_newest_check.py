@@ -1,17 +1,13 @@
-"""What `aco land` judges of the check runs on the head: several runs of a name, each conclusion."""
+"""What `aco land` judges of the check runs on the head: several runs of a name, the check runs of
+superseded workflow runs, each conclusion."""
 
-import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY
 from cli_fixtures import run_cli
 from github_fixtures import MERGE_COMMIT_SHA, FakeForge, landed_world
-from github_pages import listing_answer
-
-from aco import forge, github
-from aco.github import GitHubForge
+from github_pages import actions_check, checks_client, other_app_check, workflow_run
 
 RELEASED = (
     "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\nmerged: {merged}\n"
@@ -39,18 +35,31 @@ class RunsCase:
     status: int
     stdout: str
     stderr: str = ""
+    workflow_runs: list[dict[str, object]] = field(default_factory=list)
 
 
-def checks_read_from(runs: list[dict[str, object]]) -> tuple[forge.CheckRun, ...]:
-    """What the adapter reads for the head when GitHub answers `check-runs` with `runs`."""
+SUPERSEDED_SUITE = 61
+NEWER_SUITE = 62
+UNLISTED_SUITE = 99
+EMPTY_SUITE = 63
+PULL_REQUEST_EVENT = "pull_request"
 
-    def transport(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        if "check-runs" in arguments[1]:
-            return listing_answer(arguments, "\n".join(json.dumps(row) for row in runs))
-        return json.dumps({"state": "pending", "total": 0})
 
-    client = GitHubForge(github.repository_id(REPOSITORY), run=transport)
-    return client.commit_checks(MERGE_COMMIT_SHA)
+CANCELLED_JOB = actions_check(1, "github.job", "cancelled", SUPERSEDED_SUITE)
+NEWER_GREEN_JOB = actions_check(2, "verdict", "success", NEWER_SUITE)
+SUPERSEDED_RUN = workflow_run(100, 7, PULL_REQUEST_EVENT, SUPERSEDED_SUITE)
+NEWER_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE)
+SONAR_GREEN = other_app_check(3, "Sonar", "success")
+GITHUB_JOB_CANCELLED = (
+    "ERROR: pull request #12 has non-successful checks: github.job (cancelled); land only "
+    "after every check succeeds\n"
+)
+NEWER_QUEUED_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE, status="queued")
+NEWER_IN_PROGRESS_RUN = workflow_run(101, 7, PULL_REQUEST_EVENT, NEWER_SUITE, status="in_progress")
+WORKFLOW_STILL_RUNNING = (
+    "ERROR: pull request #12 has checks still running: workflow-7; wait for every check to "
+    "succeed\n"
+)
 
 
 @pytest.mark.parametrize(
@@ -77,16 +86,149 @@ def checks_read_from(runs: list[dict[str, object]]) -> tuple[forge.CheckRun, ...
             ),
             id="old-red-new-pending-waits",
         ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB], 0, RELEASED, "", [SUPERSEDED_RUN, NEWER_RUN]
+            ),
+            id="a-superseded-runs-cancelled-job-lands",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB], 0, RELEASED, "", [NEWER_RUN, SUPERSEDED_RUN]
+            ),
+            id="a-superseded-run-listed-after-the-newer-one-lands",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, actions_check(2, "verdict", None, NEWER_SUITE)],
+                2,
+                "",
+                "ERROR: pull request #12 has checks still running: verdict; wait for every check "
+                "to succeed\n",
+                [SUPERSEDED_RUN, NEWER_RUN],
+            ),
+            id="a-newer-run-still-running-waits",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, SONAR_GREEN],
+                2,
+                "",
+                WORKFLOW_STILL_RUNNING,
+                [SUPERSEDED_RUN, NEWER_QUEUED_RUN],
+            ),
+            id="a-newer-run-queued-without-check-runs-waits-beside-a-green-status",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB, SONAR_GREEN],
+                2,
+                "",
+                WORKFLOW_STILL_RUNNING,
+                [SUPERSEDED_RUN, NEWER_IN_PROGRESS_RUN],
+            ),
+            id="a-newer-run-in-progress-with-green-checks-waits",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, SONAR_GREEN],
+                2,
+                "",
+                GITHUB_JOB_CANCELLED,
+                [SUPERSEDED_RUN, NEWER_RUN],
+            ),
+            id="a-newer-run-completed-without-check-runs-supersedes-nothing",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB, SONAR_GREEN],
+                0,
+                RELEASED,
+                "",
+                [
+                    SUPERSEDED_RUN,
+                    NEWER_RUN,
+                    workflow_run(102, 7, PULL_REQUEST_EVENT, EMPTY_SUITE),
+                ],
+            ),
+            id="a-newest-run-without-check-runs-leaves-the-run-before-it-superseding",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, SONAR_GREEN],
+                2,
+                "",
+                WORKFLOW_STILL_RUNNING,
+                [
+                    SUPERSEDED_RUN,
+                    NEWER_QUEUED_RUN,
+                    workflow_run(102, 7, PULL_REQUEST_EVENT, EMPTY_SUITE),
+                ],
+            ),
+            id="a-queued-run-followed-by-a-run-without-check-runs-still-waits",
+        ),
+        pytest.param(
+            RunsCase([NEWER_GREEN_JOB, SONAR_GREEN], 0, RELEASED, "", [NEWER_IN_PROGRESS_RUN]),
+            id="a-lone-running-run-adds-no-pending-check",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB],
+                2,
+                "",
+                "ERROR: pull request #12 has non-successful checks: github.job (cancelled); land "
+                "only after every check succeeds\n",
+                [workflow_run(100, 8, PULL_REQUEST_EVENT, SUPERSEDED_SUITE), NEWER_RUN],
+            ),
+            id="an-older-run-of-another-workflow-stays-judged",
+        ),
+        pytest.param(
+            RunsCase(
+                [CANCELLED_JOB, NEWER_GREEN_JOB],
+                2,
+                "",
+                "ERROR: pull request #12 has non-successful checks: github.job (cancelled); land "
+                "only after every check succeeds\n",
+                [workflow_run(100, 7, "workflow_dispatch", SUPERSEDED_SUITE), NEWER_RUN],
+            ),
+            id="an-older-run-of-another-event-stays-judged",
+        ),
+        pytest.param(
+            RunsCase(
+                [actions_check(1, "build", "failure", UNLISTED_SUITE), SONAR_GREEN],
+                2,
+                "",
+                "ERROR: pull request #12 has non-successful checks: build (failure); land only "
+                "after every check succeeds\n",
+                [NEWER_RUN],
+            ),
+            id="a-red-run-of-an-unlisted-suite-stays-judged",
+        ),
+        pytest.param(
+            RunsCase(
+                [
+                    CANCELLED_JOB,
+                    NEWER_GREEN_JOB,
+                    other_app_check(3, "CodeQL", "failure"),
+                ],
+                2,
+                "",
+                "ERROR: pull request #12 has non-successful checks: CodeQL (failure); land only "
+                "after every check succeeds\n",
+                [SUPERSEDED_RUN, NEWER_RUN],
+            ),
+            id="another-apps-check-stays-judged",
+        ),
     ],
 )
-def test_land_judges_only_the_newest_run_of_a_check_name(
+def test_land_judges_the_check_runs_that_count_on_the_head(
     case: RunsCase,
     github_clone: Path,
     bare_remote: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANDCMD-56, LANDCMD-45."""
+    """Spec: LANDCMD-56, LANDCMD-103, LANDCMD-104, LANDCMD-105, LANDCMD-45."""
     assert_land_outcome(case, github_clone, bare_remote, monkeypatch, capsys)
 
 
@@ -127,7 +269,7 @@ def assert_land_outcome(
 
     def arrange(client: FakeForge, _head: str) -> None:
         readiness = client.readiness_by_number[12]
-        checks = checks_read_from(case.runs)
+        checks = checks_client(case.runs, case.workflow_runs).commit_checks(MERGE_COMMIT_SHA)
         client.readiness_by_number[12] = replace(readiness, checks=checks)
 
     landed = landed_world(github_clone, bare_remote, monkeypatch, extra_arrange=arrange)
