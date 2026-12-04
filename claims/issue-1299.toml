@@ -1,8 +1,0 @@
-claim_id = "e4ea1003a2a244fb9a8f774231d9f912"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
-branch = "claude/issue-1299-mcp-spec-citations"
-scope = ["quality/baseline.toml", "tests"]
-opened_commit = "a816b51a9c0f3edc284bec279c0ce538e43d64c1"
-whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
