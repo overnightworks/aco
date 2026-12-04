@@ -22,6 +22,7 @@ from claim_worktrees import (
     rescope_arguments,
     serve_body,
     standing_claims,
+    started_worktree,
 )
 from cli_fixtures import real_git, run_cli, set_agent_identity_env
 from github_fixtures import (
@@ -344,8 +345,7 @@ def test_a_handover_under_state_ref_storage_records_on_the_item_and_repeats(
     item = minted.stdout.strip()
     set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
     started = run_cli(["start", item, "--scope", "src"], capsys).expect_success()
-    [lane_line] = [line for line in started.splitlines() if line.startswith("worktree: ")]
-    monkeypatch.chdir(lane_line.removeprefix("worktree: "))
+    monkeypatch.chdir(started_worktree(started))
     set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: SUCCESSOR})
     handover = ["handover", item, "--from", PREDECESSOR, "--reason", REASON]
 

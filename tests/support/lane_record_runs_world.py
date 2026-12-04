@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY, complete_contract
-from claim_worktrees import ISSUE, StandIn, Standing, held_by_ada, lane_held_by_ada, make_stand_in
+from claim_worktrees import ISSUE, StandIn, Standing, held_by_ada, lane_held_by_ada, make_stand_in, started_worktree
 from cli_fixtures import CliRun, real_git, run_cli, set_agent_identity_env
 from lane_record_fixtures import lane_record_object, write_lane_record_file
 from lane_run_entries import commit_runs_file
@@ -194,10 +194,7 @@ def state_ref_runs_world(
     item = minted.stdout.strip()
     set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
     started = run_cli(["start", item, "--scope", "src"], capsys)
-    [worktree_line] = [
-        line for line in started.expect_success().splitlines() if line.startswith("worktree: ")
-    ]
-    lane = Path(worktree_line.removeprefix("worktree: "))
+    lane = started_worktree(started.expect_success())
     monkeypatch.chdir(lane)
     return World(body.Storage.STATE_REF, item, (item,), item, (), lane, bare_remote, scratch)
 

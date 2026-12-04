@@ -164,6 +164,12 @@ def start(
     return issue_claim.main(["--repo", REPOSITORY, "start", str(issue), *scope_flags, *flags])
 
 
+def started_worktree(output: str) -> Path:
+    """The lane worktree an `aco start` printed."""
+    [line] = [line for line in output.splitlines() if line.startswith("worktree: ")]
+    return Path(line.removeprefix("worktree: "))
+
+
 def release(*flags: str) -> int:
     return issue_claim.main(
         ["--repo", REPOSITORY, "release", str(ISSUE), "--abandoned", "stopped", *flags]
