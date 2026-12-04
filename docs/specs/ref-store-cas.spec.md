@@ -200,7 +200,7 @@ cannot read needs `--force-unreadable` besides (`docs/specs/reset.spec.md`).
 - CAS-42: `aco reset --confirm` against an export path that already carries that bundle's name refuses `<path> already exists; refusing to overwrite an export`, before anything is deleted.
 - CAS-43: `aco reset --confirm` deletes `refs/aco/state` on the remote with `--force-with-lease` matched to the tip it read; a rejected or stale-leased push refuses and leaves the local ref untouched.
 - CAS-44: `aco reset --confirm` deletes this repository's own lineage stamp and `refs/worktree/aco/state` anchor in every reachable worktree, before it bootstraps fresh, so CAS-11 never trips there.
-- CAS-45: `aco reset --confirm --no-export` skips the bundle -- printing `skipped export (--no-export): refs/aco/state at <tip> not saved` -- and does every other CAS-40..44 step exactly as `--confirm` alone.
+- CAS-45 (retired).
 - CAS-46: A bundle CAS-41 wrote, restored via `git fetch <bundle> refs/worktree/aco/reset-export:refs/aco/state`, reproduces the claim state `aco status` showed before the reset.
 
 ## Never

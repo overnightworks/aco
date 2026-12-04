@@ -75,32 +75,17 @@ def _reset_restore_command(destination: Path) -> str:
     return f"git fetch {destination} {state_export.EXPORT_BUNDLE_REF}:{store.STATE_REF}"
 
 
-@dataclass(frozen=True)
-class _ResetExportConfig:
-    """`--no-export`/`--export-dir`, resolved once: keeps
-    `_build_reset_plan` under the five-argument ceiling without folding an
-    unrelated pair of facts into `worktree` or `remote`."""
-
-    enabled: bool
-    directory: Path
-
-
-def _resolved_reset_export_config(parsed: argparse.Namespace, toplevel: Path) -> _ResetExportConfig:
-    directory = parsed.export_dir if parsed.export_dir is not None else toplevel.parent
-    return _ResetExportConfig(enabled=not parsed.no_export, directory=directory)
-
-
 def _build_reset_plan(
     *,
     worktree: Path,
     remote: str,
     state: protocol.ClaimState | protocol.UnreadableState,
-    export: _ResetExportConfig,
+    export_directory: Path,
     today: date,
 ) -> _ResetPlan:
     export_target = None
-    if export.enabled and state.tip is not None:
-        destination = export.directory / _reset_bundle_name(worktree.name, today, state.tip)
+    if state.tip is not None:
+        destination = export_directory / _reset_bundle_name(worktree.name, today, state.tip)
         export_target = _ResetExportTarget(tip=state.tip, destination=destination)
     return _ResetPlan(
         remote=remote,
@@ -166,9 +151,7 @@ def _reset_unreadable_line(schema_version: int) -> str:
 
 def _reset_export_line(plan: _ResetPlan, *, done: bool) -> str:
     if plan.export_target is None:
-        if plan.remote_tip is None:
-            return f"nothing to export: {store.STATE_REF} does not exist on {plan.remote}"
-        return f"skipped export (--no-export): {store.STATE_REF} at {plan.remote_tip} not saved"
+        return f"nothing to export: {store.STATE_REF} does not exist on {plan.remote}"
     verb = "exported" if done else "export"
     restore = _reset_restore_command(plan.export_target.destination)
     return (
@@ -277,12 +260,13 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
                 state.claims.values(), context.config.storage, checkout.session_agent()
             )
         )
-    export = _resolved_reset_export_config(parsed, context.toplevel)
     plan = _build_reset_plan(
         worktree=worktree,
         remote=remote,
         state=state,
-        export=export,
+        export_directory=(
+            parsed.export_dir if parsed.export_dir is not None else context.toplevel.parent
+        ),
         today=datetime.now(UTC).date(),
     )
     if not parsed.confirm:
