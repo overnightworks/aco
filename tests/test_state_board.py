@@ -1035,32 +1035,13 @@ class TestStateRefBoardMethods:
 
         assert (unknown, unblocked.blocked_by) == (forge.ItemRelations(), ())
 
-    def test_the_blockers_read_fail_loud_for_a_dangling_blocker(self) -> None:
-        record = item_record(
-            title="Orphan blocker", state="open", kind="task", blocked_by=("aco-999999",)
-        )
-        body = _state_ref_body(_CHILD_B_PROJECTION, record)
-        adapter = _state_ref_board({f"{CHILD_B_ID}.md": body.encode()})
-        relations = forge.item_relations(adapter, CHILD_B_NUMBER)
-
-        with pytest.raises(
-            MalformedStateTreeError,
-            match=f"^item {CHILD_B_ID} lists blocker aco-999999, which does not exist$",
-        ):
-            relations.blockers()
-
-    def test_the_children_of_an_item_with_a_dangling_blocker_still_read(self) -> None:
-        """A reader of the children alone never meets the refusal of the blockers."""
+    def test_a_dangling_blocker_fails_the_blockers_read_not_the_children_read(self) -> None:
         adapter = _state_ref_board(
             _item_files_with_container_slices((), blocked_by=("aco-ffffff",))
         )
-
         relations = forge.item_relations(adapter, CONTAINER_NUMBER)
 
-        assert {child.number for child in workboard.local_children(relations.children)} == {
-            CHILD_A_NUMBER,
-            CHILD_B_NUMBER,
-        }
+        assert _child_numbers(adapter, CONTAINER_NUMBER) == {CHILD_A_NUMBER, CHILD_B_NUMBER}
         with pytest.raises(
             MalformedStateTreeError,
             match=f"^item {CONTAINER_ID} lists blocker aco-ffffff, which does not exist$",
