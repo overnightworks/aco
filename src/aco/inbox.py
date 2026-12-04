@@ -115,7 +115,8 @@ def steps(
     issues: Iterable[workboard.Issue], *, repository: forge.RepositoryId, storage: body.Storage
 ) -> tuple[Step, ...]:
     """The members' readable items among `issues` whose `wait` names the
-    operator and whose `step` table holds a `paste`, newest `since` first, then by descending number."""
+    operator and whose `step` table holds a `paste`, newest `since` first, then by descending
+    number."""
     found = [
         replace(step, url=item_url(repository, issue.number, storage=storage))
         for issue in _readable_members(issues)
