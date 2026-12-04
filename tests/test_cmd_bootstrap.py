@@ -31,7 +31,8 @@ def test_bootstrap_with_a_repo_prints_the_ref_commit_id_as_without_one(
     origin_url: str,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: BOOT-03 -- `--repo OWNER/REPO` against any canonical remote host."""
+    """Spec: BOOT-03, CAS-02 -- `--repo OWNER/REPO` against any canonical remote host; the first
+    bootstrap prints the pushed commit id and exits 0."""
     real_git(clone, "config", f"url.{bare_remote}.insteadOf", origin_url)
     real_git(clone, "remote", "set-url", "origin", origin_url)
 
