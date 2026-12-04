@@ -24,7 +24,7 @@ from aco_board_fixtures import (
     RecordedPort,
     wait_for_request_handlers,
 )
-from discovery_fixtures import isolated_xdg_file, repository_with_card, write_config
+from discovery_fixtures import CONFIG_DEFECTS, isolated_xdg_file, repository_with_card, write_config
 from logline.testing import configured
 from option_cards import RECORDING_DIGEST
 
@@ -390,31 +390,6 @@ def test_serve_refuses_a_decision_for_a_repository_the_scan_does_not_find(
     assert repository.item_requests() == ()
 
 
-def _a_missing_config_file(config_file: Path, _tmp_path: Path) -> str:
-    return f'{config_file} does not exist; create it with root = "<absolute path>"'
-
-
-def _a_malformed_config_file(config_file: Path, _tmp_path: Path) -> str:
-    write_config(config_file, "root = ")
-    return f"{config_file} is not valid TOML: "
-
-
-def _a_config_file_without_a_root(config_file: Path, _tmp_path: Path) -> str:
-    write_config(config_file, 'directory = "/somewhere"\n')
-    return f'{config_file} sets no root = "<absolute path>"'
-
-
-def _a_relative_root(config_file: Path, _tmp_path: Path) -> str:
-    write_config(config_file, 'root = "repositories"\n')
-    return f"{config_file}: root repositories is not an absolute path"
-
-
-def _a_root_that_is_no_directory(config_file: Path, tmp_path: Path) -> str:
-    missing = tmp_path / "no-such-root"
-    write_config(config_file, f'root = "{missing}"\n')
-    return f"{config_file}: root {missing} is not a directory"
-
-
 def _a_root_without_a_board_checkout(config_file: Path, tmp_path: Path) -> str:
     empty = tmp_path / "empty-root"
     empty.mkdir()
@@ -424,15 +399,7 @@ def _a_root_without_a_board_checkout(config_file: Path, tmp_path: Path) -> str:
 
 @pytest.mark.parametrize(
     "arrange",
-    [
-        _a_missing_config_file,
-        _a_malformed_config_file,
-        _a_config_file_without_a_root,
-        _a_relative_root,
-        _a_root_that_is_no_directory,
-        _a_root_without_a_board_checkout,
-    ],
-    ids=["no-file", "malformed", "no-root", "relative-root", "no-directory", "none-found"],
+    [*CONFIG_DEFECTS, pytest.param(_a_root_without_a_board_checkout, id="none-found")],
 )
 def test_serve_refuses_to_start_without_a_usable_root_and_names_why(
     tmp_path: Path,

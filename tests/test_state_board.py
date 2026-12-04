@@ -3122,7 +3122,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item new --title X` writes a fresh task
+        """PIN-06: `aco item new --title X` writes a fresh task
         skeleton plus `[record]` straight into `items/<id>.md` and prints
         exactly the minted id; a second `aco board` invocation (its own
         fresh fetch, standing in for a second process) shows the new item
@@ -3415,6 +3415,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
+        """PIN-18: a `--parent` no `items/` entry carries refuses before any write."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
 
         status = issue_claim.main(["item", "new", "--title", "Orphan", "--parent", "aco-abcdef"])
@@ -3465,12 +3466,10 @@ class TestCliStateRefForge:
         expected_err_substring: str,
         patch_minting_collision: bool,
     ) -> None:
-        """`item new` refuses -- on an injected minting collision against every
-        already-known id after three attempts, on an `--origin` that does
-        not match `FORGE#N` or a blank `--title` (both refused
-        before `argparse` even reaches `item new`'s own body), or on a
-        `--scope` value `protocol.valid_scope` refuses -- with a diagnostic
-        naming the cause, and nothing reaches the remote."""
+        """PIN-19: `item new` refuses -- on an injected minting collision against every
+        already-known id after three attempts, on an `--origin` that does not match `FORGE#N`,
+        a blank `--title`, or a `--scope` value `protocol.valid_scope` refuses -- with a
+        diagnostic naming the cause, and nothing reaches the remote."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         if patch_minting_collision:
             monkeypatch.setattr(items.secrets, "token_hex", lambda _size: "000001")
@@ -3492,7 +3491,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`--origin gitlab#42` writes `record.origin`
+        """PIN-20: `--origin gitlab#42` writes `record.origin`
         straight into `items/<id>.md` over a real `file://` remote through
         `main`, and a fresh `item show` (its own fetch, standing in for a
         second process) prints it in the header; `claim` then runs on that
@@ -3707,7 +3706,7 @@ class TestCliStateRefForge:
         item_files: dict[str, bytes],
         refusal: str,
     ) -> None:
-        """Every command that must read exactly the
+        """PIN-16, PIN-29: every command that must read exactly the
         malformed item, or close or retype an item that is its parent or
         child, refuses by its id, naming `item edit` with a
         valid `[record]` as the repair, and nothing reaches the remote.
@@ -4133,7 +4132,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item edit` replaces a state-ref item's
+        """PIN-22: `aco item edit` replaces a state-ref item's
         body from stdin, byte-exact outside `[record]`, and a fresh `aco
         item show` (its own fetch, standing in for a second process) reads
         it back; `updated_at` moves to today, `created_at`/`parent`/`state`
@@ -4495,7 +4494,7 @@ class TestCliStateRefForge:
         piped_body: str,
         refusal: str,
     ) -> None:
-        """A piped `blocked_by`
+        """Spec: BODY-64 -- a piped `blocked_by`
         naming no item, the edited item itself, or one item twice, a slice
         title holding a line break or control character, or any body whose
         stored bytes the read would set aside refuses before any write, so
@@ -4712,7 +4711,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco item close` sets `state = "closed"`
+        """PIN-25, PIN-30: `aco item close` sets `state = "closed"`
         and `closed_at` (today) in the record, the item file stays and a
         fresh `item show` (its own fetch) reads it back closed; the closed
         item leaves `board` and `next`, and `TARGET`, the item it alone
@@ -4962,7 +4961,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """A second `item close` on an already-closed
+        """PIN-27: a second `item close` on an already-closed
         item refuses, naming the date it closed on, without writing --
         the remote's item oid stays exactly what the first close left."""
         self._live_state_ref_checkout(
@@ -5600,7 +5599,7 @@ class TestCliStateRefForge:
         argv: list[str],
         competing_argv: tuple[str, ...],
     ) -> None:
-        """CAS-73: another item written before the first push does not
+        """PIN-21, CAS-73: another item written before the first push does not
         invalidate the parent check; the child lands under the unchanged
         parent."""
         item_files = {**_childless_container(("Slice C",)), f"{CHILD_A_ID}.md": _task_item(None)}

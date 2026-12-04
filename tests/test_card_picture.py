@@ -123,7 +123,8 @@ from aco.body import BodyReadState, ContractDefect, parse_body, render_block
     ],
 )
 def test_expectation_picture_is_refused_by_the_parser(picture: str, match: str) -> None:
-    """A body carrying the bad picture reads MALFORMED at
+    """Spec: BODY-37, BODY-38, BODY-39, BODY-40, BODY-41 -- a body carrying the bad
+    picture reads MALFORMED at
     `expectation[0].picture`; `card_picture.picture_defect`
     is the one owner of the rule."""
     malformed_body = block_body(
@@ -172,3 +173,28 @@ def test_expectation_picture_allows_an_animated_href_with_every_values_segment_i
     refused just because `values` contains a semicolon."""
     picture = '<svg><animate attributeName="href" values="#a;#b"/></svg>'
     assert card_picture.picture_defect(picture) is None
+
+
+@pytest.mark.parametrize(
+    ("picture", "named"),
+    [
+        pytest.param(
+            '<svg><circle onclick="x"/><script>x</script></svg>', "<script>", id="script-first"
+        ),
+        pytest.param(
+            '<svg><iframe src="http://evil.example"></iframe><circle onclick="x"/></svg>',
+            "an event-handler attribute",
+            id="event-handler-before-iframe",
+        ),
+        pytest.param(
+            '<svg><object data="x"></object><embed src="x"/></svg>',
+            "<embed>",
+            id="embed-before-object",
+        ),
+    ],
+)
+def test_a_picture_matching_two_refused_contents_names_the_earlier_one(
+    picture: str, named: str
+) -> None:
+    """Spec: BODY-42"""
+    assert card_picture.picture_defect(picture) == f"must not contain {named}"

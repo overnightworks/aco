@@ -120,7 +120,7 @@ def test_a_release_reads_the_lane_shared_entries_of_the_merges_first_parent(
     bare_remote: Path,
     landing: Landing,
 ) -> None:
-    """Spec: PIN-66, LANREC-112, LANREC-113"""
+    """Spec: PIN-37, PIN-66, LANREC-112, LANREC-113"""
     if landing.first_parent:
         commit_files(github_clone, landing.first_parent)
         real_git(github_clone, "push", "-q", "origin", "main")
