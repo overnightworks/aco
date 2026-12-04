@@ -7587,8 +7587,8 @@ _STATUS_NOW = datetime(2026, 8, 21, tzinfo=UTC)
 class _FakeStore:
     """An in-memory `refs/aco/state` double for CLI write-path tests:
     `fetch_state`/`commit_transition` delegate here, but every
-    transition still runs through the real `protocol.apply` -- identity conflicts,
-    coordinator override, and the codec all behave
+    transition still runs through the real `protocol.apply` -- identity conflicts
+    and the codec all behave
     exactly as the real store would, without a git subprocess. This is the
     "store fake" the plan's own acceptance criteria name for claim/release/
     rescope tests. `claim_ages` answers every live claim's age as
