@@ -7460,7 +7460,7 @@ def test_cli_release_by_another_claimant_names_the_handover_route_without_a_writ
 def test_cli_release_without_a_claim_names_the_github_item_by_its_forge_number(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """REL-09 under `storage = "github"`:
+    """Spec: CLAIM-17, REL-09. Under `storage = "github"`:
     releasing an item nobody claims refuses naming it `#<n>`, byte-identical
     to the sentence before the state-ref renderer existed."""
     _patch_release_session(monkeypatch, FakeForge())

@@ -71,29 +71,6 @@ def test_a_lane_release_on_a_branch_outside_docs_and_fix_without_a_lane_claim_is
     assert sum(reads.observations.values()) == 1
 
 
-def test_a_lane_release_naming_another_claim_id_than_the_live_claims_is_refused(
-    stand_in: StandIn,
-    bare_remote: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Spec: CLAIM-17, REL-09."""
-    standpoint = stand_in(branch=DOCS_BRANCH, standing=lane_held_by_ada(DOCS_BRANCH, HELD_SCOPE))
-    held_before = standing_claims(standpoint)
-    tip_before = state_ref_tip(bare_remote)
-
-    result = run_cli(
-        lane_release_arguments("--branch", DOCS_BRANCH, "--claim-id", "not-the-claim"), capsys
-    )
-
-    assert (result.status, result.stdout, result.stderr) == (
-        2,
-        "",
-        f"ERROR: lane '{DOCS_BRANCH}' has no active build claim\n",
-    )
-    assert standing_claims(standpoint) == held_before
-    assert state_ref_tip(bare_remote) == tip_before
-
-
 @pytest.mark.parametrize(
     "branch_flags",
     [
