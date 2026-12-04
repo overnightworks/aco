@@ -1,4 +1,4 @@
-"""The scope-width gate of `aco claim`, `aco claim` in lane mode and
+"""The scope-width gate of `aco start` (`aco claim --json` for its json), `aco start --branch` and
 `aco rescope`, on real temporary worktrees: which scopes are refused without
 `--whole` and with which sentence, which are accepted and what the claim then
 holds, and the refusals a failed git read keeps apart from a wide scope. The
@@ -23,7 +23,7 @@ from claim_worktrees import (
     serve_body,
     standing_claims,
 )
-from cli_fixtures import stub_one_git_call
+from cli_fixtures import set_agent_identity_env, stub_one_git_call
 
 from aco import checkout, policy
 from aco import cli as issue_claim
@@ -75,6 +75,16 @@ class WidthCase:
     body: str | None = None
     json_output: bool = False
     empty_directories: tuple[str, ...] = ()
+
+    @property
+    def opens_with_start(self) -> bool:
+        """Whether `aco start` runs it: `--json` and the checkout's untracked directories are
+        `aco claim`'s alone, and a rescope is no lane."""
+        return (
+            self.command is not Command.RESCOPE
+            and not self.json_output
+            and not self.empty_directories
+        )
 
     @property
     def branch(self) -> str:
@@ -250,7 +260,14 @@ def arrange(stand_in: StandIn, monkeypatch: pytest.MonkeyPatch, case: WidthCase)
         if case.command is Command.RESCOPE
         else ()
     )
-    standpoint = stand_in(branch=case.branch, standing=standing, more_trunk_files=case.trunk)
+    standpoint = stand_in(
+        branch=case.branch,
+        at_main=case.opens_with_start,
+        standing=standing,
+        more_trunk_files=case.trunk,
+    )
+    if case.opens_with_start:
+        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     for name in case.empty_directories:
         (standpoint.directory / name).mkdir()
     serve_body(monkeypatch, case.body or complete_contract("Claim #72."))
@@ -267,8 +284,11 @@ def arguments(case: WidthCase, standpoint: Standpoint) -> list[str]:
         ]
         return rescope_arguments(*added, *tail)
     scoped = [flag for path in case.scope for flag in ("--scope", path)]
-    number = [] if case.command is Command.LANE else [str(ISSUE)]
-    return ["--repo", REPOSITORY, "claim", *number, *scoped, *tail]
+    target = [] if case.command is Command.LANE else [str(ISSUE)]
+    if case.opens_with_start:
+        lane = ["--branch", LANE_MODE_BRANCH] if case.command is Command.LANE else []
+        return ["--repo", REPOSITORY, "start", *target, *lane, *scoped, *tail]
+    return ["--repo", REPOSITORY, "claim", *target, *scoped, *tail]
 
 
 @pytest.mark.parametrize("refusal", REFUSALS)
