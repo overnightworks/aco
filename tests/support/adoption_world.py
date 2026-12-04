@@ -81,6 +81,13 @@ class AdoptionWorld:
             self.head, *(forge.ChangedFile(path, None) for path in paths)
         )
 
+    def move_the_head_while_listing(self) -> None:
+        """The forge's second reading of the pull request names another head than its first."""
+        listing = pull_request_listing(self.head, forge.ChangedFile("uv.lock", None))
+        self.forge.changes_by_number[ADOPTED_PULL_REQUEST] = replace(
+            listing, after=forge.ListingReading("b" * 40, listing.after.changed_files)
+        )
+
     def effects(self) -> Effects:
         return Effects(
             state_ref_tip(self.remote),
