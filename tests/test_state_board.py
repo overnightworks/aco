@@ -3022,7 +3022,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """The trunk-derived landed set applies under
+        """LAND-01, LAND-42: The trunk-derived landed set applies under
         `storage = state-ref` exactly as under GitHub --
         `checkout.trunk_landings` reads the real `main` history independent
         of which forge names the item, so a trailer-carrying commit lands a
@@ -3051,7 +3051,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """Two trailer-carrying trunk commits each land
+        """LAND-44, LAND-54: Two trailer-carrying trunk commits each land
         their own item under `storage = state-ref` -- `board --json`'s
         `landings` array reads `checkout.trunk_landings` directly, one row
         per item with its own sha and no `pull_request`, independent of any
@@ -3068,21 +3068,20 @@ class TestCliStateRefForge:
         }
         real_git(worktree, "commit", "--allow-empty", "-m", f"Land it.\n\nWork-Item: {first_id}")
         first_sha = head_sha(worktree)
-        real_git(
-            worktree, "commit", "--allow-empty", "-m", f"Land it too.\n\nWork-Item: {second_id}"
-        )
+        real_git(worktree, "commit", "--allow-empty", "-m", f"Land too.\n\nWork-Item: {second_id}")
         second_sha = head_sha(worktree)
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
-        board_command = ["board"]
+        log = real_git(worktree, "log", "-2", "--format=%H %ct").stdout.splitlines()
+        instants = {
+            sha: datetime.fromtimestamp(int(stamp), UTC) for sha, stamp in map(str.split, log)
+        }
 
-        assert issue_claim.main([*board_command, "--json"]) == 0
-        payload = json.loads(capsys.readouterr().out)
-        landings = {row["item"]: row for row in payload["landings"]}
+        assert issue_claim.main(["board", "--json"]) == 0
+        landings = {row["item"]: row for row in json.loads(capsys.readouterr().out)["landings"]}
         assert landings.keys() == {first_number, second_number}
-        assert landings[first_number]["sha"] == first_sha
-        assert landings[first_number]["pull_request"] is None
-        assert landings[second_number]["sha"] == second_sha
-        assert landings[second_number]["pull_request"] is None
+        for number, sha in ((first_number, first_sha), (second_number, second_sha)):
+            assert (landings[number]["sha"], landings[number]["pull_request"]) == (sha, None)
+            assert datetime.fromisoformat(landings[number]["committed_at"]) == instants[sha]
 
     @pytest.mark.parametrize("canonical_remote", ["origin", "hub"])
     def test_board_refuses_without_the_canonical_remotes_head(

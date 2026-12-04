@@ -29,7 +29,7 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 950
 "tests/test_github.py" = 2237
-"tests/test_state_board.py" = 5701
+"tests/test_state_board.py" = 5700
 "tests/test_store.py" = 3977
 
 [function_lines."src/aco/cli.py"]
@@ -259,37 +259,11 @@ uncited = [
     "ITEM-59",
     "ITEM-60",
     "ITEM-81",
-    "LAND-01",
-    "LAND-02",
-    "LAND-32",
-    "LAND-38",
-    "LAND-42",
-    "LAND-43",
-    "LAND-44",
-    "LAND-50",
-    "LAND-51",
-    "LAND-54",
-    "LAND-56",
-    "LAND-59",
-    "LAND-63",
-    "LAND-78",
     "LAND-89",
     "LANREC-47",
     "MCP-64",
     "MCP-85",
     "MCP-86",
-    "NEXT-10",
-    "NEXT-12",
-    "NEXT-14",
-    "NEXT-19",
-    "NEXT-23",
-    "NEXT-31",
-    "NEXT-32",
-    "NEXT-34",
-    "NEXT-35",
-    "NEXT-40",
-    "NEXT-44",
-    "NEXT-61",
     "RESC-04",
     "RESC-09",
     "RESC-11",
