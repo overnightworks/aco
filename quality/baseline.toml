@@ -24,7 +24,7 @@
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3299
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11706
+"tests/test_cli.py" = 11704
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -329,11 +329,7 @@ uncited = [
     "LANDCMD-70",
     "LANDCMD-75",
     "LANDCMD-76",
-    "LANREC-02",
-    "LANREC-05",
-    "LANREC-46",
     "LANREC-47",
-    "LANREC-95",
     "MCP-64",
     "MCP-85",
     "MCP-86",
@@ -351,32 +347,6 @@ uncited = [
     "NEXT-61",
     "OUT-07",
     "OUT-08",
-    "REL-01",
-    "REL-05",
-    "REL-06",
-    "REL-07",
-    "REL-08",
-    "REL-10",
-    "REL-11",
-    "REL-14",
-    "REL-15",
-    "REL-17",
-    "REL-18",
-    "REL-19",
-    "REL-20",
-    "REL-21",
-    "REL-22",
-    "REL-31",
-    "REL-36",
-    "REL-40",
-    "REL-41",
-    "REL-42",
-    "REL-44",
-    "REL-45",
-    "REL-46",
-    "REL-52",
-    "REL-56",
-    "REL-73",
     "RESC-04",
     "RESC-09",
     "RESC-11",

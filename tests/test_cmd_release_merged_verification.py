@@ -388,7 +388,7 @@ def test_release_merged_refuses_what_its_landing_does_not_back_and_keeps_every_c
     after_the_merge: tuple[str, ...] | None,
     refusal: str,
 ) -> None:
-    """Spec: REL-47, REL-48, REL-53, REL-54."""
+    """Spec: REL-47, REL-48, REL-53, REL-54, REL-56."""
     lane = pull_request_branch == LANE_BRANCH
     landing = arrange_merged_pull_request(
         monkeypatch,

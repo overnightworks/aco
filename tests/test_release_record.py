@@ -115,7 +115,7 @@ def test_a_release_writes_build_none_where_no_run_ran_build_and_nothing_where_a_
 def test_the_per_stage_sums_clamp_at_999_before_the_total_which_does_not(
     repository: Path,
 ) -> None:
-    """Spec: LANREC-90."""
+    """Spec: LANREC-90, LANREC-95."""
     entries = (
         added("run-1", "build", "review", fix_rounds=four(600, 600, 600, 600)),
         added("run-2", "build", "review", fix_rounds=four(600, 600, 600, 600)),

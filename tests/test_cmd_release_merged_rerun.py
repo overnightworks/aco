@@ -59,7 +59,7 @@ def test_a_merged_rerun_from_the_trunk_reports_no_lane_branch_and_removes_nothin
     expected_output: str | dict[str, None],
     branch_flags: tuple[str, ...],
 ) -> None:
-    """Spec: REL-47, REL-50, REL-65, REL-66. A rerun with no claim, run from the
+    """Spec: LANREC-02, REL-47, REL-50, REL-65, REL-66. A rerun with no claim, run from the
     default branch with or without `--branch` naming it, has no lane branch: it
     prints no `worktree:` line and `--json` `branch` `null`, and removes nothing, the
     lane's worktree and branch included."""

@@ -263,3 +263,20 @@ def test_a_merged_lane_release_with_no_claim_left_reports_nothing_left_to_releas
 
     assert (result.status, result.stdout, result.stderr) == (0, expected_stdout, "")
     assert state_ref_tip(bare_remote) == tip_before
+
+
+def test_a_lane_release_naming_a_claim_id_other_than_the_resolved_claims_is_refused(
+    stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: REL-10."""
+    standpoint = stand_in(branch=DOCS_BRANCH, standing=lane_held_by_ada(DOCS_BRANCH, HELD_SCOPE))
+    claims_before = standing_claims(standpoint)
+
+    result = run_cli(lane_release_arguments("--claim-id", "another"), capsys)
+
+    assert (result.status, result.stdout, result.stderr) == (
+        2,
+        "",
+        f"ERROR: lane '{DOCS_BRANCH}' has no active build claim\n",
+    )
+    assert standing_claims(standpoint) == claims_before
