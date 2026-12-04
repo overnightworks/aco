@@ -51,6 +51,9 @@ addopts = ["-p", "network_guard", "--durations=0", "--durations-min=1"]
 branch = true
 omit = ["scripts/vulture_whitelist.py"]
 
+[tool.coverage.report]
+fail_under = 100
+
 [tool.ruff]
 target-version = "py314"
 line-length = 100
