@@ -414,6 +414,21 @@ class TestLandThroughTheMergeQueue:
                 ),
                 id="rules-that-cannot-be-read-refuse-before-anything-is-written",
             ),
+            pytest.param(
+                QueueCase(
+                    reads=(forge.ForgeTransientError("HTTP 502"),),
+                    status=2,
+                    stderr=(
+                        f"ERROR: pull request #{NUMBER} was not merged: reading its merge queue "
+                        f"state failed (HTTP 502); re-run aco land {NUMBER} --head <sha>\n"
+                    ),
+                    written=(),
+                    enqueues=0,
+                    pauses=0,
+                    waits=False,
+                ),
+                id="a-queue-state-that-cannot-be-read-refuses-before-anything-is-written",
+            ),
         ],
         indirect=True,
     )
