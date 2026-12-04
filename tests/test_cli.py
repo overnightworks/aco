@@ -492,12 +492,11 @@ def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """LAND-01, LAND-42: A trunk commit's own
-    `Work-Item:` trailer lands an item even when no merged pull request body
-    names it -- `landed_references` unions the trunk-derived set
-    (`entry.item` of each `BoardBuildInputs.trunk_landing_items` entry)
-    with the PR-derived one, so the union still holds an item a merge/squash
-    commit landed without a matching pull request body."""
+    """LAND-01, LAND-42, LAND-51: A trunk commit's own `Work-Item:` trailer lands an
+    item even when no merged pull request body names it -- `landed_references`
+    unions the trunk-derived set (`entry.item` of each
+    `BoardBuildInputs.trunk_landing_items` entry) with the PR-derived one -- and
+    the trailer alone never puts the open item into `recovery`."""
     _single_item_board_environment(monkeypatch, tmp_path)
     monkeypatch.setattr(
         checkout,
@@ -514,8 +513,8 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    ten = next(item for item in payload["items"] if item["number"] == 10)
-    assert ten["stage"] == "code-landed"
+    assert [item["stage"] for item in payload["items"] if item["number"] == 10] == ["code-landed"]
+    assert payload["recovery"] == []
 
 
 def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_request(
@@ -6431,11 +6430,10 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     refusal: str,
     as_json: bool,
 ) -> None:
-    """LAND-65, LAND-50, PIN-17, PIN-34: an unrelated item whose stored
-    blockers the board read refuses -- one `items/` lacks, or one named
-    twice -- leaves the committed landing standing and prints one neutral
-    hint naming no forge, whose advice bash runs as printed and which reads
-    the same refusal back."""
+    """LAND-65, LAND-50, PIN-17, PIN-34: an unrelated item whose stored blockers
+    the board read refuses -- one `items/` lacks, or one named twice -- leaves
+    the landing and the released claim standing and prints one neutral hint
+    naming no forge, whose advice bash runs as printed and reads the same refusal back."""
     _landing_scenario(monkeypatch, tmp_path, unrelated_blocked_by)
     hint = (
         f"hint: could not read the board to report what this write freed ({refusal}); "
@@ -6450,6 +6448,8 @@ def test_release_merged_under_state_ref_hints_a_runnable_board_read_beside_an_un
     assert hint in (captured.err if as_json else captured.out).splitlines()
     advice = hint.split("`")[1]
     assert arguments_bash_hands_aco(advice, tmp_path) == (0, ["board", "--json"])
+    claims = store.fetch_state(worktree=Path("."), remote="origin").claims
+    assert protocol.claim_key(protocol.IssueIdentity(10), "") not in claims
     advised = issue_claim.main(["board", "--json"])
     assert (advised, capsys.readouterr().err) == (2, f"ERROR: {refusal}\n")
 
