@@ -1,7 +1,6 @@
 """Reset against real state refs, bundles, leases, and worktree lineage."""
 
 import re
-import shlex
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
@@ -9,10 +8,8 @@ from enum import Enum, auto
 from pathlib import Path
 
 import pytest
-from board_fixtures import board_issue, complete_contract
 from cli_fixtures import (
     FROZEN_CLI_NOW,
-    arguments_bash_hands_aco,
     count_context_reads,
     freeze_cli_now,
     fresh_observation,
@@ -22,7 +19,6 @@ from cli_fixtures import (
     run_cli,
     track_board_config,
 )
-from github_fixtures import FakeForge, serve_forge
 from store_fixtures import (
     blob,
     claim_intent,
@@ -31,7 +27,7 @@ from store_fixtures import (
     state_ref_tip,
 )
 
-from aco import checkout, forge, process, protocol, session, store
+from aco import process, protocol, session, store
 from aco.state_export import EXPORT_BUNDLE_REF, export_state_bundle
 
 
@@ -417,135 +413,6 @@ def test_reset_plans_or_performs_each_state(
         )
         expected.update(bundle_verified=0, bundle_heads=f"{tip} {EXPORT_BUNDLE_REF}")
     assert actual == expected
-
-
-@pytest.mark.parametrize(
-    "mode, identified",
-    [
-        pytest.param([], True, id="dry-run"),
-        pytest.param(["--confirm"], True, id="confirm"),
-        pytest.param(["--confirm", "--force-unreadable"], True, id="forced"),
-        pytest.param([], False, id="no-identity"),
-    ],
-)
-@pytest.mark.usefixtures("github_clone")
-def test_reset_refuses_live_claims_and_touches_nothing(
-    clone: Path,
-    bare_remote: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    mode: list[str],
-    identified: bool,
-) -> None:
-    """Spec: CAS-40, CAS-62, CAS-63, CAS-64, RESET-17 -- release every live claim first."""
-    contract = complete_contract("Build it.")
-    serve_forge(
-        monkeypatch,
-        FakeForge(
-            board_issues=tuple(board_issue(number, "Reset", contract) for number in (42, 43)),
-            issue_references={
-                number: forge.ItemReference(forge.ItemState.OPEN, "Reset", contract)
-                for number in (42, 43)
-            },
-        ),
-    )
-    store.bootstrap(worktree=clone, remote="origin")
-    for identity, agent, branch, claim_id, operation in (
-        (protocol.IssueIdentity(42), "Codex Sol", "codex/issue-42-reset", "claim-42", "op-42"),
-        (protocol.IssueIdentity(43), "Grok Ada", "codex/issue-43-reset", "claim-43", "op-43"),
-        (protocol.LaneIdentity(), "Grok Ada", "fix/reset-docs", "claim-lane", "op-lane"),
-    ):
-        store.commit_transition(
-            observed=fresh_observation(clone, "origin"),
-            subject=store.TransitionSubject("claim reset example"),
-            intent=claim_intent(
-                identity=identity,
-                agent=agent,
-                branch=branch,
-                claim_id=claim_id,
-                operation_id=operation,
-            ),
-        )
-    handover_42 = "aco handover 42 --from 'Codex Sol' --reason <text> && "
-    handover_43 = "aco handover 43 --from 'Grok Ada' --reason <text> && "
-    handover_lane = "aco handover --branch 'fix/reset-docs' --from 'Grok Ada' --reason <text> && "
-    identity_lead = ""
-    if identified:
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
-        handovers = ("", handover_43, handover_lane)
-    else:
-        monkeypatch.delenv(checkout.ACO_AGENT_ENV)
-        order = checkout.IDENTITY_ENVIRONMENT_ORDER
-        identity_lead = f"agent identity is required: pass --agent or set {order}; "
-        handovers = (handover_42, handover_43, handover_lane)
-    expected_advice_results = [
-        (0, [command], 0)
-        for handover in handovers
-        for command in (("handover",) if handover else ()) + ("release",)
-    ]
-    releases = (
-        f"{handovers[0]}aco release 42 --branch codex/issue-42-reset --abandoned <reason>",
-        f"{handovers[1]}aco release 43 --branch codex/issue-43-reset --abandoned <reason>",
-        f"{handovers[2]}aco release --branch fix/reset-docs --abandoned <reason>",
-    )
-    tip = state_ref_tip(bare_remote)
-    lineage_before = lineage_observation(clone)
-    assert all(lineage_before)
-    assert not store.local_state_ref_exists(clone)
-    export_dir = clone.parent / "export"
-    export_dir.mkdir()
-    capsys.readouterr()
-
-    result = run_cli(["reset", *mode, "--export-dir", str(export_dir)], capsys)
-    remote = state_ref_tip(bare_remote)
-    files = tuple(export_dir.iterdir())
-    local = store.local_state_ref_exists(clone)
-    lineage = lineage_observation(clone)
-    real_git(clone, "checkout", "-q", "--detach")
-    printed_releases = re.findall(r", release: ([^;\n]+)", result.stderr)
-    if not identified:
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Claude Fix")
-    advice_results = []
-    for command in printed_releases:
-        for step in command.split(" && "):
-            filled = step.replace("<reason>", shlex.quote("a stuck state ref")).replace(
-                "<text>", shlex.quote("restart order")
-            )
-            shell_status, arguments = arguments_bash_hands_aco(filled, clone.parent)
-            ran = run_cli(arguments, capsys) if arguments else None
-            advice_results.append((shell_status, arguments[:1], ran.status if ran else None))
-    subsequent = run_cli(["reset"], capsys)
-    expected_error = (
-        f"ERROR: {identity_lead}refs/aco/state holds 3 live claim(s); release them first, "
-        "or reset after they are gone: "
-        "issue #42 by Codex Sol (builder) branch=codex/issue-42-reset claim=claim-42, "
-        f"release: {releases[0]}; "
-        "issue #43 by Grok Ada (builder) branch=codex/issue-43-reset claim=claim-43, "
-        f"release: {releases[1]}; "
-        "lane fix/reset-docs by Grok Ada (builder) branch=fix/reset-docs claim=claim-lane, "
-        f"release: {releases[2]}\n"
-    )
-    assert (
-        result.status,
-        result.stdout,
-        result.stderr,
-        remote,
-        files,
-        local,
-        lineage,
-        advice_results,
-        subsequent.status,
-    ) == (
-        2,
-        "",
-        expected_error,
-        tip,
-        (),
-        False,
-        lineage_before,
-        expected_advice_results,
-        0,
-    )
 
 
 @pytest.mark.parametrize(

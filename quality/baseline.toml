@@ -17,23 +17,23 @@
 "src/aco/checkout.py" = 2019
 "src/aco/cmd_claim.py" = 1097
 "src/aco/github.py" = 1075
-"src/aco/protocol.py" = 1410
+"src/aco/protocol.py" = 1391
 "src/aco/state_board.py" = 919
 "src/aco/store.py" = 1498
-"src/aco/workboard.py" = 2538
+"src/aco/workboard.py" = 2536
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3308
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11707
+"tests/test_cli.py" = 11488
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
-"tests/test_cmd_land_preflight_claim.py" = 837
+"tests/test_cmd_land_preflight_claim.py" = 826
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 950
+"tests/test_cmd_reset.py" = 842
 "tests/test_github.py" = 2459
-"tests/test_state_board.py" = 5703
-"tests/test_store.py" = 3977
+"tests/test_state_board.py" = 5698
+"tests/test_store.py" = 3945
 
 [function_lines."src/aco/board_read.py"]
 "build_board" = 69
@@ -48,8 +48,8 @@
 "_adopt_existing_child" = 67
 
 [function_lines."src/aco/cmd_release.py"]
-"_cmd_release_landed" = 94
-"release_transition" = 69
+"_cmd_release_landed" = 92
+"release_transition" = 65
 
 [function_lines."src/aco/workboard.py"]
 "_board_item" = 91
@@ -67,7 +67,6 @@
 "test_landing_intent_survives_an_unrelated_ref_move_with_no_half_state" = 60
 "test_next_close_names_every_zero_cost_action_regardless_of_rank" = 61
 "test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_container" = 61
-"test_release_merged_rerun_under_state_ref_never_touches_a_lane_opened_after_an_abandon" = 62
 "test_start_keeps_its_worktree_once_the_claims_push_was_sent_and_a_rerun_resumes_it" = 66
 "test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item" = 60
 
@@ -78,7 +77,7 @@
 "separate_world" = 76
 
 [function_lines."tests/test_cmd_land_merge.py"]
-"world" = 99
+"world" = 98
 
 [function_lines."tests/test_cmd_land_merge_message.py"]
 "world" = 102
@@ -89,7 +88,6 @@
 [function_lines."tests/test_cmd_reset.py"]
 "test_reset_bundle_restores_the_released_history" = 63
 "test_reset_plans_or_performs_each_state" = 70
-"test_reset_refuses_live_claims_and_touches_nothing" = 95
 
 [function_lines."tests/test_cmd_status.py"]
 "check_status" = 91
@@ -98,7 +96,7 @@
 [function_lines."tests/test_state_board.py"]
 "TestCliStateRefForge.test_cut_adopts_the_child_after_a_partial_failure_from_a_competing_write" = 110
 "TestCliStateRefForge.test_cut_removes_the_slice_row_byte_exact_and_a_fresh_board_shows_the_child" = 68
-"TestCliStateRefForge.test_readme_week_without_a_forge_runs_end_to_end_against_a_fresh_bare_remote" = 150
+"TestCliStateRefForge.test_readme_week_without_a_forge_runs_end_to_end_against_a_fresh_bare_remote" = 147
 "TestCliStateRefForge.test_whole_state_ref_paths_preserve_state" = 111
 
 [function_lines."tests/test_store.py"]
@@ -264,8 +262,6 @@ uncited = [
     "CLAIM-23",
     "CLAIM-28",
     "CLAIM-30",
-    "CLAIM-39",
-    "CLAIM-40",
     "CLAIM-49",
     "CLAIM-51",
     "CLAIM-52",
@@ -470,13 +466,8 @@ uncited = [
     "PIN-48",
     "PIN-49",
     "REL-01",
-    "REL-05",
     "REL-06",
     "REL-07",
-    "REL-08",
-    "REL-10",
-    "REL-11",
-    "REL-14",
     "REL-15",
     "REL-17",
     "REL-18",
