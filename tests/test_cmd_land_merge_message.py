@@ -554,10 +554,9 @@ class TestLandMessage:
         indirect=True,
     )
     def test_lands(self, world: MessageWorld, capsys: pytest.CaptureFixture[str]) -> None:
-        """Spec: LANDCMD-13, classification as the last line, merge and squash alike.
-        Spec: LANDCMD-34, classification joins the trailer paragraph where git reads both.
-        Spec: LANDCMD-35, removing classification leaves no blank-line run.
-        Spec: LANDCMD-36, any other body has a blank line before classification.
+        """Spec: LANDCMD-13, LANDCMD-34, LANDCMD-35 and LANDCMD-36: the classification is the
+        last line, joining a trailer paragraph where git reads both, else alone after a blank
+        line, and removing it leaves no blank-line run.
         """
         outcome = world.case.outcome
         assert isinstance(outcome, Landed)

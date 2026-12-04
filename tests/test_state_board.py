@@ -2364,12 +2364,11 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco cut` on a state-ref container with a
-        `[[slice]]` table creates the child under `record.parent` and
-        removes the cut row from the container's own body byte-exact --
-        every byte outside the removed `[[slice]]` entry, `now`/`next`/
-        `done_when` and the fence lines included, stays identical -- and a
-        fresh `aco board` shows the new child."""
+        """CUT-26, CUT-27: `aco cut` on a state-ref container with a `[[slice]]` table creates the
+        child under `record.parent` and removes the cut row from the container's own body
+        byte-exact -- every byte outside the removed `[[slice]]` entry, `now`/`next`/`done_when`
+        and the fence lines included, stays identical -- and a fresh `aco board` shows the new
+        child."""
         item_files = _item_files_with_container_slices(((1, "Slice C"), (2, "Slice D")))
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
         remote_url = f"file://{bare_remote}"
@@ -2394,6 +2393,7 @@ class TestCliStateRefForge:
             for name in item_files_after
             if items.item_number(items.item_id_from_filename(name)) == child_number
         ]
+        assert f"Parent: {CONTAINER_ID}\n" in item_files_after[f"{child_id}.md"].decode()
         child_record = _decoded_record(item_files_after[f"{child_id}.md"].decode(), child_id)
         assert child_record.parent == CONTAINER_ID
         after_container = item_files_after[f"{CONTAINER_ID}.md"].decode()
