@@ -15,6 +15,7 @@ def _environment(package: Path) -> dict[str, str]:
 def test_one_relay_answers_from_the_installed_code_before_and_after_a_reinstall(
     tmp_path: Path,
 ) -> None:
+    """MCP-81."""
     package = relay_world.copy_package(tmp_path)
     relay_world.set_version(package, "50.0.0")
     command = [sys.executable, "-P", "-m", "aco", "mcp"]
@@ -54,6 +55,7 @@ def test_a_broken_install_is_answered_loudly_and_the_next_call_after_the_repair_
 
 
 def test_a_host_that_closed_its_pipe_ends_the_relay_without_a_traceback(tmp_path: Path) -> None:
+    """MCP-03, MCP-87."""
     package = relay_world.copy_package(tmp_path)
     command = [sys.executable, "-P", "-m", "aco", "mcp"]
 

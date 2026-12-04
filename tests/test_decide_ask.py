@@ -77,6 +77,7 @@ def option_lines(raw: str, storage: body.Storage = body.Storage.GITHUB) -> list[
 def test_a_card_is_written_once_over_the_body_it_read_and_answered_with_its_stored_line(
     storage: body.Storage, clone: Path
 ) -> None:
+    """MCP-21."""
     before = item_with(SECOND_CARD)
     context, client = world(clone, before, storage=storage)
 
@@ -100,6 +101,7 @@ def test_a_card_is_written_once_over_the_body_it_read_and_answered_with_its_stor
 def test_an_item_that_shows_nowhere_refuses_and_writes_nothing(
     state: forge.ItemState, author_is_member: bool, sentence: str, clone: Path
 ) -> None:
+    """MCP-24."""
     context, client = world(
         clone, item_with(card()), state=state, author_is_member=author_is_member
     )
@@ -120,6 +122,7 @@ def test_an_item_that_shows_nowhere_refuses_and_writes_nothing(
 def test_a_value_the_grammar_refuses_writes_nothing(
     changes: dict[str, object], sentence: str, clone: Path
 ) -> None:
+    """MCP-25."""
     context, client = world(clone, item_with(card()))
     asked = ask_card(**changes)
 
@@ -141,6 +144,7 @@ def test_a_value_the_grammar_refuses_writes_nothing(
 def test_the_same_card_asked_again_answers_the_line_that_stands_and_writes_nothing(
     standing: str, clone: Path
 ) -> None:
+    """MCP-22."""
     context, client = world(clone, item_with(standing))
 
     asked = ask(context)
@@ -160,6 +164,7 @@ def test_hand_edits_that_left_several_equal_cards_answer_the_first_by_index(clon
 def test_a_card_asked_again_after_its_line_was_withdrawn_is_written_as_a_new_line(
     clone: Path,
 ) -> None:
+    """MCP-23."""
     withdrawn = expectations.withdraw_line(item_with(card()), 1, TODAY)
     context, client = world(clone, withdrawn)
 
@@ -169,6 +174,7 @@ def test_a_card_asked_again_after_its_line_was_withdrawn_is_written_as_a_new_lin
 
 
 def test_a_card_the_card_rules_refuse_writes_nothing(clone: Path) -> None:
+    """MCP-25."""
     context, client = world(clone, item_with(card()))
     asked = ask_card(problem="Dieses Problem " + "braucht viel zu viele Wörter " * 8)
 
@@ -181,6 +187,7 @@ def test_a_card_the_card_rules_refuse_writes_nothing(clone: Path) -> None:
 def test_a_picture_holding_a_fence_line_is_stored_and_reads_back_unchanged(
     clone: Path,
 ) -> None:
+    """MCP-26."""
     context, client = world(clone, item_with(card()))
     picture = "<svg/>\n```\nclosed early"
     asked = ask_card(picture=picture)
@@ -200,6 +207,7 @@ def test_a_picture_holding_a_fence_line_is_stored_and_reads_back_unchanged(
 def test_an_item_whose_body_is_incomplete_refuses_a_new_card_with_the_missing_sections(
     clone: Path,
 ) -> None:
+    """MCP-25."""
     emptied = 'version = 1\nnow = ""\nnext = "X"\ndone_when = "D"\n'
     context, client = world(clone, item_with(minimal=emptied))
 
@@ -235,6 +243,7 @@ def test_a_repeat_answers_although_the_item_has_since_become_incomplete(clone: P
 def test_the_body_write_checks_answer_passes_through_and_a_repeat_after_it_writes_nothing(
     answer: forge.ForgeBodyWrittenError, clone: Path
 ) -> None:
+    """MCP-28."""
     context, client = world(
         clone,
         item_with(SECOND_CARD),
