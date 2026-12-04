@@ -658,7 +658,7 @@ class StateRefBoard:
     def list_recent_merged_board_pull_requests(
         self, since: datetime
     ) -> tuple[workboard.PullRequest, ...]:
-        # State-ref lists no merged pull requests, so `Board.recovery` stays empty.
+        # No merged pull requests: `Board.recovery` stays empty; `since` keeps the protocol's name.
         del since
         return ()
 

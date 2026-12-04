@@ -36,7 +36,7 @@ def pull_request_client(
     return github.GitHubForge(REPOSITORY_ID, run=run), calls
 
 
-def test_a_number_that_is_a_pull_request_is_found_with_one_landing_request() -> None:
+def test_a_number_that_is_a_pull_request_is_found_by_the_request_landing_sends() -> None:
     client, calls = pull_request_client(
         api_pull_request(changed_files=3), api_pull_request(changed_files=3)
     )
@@ -102,7 +102,13 @@ def test_the_listing_reads_every_page_between_the_two_pull_request_reads(
 
     changes = client.pull_request_changes(detail)
 
-    assert (len(changes.files), len(calls)) == (len(rows), pages + 2)
+    assert (len(changes.files), calls[0], calls[-1]) == (
+        len(rows),
+        LANDING_REQUEST,
+        LANDING_REQUEST,
+    )
+    assert LANDING_REQUEST not in calls[1:-1]
+    assert len(calls[1:-1]) == pages
 
 
 def test_a_renamed_file_names_its_previous_path() -> None:
