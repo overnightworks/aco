@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from attempt_tables import state_ref_attempt_file
 from cli_fixtures import run_cli
-from store_fixtures import SEEDED_ITEM_ID, SeedItem, fresh_observation
+from store_fixtures import SEEDED_ITEM_ID, SeedItem, claim_intent, fresh_observation
 
 from aco import items, protocol, store
 
@@ -22,14 +22,12 @@ def test_a_closed_item_stays_claimed_in_status_but_drops_from_the_board(
     store.commit_transition(
         observed=fresh_observation(worktree, f"file://{bare_remote}"),
         subject=store.TransitionSubject(f"claim issue {ITEM_NUMBER}"),
-        intent=protocol.ClaimIntent(
+        intent=claim_intent(
             identity=protocol.IssueIdentity(ITEM_NUMBER),
             agent="Codex Sol",
-            role="builder",
-            base=protocol.ObjectId("c" * 40),
             branch="codex/closed-and-claimed",
             scope=("README",),
-            claim_id=protocol.ClaimId("closed-and-claimed"),
+            claim_id="closed-and-claimed",
             operation_id="closed-and-claimed-op",
         ),
     )
