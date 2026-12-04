@@ -22,8 +22,8 @@ from claim_worktrees import (
 )
 from cli_fixtures import set_agent_identity_env
 
-from aco import board_read, forge, protocol, store
 from aco import cli as issue_claim
+from aco import forge, protocol, store
 
 JSON_SCOPE = ("src/widget.py", "docs/guide.md")
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "tests/c.py", "scripts/d.py")
@@ -151,27 +151,41 @@ def test_claim_json_reports_unavailable_when_the_state_ref_cannot_be_written(
     assert not standing_claims(standpoint)
 
 
-def test_claim_json_refuses_a_target_gone_missing_by_its_check_and_writes_no_claim(
+@pytest.mark.parametrize(
+    ("state", "check", "text"),
+    [
+        pytest.param(
+            forge.ItemState.CLOSED,
+            "closed-issue",
+            f"issue #{ISSUE} is closed",
+            id="closed",
+        ),
+        pytest.param(
+            forge.ItemState.MISSING,
+            "missing-issue",
+            f"issue #{ISSUE} does not exist here",
+            id="missing",
+        ),
+    ],
+)
+def test_claim_json_refuses_a_target_that_left_the_open_board_by_its_check(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
+    state: forge.ItemState,
+    check: str,
+    text: str,
 ) -> None:
-    """Spec: CLM-12. The target vanishes between the claim's reads: the open board no
-    longer lists it, and the slice rules' own lookup finds it missing."""
+    """Spec: CLM-12. The target leaves the open board between the claim's reads, and
+    the slice rules' own lookup finds it closed or missing."""
     standpoint = stand_in()
     served = serve_item(monkeypatch, ("docs",))
     served.board_issues = ()
-    monkeypatch.setattr(
-        board_read,
-        "fetch_issue_reference",
-        lambda _client, _number: forge.ItemReference(forge.ItemState.MISSING, None, None),
-    )
+    served.scripted_item_reads = [None, forge.ItemReference(state, None, None)]
 
     status = claim("--json", scope=("docs",))
 
     payload = json.loads(capsys.readouterr().out)
     assert status == 2
-    assert [(check["check"], check["text"]) for check in payload["checks"]] == [
-        ("missing-issue", f"issue #{ISSUE} does not exist here")
-    ]
+    assert [(each["check"], each["text"]) for each in payload["checks"]] == [(check, text)]
     assert not standing_claims(standpoint)

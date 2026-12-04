@@ -182,7 +182,9 @@ class FakeForge:
     update_item_body_lands_before_error: bool = False
     body_writes: list[tuple[int, str]] = field(default_factory=list)
     body_replacings: list[str] = field(default_factory=list)
-    scripted_item_reads: list[str | forge.ForgeError | None] = field(default_factory=list)
+    scripted_item_reads: list[str | forge.ItemReference | forge.ForgeError | None] = field(
+        default_factory=list
+    )
     fail_create_child_relation: bool = False
     fail_set_item_kind: bool = False
     lists_pull_requests: bool = True
@@ -436,14 +438,17 @@ class FakeForge:
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:
-        """`scripted_item_reads` answers the next reads in order -- a body, a
-        failure, or `None` for the served reference -- before the served one."""
+        """`scripted_item_reads` answers the next reads in order -- a body, a whole
+        reference, a failure, or `None` for the served reference -- before the
+        served one."""
         self._run()
         self.issue_reference_lookups.append(number)
         served = self._item_reference_value(number)
         scripted = self.scripted_item_reads.pop(0) if self.scripted_item_reads else None
         if isinstance(scripted, forge.ForgeError):
             raise scripted
+        if isinstance(scripted, forge.ItemReference):
+            return scripted
         return served if scripted is None else replace(served, body=scripted)
 
     def item_references(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemReference]:
