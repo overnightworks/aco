@@ -181,7 +181,7 @@ def _arrive(root: Path) -> None:
 def test_every_call_scans_afresh_and_a_refusal_is_a_tool_error_the_next_call_recovers_from(
     root: Path, config_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """MCP-16, MCP-19."""
+    """MCP-16, MCP-19, MCP-84."""
     config_text = config_file.read_text(encoding="utf-8")
     config_file.unlink()
 
@@ -476,7 +476,7 @@ class _ClosedPipe(io.StringIO):
 def test_a_broken_pipe_ends_the_server_with_exit_0(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """MCP-03, MCP-84."""
+    """MCP-03."""
     repository_with_card(root / "here", 1, "Here")
     read_end, write_end = os.pipe()
     os.close(read_end)
