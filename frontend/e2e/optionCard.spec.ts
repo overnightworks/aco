@@ -212,7 +212,7 @@ for (const viewport of [
 			await page.screenshot({ path: testInfo.outputPath('final-card.png') });
 		});
 
-		test('each option opens its rows, one at a time, and folds the contract behind Show', async ({
+		test('ABRD-38: each option opens its rows, one at a time, and folds the contract behind Show', async ({
 			page
 		}, testInfo) => {
 			const { appUrl, token, repository } = readBoardRuntime();
