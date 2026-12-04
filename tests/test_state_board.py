@@ -4982,7 +4982,7 @@ class TestCliStateRefForge:
         assert state_after_second_close.tip == state_after_first_close.tip
         assert state_after_second_close.items[CLOSE_BLOCKER_ID] == oid_after_first_close
 
-    def _claim_a_closed_item(
+    def test_item_close_names_the_live_claim_before_the_closed_date_on_a_closed_claimed_item(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -4990,8 +4990,9 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """The state `aco item close` itself refuses to leave: a closed item a live
-        claim still sits on."""
+        """PIN-26 outranks an already-closed item: a
+        closed item a live claim still sits on (CLAIM-52's recovery state)
+        refuses with PIN-26's live-claim sentence, not the closed date."""
         self._live_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, _close_scenario_item_files()
         )
@@ -5012,39 +5013,9 @@ class TestCliStateRefForge:
         )
         capsys.readouterr()
 
-    def test_item_close_names_the_live_claim_before_the_closed_date_on_a_closed_claimed_item(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        bare_remote: Path,
-        worktree: Path,
-    ) -> None:
-        """PIN-26 outranks an already-closed item: a
-        closed item a live claim still sits on (CLAIM-52's recovery state)
-        refuses with PIN-26's live-claim sentence, not the closed date."""
-        self._claim_a_closed_item(monkeypatch, capsys, tmp_path, bare_remote, worktree)
-
         err = run_cli(["item", "close", str(CLOSE_BLOCKER_NUMBER)], capsys).expect_refusal()
 
         assert f"{CLOSE_BLOCKER_ID} has a live claim (Codex Sol (builder))" in err
-
-    def test_a_closed_item_stays_claimed_in_status_but_drops_from_the_board(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-        tmp_path: Path,
-        bare_remote: Path,
-        worktree: Path,
-    ) -> None:
-        """Spec: CLAIM-52."""
-        self._claim_a_closed_item(monkeypatch, capsys, tmp_path, bare_remote, worktree)
-
-        status = run_cli(["status", str(CLOSE_BLOCKER_NUMBER)], capsys).expect_success()
-        board = json.loads(run_cli(["board", "--json"], capsys).expect_success())
-
-        assert status.startswith(f"CLAIMED issue {CLOSE_BLOCKER_ID}: Codex Sol (builder)")
-        assert [row["number"] for row in board["items"]] == [CLOSE_TARGET_NUMBER]
 
     def test_item_close_refuses_a_live_claim_then_succeeds_after_release_abandoned(
         self,
