@@ -24,6 +24,7 @@ from aco import body
     ],
 )
 def test_a_string_ruled_on_is_refused_as_not_a_local_date(block_tail: str, printed: str) -> None:
+    """Spec: BODY-23, BODY-32"""
     parsed = body.parse_body(block_body(MINIMAL_BLOCK_TOML + block_tail))
     assert parsed.read_state is body.BodyReadState.MALFORMED
     assert [body.body_defect_text(defect) for defect in parsed.contract.defects] == [printed]

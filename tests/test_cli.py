@@ -1074,8 +1074,8 @@ def test_next_reports_the_highest_scored_actionable_item(
     expected_exit: int,
     expected_output: str | dict[str, object],
 ) -> None:
+    """Spec: BODY-51 -- an unfilled but valid block is skipped with BODY-12's sentence."""
     _configured_board_client(monkeypatch, tmp_path, open_issues=issues, dependencies=dependencies)
-
     assert issue_claim.main(["--repo", REPOSITORY, *arguments]) == expected_exit
     rendered = capsys.readouterr().out
 
@@ -4760,7 +4760,7 @@ def test_state_ref_next_names_a_slice_row_line_with_a_control_character_instead_
     field: str,
     text: str,
 ) -> None:
-    """A first
+    """Spec: BODY-64 -- a first
     uncut row whose title or `done_when`, stored before `item edit` refused
     it, holds a line break or another control character would split the
     printed `cut` over two lines, hand it to the terminal raw, or be refused
@@ -10890,7 +10890,7 @@ def test_item_new_on_github_refuses_before_creating_anything(
     closed: tuple[forge.ClosedIssue, ...],
     err: str,
 ) -> None:
-    """An invalid body (the same
+    """Spec: BODY-64 -- an invalid body (the same
     check `aco check <n>` applies, a slice title holding a display control
     included) or a possible twin refuses with exit 2 and creates no
     issue at all."""

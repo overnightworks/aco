@@ -247,7 +247,7 @@ class TestBodyCheck:
         exit_code: int,
         wire: str,
     ) -> None:
-        """Spec: CHECK-17, CHECK-18, CHECK-19, BODY-12, BODY-14, BODY-68, OUT-01."""
+        """Spec: CHECK-17, CHECK-18, CHECK-19, BODY-12, BODY-14, BODY-68, BODY-111, OUT-01."""
         result = run_cli(["check", "-", *(["--json"] if as_json else [])], capsys, stdin=raw_body)
         if as_json:
             payload = json.loads(result.stdout)
