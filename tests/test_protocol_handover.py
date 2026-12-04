@@ -29,6 +29,7 @@ def _handover(*, claim_id: str = "held", previous_agent: str = "Ada") -> protoco
 
 
 def test_a_handover_changes_the_holder_and_nothing_else_of_the_claim() -> None:
+    """Spec: CLAIM-76."""
     applied = protocol.apply(STATE, _handover())
 
     [claim] = applied.claims.values()

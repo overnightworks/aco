@@ -761,7 +761,8 @@ def test_fetch_state_canonicalizes_a_stored_unsorted_scope_without_rewriting_the
 def test_fetch_state_rejects_a_stored_scope_entry_valid_scope_refuses(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """The other half of `_claim_toml_scope`'s canonicalization: a stored scope only reads as a
+    """Spec: CLAIM-70. The other half of the claim scope canonicalization: a stored scope only
+    reads as a
     legacy record when `valid_scope` itself would still accept it, just unsorted -- content
     it would refuse from a fresh request (here an absolute path) fails
     loud on read too, named by the claim key, never silently passed
@@ -3234,6 +3235,28 @@ def test_apply_claim_intent_replays_idempotently_for_a_lane_identity() -> None:
     assert replayed == once
 
 
+def test_apply_claim_intent_refuses_a_second_claim_on_a_claimed_lane_branch() -> None:
+    """Spec: CLAIM-12."""
+    branch = "docs/tidy-readme"
+    ledger = protocol.apply(
+        STATE_WITH_TIP, claim_intent(identity=protocol.LaneIdentity(), branch=branch)
+    )
+    second = claim_intent(
+        identity=protocol.LaneIdentity(),
+        agent="Grace",
+        claim_id="a2",
+        branch=branch,
+        operation_id="op-2",
+    )
+
+    with pytest.raises(protocol.ClaimUnavailableError) as refused:
+        protocol.apply(ledger, second)
+
+    assert str(refused.value) == (
+        f"lane '{branch}' is claimed by Ada (builder) on lane '{branch}' branch {branch}"
+    )
+
+
 @pytest.mark.parametrize(
     ("released_first", "refused_intent", "message"),
     [
@@ -3278,6 +3301,7 @@ def test_apply_claim_intent_refuses_a_claim_the_ledger_cannot_take(
 
 
 def test_apply_rescope_intent_replaces_scope_and_preserves_opened_commit() -> None:
+    """Spec: CLAIM-49."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3330,6 +3354,7 @@ def test_apply_rescope_intent_refuses_rescoping_a_claim_that_does_not_exist() ->
 
 
 def test_apply_rescope_intent_keeps_the_whole_reason_when_omitted() -> None:
+    """Spec: RESC-11."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent(whole_reason="repo-wide rename"))
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3401,6 +3426,7 @@ def test_apply_release_intent_refuses_a_non_claimant_without_override() -> None:
 
 
 def test_apply_release_intent_allows_a_coordinator_override() -> None:
+    """Spec: CLAIM-40."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3417,6 +3443,7 @@ def test_apply_release_intent_allows_a_coordinator_override() -> None:
 
 
 def test_apply_release_intent_refuses_a_coordinator_override_without_coordinator_role() -> None:
+    """Spec: CLAIM-39."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3432,7 +3459,7 @@ def test_apply_release_intent_refuses_a_coordinator_override_without_coordinator
 
 
 def test_stale_takeover_is_release_then_claim() -> None:
-    """Coordinator stale-takeover: override-release then claim, two `apply`
+    """Spec: CLAIM-51. Coordinator stale-takeover: override-release then claim, two `apply`
     calls -- never a `TakeoverIntent`."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1"))
     override_release = protocol.ReleaseIntent(
@@ -3561,6 +3588,7 @@ def test_apply_item_write_intent_without_a_parent_pin_ignores_every_other_item()
 
 
 def test_claim_key_round_trips_an_issue_identity() -> None:
+    """Spec: CLAIM-02."""
     key = protocol.claim_key(protocol.IssueIdentity(42), "claude/issue-42-cut")
 
     assert key == "issue-42"
@@ -3596,10 +3624,11 @@ def test_claim_key_round_trips_a_255_character_lane_branch(empty_checkout: Path)
 
 
 def test_claim_key_issue_and_lane_prefixes_never_collide() -> None:
+    """Spec: CLAIM-04."""
     issue_key = protocol.claim_key(protocol.IssueIdentity(1), "irrelevant")
     lane_key = protocol.claim_key(protocol.LaneIdentity(), "issue-1")
 
-    assert issue_key != lane_key
+    assert (issue_key, lane_key) == ("issue-1", "lane-issue-1")
     assert protocol.parse_claim_key(issue_key) == protocol.IssueIdentity(1)
     assert protocol.parse_claim_key(lane_key) == protocol.LaneIdentity()
 
@@ -3648,6 +3677,7 @@ def test_claim_id_rejects_a_value_that_is_not_a_valid_claim_id() -> None:
 
 
 def test_parse_claim_key_rejects_a_lane_key_whose_escape_does_not_decode_as_utf8() -> None:
+    """Spec: CLAIM-56."""
     # `%FF` is a valid two-hex-digit escape but not a valid standalone UTF-8
     # byte, so the codec's decode step (not its hex-digit syntax check) fails.
     with pytest.raises(protocol.MalformedStateTreeError, match="does not decode as utf-8"):
@@ -3655,6 +3685,7 @@ def test_parse_claim_key_rejects_a_lane_key_whose_escape_does_not_decode_as_utf8
 
 
 def test_apply_rescope_intent_can_set_a_new_whole_reason() -> None:
+    """Spec: RESC-11."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),
