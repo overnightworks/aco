@@ -420,6 +420,10 @@ class TestLandThroughTheMergeQueue:
     def test_land_queues_waits_and_releases_or_refuses(
         self, world: QueueWorld, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
+        """LANDCMD-59, LANDCMD-60, LANDCMD-61, LANDCMD-62, LANDCMD-63, LANDCMD-64, LANDCMD-65,
+        LANDCMD-75, LANDCMD-66, LANDCMD-67, LANDCMD-68, LANDCMD-69, LANDCMD-76 and LANDCMD-70:
+        the queued landing's message, one enqueue, wait, removal, re-run and read failures.
+        """
         capsys.readouterr()
         record = approving_record_file(tmp_path, OTHER_HEAD.ljust(40, "0"))
         pin = {
