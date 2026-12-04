@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import TextIO
 
 import pytest
+from block_rewrites import body_outside_record
 from board_fixtures import (
     MINIMAL_BLOCK_TOML,
     block_body,
@@ -80,7 +81,6 @@ from aco import cli as issue_claim
 from aco.body import (
     BLOCK_FENCE_INFO,
     CONTAINER_SKELETON_PROSE,
-    RECORD_KEY,
     ItemKind,
     RecordState,
     Storage,
@@ -606,15 +606,6 @@ def _decoded_record(body: str, item_id: str) -> items.ItemRecord:
     return items.parse_item_record(item_id, parsed.record)
 
 
-def _body_outside_record(body: str) -> tuple[str, str, dict[str, object]]:
-    """`body`'s text above and below the `aco` block's interior and that block's
-    top-level keys but `[record]` -- what a write to the record alone leaves
-    as it was."""
-    located = locate_block(body)
-    other_keys = {key: value for key, value in located.data.items() if key != RECORD_KEY}
-    return body[: located.content_start], body[located.content_end :], other_keys
-
-
 class _UnusedItemWriter:
     """`ItemWriter` for a test that only ever reads: any write reaching it is
     the test's own defect, not a behaviour under test, so it fails loud by
@@ -1027,25 +1018,21 @@ class TestStateRefBoardMethods:
         ):
             adapter.parent_issue(CHILD_A_NUMBER)
 
-    def test_list_children_is_empty_for_an_unknown_number(
-        self, state_ref_board: StateRefBoard
-    ) -> None:
-        assert state_ref_board.list_children(999999) == ()
-
     def test_default_branch_returns_the_configured_value(
         self, state_ref_board: StateRefBoard
     ) -> None:
         assert state_ref_board.default_branch() == DEFAULT_BRANCH
 
-    def test_list_board_dependencies_is_empty_for_an_unblocked_item(
+    def test_an_unknown_number_has_no_children_or_dependencies_and_an_unblocked_item_none(
         self, state_ref_board: StateRefBoard
     ) -> None:
-        assert state_ref_board.list_board_dependencies(CONTAINER_NUMBER) == ()
+        reads = (
+            state_ref_board.list_children(999999),
+            state_ref_board.list_board_dependencies(999999),
+            state_ref_board.list_board_dependencies(CONTAINER_NUMBER),
+        )
 
-    def test_list_board_dependencies_is_empty_for_an_unknown_number(
-        self, state_ref_board: StateRefBoard
-    ) -> None:
-        assert state_ref_board.list_board_dependencies(999999) == ()
+        assert reads == ((), (), ())
 
     def test_list_board_dependencies_fails_loud_for_a_dangling_blocker(self) -> None:
         record = item_record(
@@ -1715,7 +1702,7 @@ class TestStateRefBoardWrites:
         after_record = _decoded_record(after.body, CHILD_A_ID)
         closed = (after_record.state, after_record.closed_at, after_record.updated_at)
         assert closed == (RecordState.CLOSED, closed_at, closed_at)
-        assert _body_outside_record(after.body) == _body_outside_record(before_body)
+        assert body_outside_record(after.body) == body_outside_record(before_body)
         assert (
             replace(
                 after_record,
@@ -3133,11 +3120,10 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """ITEM-01, PIN-06: `aco item new --title X` writes a fresh task
-        skeleton plus `[record]` straight into `items/<id>.md` and prints
-        exactly the minted id; a second `aco board` invocation (its own
-        fresh fetch, standing in for a second process) shows the new item
-        open."""
+        """ITEM-01, PIN-06: `aco item new --title X` writes a fresh task skeleton plus
+        `[record]` straight into `items/<id>.md` and prints exactly the minted id; a second
+        `aco board` invocation (its own fresh fetch, standing in for a second process) shows
+        the new item open."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
 
         status = issue_claim.main(["item", "new", "--title", "Fresh Item"])
