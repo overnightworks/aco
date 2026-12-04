@@ -61,6 +61,8 @@ those IDs rather than restating them. `<flag>` is `--add` or `--drop`,
 
 ## `--add`/`--drop` and their own checkout
 
+Decided by the head.
+
 - RESC-01: A relative entry joins the run checkout's toplevel; with none it refuses `<flag> path '<path>' is relative and <cwd> is not in a repository; pass it as an absolute path`, exit `2`.
 - RESC-02: A resolved checkout with an empty current branch refuses `rescope requires a non-empty current branch; check out the claim branch, or pass an issue number`, exit `2`.
 - RESC-03: Sharing main's git dir, rescope refuses `build claims require a linked isolated worktree checkout; run this command from this claim's own worktree on '<branch>', not the primary checkout`, exit `2`.
@@ -80,10 +82,14 @@ those IDs rather than restating them. `<flag>` is `--add` or `--drop`,
 
 ## Selecting the live claim
 
+Decided by the head.
+
 - RESC-27: A lane-mode rescope on a branch outside `docs/`/`fix/` resolves the lane when that branch holds a live lane claim; otherwise CLM-07's sentence refuses, exit `2`.
 - RESC-14: No live claim on this identity/branch, or a `--claim-id` not matching the one live claim, refuses `<identity> has no active build claim`, exit `2`; `rescope` and `release` share this lookup.
 
 ## Combining the scope
+
+Decided by the head.
 
 - RESC-06: An `--add` value with a comma matching no versioned file refuses `'<path>' matches no versioned file; one --add path per flag`, exit `2` (its comma is read literally).
 - RESC-07: A `--drop` value the live claim's own scope does not hold refuses `cannot drop '<path>'; it is not in this claim's scope`, exit `2`.
@@ -96,6 +102,8 @@ those IDs rather than restating them. `<flag>` is `--add` or `--drop`,
 
 ## The item body beside the claim
 
+Decided by the head.
+
 - RESC-22: For an issue claim, one rescope writes the combined scope into the item body's own `scope`, then the claim; a lane claim names no item, so only its claim moves (see E-RESC-01).
 - RESC-23: A claim write failing after the body write refuses `<label> body scope now reads <scope>, but the claim was not rescoped: <error>; run the same rescope again`, exit `2` (see E-RESC-08).
 - RESC-24: An item body without a valid `aco` block refuses `<label> <defect>; rescope needs a valid aco block`, exit `2`, before either write; a failed body write leaves the claim as it stood.
@@ -104,6 +112,8 @@ those IDs rather than restating them. `<flag>` is `--add` or `--drop`,
 - RESC-25: An issue claim's wide scope is admitted by `--whole`, the stored reason, or the body's own `whole`, as `claim` judges it (CLM-22), and `--whole` is written into the body too.
 
 ## `--json`'s own `reason` vocabulary
+
+Decided by the head.
 
 - RESC-15: A malformed `--add`/`--drop` value (RESC-01, RESC-05..09, RESC-19, RESC-30, RESC-35) reports `reason: "invalid_usage"` under `--json`.
 - RESC-16: No live claim (RESC-14), a foreign claimant (CLAIM-37), a wide combined scope (RESC-10) or an item body that cannot take it (RESC-24) reports `reason: "precondition_failed"` (see E-RESC-04).

@@ -64,6 +64,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 
 ## Fence and surroundings
 
+Decided by the head.
+
 - BODY-01: A body with no `aco` fence makes `aco check -` print `body malformed: aco: no aco block` on stderr, exit `2` — never a sentence about another grammar.
 - BODY-02: A body whose `aco` fence is opened and never closed makes `aco check -` print `body malformed: aco: unclosed aco block` on stderr, exit `2`.
 - BODY-03: A body with two `aco` fences makes `aco check -` print `body malformed: aco: multiple aco blocks; exactly one is allowed` on stderr, exit `2`.
@@ -77,6 +79,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 
 ## Projection keys
 
+Decided by the head.
+
 - BODY-08: A block without `version` prints `body malformed: version: version is required and must be 1` on stderr, exit `2`.
 - BODY-09: A block whose `version` is any value but the integer `1` prints `body malformed: version: version must be exactly 1` on stderr, exit `2`.
 - BODY-10: A block missing `now`, `next` or `done_when` prints one `body malformed: <key>: <key> is required` line per missing key on stderr, exit `2`.
@@ -87,6 +91,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 
 ## `[record]`, the state-ref item identity
 
+Decided by the head.
+
 - BODY-15: Under `storage = "github"` a `[record]` table is an unknown key: `aco check -` prints `body malformed: record: unknown top-level key record` on stderr, exit `2`.
 - BODY-16: Under `storage = "state-ref"` a `[record]` carrying `title`, `state`, `created_at`, `updated_at` is valid: `aco check -` prints `body ok`, exit `0` (see E-BODY-05).
 - BODY-17: A `[record]` whose `state` is neither `open` nor `closed` prints `body malformed: record.state: record.state must be open or closed` on stderr, exit `2`.
@@ -95,6 +101,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-20: A `[record]` key outside the ten allowed keys prints `body malformed: record.<key>: unknown key record.<key>`, exit `2`.
 
 ## `wait`
+
+Ruled by the operator.
 
 - BODY-21: A `wait` that is not a table prints `body malformed: wait: wait must be a table` on stderr, exit `2`.
 - BODY-22: A `wait` naming none or more than one of `operator`, `until`, `trigger` prints `body malformed: wait: wait must name exactly one of operator, until, trigger`, exit `2`.
@@ -105,12 +113,16 @@ a bracketed table header alone, as written, with no surrounding space and no com
 
 ## `handover`
 
+Decided by the head.
+
 - BODY-114: A `handover` that is not a table prints `body malformed: handover: handover must be a table` on stderr, exit `2`; the table is `aco handover`'s record (see HANDOVER-04).
 - BODY-115: A blank, non-string or multi-line `handover.from`, `handover.to` or `handover.reason` prints `body malformed: handover.<key>: handover.<key> must be a non-empty one-line string`, exit `2`.
 - BODY-116: A `handover.on` that is missing or not a TOML local date prints `body malformed: handover.on: handover.on must be a TOML local date`, exit `2`.
 - BODY-117: A `handover` key outside `from`, `to`, `reason` and `on` prints `body malformed: handover.<key>: unknown key handover.<key>` on stderr, exit `2`.
 
 ## `[[expectation]]`
+
+Ruled by the operator.
 
 - BODY-25: An `expectation` key that is not an array of tables prints `body malformed: expectation: expectation must be an array of tables` on stderr, exit `2`.
 - BODY-26: An `[[expectation]]` entry that is not a table prints `body malformed: expectation[0]: expectation[0] must be a table` on stderr, exit `2`.
@@ -124,6 +136,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 
 ## The card fields `question`, `example`, `picture`
 
+Ruled by the operator.
+
 - BODY-34: A `question` longer than 160 characters prints `body malformed: expectation[0].question: expectation[0].question must be at most 160 characters` on stderr, exit `2`.
 - BODY-35: A `question` of exactly 160 characters is inside the bound: `aco check -` prints `body ok` on stdout, exit `0`.
 - BODY-36: An `example` that is blank or not a string prints `body malformed: expectation[0].example: expectation[0].example must be a non-empty string` on stderr, exit `2`.
@@ -135,6 +149,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 - BODY-42: A `picture` matching two refused contents names the earlier one in the order `<script>, <foreignObject>, on…=, javascript:, data:, href, animated href, url(), <iframe>, <embed>, <object>, srcdoc`.
 
 ## Option lines
+
+Ruled by the operator.
 
 An entry carrying `withdrawn_on` is a withdrawn line (BODY-104..BODY-106);
 otherwise one carrying `option` is an option line; any other is a ruled yes/no
@@ -247,6 +263,8 @@ endings cannot change it.
 
 ## Withdrawn lines
 
+Ruled by the operator.
+
 A head withdraws a line nobody has ruled with `aco withdraw`
 (`docs/specs/withdraw.spec.md`): the entry
 keeps its place and its `text` and gains `withdrawn_on`, so every later line
@@ -258,6 +276,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-106: A `withdrawn_on` that is no TOML local date (a datetime too) prints `body malformed: expectation[0].withdrawn_on: expectation[0].withdrawn_on must be a TOML local date`, exit `2` (see E-BODY-19).
 
 ## `[[slice]]`
+
+Decided by the head.
 
 - BODY-43: A `slice` key that is not an array of tables prints `body malformed: slice: slice must be an array of tables` on stderr, exit `2`.
 - BODY-44: A `[[slice]]` entry that is not a table prints `body malformed: slice[0]: slice[0] must be a table` on stderr, exit `2`.
@@ -274,12 +294,16 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 
 ## What a reader does with a defect
 
+Ruled by the operator.
+
 - BODY-50: An item whose body carries any defect above is named by `aco board` with its first defect sentence as its reason, `body malformed: <field>: <message>`, and is never proposed as a cut or a close.
 - BODY-51: An item whose block is valid but carries an empty projection key is skipped by `aco next`, which names it `SKIPPED` with BODY-12's `body incomplete: <keys>`.
 - BODY-52: Issue-mode `aco claim <n>` against such an item refuses before any write with the same sentence as a `body-contract` check, exit `2` (see E-BODY-03); under `state-ref` PIN-15 refuses, `unavailable`.
 - BODY-68: Every sentence and `--json` field naming a malformed body's defect shows each display control as NEXT-37 does; all other text is byte for byte the same (see E-BODY-09).
 
 ## `scope`, the item's own files
+
+Decided by the head.
 
 - BODY-53: A block carrying `scope = ["README.md", "docs"]` is valid, and a `[[slice]]` row may carry its own `scope = ["docs"]` under the same grammar: `aco check -` prints `body ok`, exit `0`.
 - BODY-54: `scope = []` prints `body malformed: scope: scope must name at least one path`, exit `2`; an empty `[[slice]]` row `scope` prints the `slice[0].scope` form. Absent `scope` means unknown, never empty.
@@ -288,6 +312,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-56: A valid `scope` renders sorted ahead of the first `[[expectation]]`/`[[slice]]` table — else TOML binds a bare key to the prior table — so a re-read names the same canonical `scope`.
 
 ## `size`, the item's own estimate class
+
+Decided by the head.
 
 - BODY-57: A block with no `size` key is valid: absence means "no estimate", never a default class, and `aco check -` prints `body ok`, exit `0`.
 - BODY-58: `size = "S"`, `"M"`, or `"L"` is valid: `aco check -` prints `body ok`, exit `0`.
@@ -300,6 +326,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
   ```
 
 ## `whole`, the item's own wide-scope justification
+
+Ruled by the operator.
 
 - BODY-60: A block with no `whole` key is valid: absence means no stored reason, never a default one, and `aco check -` prints `body ok`, exit `0`.
 - BODY-61: `whole = "<reason>"` is valid for one non-empty line of at most 512 characters, unpadded, with no control character or display control (NEXT-37): `aco check -` prints `body ok`, exit `0`.
@@ -317,12 +345,16 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 
 ## `planned_at_first_cut`, a container's planned count at its first cut
 
+Ruled by the operator.
+
 - BODY-118: A block with no `planned_at_first_cut` key is valid: an older container carries none, and `aco check -` prints `body ok`, exit `0`.
 - BODY-119: `planned_at_first_cut = <n>` is valid for an integer `n` of at least 1 (`aco cut` writes it, CUT-45): `aco check -` prints `body ok`, exit `0`.
 - BODY-120: Any other value (`0`, a negative integer, a boolean, a string, a float, an array) prints `body malformed: planned_at_first_cut: planned_at_first_cut must be a positive integer`, exit `2`.
 - BODY-121: A rewrite of the block (BODY-07) keeps the key, ahead of `slice = []` and every table.
 
 ## `step`, the detail of a step only the operator can take
+
+Decided by the head.
 
 - BODY-122: A block with no `[step]` table is valid: an older step item carries none, and `aco check -` prints `body ok`, exit `0`.
 - BODY-123: `[step]` with `purpose`, `actions` and `expected`, each a non-empty string that may span lines, and optionally `answer` the same, is valid: `aco check -` prints `body ok`, exit `0`.
@@ -335,6 +367,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-145: A `[step]` whose `asked_by` BODY-141 refuses prints `body malformed: step.asked_by: step.asked_by must be one unpadded non-empty line of at most 512 characters`, exit `2` (see E-BODY-26).
 
 ## `attempt`, a trial item's what was tried and how it ended
+
+Decided by the head.
 
 - BODY-129: A block with no `[attempt]` table is valid and no attempt: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
 - BODY-130: An `attempt` that is no table prints `body malformed: attempt: attempt must be a table`; a key but the eight below prints `attempt.<key>: unknown key attempt.<key>`, exit `2`.
@@ -361,6 +395,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 
 ## `said_twice`, the record that the operator had to explain something again
 
+Decided by the head.
+
 - BODY-146: A block with no `[said_twice]` table is valid and no said-twice record: `aco check -` prints `body ok`, exit `0`, and every reader treats the item as before.
 - BODY-147: `[said_twice]` with `cause`, `concerns`, `said_on`, optionally `recorded_by`, and `[said_twice.words]` with `text`, `source` and `hash` prints `body ok`, exit `0` (see E-BODY-27).
 - BODY-148: A `said_twice` that is no table prints `body malformed: said_twice: said_twice must be a table`; any other key prints `said_twice.<key>: unknown key said_twice.<key>`, exit `2`.
@@ -376,6 +412,8 @@ keeps its index. Inside one entry the refusals print in this order: `text`,
 - BODY-169: `said_twice.words.hash` is `sha256:` and the SHA-256 hex of `text` and `source` as compact, key-sorted UTF-8 JSON, as BODY-89 hashes a card; `aco check -` checks only its form (BODY-156).
 
 ## `caller`, whom the item serves
+
+Decided by the head.
 
 - BODY-164: A block with no `[caller]` table is valid and its caller's kind unknown: `aco check -` prints `body ok`, exit `0`, and says nothing of the missing table.
 - BODY-165: `[caller]` whose one key `kind` is `operator`, `person`, `incident`, `ruling` or `agent` prints `body ok`, exit `0` (see E-BODY-30).

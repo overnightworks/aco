@@ -34,6 +34,8 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 
 ## The envelope
 
+Decided by the head.
+
 - OUT-01: Every migrated command's `--json` object prints `ok` first and `reason` second, in that order, before any of the command's own payload keys.
 - OUT-02: `ok` is `true` only for that command's own success outcome; `reason` is always one stable token from that command's own enum or a shared one this file owns (OUT-11), never a free sentence.
 - OUT-03: A refusal's `reason` names its enum member, never an `error` object; an optional `message` -- the refusal's own sentence, as its text form prints it -- is always the last key.

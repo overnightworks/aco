@@ -49,6 +49,7 @@ def test_merged_release_reason_names_the_pull_request() -> None:
 def test_combined_scope_refuses_an_invalid_rescope(
     add: tuple[str, ...], drop: tuple[str, ...], match: str
 ) -> None:
+    """Spec: RESC-07, RESC-09."""
     with pytest.raises(ClaimUnavailableError, match=match):
         protocol.combined_scope(("src",), add, drop)
 
@@ -88,9 +89,9 @@ def test_outbound_text_rejects_controlled_or_overlong_fields(invalid: str) -> No
     ],
 )
 def test_claim_branch_must_be_a_safe_git_ref(branch: object, match: str) -> None:
-    """`valid_branch` guards every branch that reaches a claim -- `cmd_claim._request`
-    is its live caller, taking the value from `--branch` or the checked-out
-    branch name, neither of which this repository controls."""
+    """Spec: CLAIM-57. `valid_branch` guards every branch that reaches a claim --
+    `cmd_claim._request` is its live caller, taking the value from `--branch` or the
+    checked-out branch name, neither of which this repository controls."""
     with pytest.raises(InvalidClaimMarkerError, match=match):
         protocol.valid_branch({"branch": branch})
 
@@ -389,7 +390,9 @@ def test_a_claim_conflict_names_its_item_in_the_state_ref_form_the_cli_asks_for(
     forge_sentence: str,
     named_sentence: str,
 ) -> None:
-    """A claim-ledger refusal's own text names an item `#<n>`,
+    """Spec: CLAIM-11, CLAIM-12.
+
+    A claim-ledger refusal's own text names an item `#<n>`,
     and `named` with the renderer the CLI hands it under `storage =
     "state-ref"` names it `aco-xxxxxx`; a lane names no item, so both read
     alike. A stored holder past `aco-ffffff` keeps `#<n>` (PIN-30's second exception)

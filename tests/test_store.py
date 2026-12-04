@@ -761,11 +761,10 @@ def test_fetch_state_canonicalizes_a_stored_unsorted_scope_without_rewriting_the
 def test_fetch_state_rejects_a_stored_scope_entry_valid_scope_refuses(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """The other half of `_claim_toml_scope`'s canonicalization: a stored scope only reads as a
-    legacy record when `valid_scope` itself would still accept it, just unsorted -- content
-    it would refuse from a fresh request (here an absolute path) fails
-    loud on read too, named by the claim key, never silently passed
-    through."""
+    """Spec: CLAIM-70. The other half of the claim scope canonicalization: a stored scope only
+    reads as a legacy record when `valid_scope` itself would still accept it, just unsorted
+    -- content it would refuse from a fresh request (here an absolute path) fails loud on
+    read too, named by the claim key, never silently passed through."""
     schema_blob = blob(worktree, b"version = 2\n")
     sha = "c" * 40
     claim_content = (
@@ -3278,6 +3277,7 @@ def test_apply_claim_intent_refuses_a_claim_the_ledger_cannot_take(
 
 
 def test_apply_rescope_intent_replaces_scope_and_preserves_opened_commit() -> None:
+    """Spec: CLAIM-49."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3292,6 +3292,8 @@ def test_apply_rescope_intent_replaces_scope_and_preserves_opened_commit() -> No
     claim = rescoped.claims["issue-42"]
     assert claim.scope == ("README.md",)
     assert claim.opened_commit == TIP
+    assert claim.claim_id == claimed.claims["issue-42"].claim_id
+    assert claim.base == claimed.claims["issue-42"].base
     assert rescoped.consumed_ids == claimed.consumed_ids
 
 
@@ -3330,6 +3332,7 @@ def test_apply_rescope_intent_refuses_rescoping_a_claim_that_does_not_exist() ->
 
 
 def test_apply_rescope_intent_keeps_the_whole_reason_when_omitted() -> None:
+    """Spec: RESC-11."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent(whole_reason="repo-wide rename"))
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3401,6 +3404,7 @@ def test_apply_release_intent_refuses_a_non_claimant_without_override() -> None:
 
 
 def test_apply_release_intent_allows_a_coordinator_override() -> None:
+    """Spec: CLAIM-40."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3417,6 +3421,7 @@ def test_apply_release_intent_allows_a_coordinator_override() -> None:
 
 
 def test_apply_release_intent_refuses_a_coordinator_override_without_coordinator_role() -> None:
+    """Spec: CLAIM-39."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -3432,7 +3437,7 @@ def test_apply_release_intent_refuses_a_coordinator_override_without_coordinator
 
 
 def test_stale_takeover_is_release_then_claim() -> None:
-    """Coordinator stale-takeover: override-release then claim, two `apply`
+    """Spec: CLAIM-51. Coordinator stale-takeover: override-release then claim, two `apply`
     calls -- never a `TakeoverIntent`."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent(claim_id="a1"))
     override_release = protocol.ReleaseIntent(
@@ -3557,104 +3562,8 @@ def test_apply_item_write_intent_without_a_parent_pin_ignores_every_other_item()
     assert set(landed.items) == {"aco-p", "aco-child"}
 
 
-# --- Claim key codec (criterion 10) ----------------------------------------
-
-
-def test_claim_key_round_trips_an_issue_identity() -> None:
-    key = protocol.claim_key(protocol.IssueIdentity(42), "claude/issue-42-cut")
-
-    assert key == "issue-42"
-    assert protocol.parse_claim_key(key) == protocol.IssueIdentity(42)
-
-
-def test_claim_key_round_trips_a_lane_branch_with_slash_and_percent() -> None:
-    branch = "docs/rename-100%-done"
-
-    key = protocol.claim_key(protocol.LaneIdentity(), branch)
-
-    assert key == "lane-docs%2Frename-100%25-done"
-    assert protocol.parse_claim_key(key) == protocol.LaneIdentity()
-
-
-def test_claim_key_round_trips_a_255_character_lane_branch(empty_checkout: Path) -> None:
-    branch = "docs/" + "a" * 248 + "/z"
-    assert len(branch) == 255
-
-    key = protocol.claim_key(protocol.LaneIdentity(), branch)
-
-    assert "/" not in key
-    assert protocol.parse_claim_key(key) == protocol.LaneIdentity()
-    # One tree-entry segment for `hash-object`/`mktree`/`ls-tree`; `--missing`: no blob needed.
-    entries = subprocess.run(
-        ["git", "mktree", "--missing"],
-        input=f"100644 blob {'0' * 40}\t{key}\n".encode(),
-        check=False,
-        cwd=empty_checkout,
-        capture_output=True,
-    )
-    assert entries.returncode == 0
-
-
-def test_claim_key_issue_and_lane_prefixes_never_collide() -> None:
-    issue_key = protocol.claim_key(protocol.IssueIdentity(1), "irrelevant")
-    lane_key = protocol.claim_key(protocol.LaneIdentity(), "issue-1")
-
-    assert issue_key != lane_key
-    assert protocol.parse_claim_key(issue_key) == protocol.IssueIdentity(1)
-    assert protocol.parse_claim_key(lane_key) == protocol.LaneIdentity()
-
-
-@pytest.mark.parametrize(
-    ("key", "match"),
-    [
-        pytest.param("resource-display", "neither the issue nor lane prefix", id="unknown-prefix"),
-        pytest.param("issue-0", "malformed issue number", id="issue-zero"),
-        pytest.param("issue-01", "malformed issue number", id="issue-leading-zero"),
-        pytest.param("issue-abc", "malformed issue number", id="issue-not-a-number"),
-        pytest.param("issue-²", "malformed issue number", id="issue-superscript-digit"),
-        pytest.param("issue-٧٢", "malformed issue number", id="issue-non-ascii-digits"),
-        pytest.param("issue-" + "7" * 19, "malformed issue number", id="issue-past-the-bound"),
-        pytest.param("issue-" + "7" * 5000, "malformed issue number", id="issue-past-int-limit"),
-        pytest.param("lane-%2", "malformed percent-escape", id="lane-incomplete-escape"),
-        pytest.param("lane-%zz", "malformed percent-escape", id="lane-invalid-escape"),
-        # `_percent_encode_branch` never emits a
-        # literal byte outside `_LANE_KEY_UNRESERVED` -- these two hand-
-        # corrupted blobs carry one anyway, a shape `claim_key` itself would
-        # never produce, so `parse_claim_key` must refuse them rather than
-        # silently decoding a key `serialize_claim_toml`'s writer never
-        # wrote.
-        pytest.param(
-            "lane-feature/branch", "unescaped reserved character", id="lane-unescaped-slash"
-        ),
-        pytest.param("lane-café", "unescaped reserved character", id="lane-unescaped-unicode"),
-    ],
-)
-def test_parse_claim_key_rejects_a_malformed_key(key: str, match: str) -> None:
-    """Spec: CLAIM-09, CLAIM-64, CLAIM-65, CLAIM-66."""
-    with pytest.raises(protocol.MalformedStateTreeError, match=match):
-        protocol.parse_claim_key(key)
-
-
-def test_parse_claim_key_accepts_an_issue_number_at_the_digit_bound() -> None:
-    """Spec: CLAIM-64."""
-    digits = "7" * protocol.MAXIMUM_ISSUE_NUMBER_DIGITS
-
-    assert protocol.parse_claim_key(f"issue-{digits}") == protocol.IssueIdentity(int(digits))
-
-
-def test_claim_id_rejects_a_value_that_is_not_a_valid_claim_id() -> None:
-    with pytest.raises(protocol.ClaimError, match="not a valid claim id"):
-        protocol.ClaimId("not a claim id")
-
-
-def test_parse_claim_key_rejects_a_lane_key_whose_escape_does_not_decode_as_utf8() -> None:
-    # `%FF` is a valid two-hex-digit escape but not a valid standalone UTF-8
-    # byte, so the codec's decode step (not its hex-digit syntax check) fails.
-    with pytest.raises(protocol.MalformedStateTreeError, match="does not decode as utf-8"):
-        protocol.parse_claim_key("lane-%FF")
-
-
 def test_apply_rescope_intent_can_set_a_new_whole_reason() -> None:
+    """Spec: RESC-11."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),

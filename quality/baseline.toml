@@ -27,10 +27,10 @@
 "tests/test_cmd_land_after_merge_rerun.py" = 862
 "tests/test_cmd_land_preflight_claim.py" = 835
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 950
+"tests/test_cmd_reset.py" = 932
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5700
-"tests/test_store.py" = 3977
+"tests/test_store.py" = 3886
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66
@@ -144,33 +144,6 @@ uncited = [
     "CAS-83",
     "CAS-84",
     "CAS-85",
-    "CLAIM-02",
-    "CLAIM-04",
-    "CLAIM-06",
-    "CLAIM-07",
-    "CLAIM-12",
-    "CLAIM-16",
-    "CLAIM-17",
-    "CLAIM-19",
-    "CLAIM-21",
-    "CLAIM-22",
-    "CLAIM-23",
-    "CLAIM-28",
-    "CLAIM-30",
-    "CLAIM-39",
-    "CLAIM-40",
-    "CLAIM-49",
-    "CLAIM-51",
-    "CLAIM-52",
-    "CLAIM-56",
-    "CLAIM-57",
-    "CLAIM-59",
-    "CLAIM-60",
-    "CLAIM-61",
-    "CLAIM-62",
-    "CLAIM-63",
-    "CLAIM-70",
-    "CLAIM-76",
     "LAND-89",
     "LANREC-02",
     "LANREC-05",
@@ -206,9 +179,6 @@ uncited = [
     "REL-52",
     "REL-56",
     "REL-73",
-    "RESC-04",
-    "RESC-09",
-    "RESC-11",
 ]
 
 [test_twins]
