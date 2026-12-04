@@ -34,6 +34,7 @@ OPTION_TEXT_KEYS = ("name", "effect", "caption", "notice", "cost", "undo_how")
 # The key naming the role that asked: beside `asked_on` on an option line, a key of its own in a
 # step table.
 ASKED_BY = "asked_by"
+ASKED_BY_MINIMUM_LENGTH = 1
 ASKED_BY_MAXIMUM_LENGTH = 512
 PROBLEM_MAXIMUM_WORDS = 20
 STEP_MAXIMUM_WORDS = 15

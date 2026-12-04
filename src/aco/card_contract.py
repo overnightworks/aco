@@ -17,6 +17,7 @@ from . import expectation_grammar as grammar
 from .card_rules import (
     ASKED_BY,
     ASKED_BY_MAXIMUM_LENGTH,
+    ASKED_BY_MINIMUM_LENGTH,
     DAY_PATTERN,
     asked_by_defect,
     written_day,
@@ -92,7 +93,11 @@ def ask_arguments_schema() -> dict[str, object]:
     properties: dict[str, object] = {
         "repository": {"type": "string"},
         "item": {"type": "integer"},
-        ASKED_BY: {"type": "string", "maxLength": ASKED_BY_MAXIMUM_LENGTH},
+        ASKED_BY: {
+            "type": "string",
+            "minLength": ASKED_BY_MINIMUM_LENGTH,
+            "maxLength": ASKED_BY_MAXIMUM_LENGTH,
+        },
         grammar.ASKED_ON: {"type": "string", "pattern": f"^{DAY_PATTERN.pattern}$"},
         _CARD: card_schema(),
     }

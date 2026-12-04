@@ -119,9 +119,11 @@ def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_ot
         pytest.param("repository", 7, id="repository-a-number"),
         pytest.param("item", "7", id="item-a-string"),
         pytest.param("item", True, id="item-a-boolean"),
+        pytest.param("asked_by", "", id="asked-by-empty"),
         pytest.param("asked_by", "x" * 513, id="asked-by-too-long"),
         pytest.param("asked_on", "2026-12-1", id="day-without-padding"),
         pytest.param("asked_on", "2026-12-01\n", id="day-with-a-newline"),
+        pytest.param("asked_on", "x2026-12-01y", id="day-inside-other-text"),
         pytest.param("asked_on", 20261201, id="day-a-number"),
     ],
 )
@@ -136,10 +138,13 @@ def test_the_ask_arguments_schema_refuses_the_scalars_the_arguments_refuse(
     with pytest.raises(CardContractError):
         AskArguments.from_json(wrong)
     fits = type(value) is types[schema["type"]]
+    if fits and "minLength" in schema:
+        fits = len(cast(str, value)) >= schema["minLength"]
     if fits and "maxLength" in schema:
         fits = len(cast(str, value)) <= schema["maxLength"]
     if fits and "pattern" in schema:
-        fits = re.fullmatch(schema["pattern"], cast(str, value)) is not None
+        # JSON Schema searches the pattern unanchored, and `$` there ends only the text.
+        fits = re.search(schema["pattern"].replace("$", r"\Z"), cast(str, value)) is not None
     assert fits is False
 
 
@@ -148,8 +153,12 @@ def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> Non
     arguments = valid_arguments().to_json()
     properties = cast(dict[str, Any], card_contract.ask_arguments_schema())["properties"]
 
-    assert re.fullmatch(properties["asked_on"]["pattern"], cast(str, arguments["asked_on"]))
-    assert len(cast(str, arguments["asked_by"])) <= properties["asked_by"]["maxLength"]
+    assert re.search(properties["asked_on"]["pattern"], cast(str, arguments["asked_on"]))
+    assert (
+        properties["asked_by"]["minLength"]
+        <= len(cast(str, arguments["asked_by"]))
+        <= properties["asked_by"]["maxLength"]
+    )
     assert (properties["repository"]["type"], properties["item"]["type"]) == ("string", "integer")
 
 
