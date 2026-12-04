@@ -1,0 +1,8 @@
+claim_id = "130833e6271842f7b8e0c5d16320e2ba"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "cc729d6bdd62e7669e8fedba4e500a2900875265"
+branch = "claude/issue-1298-storage-pin-start-citations"
+scope = ["quality/baseline.toml", "tests"]
+opened_commit = "675c933bbbdaa8cce7eefda257c285e74acbd04c"
+whole_reason = "Citations land in whichever test modules prove the spec's sentences, spread across tests/."
