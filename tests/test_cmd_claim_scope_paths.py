@@ -1,5 +1,5 @@
-"""What a `--scope` path may be for `aco claim`, on real temporary git
-worktrees and the real state ref: the lane claim that names no scope or a
+"""What a `--scope` path may be for `aco start`, on real temporary git
+worktrees and the real state ref: the lane that names no scope or a
 path with a display control, the comma a path may hold, and the comma value
 that matches no versioned file. The forge is the only fake."""
 
@@ -13,15 +13,15 @@ from claim_worktrees import (
     LANE_MODE_BRANCH,
     StandIn,
     Standing,
-    claim,
     make_stand_in,
     serve_body,
     standing_claims,
+    start,
 )
-from cli_fixtures import forbid_forge_resolution
+from cli_fixtures import forbid_forge_resolution, set_agent_identity_env
 
 from aco import cli as issue_claim
-from aco import protocol
+from aco import checkout, protocol
 
 TRUNK_FILES = ("src/widget.py", "docs/PRODUCT.md")
 COMMA_PATH = "docs/report,v2.md"
@@ -79,10 +79,11 @@ def test_a_lane_claim_refuses_a_missing_or_display_control_scope_by_name(
     scope from, and a path holding a display control, a TAB or a glob pattern refuses with the
     scope grammar's own sentence; both before any write, forge-free."""
     place = make_stand_in(monkeypatch, tmp_path, clone, bare_remote, TRUNK_FILES)
-    standpoint = place(branch=LANE_MODE_BRANCH)
+    standpoint = place(at_main=True)
+    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
     forbid_forge_resolution(monkeypatch)
 
-    status = issue_claim.main(["claim", "--role", "builder", *scope_arguments])
+    status = issue_claim.main(["start", "--branch", LANE_MODE_BRANCH, *scope_arguments])
 
     assert status == 2
     assert capsys.readouterr().err == f"ERROR: {refusal}\n"
@@ -126,15 +127,16 @@ def test_one_scope_value_is_one_path_comma_and_all(
     the path, so it overlaps nothing the comma would have split it into, and
     repeating the flag is the only way to claim a second path."""
     standpoint = stand_in(
+        at_main=True,
         standing=(Standing(case.held_scope, issue=HELD_BY_OTHER_ISSUE, branch=HELD_BRANCH),),
         more_trunk_files=case.trunk,
     )
     serve_body(monkeypatch, complete_contract("Ship it.", scope=list(case.item_scope)))
 
-    status = claim("--claim-id", "comma", scope=case.item_scope)
+    status = start(monkeypatch, scope=case.item_scope)
 
     assert status == 0
-    assert capsys.readouterr().out == f"CLAIMED issue #{ISSUE}: comma\n{case.cost_line}\n"
+    assert capsys.readouterr().out.splitlines()[-1] == case.cost_line
     assert {held.scope for held in standing_claims(standpoint)} == {
         case.held_scope,
         case.item_scope,
@@ -171,10 +173,10 @@ def test_only_a_comma_scope_that_matches_nothing_in_the_checkout_refuses(
 ) -> None:
     """Spec: CLAIM-18, CLAIM-24. A lane routinely claims files it is about to
     create; a comma value that grounds nothing guards nothing and refuses."""
-    standpoint = stand_in()
+    standpoint = stand_in(at_main=True)
     serve_body(monkeypatch, complete_contract("Ship it.", scope=[scope]))
 
-    observed = claim(scope=(scope,))
+    observed = start(monkeypatch, scope=(scope,))
 
     assert (observed, capsys.readouterr().err) == (status, stderr)
     assert [held.scope for held in standing_claims(standpoint)] == claimed_scopes
