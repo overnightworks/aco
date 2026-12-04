@@ -16,6 +16,7 @@ from option_cards import open_option_entry
 pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
 
 _ROTATE = {**OPERATOR_WAIT, "operator": "Rotate the key."}
+_STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
 
 
 @pytest.fixture
@@ -24,7 +25,7 @@ def two_repositories(root: Path) -> tuple[Path, Path]:
     repository_with_card(root / "a", 7, "A")
     other = repository_with_card(root / "b", 3, "B")
     other.put_item(5, board_forge.item_body(open_option_entry()), title="B again")
-    other.put_item(4, complete_contract("Work.", wait=_ROTATE), title="Key")
+    other.put_item(4, complete_contract("Work.", wait=_ROTATE, step=_STEP), title="Key")
     return root / "a", root / "b"
 
 

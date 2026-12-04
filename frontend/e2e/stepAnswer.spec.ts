@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { UNDO_SECONDS } from '../src/app/model/decision';
 import { expect, test } from './consoleGuard';
-import { arrange, item, oldStepTable, openSteps, stepTable, storedNow } from './itemFixture';
+import { arrange, item, openSteps, stepTable, storedNow } from './itemFixture';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -39,22 +39,6 @@ for (const viewport of [
 			await expect(page.getByText('No step is waiting for you.')).toBeVisible();
 			expect(await storedNow(7)).toMatch(answeredOnBoard('Erfolgreich'));
 		});
-
-		for (const [name, step] of [
-			['stored with actions', { step: oldStepTable() }],
-			['stored with an answer', { step: oldStepTable({ answer: 'the green run id' }) }],
-			['without a table', { waiting: true as const }]
-		] as const) {
-			test(`ABRD-173: Erfolgreich answers a step ${name}`, async ({ page }) => {
-				await arrange([{ ...item(7, 'Release the build'), ...step }]);
-				await openSteps(page);
-
-				await stepCard(page).getByRole('button', { name: 'Erfolgreich' }).click();
-
-				await expect(stepCard(page)).toHaveCount(0, { timeout: SAVED_WITHIN_MS });
-				expect(await storedNow(7)).toMatch(answeredOnBoard('Erfolgreich'));
-			});
-		}
 
 		test('ABRD-174: Fehlgeschlagen cannot send without a note and stores with one', async ({
 			page

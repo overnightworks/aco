@@ -21,13 +21,11 @@ from aco import body, forge, workboard
 from aco.board.aco_source import WRITTEN_OVER_NOTE
 
 _ITEM = 7
-_STORED_ANSWER_STEP = {
+_STEP = {
     "purpose": "Release the build.",
-    "actions": "open https://example.test/run\nclick Run",
+    "paste": "make release",
     "expected": "The page shows green.",
-    "answer": "the run report",
 }
-_YES_NO_STEP = {key: value for key, value in _STORED_ANSWER_STEP.items() if key != "answer"}
 _READ = ForgeRequest(ForgeOperation.READ_ITEM, _ITEM)
 _WRITE = ForgeRequest(ForgeOperation.WRITE_BODY, _ITEM)
 _UNLABEL = ForgeRequest(ForgeOperation.REMOVE_LABEL, _ITEM)
@@ -40,7 +38,7 @@ _ANSWER_KEYS = ("wait", "step", "now")
 
 def _put_step(
     repository: BoardForge,
-    table: dict[str, str] = _YES_NO_STEP,
+    table: dict[str, str] = _STEP,
     *,
     author_is_member: bool = True,
 ) -> None:
@@ -69,30 +67,22 @@ def _unchanged(block: dict[str, object]) -> dict[str, object]:
 
 
 @pytest.mark.parametrize(
-    ("table", "result", "text", "now"),
+    ("result", "text", "now"),
     [
-        (_YES_NO_STEP, "yes", None, _outcome("Erfolgreich")),
-        (_YES_NO_STEP, "no", "Stayed red.", _outcome("Fehlgeschlagen: Stayed red.")),
-        (_STORED_ANSWER_STEP, "yes", None, _outcome("Erfolgreich")),
-        (_STORED_ANSWER_STEP, "no", "No report.", _outcome("Fehlgeschlagen: No report.")),
+        ("yes", None, _outcome("Erfolgreich")),
+        ("no", "Stayed red.", _outcome("Fehlgeschlagen: Stayed red.")),
     ],
-    ids=[
-        "erfolgreich",
-        "fehlgeschlagen-with-a-note",
-        "erfolgreich-on-a-stored-answer",
-        "fehlgeschlagen-on-a-stored-answer",
-    ],
+    ids=["erfolgreich", "fehlgeschlagen-with-a-note"],
 )
 def test_an_answer_ends_the_wait_writes_the_outcome_and_removes_the_label_after_the_body(
     repository: BoardForge,
     board: BoardClient,
-    table: dict[str, str],
     result: str,
     text: str | None,
     now: str,
 ) -> None:
     """ABRD-168, ABRD-169, ABRD-171. Example: E-ABRD-24."""
-    _put_step(repository, table)
+    _put_step(repository)
     before = _block(repository.stored_body(_ITEM))
 
     answer = board.answer_step_through_api(_ITEM, result, text)
@@ -209,9 +199,7 @@ def test_a_step_post_naming_no_configured_repo_is_refused_before_any_forge_reque
 def _changed_step(repository: BoardForge) -> None:
     repository.put_item(
         _ITEM,
-        complete_contract(
-            "Run it.", wait=OPERATOR_WAIT, step={**_YES_NO_STEP, "expected": "It is red."}
-        ),
+        complete_contract("Run it.", wait=OPERATOR_WAIT, step={**_STEP, "expected": "It is red."}),
         labels=(_LABEL,),
     )
 
@@ -219,7 +207,7 @@ def _changed_step(repository: BoardForge) -> None:
 def _another_step_marked(repository: BoardForge) -> None:
     repository.put_item(
         _ITEM,
-        complete_contract("Run it.", wait={**OPERATOR_WAIT, "operator": "Another."}),
+        complete_contract("Run it.", wait={**OPERATOR_WAIT, "operator": "Another."}, step=_STEP),
         labels=(_LABEL,),
     )
 
@@ -235,7 +223,7 @@ def _closed(repository: BoardForge) -> None:
 def _written_by_a_non_member(repository: BoardForge) -> None:
     repository.put_item(
         _ITEM,
-        complete_contract("Run it.", wait=OPERATOR_WAIT, step=_YES_NO_STEP),
+        complete_contract("Run it.", wait=OPERATOR_WAIT, step=_STEP),
         labels=(_LABEL,),
         author_is_member=False,
     )
@@ -305,7 +293,7 @@ def test_an_unrelated_ruling_between_the_page_read_and_the_post_leaves_the_answe
         complete_contract(
             "Run it.",
             wait=OPERATOR_WAIT,
-            step=_YES_NO_STEP,
+            step=_STEP,
             expectation=[open_option_entry()],
         ),
         labels=(_LABEL,),

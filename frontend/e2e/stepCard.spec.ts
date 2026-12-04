@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './consoleGuard';
 import { routeRepositories } from './decideRow';
-import { arrange, item, oldStepTable, openSteps, stepTable } from './itemFixture';
+import { arrange, item, openSteps, stepTable } from './itemFixture';
 import { readBoardRuntime } from './runtime';
 
 test.describe.configure({ mode: 'serial' });
@@ -63,55 +63,19 @@ for (const viewport of [
 			await page.screenshot({ path: testInfo.outputPath(`steps-link-${viewport.width}.png`) });
 		});
 
-		test('ABRD-161, ABRD-197: an old step shows alte Form and its stored text without Copy or Öffnen', async ({
-			page
-		}, testInfo) => {
-			await arrange([
-				{ ...item(8, 'Old step'), waiting: true },
-				{ ...item(7, 'Release the build'), step: oldStepTable({ answer: 'the green run id' }) },
-				{
-					...item(6, 'Foreign link'),
-					step: stepTable({ paste: 'javascript://x' })
-				}
-			]);
-			await openSteps(page);
-
-			const stored = page.getByRole('article', { name: /Release the build/ });
-			await expect(stored.getByText('alte Form')).toBeVisible();
-			await expect(stored.getByText('click Run')).toBeVisible();
-			await expect(stored.getByText('the green run id')).toBeVisible();
-			await expect(stored.getByRole('button', { name: 'Erfolgreich' })).toBeVisible();
-			await expect(stored.getByRole('button', { name: 'Fehlgeschlagen' })).toBeVisible();
-			await expect(stored.getByLabel('Bericht')).toHaveCount(0);
-			await expect(stored.getByRole('button', { name: 'Senden' })).toHaveCount(0);
-			const tableless = page.getByRole('article', { name: /Old step/ });
-			await expect(tableless.getByText('alte Form')).toBeVisible();
-			await expect(tableless.getByRole('button', { name: 'Erfolgreich' })).toBeVisible();
-			const foreign = page.getByRole('article', { name: /Foreign link/ });
-			await expect(foreign.getByText('alte Form')).toBeVisible();
-			await expect(foreign.getByText('javascript://x')).toBeVisible();
-			await expect(page.getByRole('button', { name: 'Copy' })).toHaveCount(0);
-			await expect(page.getByRole('link', { name: 'Öffnen' })).toHaveCount(0);
-
-			expect(await fitsTheWidth(page)).toBe(true);
-			await page.screenshot({ path: testInfo.outputPath(`steps-old-${viewport.width}.png`) });
-		});
-
 		test('ABRD-198: each step shows wartet seit and links #n to its item, and a long title fits', async ({
 			page
 		}, testInfo) => {
 			const longTitle = `Release ${'the very long build title '.repeat(6)}`;
 			await arrange([
 				{ ...item(7, longTitle), step: stepTable(), since: '2026-11-01' },
-				{ ...item(6, 'Old step'), step: oldStepTable(), since: '2026-10-05' },
-				{ ...item(5, 'No table'), waiting: true, since: '2026-10-05' }
+				{ ...item(6, 'Second step'), step: stepTable(), since: '2026-10-05' }
 			]);
 			await openSteps(page);
 
 			for (const [title, date] of [
 				[/Release the very long/, '01.11.2026'],
-				[/Old step/, '05.10.2026'],
-				[/No table/, '05.10.2026']
+				[/Second step/, '05.10.2026']
 			] as const) {
 				await expect(
 					page.getByRole('article', { name: title }).getByText(`wartet seit ${date}`)
