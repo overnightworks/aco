@@ -42,6 +42,8 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 
 ## The record
 
+Ruled by the operator.
+
 - LANREC-01: A release that releases a claim, `--merged` or `--abandoned`, under either storage, writes one record as trailers of its own release commit, after CAS-06's trailers.
 - LANREC-02: A release with nothing left to release (REL-47) writes no commit and so no record.
 - LANREC-03: The record is computed once, before the release commit is pushed: a push repeated after a lost race carries the same record.
@@ -61,6 +63,8 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 - LANREC-29: A reader tells a lane's issue from its release commit's subject `release issue <n>`; a lane release and any other transition name none.
 
 ## The routing line
+
+Ruled by the operator.
 
 The routing line is the form below; `<model>` and `<effort>` name a stage's model and effort,
 and the bracketed part comes from the third fix round on. The line `Experiment: <tag>.`
@@ -85,6 +89,8 @@ Routing: build <model>/<effort>|none; fix <model>/<effort>|none; review <model>/
 - LANREC-27: A `×` counts only when a space follows it: `3×3 matrix → ci` is one finding.
 
 ## The lane record file
+
+Decided by the head.
 
 The lane record file is the JSON file a lane hands `aco land` or `aco release` with
 `--record`: counts, model names, tags and shas, never a finding's text (LANREC-05). A file larger than 1048576 bytes `cannot be read` (LANREC-31).
@@ -122,6 +128,8 @@ LANREC-47 and the writer's part of LANREC-48 (Misses and its exclusions) bind th
 
 ## Stored runs
 
+Decided by the head.
+
 A stored run is one span of a lane's stages, begun and added once; one workflow run may store several in sequence, and a lane may span several workflow runs. `aco lane-record begin` marks a run and `aco lane-record add` stores its record, both under the claim's id: the claim's runs file `runs/<claim-id>.json` of `refs/aco/state` (CAS-27, CAS-28), one file per live claim that has runs, which no command but these, `aco lane-record show` and a release reads. `<run>` is a run id, `<tip>` a full 40-digit commit sha, `<label>` the item as its storage names it (`#42`, `aco-xxxxxx`) or `lane <branch>`, and `<stage>` one of `build`, `review`, `fix`, `test`, `gate`. `<handover>` is the `aco handover` line of REL-41, by item or `--branch` for a lane claim, and `<claim>` names the claim a command works on: an `<item>`, or `--branch <branch>` for an issue-less or adopted lane; an `add` takes the item, if any, before its `<file>`.
 - LANREC-52: `aco lane-record begin <claim> --run <run> [--start-tip <tip>] [--json]` adds a begun entry and prints `BEGAN run <run> of <label>` (E-LANREC-12, E-LANREC-24).
 - LANREC-63: Another session refuses `only the holder may begin a run of <label>; take the claim over with <handover> (holder='…', this session='…')`, `add a run to` for an add (E-LANREC-13).
@@ -149,6 +157,8 @@ The runs file is `{"version": 1, "runs": [...]}` in begin order; an entry holds 
 
 ## Showing a lane
 
+Decided by the head.
+
 A lane's stored runs make a sequence in begin order, which `aco lane-record show` judges and sums; a run that was lost counts as unknown, never as zero.
 
 - LANREC-71: `aco lane-record show <claim> [--json]` prints the runs stored with the live claim, whether the lane is complete and the computed record (E-LANREC-15, E-LANREC-16).
@@ -174,6 +184,8 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 
 ## Releasing a lane with stored runs
 
+Decided by the head.
+
 - LANREC-90: A release of a claim whose runs file holds an entry (one with none is no stored runs) writes its routing trailers from those runs, never from a routing line or a file (E-LANREC-17).
 - LANREC-91: With stored runs and `--record <file>` a release refuses `<label> has stored runs, so aco computes its record from them; drop --record`, exit `2`, before it writes, in LANREC-96's order (E-LANREC-18).
 - LANREC-92: A release carries the runs file it read; a state whose file for the claim differs refuses LANREC-59's sentence, exit `2`, and its rerun reads the new runs; an unrelated write is applied over.
@@ -185,10 +197,14 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 
 ## Landing with stored runs
 
+Decided by the head.
+
 - LANREC-97: `aco land` judges the verdicts of the stored runs in run order, the last stored one where the newest run has none, as LANREC-38, 39 and 44 judge a file's; an unreadable file refuses as LANREC-62.
 - LANREC-98: With stored runs and `--record <file>` `aco land` refuses as LANREC-91; both refusals come after LANDCMD-50 and before any merge, on every path, and leave a queued pull request queued (E-LANREC-20).
 
 ## What a landing needs
+
+Decided by the head.
 
 - LANREC-99: `aco land` refuses a lane whose record, file or stored runs (LANREC-80), states no risk class: `the lane record states no risk class; record risk as material or normal`, exit `2` (E-LANREC-21).
 - LANREC-100: `aco land` refuses a claim without runs or `--record`: `<label> has no lane record (no stored runs, no --record), so no review is known to have judged <reviewed>`, nothing merged, enqueued or written.
@@ -197,6 +213,8 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - LANREC-103: A stored `risk` not `material` or `normal` is unreadable (LANREC-37): `aco land` refuses it as LANREC-62, `lane-record show` too, a release writes unknown figures (LANREC-93); nothing rewrites it.
 
 ## Failure
+
+Ruled by the operator.
 
 - LANREC-21: A figure that cannot be computed (no or unparsable routing line, an unreadable merge commit, a failed diff or forge read) has no line and never refuses, delays or changes the output of the release.
 - LANREC-22: A `production_paths` that is malformed refuses when the configuration is read, like every key of it (PIN-55, PIN-56), before any release writes; the record never softens that refusal.

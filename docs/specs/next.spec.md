@@ -100,9 +100,13 @@ other printable space are text.
 
 ## No actionable item
 
+Decided by the head.
+
 - NEXT-01: With nothing to pull, `next` prints `No actionable item.`, still followed by `parallel:`/`scope unknown:`/`close:`, exit `3`; `--json` is `{"ok": false, "reason": "nothing_actionable", ...}`.
 
 ## A work item action
+
+Decided by the head.
 
 - NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (NEXT-88), `Next: <item's own Next>`, `Run: aco start <n> --slug=<slug>` (title's slug, else id) from any checkout; exit `0` (E-NEXT-14).
 - NEXT-72: An item's score adds 20 per open dependent in any repository, counted as `unblocks_count` (`github`: the listing's count; `state-ref`: open `blocked_by` items); it ranks as `blocker`.
@@ -116,6 +120,8 @@ other printable space are text.
 - NEXT-23: A scopeless, sliceless item still qualifies as this action (`scope unknown`, NEXT-03); `claim`/`start`'s own precedence check reads a narrower rule (`docs/specs/claim.spec.md` CLM-23).
 
 ## Order
+
+Decided by the head.
 
 - NEXT-78: Every open item has one level, `critical`, `first` or `normal`; no configuration sets it.
 - NEXT-79: An item is `critical` when it carries the label `security`, `data` or `ci` (any case) or is a Bug, its own and never inherited along the container chain.
@@ -132,6 +138,8 @@ other printable space are text.
 `aco` reads only the label. The ruled line that a head names for it in the item's prose is the head's judgement, which `aco` does not check.
 
 ## A container's own action
+
+Ruled by the operator.
 
 - NEXT-05: A childless container with an undispatched `[[slice]]` row and no open blocker (NEXT-69) prints `cut_slice <label>: <title>` then `Next: aco cut <n>` (CUT-06), exit `0` (E-NEXT-03).
 - NEXT-27: Every argument an advice line prints inside a command is quoted for a POSIX shell, so it runs as printed: scope path `docs/my notes.md` prints `--scope='docs/my notes.md'`.
@@ -154,6 +162,8 @@ other printable space are text.
 
 ## `RECOVERY` and `SKIPPED`
 
+Ruled by the operator.
+
 - NEXT-08: Every other unworkable item is named once under a trailing `SKIPPED` block, `<label>: <reason>`; a container `next` itself recommends cutting or closing is left out of that list.
 - NEXT-26 (retired).
 - NEXT-47 (retired).
@@ -170,6 +180,8 @@ other printable space are text.
 
 ## `parallel:`
 
+Decided by the head.
+
 - NEXT-09: `parallel:` lists every further free item the walk placed, `<label> (<n> path[s])`, comma-joined, in board order, alongside the first action (see E-NEXT-05, E-NEXT-18).
 - NEXT-21: `parallel:` walks further qualifying actions in board order, skipping a close or recovery item outright, and holds none back for an overlap (see E-NEXT-05, E-NEXT-18).
 - NEXT-22: A candidate with a `scope` is placed whatever that scope meets; its `scope` is then met by the candidates after it (see E-NEXT-05, E-NEXT-18).
@@ -181,11 +193,15 @@ other printable space are text.
 
 ## `close:`
 
+Decided by the head.
+
 - NEXT-18: `close:` unions closable containers (no open child, no uncut row, not held by NEXT-73/76), NEXT-75's items, then recovery items, in board order, first-seen, whatever the first action (E-NEXT-06).
 - NEXT-19: `close:` never names a container the forge reports no recognized `kind` for (BOARD-08's own exclusion): such an item is read as ordinary, not as one with nothing left to do.
 - NEXT-20: `close:` prints `none` when no closable container, NEXT-75 item or recovery item exists.
 
 ## `--json`
+
+Ruled by the operator.
 
 - NEXT-11: A work-item action's `reason` is `work_item` (`ok: true`), adding `number`, `score`, `title`, `next`, `command`, `ruling_landings`/`ruling_old`/`ruling_hint` per NEXT-04 (E-NEXT-07).
 - NEXT-12: A cut proposal's `reason` is `"cut_slice"` (`ok: true`), the object adding `number`, `title`, `slice`, `cut_title`, `command` (see E-NEXT-07).
@@ -208,6 +224,8 @@ other printable space are text.
 
 ## Code built ahead of its caller
 
+Ruled by the operator.
+
 `docs/specs/ahead-of-caller.spec.md` owns the list and what makes an entry red; this section owns what `next` prints and carries.
 
 - NEXT-49: After `with head:`, before `SKIPPED`, text prints a line per red entry: `ahead of caller: <path>: item <item> <state> (<reason>)`, `<state>` per NEXT-55.
@@ -219,6 +237,8 @@ other printable space are text.
 - NEXT-55: `<state>` reads `is closed` for `closed`, `is not found or not accessible` for `missing`, `is a pull request` for `pull_request`, `is unreadable: <error>` for `unreadable`; open prints no line.
 
 ## Recurring audits
+
+Decided by the head.
 
 `.aco/board.toml` declares audits (PIN-58..62). An entry's *anchor* is the newest issue (`state-ref`: item) carrying its label, open or closed, whose body holds a line `audited through <sha>` once stripped; of several in one body the last counts. `<k>` counts the first-parent trunk landings after that commit, `<d>` the UTC days from its committer date to today.
 
@@ -239,6 +259,8 @@ other printable space are text.
 | `anchor_off_trunk` | the commit is not among the last 5000 first-parent landings, NEXT-66 | `<anchor> audited through <sha7>, which is not among the last 5000 landings on <trunk>` |
 
 ## --digest
+
+Decided by the head.
 
 - NEXT-89: `aco next --digest` prints a block per live claim (NEXT-90), then NEXT-96's and NEXT-97's lines and one blank line, then what plain `aco next` prints, with its exit (E-NEXT-28).
 - NEXT-90: A block opens `claim <subject>: <agent> (<role>)[, this session][, branch <branch>]`, `<subject>` `issue <label>` or `lane <branch>`, the branch part for an issue only, in claim id order.

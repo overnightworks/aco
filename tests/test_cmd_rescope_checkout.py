@@ -835,7 +835,7 @@ def test_rescope_judges_the_canonical_remotes_recorded_default_branch(
     branch: str,
     sentence: str,
 ) -> None:
-    """Spec: RESC-20, RESC-29. With `hub` canonical and
+    """Spec: RESC-04, RESC-20, RESC-29. With `hub` canonical and
     `origin/HEAD` naming `main`, a worktree on `hub`'s default branch is
     refused; without a recorded `hub/HEAD`, `rescope` refuses `default branch
     unknown` -- `origin/HEAD` never answers for `hub`."""

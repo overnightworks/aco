@@ -57,6 +57,7 @@ def test_serialize_and_parse_claim_toml_round_trips_a_quote_in_a_scope_path() ->
 
 
 def test_parse_claim_toml_rejects_an_unknown_key() -> None:
+    """Spec: CLAIM-06."""
     content = state_files.serialize_claim_toml(_sample_claim()) + 'comment = "stray"\n'
 
     with pytest.raises(protocol.MalformedStateTreeError, match="unknown keys"):
@@ -64,20 +65,22 @@ def test_parse_claim_toml_rejects_an_unknown_key() -> None:
 
 
 def test_parse_claim_toml_rejects_a_missing_required_key() -> None:
+    """Spec: CLAIM-07."""
     with pytest.raises(protocol.MalformedStateTreeError, match="is missing"):
         state_files.parse_claim_toml('claim_id = "a1"\n', key="issue-42", tip=_OTHER_TIP)
 
 
-def test_parse_claim_toml_rejects_a_malformed_commit_id() -> None:
-    content = state_files.serialize_claim_toml(_sample_claim()).replace(
-        str(CLAIM_BASE), "not-a-sha"
-    )
+@pytest.mark.parametrize("corrupted", [CLAIM_BASE, TIP], ids=["base", "opened-commit"])
+def test_parse_claim_toml_rejects_a_malformed_commit_id(corrupted: protocol.ObjectId) -> None:
+    """Spec: CLAIM-62."""
+    content = state_files.serialize_claim_toml(_sample_claim()).replace(str(corrupted), "not-a-sha")
 
     with pytest.raises(protocol.MalformedStateTreeError, match="malformed commit id"):
         state_files.parse_claim_toml(content, key="issue-42", tip=_OTHER_TIP)
 
 
 def test_parse_claim_toml_rejects_malformed_toml() -> None:
+    """Spec: CLAIM-63."""
     with pytest.raises(protocol.MalformedStateTreeError, match="malformed claim file"):
         state_files.parse_claim_toml("not = valid = toml\n", key="issue-42", tip=_OTHER_TIP)
 
@@ -106,18 +109,24 @@ def _claim_toml_content(**overrides: str) -> str:
     [
         pytest.param({"agent": "123"}, "must be non-empty text", id="agent-not-text"),
         pytest.param({"agent": '""'}, "must be non-empty text", id="agent-empty"),
+        pytest.param({"role": '""'}, "must be non-empty text", id="role-empty"),
+        pytest.param({"branch": '""'}, "must be non-empty text", id="branch-empty"),
+        pytest.param({"base": "5"}, "non-empty text", id="base-not-text"),
+        pytest.param({"opened_commit": "5"}, "non-empty text", id="opened-commit-not-text"),
         pytest.param({"scope": "[]"}, "non-empty list of text", id="scope-empty"),
         pytest.param({"scope": "[1]"}, "non-empty list of text", id="scope-not-text"),
         pytest.param({"claim_id": '"not valid!"'}, "invalid claim id", id="claim-id-invalid"),
     ],
 )
 def test_parse_claim_toml_rejects_a_malformed_field(overrides: dict[str, str], match: str) -> None:
+    """Spec: CLAIM-59, CLAIM-60, CLAIM-61."""
     content = _claim_toml_content(**overrides)
     with pytest.raises(protocol.MalformedStateTreeError, match=match):
         state_files.parse_claim_toml(content, key="issue-42", tip=_OTHER_TIP)
 
 
 def test_parse_claim_toml_rejects_a_non_text_whole_reason() -> None:
+    """Spec: CLAIM-63."""
     content = _claim_toml_content() + "whole_reason = 3\n"
 
     with pytest.raises(protocol.MalformedStateTreeError, match="must be text"):

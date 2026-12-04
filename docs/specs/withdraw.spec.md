@@ -20,6 +20,8 @@ left, never a withdrawn one.
 
 ## Behavior table
 
+Ruled by the operator.
+
 | state \ trigger | `aco withdraw ITEM --line N` | `aco withdraw ITEM --step --reason TEXT` | `--json` |
 |---|---|---|---|
 | an open option line | WITHDRAW-01, WITHDRAW-02 | — | WITHDRAW-03 |

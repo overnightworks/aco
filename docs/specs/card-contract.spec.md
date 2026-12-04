@@ -15,6 +15,8 @@
 
 ## The card
 
+Decided by the head.
+
 - CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `card_defects`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
 - CARD-02: `card_schema()` holds `text`, the option-line card keys and 2 to 4 `options`, each required as an open option line requires it, with `additionalProperties` false at both levels.
 - CARD-03: A card of only card keys has the defects of the same open option line in an item body, in that order, named under `card` instead of `expectation[<i>]` (see E-CARD-03).
@@ -26,6 +28,8 @@
 
 ## The ask arguments and answer
 
+Decided by the head.
+
 - CARD-09: `ask` arguments are exactly `repository`, `item`, `asked_by`, `asked_on` and `card`; another key is `unknown key <key>`, sorted, and a missing one `<key> is required`.
 - CARD-10: A wrong value prints `repository must be a string`, `item must be an integer` (a boolean too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
 - CARD-11: An `asked_by` that is no role as BODY-141 rules prints `asked_by must be one unpadded non-empty line of at most 512 characters` (see E-CARD-02).
@@ -35,6 +39,8 @@
 - CARD-15: Arguments and an answer written as JSON read back as equal records.
 
 ## The import
+
+Decided by the head.
 
 - CARD-16: Importing `aco.card_contract` adds only standard-library modules, aco's card grammar and the pure modules it imports: never a forge, store, process, command or third-party module.
 

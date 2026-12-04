@@ -96,9 +96,6 @@ def _add_reset_parser(commands: usage.Subcommands, name: str) -> None:
         "--confirm", action="store_true", help="perform the reset; omit for a dry run"
     )
     reset.add_argument(
-        "--no-export", action="store_true", help="skip the otherwise-mandatory bundle export"
-    )
-    reset.add_argument(
         "--export-dir",
         type=Path,
         metavar="DIR",

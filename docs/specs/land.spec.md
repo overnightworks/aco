@@ -105,6 +105,8 @@ order `merge`, `squash`, `rebase`.
 
 ## Preflight, read-only, in order
 
+Ruled by the operator.
+
 Every step here reads only: the local `refs/aco/state` reads are `store.peek_state` (CAS-49),
 never `fetch_state` -- this worktree's own fetch anchor and lineage stamp stay untouched by a
 preflight, refused or not, exactly as `reset`'s own read does. The first read comes right after
@@ -156,6 +158,8 @@ second is the claim check of LANDCMD-10.
 
 ## Merge, composed by `aco land`
 
+Decided by the head.
+
 - LANDCMD-12: `aco land` merges pinned to the head sha read during preflight, never an unpinned re-read, with the method LANDCMD-27 picks: a merge commit or one squash commit, never a rebase.
 - LANDCMD-27: `merge_method` `"merge"`/`"squash"` in `<path>` picks the method; else a squash if GitHub's allowed methods (LANDCMD-39) include one, else a merge commit (E-LANDCMD-27).
 - LANDCMD-39: GitHub's allowed methods are `allow_merge_commit`/`allow_squash_merge`/`allow_rebase_merge` (all three where withheld), narrowed by every rule on `<branch>` (LANDCMD-42).
@@ -177,6 +181,8 @@ second is the claim check of LANDCMD-10.
 
 ## Merge, through the merge queue
 
+Ruled by the operator.
+
 - LANDCMD-59: Where a `merge_queue` rule applies to the pull request's target branch, `aco land` queues it (LANDCMD-61..68) instead of LANDCMD-12; no flag or setting chooses, and it merges nothing directly.
 - LANDCMD-60: The preflight and the checkout check run unchanged before any write, the head pin included; the merge method (LANDCMD-27..28, LANDCMD-39..42) is the queue's own and is never read.
 - LANDCMD-61: After the checks passed, the body becomes the message LANDCMD-13, LANDCMD-34..36 compose, which the queue squash takes; a body already that message, apart from a trailing newline, is not written.
@@ -193,6 +199,8 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-70: LANDCMD-60's preflight follows LANDCMD-69's reads; the branch rules are read once, serving LANDCMD-42 without a queue; a failed read refuses as LANDCMD-46 (`its merge rules`, `its merge queue state`).
 
 ## Merge, through the quality door
+
+Ruled by the operator.
 
 The door is `quality merge`, which merges a pull request whose required `quality / verdict` is red after judging the gate itself (quality's `docs/runbooks/merge.md`). `<code>` is its exit status. LANDCMD-91 names the runbook until quality's restore-only mode (its Q1) exists to name instead.
 
@@ -220,6 +228,8 @@ The door is `quality merge`, which merges a pull request whose required `quality
 - LANDCMD-89: A rerun that finds the pull request merged runs no door (LANDCMD-18), whoever merged it.
 
 ## After the merge
+
+Decided by the head.
 
 - LANDCMD-15: A failed branch delete, fast-forward, or delegated `release --merged` prints `MERGED pull request #<n> as <sha>; follow-up incomplete: <step> (<error>); re-run aco land <n> --head <sha>`, exit `2`.
 - LANDCMD-26: LANDCMD-15's `<error>` is the failed step's own sentence (for `release`, the one `release --merged` would print, without `ERROR: `), display controls escaped as NEXT-37 shows them.

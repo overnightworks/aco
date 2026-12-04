@@ -75,7 +75,7 @@ test('a closed card offers Today to enlarge and one collapsed disclosure per opt
 	expect(screen.queryByText('Decided')).not.toBeInTheDocument();
 });
 
-test('opening an option shows its rows, opening another closes the first, opening it again closes all', async () => {
+test('ABRD-38: opening an option shows its rows, opening another closes the first, opening it again closes all', async () => {
 	render(OptionCard, { repo: 'songmaker', item: 1843, line: openCard(), saving: false });
 	const first = screen.getByRole('button', { name: /Song stays open/ });
 	const second = screen.getByRole('button', { name: /As today/ });

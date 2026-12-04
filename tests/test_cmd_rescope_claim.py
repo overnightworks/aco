@@ -260,6 +260,29 @@ def test_a_rescope_with_json_and_no_claim_on_the_item_refuses_as_a_failed_precon
     assert_no_item_body_written(served)
 
 
+def test_a_rescope_naming_another_claim_id_than_the_live_claims_refuses_and_changes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    bare_remote: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: CLAIM-16, RESC-14."""
+    standpoint = stand_in(standing=held_by_ada(("src",)))
+    served = serve_body(monkeypatch, complete_contract("Build it."))
+    tip = state_ref_tip(bare_remote)
+
+    result = run_cli(rescope_arguments("--add", NEW_FILE, "--claim-id", "not-the-claim"), capsys)
+
+    assert (result.status, result.stdout, result.stderr) == (
+        2,
+        "",
+        f"ERROR: issue #{ISSUE} has no active build claim\n",
+    )
+    assert state_ref_tip(bare_remote) == tip
+    assert claimed_here(standpoint).scope == ("src",)
+    assert_no_item_body_written(served)
+
+
 def test_a_rescope_that_names_neither_add_nor_drop_changes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,

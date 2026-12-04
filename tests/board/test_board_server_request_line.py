@@ -134,6 +134,7 @@ def test_every_answered_request_writes_one_request_line_with_its_outcome_status_
     expected: tuple[str, str | None, int, str],
     arrange: Callable[[BoardForge], None] | None,
 ) -> None:
+    """ABRD-180, ABRD-181."""
     if arrange is not None:
         arrange(repository)
 
@@ -151,6 +152,7 @@ def test_every_answered_request_writes_one_request_line_with_its_outcome_status_
 def test_a_connection_closed_before_a_request_line_writes_nothing(
     board: BoardClient, logged: LoggedLines
 ) -> None:
+    """ABRD-181."""
     board.send_raw(b"")
     wait_for_request_handlers()
 
@@ -160,6 +162,7 @@ def test_a_connection_closed_before_a_request_line_writes_nothing(
 def test_no_line_holds_the_token_a_path_a_query_or_a_header_value(
     board: BoardClient, logged: LoggedLines, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """ABRD-182."""
     secret_marker = b"marker-4f2a9"
     requests = [
         b"GET /api/board?t={token}&q=" + secret_marker + _HEADERS + _TOKEN_HEADER + b"\r\n",
@@ -220,6 +223,7 @@ class _FailingSource:
 def test_an_unexpected_exception_writes_a_failed_request_line_then_one_failure_line_in_its_trace(
     logged: LoggedLines, capsys: pytest.CaptureFixture[str], error: Exception
 ) -> None:
+    """ABRD-183."""
     with serving(_FailingSource(error)) as board:
         board.send_raw(_with_token(b"/api/board").replace(b"{token}", board.token.encode()))
         wait_for_request_handlers()
@@ -241,6 +245,7 @@ def test_an_unexpected_exception_writes_a_failed_request_line_then_one_failure_l
 def test_a_browser_leaving_mid_answer_reads_ok_with_the_status_sent_and_writes_no_failure_line(
     repository: BoardForge, logged: LoggedLines
 ) -> None:
+    """ABRD-184."""
     repository.put_item(42, item_body(open_option_entry()), title="Share page")
     browser_left, read_returned = threading.Event(), threading.Event()
     port = decision_port(repository)

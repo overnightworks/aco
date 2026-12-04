@@ -154,7 +154,7 @@ def test_a_card_post_stores_every_line_in_one_body_write(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """ABRD-64, ABRD-70, ABRD-77, ABRD-78, RULE-29: a stored ruling also proves
+    """ABRD-05, ABRD-64, ABRD-70, ABRD-77, ABRD-78, RULE-29: a stored ruling also proves
     aco took the card hash the board read, and the stored body passes `aco check`."""
     shown = show(_cards(*_CARDS[:count]))
     indexes = tuple(range(2, 2 + count))
@@ -454,7 +454,7 @@ def test_a_card_post_breaking_the_card_key_rules_is_refused_before_any_aco_call(
     change: Callable[[_Payload], _Payload],
     show: _Show,
 ) -> None:
-    """ABRD-81."""
+    """ABRD-05, ABRD-81."""
     listed = show()
     valid = {
         "repo": board.repo,

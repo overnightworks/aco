@@ -4,7 +4,7 @@
 recovery path over a broken or rewritten `refs/aco/state`, its own five-step
 shape owned start to finish by `docs/specs/ref-store-cas.spec.md` (CAS-39..46)
 along with the mandatory export and its bundle naming, the live-claim
-refusal, `--no-export`, and the bundle's own restore proof; this file owns
+refusal, and the bundle's own restore proof; this file owns
 the command's own argument shape, forge-freedom, and the exact per-step line
 for every state CAS-39..46 do not already spell out: an absent ref, a
 failed export, every shape a rejected remote delete can take, and a state
@@ -24,7 +24,6 @@ documents. `<repo>`/`<sha>`/`<tip>`/`<remote>` are the runner's own values;
 | `refs/aco/state` never existed on the remote | RESET-01, RESET-02 | RESET-03 |
 | a live claim exists | CAS-40, CAS-62..64 | CAS-40, CAS-62..64 |
 | ref present, no live claim | CAS-39 | CAS-41, CAS-43, CAS-44 |
-| `--no-export` | — | CAS-45 |
 | export destination already carries that bundle's name | — | CAS-42 |
 | the export write itself fails | — | RESET-04 |
 | a `--force-with-lease` delete rejected, ref unchanged | — | RESET-05 |
@@ -43,15 +42,21 @@ documents. `<repo>`/`<sha>`/`<tip>`/`<remote>` are the runner's own values;
 
 ## A canonical remote with no URL configured
 
+Decided by the head.
+
 - RESET-18: A canonical `<remote>` with no URL configured refuses `cannot determine the trunk: canonical remote '<remote>' is not configured`, exit `2`, before any read, export or write (see E-RESET-07).
 
 ## Before any ref exists
+
+Decided by the head.
 
 - RESET-01: `aco reset` against a remote that never carried `refs/aco/state` prints `would: nothing to export: refs/aco/state does not exist on <remote>` (see E-RESET-01).
 - RESET-02: That same run's second line is `would: nothing to delete on <remote>: refs/aco/state does not exist`, exit `0` (see E-RESET-01).
 - RESET-03: `aco reset --confirm` in that same state prints RESET-01/02's own two sentences without the `would:` prefix, then CAS-44's own steps still run unmodified (see E-RESET-01).
 
 ## A failed export or delete
+
+Ruled by the operator.
 
 - RESET-04: A bundle write failure -- an unwritable `--export-dir`, or any other write failure -- refuses `cannot export refs/aco/state at <tip> to <destination>: <detail>`, before any deletion (see E-RESET-02).
 - RESET-05: `--force-with-lease` rejected, tip unchanged, refuses `cannot delete refs/aco/state on <remote> (lease <tip>): <detail>`, naming `still present`, fix `re-run aco reset --confirm` (see E-RESET-05).
@@ -63,6 +68,8 @@ documents. `<repo>`/`<sha>`/`<tip>`/`<remote>` are the runner's own values;
 
 ## A schema this aco cannot read
 
+Ruled by the operator.
+
 - RESET-14: `aco reset` over a state whose schema this aco cannot read prints `schema <n> not readable by this aco; live claims unknown (--confirm needs --force-unreadable)`, then CAS-39's lines (see E-RESET-06).
 - RESET-15: `aco reset --confirm` over that state refuses with RESET-14's own sentence, exit `2`, before any export or deletion (see E-RESET-06).
 - RESET-16: `aco reset --confirm --force-unreadable` over that state exports its tip, deletes it with the lease, clears stamps, and bootstraps, exactly as CAS-41..44 (see E-RESET-06).
@@ -70,13 +77,15 @@ documents. `<repo>`/`<sha>`/`<tip>`/`<remote>` are the runner's own values;
 
 ## The command's own argument shape
 
-- RESET-10: `aco reset` followed by any argument outside `--confirm`/`--no-export`/`--export-dir`/`--force-unreadable`, abbreviations included (OUT-09), is refused by the parser before any read, as BOOT-02.
+Decided by the head.
+
+- RESET-10: `aco reset` followed by any argument outside `--confirm`/`--export-dir`/`--force-unreadable`, abbreviations included (OUT-09), is refused by the parser before any read, as BOOT-02.
 - RESET-11: `aco --repo OWNER/REPO reset` behaves exactly as with no `--repo`, forge-free like `aco bootstrap` (`docs/specs/bootstrap.spec.md` BOOT-03): a non-GitHub canonical remote is no error either.
 - RESET-12: `--export-dir` omitted writes the bundle under the repository's own parent directory, the default its own `--export-dir DIR` help text names.
 
 ## Never
 
-- `aco reset` never accepts `--json`: its own parser defines only `--confirm`, `--no-export`, `--export-dir`, and `--force-unreadable` (`docs/specs/output.spec.md`, the entry on commands that never gain `--json`).
+- `aco reset` never accepts `--json`: its own parser defines only `--confirm`, `--export-dir`, and `--force-unreadable` (`docs/specs/output.spec.md`, the entry on commands that never gain `--json`).
 - A rejected `--force-with-lease` delete never leaves the local ref deleted while the remote one survives: RESET-05..07 all raise before the local-delete step runs.
 - A remote-delete repair sentence never names a manual `--force-with-lease` command: RESET-05 and RESET-06 both name only re-running `aco reset --confirm` itself.
 - An export failure never leaves a bundle file at the destination path: the temporary file it was staged to is always removed on the way out.

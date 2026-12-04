@@ -8,6 +8,8 @@ across processes after the fact. It has no command of its own and changes no com
 
 ## Behavior table
 
+Decided by the head.
+
 | state \ trigger | a `gh` call ends | a line cannot be written |
 |---|---|---|
 | `gh` started | CALLS-01, CALLS-02, CALLS-03, CALLS-04, CALLS-05, CALLS-10, CALLS-11, CALLS-12, CALLS-13, CALLS-14, CALLS-15, CALLS-16 | CALLS-07 |

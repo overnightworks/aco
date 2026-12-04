@@ -172,7 +172,7 @@ def _finished(number: int, wall_seconds: int) -> ReleasedItem:
 def test_a_container_shows_its_lanes_left_and_the_range_in_seconds_with_its_samples(
     repository: BoardForge, board: BoardClient
 ) -> None:
-    """ABRD-140, ABRD-141, ABRD-144."""
+    """ABRD-145, ABRD-140, ABRD-141, ABRD-144."""
     repository.put_item(
         10,
         complete_contract("Build.", slice=slice_entries("S1")),

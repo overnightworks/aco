@@ -27,10 +27,10 @@
 "tests/test_cmd_land_after_merge_rerun.py" = 862
 "tests/test_cmd_land_preflight_claim.py" = 824
 "tests/test_cmd_rescope_checkout.py" = 1085
-"tests/test_cmd_reset.py" = 842
+"tests/test_cmd_reset.py" = 824
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5695
-"tests/test_store.py" = 3945
+"tests/test_store.py" = 3852
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66
@@ -102,54 +102,6 @@
 
 [spec_citations]
 uncited = [
-    "ABRD-04",
-    "ABRD-05",
-    "ABRD-108",
-    "ABRD-11",
-    "ABRD-110",
-    "ABRD-111",
-    "ABRD-12",
-    "ABRD-124",
-    "ABRD-13",
-    "ABRD-136",
-    "ABRD-138",
-    "ABRD-139",
-    "ABRD-14",
-    "ABRD-145",
-    "ABRD-156",
-    "ABRD-172",
-    "ABRD-178",
-    "ABRD-179",
-    "ABRD-180",
-    "ABRD-181",
-    "ABRD-182",
-    "ABRD-183",
-    "ABRD-184",
-    "ABRD-185",
-    "ABRD-187",
-    "ABRD-19",
-    "ABRD-191",
-    "ABRD-22",
-    "ABRD-23",
-    "ABRD-24",
-    "ABRD-26",
-    "ABRD-27",
-    "ABRD-38",
-    "ABRD-43",
-    "ABRD-62",
-    "ABRD-93",
-    "ABRD-94",
-    "ABRD-95",
-    "ABRD-96",
-    "BOARD-01",
-    "BOARD-08",
-    "BOARD-11",
-    "BOARD-12",
-    "BOARD-13",
-    "BOARD-14",
-    "BOARD-26",
-    "BOARD-43",
-    "BOARD-57",
     "CAS-02",
     "CAS-04",
     "CAS-05",
@@ -190,31 +142,6 @@ uncited = [
     "CAS-83",
     "CAS-84",
     "CAS-85",
-    "CLAIM-02",
-    "CLAIM-04",
-    "CLAIM-06",
-    "CLAIM-07",
-    "CLAIM-12",
-    "CLAIM-16",
-    "CLAIM-17",
-    "CLAIM-19",
-    "CLAIM-21",
-    "CLAIM-22",
-    "CLAIM-23",
-    "CLAIM-28",
-    "CLAIM-30",
-    "CLAIM-49",
-    "CLAIM-51",
-    "CLAIM-52",
-    "CLAIM-56",
-    "CLAIM-57",
-    "CLAIM-59",
-    "CLAIM-60",
-    "CLAIM-61",
-    "CLAIM-62",
-    "CLAIM-63",
-    "CLAIM-70",
-    "CLAIM-76",
     "ITEM-01",
     "ITEM-02",
     "ITEM-03",
@@ -283,9 +210,6 @@ uncited = [
     "REL-52",
     "REL-56",
     "REL-73",
-    "RESC-04",
-    "RESC-09",
-    "RESC-11",
 ]
 
 [test_twins]

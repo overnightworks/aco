@@ -28,6 +28,8 @@ append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (O
 
 ## Reading the lanes
 
+Ruled by the operator.
+
 - STATS-01: The command walks the first-parent history of the checkout's `refs/aco/state` once; every commit that records a lane (STATS-12) is one lane. It changes no ref, file or claim (see E-STATS-01).
 - STATS-02: `FROM..TO` takes two `YYYY-MM-DD` days and selects the lanes whose release commit is dated from FROM to TO, both days inclusive, by UTC calendar day (see E-STATS-01).
 - STATS-03: `tag:NAME` selects the lanes whose record states `lane_experiment: NAME`; NAME is 1 to 40 lowercase letters, digits and `-` (see E-STATS-01).
@@ -36,6 +38,8 @@ append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (O
 - STATS-15: A repository whose state ref does not exist, or holds no recorded lane, prints both groups with `lanes 0`, exit `0` (see E-STATS-02).
 
 ## The figures
+
+Ruled by the operator.
 
 - STATS-06: Text prints group A, then group B; each starts `<A|B> <group>: lanes <n> (landed <n>, abandoned <n>)`, `<group>` as the argument selected it (see E-STATS-01).
 - STATS-07: Each group then prints the lines `  <figure>: median <m>, n <n>, unknown <u>` for `wall_seconds`, `fix_rounds`, `blocking`, `files`, `added` and `deleted`, in that order (see E-STATS-01).
@@ -59,6 +63,8 @@ append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (O
 
 ## `--json`
 
+Decided by the head.
+
 - STATS-11: Success is `{"ok": true, "reason": "compared", "a": <group>, "b": <group>}`; a group has `group`, `lanes`, `outcomes`, `figures` (`median` `null` if unknown, `n`, `unknown`), `stages` and `risks`.
 - STATS-26: `risks` lists the blocks as `{risk, lanes, outcomes, stages}`, `risk` `null` for `(none)`; `stages` maps a stage to `fix_rounds` and `misses`, each `{total, n, unknown}`, `total` `null` if unknown.
 - STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, its order meaningless as STATS-21's, and `leak` and `recuts` each as `{total, n, unknown}`, `total` `null` if unknown.
@@ -67,6 +73,8 @@ append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (O
 - STATS-41: `--json` adds to each block, after `stages`, `lanes_with_miss` and `lanes_with_miss_not_ci`, each `{total, n, unknown}` as STATS-26 shapes a total, `total` `null` if unknown.
 
 ## Refusals
+
+Decided by the head.
 
 - STATS-05: A group that is neither form refuses `group <text> must be FROM..TO as YYYY-MM-DD days or tag:NAME`, exit `2`, `invalid_usage` (see E-STATS-03).
 - STATS-16: A range with an impossible day refuses `group <text> holds an impossible day`, one that ends before it starts `group <text> ends before it starts`; exit `2`, `invalid_usage`.

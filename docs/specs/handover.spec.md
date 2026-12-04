@@ -17,6 +17,8 @@ its storage names it: `#<n>` under `storage = "github"`, the item id under
 
 ## Behavior table
 
+Ruled by the operator.
+
 | state \ trigger | `aco handover ITEM --from AGENT --reason TEXT` | `--json` |
 |---|---|---|
 | `AGENT` holds the item's claim | HANDOVER-01..HANDOVER-05, HANDOVER-15 | HANDOVER-12 |

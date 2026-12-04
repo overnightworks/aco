@@ -4,6 +4,8 @@ This is the recording of a real surface that a card may show (the operator's pre
 
 ## Behavior table
 
+Decided by the head.
+
 | state \ trigger | `aco recording add FILE` | `--json` |
 |---|---|---|
 | a WebM or MP4 file not yet stored | RECORDING-01, RECORDING-02 | RECORDING-04 |
