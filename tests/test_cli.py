@@ -7282,13 +7282,10 @@ def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
     assert parsed.scope is None
 
 
-def test_cli_claim_role_argparse_default_unchanged_and_release_parses_its_outcome() -> None:
+def test_cli_claim_role_argparse_default_unchanged() -> None:
     claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py"])
-    released = issue_claim.parser().parse_args(["release", "42", "--merged", "12"])
 
     assert claimed.role == cmd_claim.DEFAULT_CLAIM_ROLE
-    assert released.merged == "12"
-    assert released.abandoned is None
 
 
 def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
@@ -9489,10 +9486,30 @@ def test_release_abandoned_prints_no_freed_or_next_lines(
             id="docs-abandoned",
         ),
         pytest.param(LANE_BRANCH, "Ada", True, None, ("--merged", "12"), 0, id="docs-merged"),
-        pytest.param("dependabot/x", "Ada", True, None, ("--abandoned", "R"), 0, id="1"),
-        pytest.param("dependabot/x", "Bob", True, None, ("--abandoned", "R"), 2, id="2"),
-        pytest.param("dependabot/x", "Ada", False, None, ("--abandoned", "R"), 0, id="4"),
-        pytest.param("dependabot/x", "Ada", True, 42, ("--abandoned", "R"), 0, id="7"),
+        pytest.param(
+            "dependabot/x",
+            "Ada",
+            True,
+            None,
+            ("--abandoned", "R"),
+            0,
+            id="holder-releases-dependabot-lane",
+        ),
+        pytest.param(
+            "dependabot/x", "Bob", True, None, ("--abandoned", "R"), 2, id="other-agent-refused"
+        ),
+        pytest.param(
+            "dependabot/x", "Ada", False, None, ("--abandoned", "R"), 0, id="branch-from-checkout"
+        ),
+        pytest.param(
+            "dependabot/x",
+            "Ada",
+            True,
+            42,
+            ("--abandoned", "R"),
+            0,
+            id="issue-with-explicit-branch",
+        ),
     ],
 )
 def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(

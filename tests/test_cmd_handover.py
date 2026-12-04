@@ -115,7 +115,7 @@ def test_the_state_ref_commit_names_both_agents_and_the_reason(
     assert f"intent: handover\nfrom: {PREDECESSOR}\nto: {SUCCESSOR}\nreason: {REASON}\n" in message
 
 
-def test_the_new_holder_rescopes_and_releases_without_an_override(
+def test_the_new_holder_rescopes_and_releases_the_claim(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: HANDOVER-05."""
@@ -426,7 +426,7 @@ def test_a_lane_handover_makes_the_acting_session_the_holder_in_one_recorded_tra
     assert behind == parent
 
 
-def test_the_new_holder_rescopes_and_releases_a_lane_without_an_override(
+def test_the_new_holder_rescopes_and_releases_a_lane(
     stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: HANDOVER-18."""
