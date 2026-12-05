@@ -29,6 +29,9 @@ from aco import checkout, policy
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
+
+
 CUT_BODY = complete_contract("Claim #72.") + "\n\n## Schnitt\n\n**Scheibe 1: Title**\n"
 UNCUT_BODY = complete_contract("Claim #72.") + "\n\n## Schnitt\n\nNo slices yet.\n"
 

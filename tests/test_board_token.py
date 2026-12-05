@@ -9,6 +9,8 @@ import pytest
 
 from aco.board_token import MalformedTokenFileError, board_token, token_path
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("environment", "expected_relative_to_tmp"),

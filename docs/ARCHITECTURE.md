@@ -307,7 +307,10 @@ and response warnings), and a writer port passed to every command.
 `docs/specs/` owns each command's behaviour, with criterion IDs that tests
 cite. CI is the gate; its `quality` job runs the fleet quality gate,
 whose ratchets over `quality/baseline.toml` let size and complexity shrink
-but not grow.
+but not grow. The core runs no command: the `core-imports-no-adapter` contract
+keeps it from importing an adapter, and a test that reaches an adapter carries
+`integration`, or `imports_adapter` when its subject is core, counted in the
+baseline.
 
 ## Constraints and reasons
 

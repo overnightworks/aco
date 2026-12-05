@@ -14,6 +14,8 @@ import pytest
 from cli_fixtures import real_git, real_repository_with_bare_remote, sealed_git_environment
 from network_guard import GIT_ALLOW_PROTOCOL_ENV, UNREACHABLE_GH_HOST
 
+pytestmark = pytest.mark.imports_adapter
+
 _PROJECT_CONFIGURATION = Path(__file__).parent.parent / "pyproject.toml"
 
 _ASSERT_GIT_REFUSES_HTTPS = """

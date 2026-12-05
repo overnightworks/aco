@@ -10,6 +10,9 @@ from option_cards import open_option_entry, ruled_line
 
 from aco import earlier_rulings, expectations, forge
 
+pytestmark = pytest.mark.imports_adapter
+
+
 TRACKED = ("owner/a", "owner/b")
 ASKED = earlier_rulings.LineKey("owner/a", 1, 1)
 

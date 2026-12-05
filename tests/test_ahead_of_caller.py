@@ -5,6 +5,9 @@ import pytest
 
 from aco import ahead_of_caller, forge, github
 
+pytestmark = pytest.mark.integration
+
+
 VALID_ENTRY = 'path = "src/token.py"\nitem = "#12"\nreason = "token helper"\n'
 
 

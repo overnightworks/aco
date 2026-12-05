@@ -11,6 +11,9 @@ from store_fixtures import STATE_WITH_TIP, claim_intent
 
 from aco import protocol
 
+pytestmark = pytest.mark.imports_adapter
+
+
 CLAIM_ID = protocol.ClaimId("a1")
 OTHER_CLAIM_ID = protocol.ClaimId("b2")
 FIRST_OID = protocol.ObjectId("d" * 40)

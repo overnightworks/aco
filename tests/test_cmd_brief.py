@@ -25,6 +25,9 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import forge, protocol, workboard
 
+pytestmark = pytest.mark.integration
+
+
 ITEM = 258
 LANE_BRANCH = "codex/issue-258-brief"
 BODY = "The item's own body."

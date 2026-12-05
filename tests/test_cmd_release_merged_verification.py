@@ -18,6 +18,9 @@ from merged_release import MergedPullRequest, arrange_merged_pull_request, state
 from aco import forge, github, protocol
 from aco.workboard import MergeMethod
 
+pytestmark = pytest.mark.integration
+
+
 LANE_BRANCH = "docs/tidy-readme"
 OLD_LANE_BRANCH = "codex/issue-72-old"
 UNCLAIMED_LANE_BRANCH = "docs/unclaimed"

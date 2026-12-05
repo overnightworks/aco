@@ -9,6 +9,8 @@ import pytest
 from aco import forge, protocol
 from aco.state_board import ItemWriter, StateRefBoard
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize("write", ["add_label", "remove_label"])
 def test_a_state_ref_board_refuses_to_write_a_label(write: str) -> None:

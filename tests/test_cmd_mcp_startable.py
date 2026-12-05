@@ -26,7 +26,10 @@ from mcp_lines import call_line, serve_mcp
 from aco import workboard
 from aco.body import ItemKind
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+    pytest.mark.integration,
+]
 
 _READ_STARTABLE = call_line(1, "read_startable")
 

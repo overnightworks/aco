@@ -14,6 +14,9 @@ from claim_worktrees import (
     serve_item,
 )
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py", "src/work.py", "LICENSE", "tests/adapters/test_claim_cli.py")
 
 

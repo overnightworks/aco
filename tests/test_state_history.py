@@ -19,6 +19,8 @@ from store_fixtures import (
 
 from aco import process, protocol, state_history, store
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture(autouse=True)
 def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:

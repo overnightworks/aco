@@ -19,6 +19,9 @@ from option_cards import (
     serve_item,
 )
 
+pytestmark = pytest.mark.integration
+
+
 CHOSEN_OPTIONS = {
     "A": (
         "Song bleibt offen",

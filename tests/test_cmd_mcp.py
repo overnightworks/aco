@@ -39,7 +39,10 @@ _WAIT_SECONDS = 30
 _CARD = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
 
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+    pytest.mark.integration,
+]
 
 
 @dataclass

@@ -17,6 +17,9 @@ from aco.body import (
 )
 from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
 
+pytestmark = pytest.mark.imports_adapter
+
+
 ITEM_ID = "aco-8f3a2c"
 
 

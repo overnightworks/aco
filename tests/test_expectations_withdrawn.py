@@ -30,6 +30,9 @@ from option_cards import (
 
 from aco import body, expectations
 
+pytestmark = pytest.mark.imports_adapter
+
+
 WITHDRAWN_TEXT = "Soll der Song offen bleiben?"
 
 

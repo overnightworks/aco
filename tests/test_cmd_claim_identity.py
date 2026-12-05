@@ -18,6 +18,9 @@ from claim_worktrees import (
 )
 from cli_fixtures import AGENT_IDENTITY_ENV_NAMES, set_agent_identity_env
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py",)
 
 

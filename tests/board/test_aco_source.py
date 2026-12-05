@@ -16,6 +16,9 @@ from aco import forge
 from aco.board.aco_source import WRITTEN_OVER_NOTE
 from aco.board.board import LINE_CHANGED
 
+pytestmark = pytest.mark.integration
+
+
 _ITEM = 12
 _OTHER_ITEM = 42
 _WITHDRAWN = {"text": "Taken back.", "withdrawn_on": date(2026, 10, 2)}

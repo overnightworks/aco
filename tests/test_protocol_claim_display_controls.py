@@ -12,6 +12,9 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import body, forge, protocol
 
+pytestmark = pytest.mark.imports_adapter
+
+
 ITEM = 417
 STORED_AGENT = "Bo\u202eb"
 STORED_ROLE = "bu\x9bilder"

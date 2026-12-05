@@ -10,6 +10,8 @@ from lane_record_runs_world import END_TIP, FIRST_RUN, World, add_arguments, beg
 from aco import lane_runs
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def world(lane_record_runs_world: World) -> World:

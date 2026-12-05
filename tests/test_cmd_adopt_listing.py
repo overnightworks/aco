@@ -5,6 +5,8 @@ import pytest
 from adoption_world import AdoptionWorld, adopt
 from cli_fixtures import ADOPTED_PULL_REQUEST
 
+pytestmark = pytest.mark.integration
+
 
 def test_adopt_refuses_a_listing_whose_head_moved_while_the_files_were_listed(
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str]

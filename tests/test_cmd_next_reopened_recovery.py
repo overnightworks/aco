@@ -12,6 +12,9 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import workboard
 
+pytestmark = pytest.mark.integration
+
+
 ITEM = 90
 MERGED_AT = datetime(2026, 8, 20, tzinfo=UTC)
 ONE_HOUR = timedelta(hours=1)

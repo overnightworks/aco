@@ -28,7 +28,7 @@ from option_cards import (
 
 from aco import body, github, store, workboard
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
 ROLE_CARD = {**open_option_entry("Open decision 0."), "asked_by": "chief"}
 

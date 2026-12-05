@@ -12,6 +12,9 @@ from merged_release import arrange_merged_pull_request
 
 from aco import body, protocol, workboard
 
+pytestmark = pytest.mark.integration
+
+
 PARENT = 79
 ANOTHER_REPOSITORY = "example/elsewhere"
 

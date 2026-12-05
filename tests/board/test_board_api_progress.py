@@ -3,6 +3,7 @@ and a fake forge (docs/specs/serve.spec.md, ABRD-131 to ABRD-137)."""
 
 from typing import Any, cast
 
+import pytest
 from aco_board_fixtures import BoardClient
 from board_fixtures import OPERATOR_WAIT, complete_contract, slice_entries
 from board_forge import (
@@ -18,6 +19,9 @@ from board_forge import (
 from aco.body import ItemKind
 from aco.lane_record import LaneOutcome, LaneRecord
 from aco.routing_line import RoutingLine
+
+pytestmark = pytest.mark.integration
+
 
 STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
 

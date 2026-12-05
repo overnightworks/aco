@@ -22,6 +22,9 @@ from option_cards import returned_option_entry
 
 from aco import forge, protocol, workboard
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/work.py",)
 CLAIMED_SCOPE = ("src/work.py",)
 TOP_SCOPE = ["src/top.py"]

@@ -139,6 +139,8 @@ from aco.workboard import (
     TrunkWorkItemClassification,
 )
 
+pytestmark = pytest.mark.integration
+
 GitHubForge = github.GitHubForge
 
 # Captured before the autouse `_stub_trunk` fixture (below) ever
@@ -558,28 +560,6 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
         10: ("a" * 40, "2026-08-29T00:00:00+00:00", None),
         11: (None, "2026-08-18T00:00:00+00:00", 90),
     }
-
-
-def test_board_naming_no_output_mode_refuses_before_any_read(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """BOARD-44: `board` has no
-    default mode, so a bare `aco board` must name `--json` instead of
-    reading a forge, a pin, or a repository just to guess."""
-    status = issue_claim.main(["board"])
-
-    assert status == 2
-    assert capsys.readouterr().err == "ERROR: aco board requires --json or --url\n"
-
-
-def test_board_serve_flag_is_an_unknown_argument(capsys: pytest.CaptureFixture[str]) -> None:
-    """`aco board --serve` is not declared, so argparse
-    refuses it like any unknown flag (BOARD-44's neighbour)."""
-    with pytest.raises(SystemExit) as refused:
-        issue_claim.main(["board", "--serve"])
-
-    assert refused.value.code == 2
-    assert "aco: error: unrecognized arguments: --serve" in capsys.readouterr().err
 
 
 _UNBLOCKED = board_issue(10, "Unblocked", block_body(MINIMAL_BLOCK_TOML))

@@ -21,6 +21,9 @@ from store_fixtures import publish_claims_from_a_second_clone
 from aco import body, forge, store, workboard
 from aco.workboard import ChildItem, ChildState, Issue
 
+pytestmark = pytest.mark.integration
+
+
 LANE_BRANCH = "codex/issue-72-claims"
 NESTED = 299
 NESTED_LANE_BRANCH = "codex/issue-299-nested-epic"

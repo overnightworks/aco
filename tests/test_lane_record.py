@@ -43,6 +43,9 @@ from aco.lane_record import (
 from aco.lane_record_file import parse_record_file
 from aco.routing_line import parse_routing_line
 
+pytestmark = pytest.mark.integration
+
+
 ROUTING_TRAILERS = (
     "lane_build: sonnet-5.5/high",
     "lane_fix: none",

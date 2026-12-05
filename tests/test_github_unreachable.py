@@ -5,6 +5,8 @@ from fake_gh import FakeGh, Resource
 
 from aco import forge, github
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     "gh_output",

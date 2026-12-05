@@ -16,6 +16,9 @@ from store_fixtures import item_record, path_without_gh, push_item_tree
 
 from aco import body, forge, items, store, workboard
 
+pytestmark = pytest.mark.integration
+
+
 CONTAINER = 79
 OLD_CHILD = 801
 FOREIGN_CHILD = 950

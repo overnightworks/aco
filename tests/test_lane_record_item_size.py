@@ -16,6 +16,9 @@ from merged_release import (
 
 from aco import body, forge, protocol, store, workboard
 
+pytestmark = pytest.mark.integration
+
+
 LANE_BRANCH = "docs/tidy-readme"
 
 

@@ -20,6 +20,9 @@ from option_cards import ruled_card
 
 from aco import forge, item_attempt
 
+pytestmark = pytest.mark.integration
+
+
 RUNNING_ATTEMPT = 'tried = "A top role."\nbefore = "none"\n'
 BY_CHAT = ruled_card(('via = "board"', 'via = "chat"'))
 SERVED_BODY = attempt_beside_lines(RUNNING_ATTEMPT, BY_CHAT, ruled_card())

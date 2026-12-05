@@ -18,6 +18,9 @@ from aco.board.ports import DecisionResult, DecisionStatus
 from aco.decide import Committed
 from aco.expectations import WithdrawnLine
 
+pytestmark = pytest.mark.integration
+
+
 _ITEM = 7
 _TITLE = "Share page"
 

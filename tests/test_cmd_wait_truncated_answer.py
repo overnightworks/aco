@@ -25,7 +25,7 @@ BAD_GATEWAY_HEAD = (
 )
 HEAD_LINES = ("X-Xss-Protection", "HTTP/2.0", "Content-Type")
 
-pytestmark = pytest.mark.usefixtures("frozen_wait_world")
+pytestmark = [pytest.mark.usefixtures("frozen_wait_world"), pytest.mark.integration]
 
 
 REPOSITORY_NEWEST = "per_page=1"
