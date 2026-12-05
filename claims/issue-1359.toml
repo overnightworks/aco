@@ -1,8 +1,0 @@
-claim_id = "7b2a69e2ccb743058fa4de4ef021dff3"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "1f9c03b9c5973a7c1c7894051bdb9e14a4d558f3"
-branch = "claude/issue-1359-next-digest-names-untyped-items"
-scope = ["docs/specs/next.spec.md", "quality/baseline.toml", "src/aco/board_caller.py", "src/aco/cmd_next.py", "src/aco/next_digest.py", "tests/test_cmd_next_digest.py", "tests/test_cmd_next_digest_state_ref.py"]
-opened_commit = "aaffa08e696188b5f2b538214cf6e1bd1fc4865f"
-whole_reason = "The digest line, its JSON field, its spec sentences and their tests are one behaviour."
