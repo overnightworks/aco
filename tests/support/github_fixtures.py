@@ -9,8 +9,9 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY, board_issue
+from board_fixtures import REPOSITORY, board_issue, searchless
 from cli_fixtures import (
+    FROZEN_CLI_NOW,
     GITHUB_REMOTE_URL,
     CliRun,
     add_lane_worktree,
@@ -27,7 +28,17 @@ from store_fixtures import (
     state_ref_tip,
 )
 
-from aco import ahead_of_caller, body, cmd_land_door, forge, github, protocol, store, workboard
+from aco import (
+    ahead_of_caller,
+    body,
+    cmd_land_door,
+    forge,
+    github,
+    protocol,
+    session,
+    store,
+    workboard,
+)
 from aco.workboard import IssueDependency, MergeMethod
 
 WORK_ITEM_ISSUE = 72
@@ -498,6 +509,24 @@ def assert_github_world(github_clone: Path, bare_remote: Path) -> None:
         == f"{main}\trefs/heads/main\n"
     )
     assert state_ref_tip(bare_remote) is None
+
+
+@pytest.fixture
+def github_world(github_clone: Path, bare_remote: Path) -> Path:
+    """The checkout and bare remote of a GitHub-hosted board, asserted to be
+    a consistent world; a module that only needs the check ignores the path."""
+    assert_github_world(github_clone, bare_remote)
+    return github_clone
+
+
+@pytest.fixture
+def frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The run's clock, `RunContext.today`, reads the frozen day; nothing else is patched."""
+    monkeypatch.setattr(
+        session,
+        "run_context",
+        lambda repo: searchless(repo, build_forge=session.build_forge, today=FROZEN_CLI_NOW.date),
+    )
 
 
 LANDING_DEFAULT_BRANCH = "main"

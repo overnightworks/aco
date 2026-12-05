@@ -8,7 +8,6 @@ there, and reads it into the exact same shapes the GitHub adapter would)
 is proven against a real object database, not an invented one.
 """
 
-import hashlib
 import io
 import json
 import re
@@ -58,6 +57,7 @@ from store_fixtures import (
     LANE_BRANCH,
     claim_intent,
     enter_claim_lane,
+    fake_object_id,
     item_record,
     path_without_gh,
     push_item_tree,
@@ -644,20 +644,14 @@ class _UnusedItemWriter:
         )
 
 
-def _fake_oid(seed: str) -> protocol.ObjectId:
-    """A well-formed 40-character git object id, deterministic in `seed` --
-    stands in for a real blob oid in the ad hoc scenarios below that never
-    push their bytes through real git: only its shape, never
-    its actual content-addressing, matters to a test that never writes."""
-    return protocol.ObjectId(hashlib.sha1(seed.encode()).hexdigest())  # noqa: S324 - a git object id is SHA-1 by definition
-
-
 def _item_oids(item_files: Mapping[str, bytes]) -> dict[str, protocol.ObjectId]:
     """Fabricated oids keyed as `store` keys `ClaimState.items`: only the
     file names that name an item."""
     named = {filename: protocol.item_id_of_filename(filename) for filename in item_files}
     return {
-        item_id: _fake_oid(filename) for filename, item_id in named.items() if item_id is not None
+        item_id: fake_object_id(filename)
+        for filename, item_id in named.items()
+        if item_id is not None
     }
 
 
@@ -1799,7 +1793,7 @@ class TestStateRefBoardAtomicLanding:
         self, state_ref_board: StateRefBoard
     ) -> None:
         write = state_ref_board.prepare_landing(CHILD_B_NUMBER)
-        committed_oid = _fake_oid("landed")
+        committed_oid = fake_object_id("landed")
 
         state_ref_board.mark_landed(write, committed_oid)
 

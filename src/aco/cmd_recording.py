@@ -1,13 +1,12 @@
 """The `recording` command (`docs/specs/recording.spec.md`): a recording of a real surface is
 stored on this machine under its digest."""
-# ruff: noqa: T201 - the recording command writes its result line to stdout
 
 import argparse
 import os
 from enum import StrEnum
 from pathlib import Path
 
-from . import recordings, report, repositories, usage
+from . import recordings, report, repositories, terminal, usage
 from .session import RunContext
 
 
@@ -37,5 +36,5 @@ def run(parsed: argparse.Namespace, _context: RunContext) -> int:
     if parsed.json:
         report.emit_json(True, _AddReason.ADDED, digest=digest)
     else:
-        print(digest)
+        terminal.say(digest)
     return 0

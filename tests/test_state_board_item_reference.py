@@ -1,11 +1,10 @@
 """The state-ref adapter's single-item read."""
 
-import hashlib
 from pathlib import Path
 
 import pytest
 from board_fixtures import block_body
-from store_fixtures import item_record
+from store_fixtures import fake_object_id, item_record
 
 from aco import forge, items, protocol, workboard
 from aco.body import render_block
@@ -41,10 +40,7 @@ def _board(item_files: dict[str, bytes]) -> StateRefBoard:
         repository=forge.RepositoryId("file", ("acme",), "items"),
         default_branch="main",
         item_files=item_files,
-        item_oids={
-            name.removesuffix(".md"): protocol.ObjectId(hashlib.sha1(b"item").hexdigest())  # noqa: S324 - a git object id is SHA-1 by definition
-            for name in item_files
-        },
+        item_oids={name.removesuffix(".md"): fake_object_id("item") for name in item_files},
         writer=_ReadOnlyWriter(),
     )
 

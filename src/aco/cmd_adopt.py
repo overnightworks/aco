@@ -1,6 +1,5 @@
 """Adopting a pull request (`docs/specs/adopt.spec.md`), run by `aco start --pr`: checks
 the pull request, builds its lane, claims it exclusively and writes its `No-Item:` line."""
-# ruff: noqa: T201 - adopting writes its result lines to stdout
 
 import argparse
 import os
@@ -16,6 +15,7 @@ from . import (
     policy,
     protocol,
     report,
+    terminal,
     workboard,
 )
 from .session import RunContext
@@ -147,7 +147,7 @@ def _write_the_body(adoption: _Adoption, left_body: str, *, replacing: str) -> N
 def _print_declaration(adoption: _Adoption) -> None:
     detail = adoption.detail
     classification = workboard.NoItemClassification(adoption.kind)
-    print(workboard.pull_request_declaration(detail.number, detail.author, classification))
+    terminal.say(workboard.pull_request_declaration(detail.number, detail.author, classification))
 
 
 def _leave_the_line(adoption: _Adoption, *, resumed: bool) -> None:
@@ -210,7 +210,9 @@ def _resume(adoption: _Adoption, holder: policy.HolderResume) -> int:
     """ADOPT-26: the holder's rerun builds and claims nothing; it writes the
     line only when it is missing."""
     claim = holder.claim
-    print(f"CLAIMED {workboard.claim_subject(claim, adoption.context.storage)}: {claim.claim_id}")
+    terminal.say(
+        f"CLAIMED {workboard.claim_subject(claim, adoption.context.storage)}: {claim.claim_id}"
+    )
     _leave_the_line(adoption, resumed=True)
     return 0
 

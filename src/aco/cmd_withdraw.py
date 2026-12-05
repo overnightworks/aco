@@ -1,17 +1,15 @@
 """The `withdraw` command (`docs/specs/withdraw.spec.md`): a head takes back its own
 expectation line before anyone has ruled it, or its own step."""
-# ruff: noqa: T201 - the withdraw command writes its result line to stdout
 
 import argparse
 import os
-import sys
 from collections.abc import Sequence
 from datetime import date
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from . import body, decide, expectations, protocol, report, usage, workboard
+from . import body, decide, expectations, protocol, report, terminal, usage, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -118,7 +116,7 @@ def _emit_withdrawn(
         )
         return
     noun = "line" if len(indexes) == 1 else "lines"
-    print(
+    terminal.say(
         f"WITHDRAWN {workboard.item_label(committed.number, storage)} {noun} "
         f"{', '.join(map(str, indexes))}; {committed.open_remaining} line(s) still open"
     )
@@ -159,7 +157,7 @@ def _emit_step_withdrawn(
     withdrawn: decide.StepWithdrawn, number: int, storage: body.Storage, *, as_json: bool
 ) -> None:
     if withdrawn.label_note is not None:
-        print(f"WARNING: {withdrawn.label_note}", file=sys.stderr)
+        terminal.warn(f"WARNING: {withdrawn.label_note}")
     if as_json:
         note = {} if withdrawn.label_note is None else {"note": withdrawn.label_note}
         report.emit_json(
@@ -171,7 +169,7 @@ def _emit_step_withdrawn(
             **note,
         )
         return
-    print(f"WITHDRAWN {workboard.item_label(number, storage)} step")
+    terminal.say(f"WITHDRAWN {workboard.item_label(number, storage)} step")
 
 
 def _withdraw_step(parsed: argparse.Namespace, context: RunContext) -> int:
