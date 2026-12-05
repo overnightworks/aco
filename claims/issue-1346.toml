@@ -1,0 +1,8 @@
+claim_id = "60a5c19ef54d4cc2ae639821a647c98f"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "b44da20256eff26989f1edb2157014e398cdb633"
+branch = "claude/issue-1346-rel-lanrec-land-mcp-and-abrd-citations-p"
+scope = ["docs/specs", "quality/baseline.toml", "tests"]
+opened_commit = "bc3bec2f5670dc8a051cef64f26baea15bbded2c"
+whole_reason = "The citing tests of one spec group sit across many test modules."
