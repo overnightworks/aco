@@ -2,7 +2,7 @@
 
 `aco stats A B [--json]` compares two groups of lanes by the records their releases left on `refs/aco/state` (`docs/specs/lane-record.spec.md`), so a process experiment shows its effect. It is read-only:
 it writes nothing, asks no forge and keeps no cache. It reads this checkout's repository alone, no other repository on the machine. Lanes released before the record existed have none, and nothing backfills the
-append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (OUT-nn).
+append-only state ref. Its figures by stage choice are lane counts and sums, never medians, so the runs of several repositories add up. `docs/specs/output.spec.md` owns the `--json` envelope (OUT-nn).
 
 ## Behavior table
 
@@ -24,6 +24,7 @@ append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (O
 | a risk class and its stage figures | STATS-23..STATS-25 | STATS-26 |
 | a risk class's sample, leak and re-cuts | STATS-28..STATS-30, STATS-32 | STATS-31, STATS-32 |
 | a risk class's figures by stage choice | STATS-33..STATS-37 | STATS-35..STATS-37, STATS-40 |
+| a risk class's figures by build and fix choice, and each choice's findings and leak | STATS-42..STATS-45 | STATS-40, STATS-43, STATS-45, STATS-46 |
 | a risk class's lanes with a miss | STATS-38, STATS-39 | STATS-39, STATS-41 |
 
 ## Reading the lanes
@@ -69,10 +70,20 @@ Decided by the head.
 - STATS-26: `risks` lists the blocks as `{risk, lanes, outcomes, stages}`, `risk` `null` for `(none)`; `stages` maps a stage to `fix_rounds` and `misses`, each `{total, n, unknown}`, `total` `null` if unknown.
 - STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, unordered as a stage's `choices`, and `leak` and `recuts` each as `{total, n, unknown}`, `total` `null` if unknown.
 - STATS-27: A stage a lane states as `none` counts under `none` for that stage, `build` included, as `fix: none 1` does; `none` is no model and no count names one for it.
-- STATS-40: `--json` adds `by_choice` to a block's `stages` entries, each choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci}`, totals as STATS-26, unordered; `ci`'s is `null`.
+- STATS-40: `--json` adds `by_choice` to each `stages` entry: choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci, blocking, leak}` (STATS-26); `ci`'s is `null`, unordered.
 - STATS-41: `--json` adds to each block, after `stages`, `lanes_with_miss` and `lanes_with_miss_not_ci`, each `{total, n, unknown}` as STATS-26 shapes a total, `total` `null` if unknown.
 
 The order of a stage's `choices` in `--json` carries no meaning; only the text form is ordered (STATS-10).
+
+## Figures by build and fix choice, findings and leak
+
+Decided by the head. Every finding stage judges what build and fix made, so a `build` or `fix` choice shows its lanes' totals and its two lane counts are STATS-39's; every choice shows its findings and leak.
+
+- STATS-42: After `risk`, a block prints `    lanes_build: <choice> <count>, ..., unknown <u>` and per choice STATS-34's and STATS-44's lines, then the same for `fix`, before `fix_rounds_review`.
+- STATS-43: A `build` or `fix` choice counts the block's lanes stating it, `none` too; `fix_rounds`, `blocking` sum `lane_fix_rounds`, `lane_blocking`, `misses` those at `gate`, `ci`, `test`; counts as STATS-39.
+- STATS-44: After STATS-34's lines a choice prints `    blocking_<stage> <choice>: total <t>, n <n>, unknown <u>` and `    leak_<stage> <choice>: ...`; `review`, `gate`, `test` use `lane_blocking_<stage>`.
+- STATS-45: A choice's `leak` is STATS-29's over the lanes stating it; in a `material` block it prints `—` and is `null` in `--json`, as STATS-32 says.
+- STATS-46: `--json` adds to each block, after `outcomes`, `by_choice` mapping `build` and `fix` to their choices, each an entry of STATS-40's keys; a stage no lane states maps to `{}`.
 
 ## Refusals
 
@@ -132,6 +143,20 @@ A 2026-11-01..2026-11-07: lanes 2 (landed 2, abandoned 0)
   gate: unknown 2
   land: haiku-5.5/low 1, unknown 1
   risk (none): lanes 2 (landed 2, abandoned 0)
+    lanes_build: sonnet-5.5/high 2, unknown 0
+    fix_rounds_build sonnet-5.5/high: total 3, n 2, unknown 0
+    misses_build sonnet-5.5/high: total unknown, n 0, unknown 2
+    lanes_with_miss_build sonnet-5.5/high: total unknown, n 0, unknown 2
+    lanes_with_miss_not_ci_build sonnet-5.5/high: total unknown, n 0, unknown 2
+    blocking_build sonnet-5.5/high: total 2, n 1, unknown 1
+    leak_build sonnet-5.5/high: total unknown, n 0, unknown 2
+    lanes_fix: none 1, unknown 1
+    fix_rounds_fix none: total 1, n 1, unknown 0
+    misses_fix none: total unknown, n 0, unknown 1
+    lanes_with_miss_fix none: total unknown, n 0, unknown 1
+    lanes_with_miss_not_ci_fix none: total unknown, n 0, unknown 1
+    blocking_fix none: total 2, n 1, unknown 0
+    leak_fix none: total unknown, n 0, unknown 1
     fix_rounds_review: total unknown, n 0, unknown 2
     misses_review: total unknown, n 0, unknown 2
     lanes_review: opus-5.5/medium 2, unknown 0
@@ -139,6 +164,8 @@ A 2026-11-01..2026-11-07: lanes 2 (landed 2, abandoned 0)
     misses_review opus-5.5/medium: total unknown, n 0, unknown 2
     lanes_with_miss_review opus-5.5/medium: total unknown, n 0, unknown 2
     lanes_with_miss_not_ci_review opus-5.5/medium: total unknown, n 0, unknown 2
+    blocking_review opus-5.5/medium: total unknown, n 0, unknown 2
+    leak_review opus-5.5/medium: total unknown, n 0, unknown 2
     fix_rounds_gate: total unknown, n 0, unknown 2
     misses_gate: total unknown, n 0, unknown 2
     lanes_gate: unknown 2
@@ -166,6 +193,14 @@ B tag:builder-opus: lanes 1 (landed 1, abandoned 0)
   gate: unknown 1
   land: unknown 1
   risk (none): lanes 1 (landed 1, abandoned 0)
+    lanes_build: opus-5.5/high 1, unknown 0
+    fix_rounds_build opus-5.5/high: total 0, n 1, unknown 0
+    misses_build opus-5.5/high: total unknown, n 0, unknown 1
+    lanes_with_miss_build opus-5.5/high: total unknown, n 0, unknown 1
+    lanes_with_miss_not_ci_build opus-5.5/high: total unknown, n 0, unknown 1
+    blocking_build opus-5.5/high: total 0, n 1, unknown 0
+    leak_build opus-5.5/high: total unknown, n 0, unknown 1
+    lanes_fix: unknown 1
     fix_rounds_review: total unknown, n 0, unknown 1
     misses_review: total unknown, n 0, unknown 1
     lanes_review: unknown 1
@@ -184,7 +219,7 @@ B tag:builder-opus: lanes 1 (landed 1, abandoned 0)
     recuts: total unknown, n 0, unknown 1
 exit 0
 $ aco stats 2026-11-01..2026-11-07 tag:builder-opus --json
-{"ok": true, "reason": "compared", "a": {"group": "2026-11-01..2026-11-07", "lanes": 2, "outcomes": {"landed": 2, "abandoned": 0}, "figures": {"wall_seconds": {"median": 2400, "n": 2, "unknown": 0}, "fix_rounds": {"median": 1.5, "n": 2, "unknown": 0}, "blocking": {"median": 2, "n": 1, "unknown": 1}, "files": {"median": 3, "n": 2, "unknown": 0}, "added": {"median": 70, "n": 2, "unknown": 0}, "deleted": {"median": 12.5, "n": 2, "unknown": 0}}, "stages": {"build": {"choices": {"sonnet-5.5/high": 2}, "unknown": 0}, "fix": {"choices": {"none": 1}, "unknown": 1}, "review": {"choices": {"opus-5.5/medium": 2}, "unknown": 0}, "test": {"choices": {}, "unknown": 2}, "gate": {"choices": {}, "unknown": 2}, "land": {"choices": {"haiku-5.5/low": 1}, "unknown": 1}}, "risks": [{"risk": null, "lanes": 2, "outcomes": {"landed": 2, "abandoned": 0}, "stages": {"review": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": {"opus-5.5/medium": {"lanes": 2, "fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 2}}}}, "gate": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": {}}, "ci": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": null}, "test": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": {}}}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 2}, "sample": {"choices": {}, "unknown": 2}, "leak": {"total": null, "n": 0, "unknown": 2}, "recuts": {"total": null, "n": 0, "unknown": 2}}]}, "b": {"group": "tag:builder-opus", "lanes": 1, "outcomes": {"landed": 1, "abandoned": 0}, "figures": {"wall_seconds": {"median": 1200, "n": 1, "unknown": 0}, "fix_rounds": {"median": 0, "n": 1, "unknown": 0}, "blocking": {"median": 0, "n": 1, "unknown": 0}, "files": {"median": null, "n": 0, "unknown": 1}, "added": {"median": null, "n": 0, "unknown": 1}, "deleted": {"median": null, "n": 0, "unknown": 1}}, "stages": {"build": {"choices": {"opus-5.5/high": 1}, "unknown": 0}, "fix": {"choices": {}, "unknown": 1}, "review": {"choices": {}, "unknown": 1}, "test": {"choices": {}, "unknown": 1}, "gate": {"choices": {}, "unknown": 1}, "land": {"choices": {}, "unknown": 1}}, "risks": [{"risk": null, "lanes": 1, "outcomes": {"landed": 1, "abandoned": 0}, "stages": {"review": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": {}}, "gate": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": {}}, "ci": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": null}, "test": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": {}}}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 1}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 1}, "sample": {"choices": {}, "unknown": 1}, "leak": {"total": null, "n": 0, "unknown": 1}, "recuts": {"total": null, "n": 0, "unknown": 1}}]}}
+{"ok": true, "reason": "compared", "a": {"group": "2026-11-01..2026-11-07", "lanes": 2, "outcomes": {"landed": 2, "abandoned": 0}, "figures": {"wall_seconds": {"median": 2400, "n": 2, "unknown": 0}, "fix_rounds": {"median": 1.5, "n": 2, "unknown": 0}, "blocking": {"median": 2, "n": 1, "unknown": 1}, "files": {"median": 3, "n": 2, "unknown": 0}, "added": {"median": 70, "n": 2, "unknown": 0}, "deleted": {"median": 12.5, "n": 2, "unknown": 0}}, "stages": {"build": {"choices": {"sonnet-5.5/high": 2}, "unknown": 0}, "fix": {"choices": {"none": 1}, "unknown": 1}, "review": {"choices": {"opus-5.5/medium": 2}, "unknown": 0}, "test": {"choices": {}, "unknown": 2}, "gate": {"choices": {}, "unknown": 2}, "land": {"choices": {"haiku-5.5/low": 1}, "unknown": 1}}, "risks": [{"risk": null, "lanes": 2, "outcomes": {"landed": 2, "abandoned": 0}, "by_choice": {"build": {"sonnet-5.5/high": {"lanes": 2, "fix_rounds": {"total": 3, "n": 2, "unknown": 0}, "misses": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 2}, "blocking": {"total": 2, "n": 1, "unknown": 1}, "leak": {"total": null, "n": 0, "unknown": 2}}}, "fix": {"none": {"lanes": 1, "fix_rounds": {"total": 1, "n": 1, "unknown": 0}, "misses": {"total": null, "n": 0, "unknown": 1}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 1}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 1}, "blocking": {"total": 2, "n": 1, "unknown": 0}, "leak": {"total": null, "n": 0, "unknown": 1}}}}, "stages": {"review": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": {"opus-5.5/medium": {"lanes": 2, "fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 2}, "blocking": {"total": null, "n": 0, "unknown": 2}, "leak": {"total": null, "n": 0, "unknown": 2}}}}, "gate": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": {}}, "ci": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": null}, "test": {"fix_rounds": {"total": null, "n": 0, "unknown": 2}, "misses": {"total": null, "n": 0, "unknown": 2}, "by_choice": {}}}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 2}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 2}, "sample": {"choices": {}, "unknown": 2}, "leak": {"total": null, "n": 0, "unknown": 2}, "recuts": {"total": null, "n": 0, "unknown": 2}}]}, "b": {"group": "tag:builder-opus", "lanes": 1, "outcomes": {"landed": 1, "abandoned": 0}, "figures": {"wall_seconds": {"median": 1200, "n": 1, "unknown": 0}, "fix_rounds": {"median": 0, "n": 1, "unknown": 0}, "blocking": {"median": 0, "n": 1, "unknown": 0}, "files": {"median": null, "n": 0, "unknown": 1}, "added": {"median": null, "n": 0, "unknown": 1}, "deleted": {"median": null, "n": 0, "unknown": 1}}, "stages": {"build": {"choices": {"opus-5.5/high": 1}, "unknown": 0}, "fix": {"choices": {}, "unknown": 1}, "review": {"choices": {}, "unknown": 1}, "test": {"choices": {}, "unknown": 1}, "gate": {"choices": {}, "unknown": 1}, "land": {"choices": {}, "unknown": 1}}, "risks": [{"risk": null, "lanes": 1, "outcomes": {"landed": 1, "abandoned": 0}, "by_choice": {"build": {"opus-5.5/high": {"lanes": 1, "fix_rounds": {"total": 0, "n": 1, "unknown": 0}, "misses": {"total": null, "n": 0, "unknown": 1}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 1}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 1}, "blocking": {"total": 0, "n": 1, "unknown": 0}, "leak": {"total": null, "n": 0, "unknown": 1}}}, "fix": {}}, "stages": {"review": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": {}}, "gate": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": {}}, "ci": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": null}, "test": {"fix_rounds": {"total": null, "n": 0, "unknown": 1}, "misses": {"total": null, "n": 0, "unknown": 1}, "by_choice": {}}}, "lanes_with_miss": {"total": null, "n": 0, "unknown": 1}, "lanes_with_miss_not_ci": {"total": null, "n": 0, "unknown": 1}, "sample": {"choices": {}, "unknown": 1}, "leak": {"total": null, "n": 0, "unknown": 1}, "recuts": {"total": null, "n": 0, "unknown": 1}}]}}
 exit 0
 ```
 
@@ -275,6 +310,8 @@ A 2026-12-01..2026-12-31: lanes 4 (landed 3, abandoned 1)
   gate: unknown 4
   land: unknown 4
   risk material: lanes 1 (landed 1, abandoned 0)
+    lanes_build: unknown 1
+    lanes_fix: unknown 1
     fix_rounds_review: total 2, n 1, unknown 0
     misses_review: total 0, n 1, unknown 0
     lanes_review: unknown 1
@@ -292,6 +329,8 @@ A 2026-12-01..2026-12-31: lanes 4 (landed 3, abandoned 1)
     leak: —
     recuts: total 1, n 1, unknown 0
   risk normal: lanes 2 (landed 1, abandoned 1)
+    lanes_build: unknown 2
+    lanes_fix: unknown 2
     fix_rounds_review: total 1, n 2, unknown 0
     misses_review: total unknown, n 0, unknown 2
     lanes_review: unknown 2
@@ -309,6 +348,8 @@ A 2026-12-01..2026-12-31: lanes 4 (landed 3, abandoned 1)
     leak: total 1, n 1, unknown 1
     recuts: total 0, n 1, unknown 1
   risk (none): lanes 1 (landed 1, abandoned 0)
+    lanes_build: unknown 1
+    lanes_fix: unknown 1
     fix_rounds_review: total unknown, n 0, unknown 1
     misses_review: total unknown, n 0, unknown 1
     lanes_review: unknown 1
@@ -343,11 +384,11 @@ exit 0
 
 ### E-STATS-07 — stage figures by choice and lanes with a miss
 
-Setup: as `recorded`, but its release commits record these four lanes instead of its four. Each lane states build `sonnet-5.5/high`, fix `sonnet-5.5/medium`, land `haiku-5.5/low` and risk `normal`, and no size, sample or re-cut lines. Counts are given for `review`, `gate`, `ci`, `test`.
-- Lane 1, dated 2026-12-10, landed: 90 s, review `sonnet-5.5/high`, gate `opus-5.5/high`, test `sonnet-5.5/medium`. Fix rounds `1`, `1`, `0`, `0` (2 in all), blocking `2`, `1`, `0`, `0` (3), misses `0`, `1`, `0`, `0`.
-- Lane 2, dated 2026-12-11, landed: 60 s, review `opus-5.5/medium`, gate `none`, test `sonnet-5.5/medium`. Fix rounds `0`, `0`, `0`, `1` (1), blocking `0`, `0`, `0`, `1` (1), misses `0`, `0`, `0`, `1`.
-- Lane 3, dated 2026-12-12, landed: 40 s, review `sonnet-5.5/high`, gate `opus-5.5/high`, test `none`. Fix rounds `0`, `0`, `1`, `0` (1), blocking `0`, `0`, `1`, `0` (1), misses `0`, `0`, `1`, `0`.
-- Lane 4, dated 2026-12-13, abandoned: 30 s, review `sonnet-5.5/high`, gate `none`, test `none`. Fix rounds `2`, `0`, `0`, `0` (2), blocking `2`, `0`, `0`, `0` (2), no misses lines.
+Setup: as `recorded`, but its release commits record these four lanes instead of its four. Each lane states fix `sonnet-5.5/medium` unless noted, land `haiku-5.5/low` and risk `normal`, and no size or re-cut lines. Counts are given for `review`, `gate`, `ci`, `test`.
+- Lane 1, dated 2026-12-10, landed: 90 s, build `sonnet-5.5/medium`, sample `taken`, review `sonnet-5.5/high`, gate `opus-5.5/high`, test `sonnet-5.5/medium`. Fix rounds `1`, `1`, `0`, `0` (2 in all), blocking `2`, `1`, `0`, `0` (3), misses `0`, `1`, `0`, `0`.
+- Lane 2, dated 2026-12-11, landed: 60 s, build `sonnet-5.5/medium`, sample `none`, review `opus-5.5/medium`, gate `none`, test `sonnet-5.5/medium`. Fix rounds `0`, `0`, `0`, `1` (1), blocking `0`, `0`, `0`, `1` (1), misses `0`, `0`, `0`, `1`.
+- Lane 3, dated 2026-12-12, landed: 40 s, build `sonnet-5.5/high`, sample `taken`, review `sonnet-5.5/high`, gate `opus-5.5/high`, test `none`. Fix rounds `0`, `0`, `1`, `0` (1), blocking `0`, `0`, `1`, `0` (1), misses `0`, `0`, `1`, `0`.
+- Lane 4, dated 2026-12-13, abandoned: 30 s, build `sonnet-5.5/medium`, fix `sonnet-5.5/high`, no sample line, review `sonnet-5.5/high`, gate `none`, test `none`. Fix rounds `2`, `0`, `0`, `0` (2), blocking `2`, `0`, `0`, `0` (2), no misses lines.
 
 ```console
 $ aco stats 2026-12-10..2026-12-13 tag:unused
@@ -358,13 +399,39 @@ A 2026-12-10..2026-12-13: lanes 4 (landed 3, abandoned 1)
   files: median unknown, n 0, unknown 4
   added: median unknown, n 0, unknown 4
   deleted: median unknown, n 0, unknown 4
-  build: sonnet-5.5/high 4, unknown 0
-  fix: sonnet-5.5/medium 4, unknown 0
+  build: sonnet-5.5/medium 3, sonnet-5.5/high 1, unknown 0
+  fix: sonnet-5.5/medium 3, sonnet-5.5/high 1, unknown 0
   review: sonnet-5.5/high 3, opus-5.5/medium 1, unknown 0
   test: none 2, sonnet-5.5/medium 2, unknown 0
   gate: none 2, opus-5.5/high 2, unknown 0
   land: haiku-5.5/low 4, unknown 0
   risk normal: lanes 4 (landed 3, abandoned 1)
+    lanes_build: sonnet-5.5/medium 3, sonnet-5.5/high 1, unknown 0
+    fix_rounds_build sonnet-5.5/medium: total 5, n 3, unknown 0
+    misses_build sonnet-5.5/medium: total 2, n 2, unknown 1
+    lanes_with_miss_build sonnet-5.5/medium: total 2, n 2, unknown 1
+    lanes_with_miss_not_ci_build sonnet-5.5/medium: total 2, n 2, unknown 1
+    blocking_build sonnet-5.5/medium: total 6, n 3, unknown 0
+    leak_build sonnet-5.5/medium: total 1, n 1, unknown 1
+    fix_rounds_build sonnet-5.5/high: total 1, n 1, unknown 0
+    misses_build sonnet-5.5/high: total 1, n 1, unknown 0
+    lanes_with_miss_build sonnet-5.5/high: total 1, n 1, unknown 0
+    lanes_with_miss_not_ci_build sonnet-5.5/high: total 0, n 1, unknown 0
+    blocking_build sonnet-5.5/high: total 1, n 1, unknown 0
+    leak_build sonnet-5.5/high: total 0, n 1, unknown 0
+    lanes_fix: sonnet-5.5/medium 3, sonnet-5.5/high 1, unknown 0
+    fix_rounds_fix sonnet-5.5/medium: total 4, n 3, unknown 0
+    misses_fix sonnet-5.5/medium: total 3, n 3, unknown 0
+    lanes_with_miss_fix sonnet-5.5/medium: total 3, n 3, unknown 0
+    lanes_with_miss_not_ci_fix sonnet-5.5/medium: total 2, n 3, unknown 0
+    blocking_fix sonnet-5.5/medium: total 5, n 3, unknown 0
+    leak_fix sonnet-5.5/medium: total 1, n 2, unknown 0
+    fix_rounds_fix sonnet-5.5/high: total 2, n 1, unknown 0
+    misses_fix sonnet-5.5/high: total unknown, n 0, unknown 1
+    lanes_with_miss_fix sonnet-5.5/high: total unknown, n 0, unknown 1
+    lanes_with_miss_not_ci_fix sonnet-5.5/high: total unknown, n 0, unknown 1
+    blocking_fix sonnet-5.5/high: total 2, n 1, unknown 0
+    leak_fix sonnet-5.5/high: total unknown, n 0, unknown 1
     fix_rounds_review: total 3, n 4, unknown 0
     misses_review: total 0, n 3, unknown 1
     lanes_review: sonnet-5.5/high 3, opus-5.5/medium 1, unknown 0
@@ -372,10 +439,14 @@ A 2026-12-10..2026-12-13: lanes 4 (landed 3, abandoned 1)
     misses_review sonnet-5.5/high: total 0, n 2, unknown 1
     lanes_with_miss_review sonnet-5.5/high: total 2, n 2, unknown 1
     lanes_with_miss_not_ci_review sonnet-5.5/high: total 1, n 2, unknown 1
+    blocking_review sonnet-5.5/high: total 4, n 3, unknown 0
+    leak_review sonnet-5.5/high: total 1, n 2, unknown 1
     fix_rounds_review opus-5.5/medium: total 0, n 1, unknown 0
     misses_review opus-5.5/medium: total 0, n 1, unknown 0
     lanes_with_miss_review opus-5.5/medium: total 1, n 1, unknown 0
     lanes_with_miss_not_ci_review opus-5.5/medium: total 1, n 1, unknown 0
+    blocking_review opus-5.5/medium: total 0, n 1, unknown 0
+    leak_review opus-5.5/medium: total unknown, n 0, unknown 0
     fix_rounds_gate: total 1, n 4, unknown 0
     misses_gate: total 1, n 3, unknown 1
     lanes_gate: none 2, opus-5.5/high 2, unknown 0
@@ -383,10 +454,14 @@ A 2026-12-10..2026-12-13: lanes 4 (landed 3, abandoned 1)
     misses_gate none: total 0, n 1, unknown 1
     lanes_with_miss_gate none: total 1, n 1, unknown 1
     lanes_with_miss_not_ci_gate none: total 1, n 1, unknown 1
+    blocking_gate none: total 0, n 2, unknown 0
+    leak_gate none: total unknown, n 0, unknown 1
     fix_rounds_gate opus-5.5/high: total 1, n 2, unknown 0
     misses_gate opus-5.5/high: total 1, n 2, unknown 0
     lanes_with_miss_gate opus-5.5/high: total 1, n 2, unknown 0
     lanes_with_miss_not_ci_gate opus-5.5/high: total 0, n 2, unknown 0
+    blocking_gate opus-5.5/high: total 1, n 2, unknown 0
+    leak_gate opus-5.5/high: total 1, n 2, unknown 0
     fix_rounds_ci: total 1, n 4, unknown 0
     misses_ci: total 1, n 3, unknown 1
     fix_rounds_test: total 1, n 4, unknown 0
@@ -396,14 +471,18 @@ A 2026-12-10..2026-12-13: lanes 4 (landed 3, abandoned 1)
     misses_test none: total 0, n 1, unknown 1
     lanes_with_miss_test none: —
     lanes_with_miss_not_ci_test none: —
+    blocking_test none: total 0, n 2, unknown 0
+    leak_test none: total 0, n 1, unknown 1
     fix_rounds_test sonnet-5.5/medium: total 1, n 2, unknown 0
     misses_test sonnet-5.5/medium: total 1, n 2, unknown 0
     lanes_with_miss_test sonnet-5.5/medium: —
     lanes_with_miss_not_ci_test sonnet-5.5/medium: —
+    blocking_test sonnet-5.5/medium: total 1, n 2, unknown 0
+    leak_test sonnet-5.5/medium: total 1, n 1, unknown 0
     lanes_with_miss: total 3, n 3, unknown 1
     lanes_with_miss_not_ci: total 2, n 3, unknown 1
-    sample: unknown 4
-    leak: total unknown, n 0, unknown 4
+    sample: taken 2, none 1, unknown 1
+    leak: total 1, n 2, unknown 1
     recuts: total unknown, n 0, unknown 4
 B tag:unused: lanes 0 (landed 0, abandoned 0)
   wall_seconds: median unknown, n 0, unknown 0
@@ -419,8 +498,8 @@ B tag:unused: lanes 0 (landed 0, abandoned 0)
   gate: unknown 0
   land: unknown 0
 exit 0
-$ aco stats 2026-12-10..2026-12-13 tag:unused --json | jq -c '.a.risks[0] | {stages, lanes_with_miss, lanes_with_miss_not_ci}'
-{"stages":{"review":{"fix_rounds":{"total":3,"n":4,"unknown":0},"misses":{"total":0,"n":3,"unknown":1},"by_choice":{"sonnet-5.5/high":{"lanes":3,"fix_rounds":{"total":3,"n":3,"unknown":0},"misses":{"total":0,"n":2,"unknown":1},"lanes_with_miss":{"total":2,"n":2,"unknown":1},"lanes_with_miss_not_ci":{"total":1,"n":2,"unknown":1}},"opus-5.5/medium":{"lanes":1,"fix_rounds":{"total":0,"n":1,"unknown":0},"misses":{"total":0,"n":1,"unknown":0},"lanes_with_miss":{"total":1,"n":1,"unknown":0},"lanes_with_miss_not_ci":{"total":1,"n":1,"unknown":0}}}},"gate":{"fix_rounds":{"total":1,"n":4,"unknown":0},"misses":{"total":1,"n":3,"unknown":1},"by_choice":{"none":{"lanes":2,"fix_rounds":{"total":0,"n":2,"unknown":0},"misses":{"total":0,"n":1,"unknown":1},"lanes_with_miss":{"total":1,"n":1,"unknown":1},"lanes_with_miss_not_ci":{"total":1,"n":1,"unknown":1}},"opus-5.5/high":{"lanes":2,"fix_rounds":{"total":1,"n":2,"unknown":0},"misses":{"total":1,"n":2,"unknown":0},"lanes_with_miss":{"total":1,"n":2,"unknown":0},"lanes_with_miss_not_ci":{"total":0,"n":2,"unknown":0}}}},"ci":{"fix_rounds":{"total":1,"n":4,"unknown":0},"misses":{"total":1,"n":3,"unknown":1},"by_choice":null},"test":{"fix_rounds":{"total":1,"n":4,"unknown":0},"misses":{"total":1,"n":3,"unknown":1},"by_choice":{"none":{"lanes":2,"fix_rounds":{"total":0,"n":2,"unknown":0},"misses":{"total":0,"n":1,"unknown":1},"lanes_with_miss":null,"lanes_with_miss_not_ci":null},"sonnet-5.5/medium":{"lanes":2,"fix_rounds":{"total":1,"n":2,"unknown":0},"misses":{"total":1,"n":2,"unknown":0},"lanes_with_miss":null,"lanes_with_miss_not_ci":null}}}},"lanes_with_miss":{"total":3,"n":3,"unknown":1},"lanes_with_miss_not_ci":{"total":2,"n":3,"unknown":1}}
+$ aco stats 2026-12-10..2026-12-13 tag:unused --json | jq -c '.a.risks[0] | {by_choice, stages, lanes_with_miss, lanes_with_miss_not_ci}'
+{"by_choice":{"build":{"sonnet-5.5/medium":{"lanes":3,"fix_rounds":{"total":5,"n":3,"unknown":0},"misses":{"total":2,"n":2,"unknown":1},"lanes_with_miss":{"total":2,"n":2,"unknown":1},"lanes_with_miss_not_ci":{"total":2,"n":2,"unknown":1},"blocking":{"total":6,"n":3,"unknown":0},"leak":{"total":1,"n":1,"unknown":1}},"sonnet-5.5/high":{"lanes":1,"fix_rounds":{"total":1,"n":1,"unknown":0},"misses":{"total":1,"n":1,"unknown":0},"lanes_with_miss":{"total":1,"n":1,"unknown":0},"lanes_with_miss_not_ci":{"total":0,"n":1,"unknown":0},"blocking":{"total":1,"n":1,"unknown":0},"leak":{"total":0,"n":1,"unknown":0}}},"fix":{"sonnet-5.5/high":{"lanes":1,"fix_rounds":{"total":2,"n":1,"unknown":0},"misses":{"total":null,"n":0,"unknown":1},"lanes_with_miss":{"total":null,"n":0,"unknown":1},"lanes_with_miss_not_ci":{"total":null,"n":0,"unknown":1},"blocking":{"total":2,"n":1,"unknown":0},"leak":{"total":null,"n":0,"unknown":1}},"sonnet-5.5/medium":{"lanes":3,"fix_rounds":{"total":4,"n":3,"unknown":0},"misses":{"total":3,"n":3,"unknown":0},"lanes_with_miss":{"total":3,"n":3,"unknown":0},"lanes_with_miss_not_ci":{"total":2,"n":3,"unknown":0},"blocking":{"total":5,"n":3,"unknown":0},"leak":{"total":1,"n":2,"unknown":0}}}},"stages":{"review":{"fix_rounds":{"total":3,"n":4,"unknown":0},"misses":{"total":0,"n":3,"unknown":1},"by_choice":{"sonnet-5.5/high":{"lanes":3,"fix_rounds":{"total":3,"n":3,"unknown":0},"misses":{"total":0,"n":2,"unknown":1},"lanes_with_miss":{"total":2,"n":2,"unknown":1},"lanes_with_miss_not_ci":{"total":1,"n":2,"unknown":1},"blocking":{"total":4,"n":3,"unknown":0},"leak":{"total":1,"n":2,"unknown":1}},"opus-5.5/medium":{"lanes":1,"fix_rounds":{"total":0,"n":1,"unknown":0},"misses":{"total":0,"n":1,"unknown":0},"lanes_with_miss":{"total":1,"n":1,"unknown":0},"lanes_with_miss_not_ci":{"total":1,"n":1,"unknown":0},"blocking":{"total":0,"n":1,"unknown":0},"leak":{"total":null,"n":0,"unknown":0}}}},"gate":{"fix_rounds":{"total":1,"n":4,"unknown":0},"misses":{"total":1,"n":3,"unknown":1},"by_choice":{"none":{"lanes":2,"fix_rounds":{"total":0,"n":2,"unknown":0},"misses":{"total":0,"n":1,"unknown":1},"lanes_with_miss":{"total":1,"n":1,"unknown":1},"lanes_with_miss_not_ci":{"total":1,"n":1,"unknown":1},"blocking":{"total":0,"n":2,"unknown":0},"leak":{"total":null,"n":0,"unknown":1}},"opus-5.5/high":{"lanes":2,"fix_rounds":{"total":1,"n":2,"unknown":0},"misses":{"total":1,"n":2,"unknown":0},"lanes_with_miss":{"total":1,"n":2,"unknown":0},"lanes_with_miss_not_ci":{"total":0,"n":2,"unknown":0},"blocking":{"total":1,"n":2,"unknown":0},"leak":{"total":1,"n":2,"unknown":0}}}},"ci":{"fix_rounds":{"total":1,"n":4,"unknown":0},"misses":{"total":1,"n":3,"unknown":1},"by_choice":null},"test":{"fix_rounds":{"total":1,"n":4,"unknown":0},"misses":{"total":1,"n":3,"unknown":1},"by_choice":{"none":{"lanes":2,"fix_rounds":{"total":0,"n":2,"unknown":0},"misses":{"total":0,"n":1,"unknown":1},"lanes_with_miss":null,"lanes_with_miss_not_ci":null,"blocking":{"total":0,"n":2,"unknown":0},"leak":{"total":0,"n":1,"unknown":1}},"sonnet-5.5/medium":{"lanes":2,"fix_rounds":{"total":1,"n":2,"unknown":0},"misses":{"total":1,"n":2,"unknown":0},"lanes_with_miss":null,"lanes_with_miss_not_ci":null,"blocking":{"total":1,"n":2,"unknown":0},"leak":{"total":1,"n":1,"unknown":0}}}}},"lanes_with_miss":{"total":3,"n":3,"unknown":1},"lanes_with_miss_not_ci":{"total":2,"n":3,"unknown":1}}
 exit 0
 ```
 
@@ -436,8 +515,25 @@ Arithmetic for E-STATS-07. L1 to L4 are the four lanes; "?" means L4 states no m
 | test sonnet-5.5/medium | L1, L2 = 2 | 0+1 = 1, n 2 | 0+1 = 1, n 2 | none | — | — |
 | block | 4 | stage lines | stage lines | gate, ci, test | L1 1, L2 1, L3 1, L4 ? = 3, n 3, u 1 | L1 1, L2 1, L3 0, L4 ? = 2, n 3, u 1 |
 
+| build or fix choice | lanes | fix rounds | misses at gate, ci, test | lanes_with_miss | lanes_with_miss_not_ci | blocking | leak |
+|---|---|---|---|---|---|---|---|
+| build sonnet-5.5/medium | L1, L2, L4 = 3 | 2+1+2 = 5, n 3 | L1 1, L2 1, L4 ? = 2, n 2, u 1 | L1 1, L2 1, L4 ? = 2, n 2, u 1 | L1 1, L2 1, L4 ? = 2, n 2, u 1 | 3+1+2 = 6, n 3 | L1 1 (taken), L2 none adds nothing, L4 ? (no sample) = 1, n 1, u 1 |
+| build sonnet-5.5/high | L3 = 1 | 1, n 1 | 1 (ci), n 1 | 1, n 1 | 0, n 1 | 1, n 1 | L3 0 (taken) = 0, n 1 |
+| fix sonnet-5.5/medium | L1, L2, L3 = 3 | 2+1+1 = 4, n 3 | 1+1+1 = 3, n 3 | 3, n 3 | L1 1, L2 1, L3 0 = 2, n 3 | 3+1+1 = 5, n 3 | L1 1, L3 0, L2 adds nothing = 1, n 2 |
+| fix sonnet-5.5/high | L4 = 1 | 2, n 1 | L4 ?: unknown, n 0, u 1 | unknown, n 0, u 1 | unknown, n 0, u 1 | 2, n 1 | L4 ?: unknown, n 0, u 1 |
+
+| stage choice | blocking (the stage's own) | leak |
+|---|---|---|
+| review sonnet-5.5/high | L1 2, L3 0, L4 2 = 4, n 3 | L1 1, L3 0, L4 ? = 1, n 2, u 1 |
+| review opus-5.5/medium | L2 0 = 0, n 1 | L2 adds nothing: unknown, n 0, u 0 |
+| gate none | L2 0, L4 0 = 0, n 2 | L2 adds nothing, L4 ? = unknown, n 0, u 1 |
+| gate opus-5.5/high | L1 1, L3 0 = 1, n 2 | L1 1, L3 0 = 1, n 2 |
+| test none | L3 0, L4 0 = 0, n 2 | L3 0, L4 ? = 0, n 1, u 1 |
+| test sonnet-5.5/medium | L1 0, L2 1 = 1, n 2 | L1 1, L2 adds nothing = 1, n 1 |
+
 Group figures:
 - `wall_seconds`: 30, 40, 60, 90 gives a median of 50.
 - `fix_rounds`: 1, 1, 2, 2 gives 1.5.
 - `blocking`: 1, 1, 2, 3 gives 1.5.
+- `sample`: `taken` for L1, L3, `none` for L2, no line for L4 gives `taken 2, none 1, unknown 1`; `leak`: L1 1, L3 0 (L4 unknown, L2 adds nothing) gives total 1, n 2, unknown 1.
 - Ties in a `lanes_<stage>` line sort by name: `none` before `opus-5.5/high` and before `sonnet-5.5/medium`.

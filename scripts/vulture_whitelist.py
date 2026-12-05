@@ -54,10 +54,6 @@ value (`DecisionKind(value)`) and by iteration when the grammar lists the
 accepted kinds; no code names one of them. `RulingVia.CHAT` is reached the
 same way, from `--via` and from a stored `via`.
 
-`GitHubForge.merge_queue_state` and `enqueue_pull_request` and
-`UnqueuedPullRequest.removal_reason` are the merge queue surface of the GitHub adapter that
-no command calls yet; its tests drive them.
-
 `CallRecord.at`/`pid`/`started`/`method`/`url_template`/`uncached` are lines of the call
 record: `asdict` serializes every dataclass field whether or not any function reads it back
 by name.
@@ -76,8 +72,6 @@ from aco.board_priority import Level
 from aco.body import Size
 from aco.card_contract import AskAnswer, AskArguments, ask_arguments_schema
 from aco.expectation_grammar import DecisionKind, RulingVia
-from aco.forge import UnqueuedPullRequest
-from aco.github import GitHubForge
 from aco.github_calls import CallRecord
 from aco.item_caller import CallerKind
 from aco.lane_record import RiskClass, Verdict
@@ -173,9 +167,6 @@ _referenced_only_for_vulture = (
     argparse.Action.const,
     argparse.Action.default,
     argparse.Action.metavar,
-    GitHubForge.merge_queue_state,
-    GitHubForge.enqueue_pull_request,
-    UnqueuedPullRequest.removal_reason,
     CallRecord.at,
     CallRecord.pid,
     CallRecord.started,
