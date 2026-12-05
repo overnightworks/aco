@@ -4,8 +4,10 @@
 from pathlib import Path
 
 import pytest
+from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import fresh_observation, set_git_identity
 from store_fixtures import (
+    RaceOnceTransport,
     enter_claim_lane,
     seed_state_ref_checkout,
     state_ref_body,
@@ -29,32 +31,21 @@ def _edit_item_under_the_claims_push(
 ) -> None:
     """The edit lands after the claim's write read the ref, so its first push is rejected and
     only the retry sees the edited item."""
-    real_push = store.GitPushTransport.push
-    edit_pending = [True]
 
-    def edit_lands_first(
-        transport: store.GitPushTransport,
-        *,
-        worktree: Path,
-        remote: str,
-        ref: str,
-        new_oid: protocol.ObjectId,
-    ) -> None:
-        if edit_pending:
-            edit_pending.clear()
-            store.commit_transition(
-                observed=fresh_observation(worktree, bare_remote),
-                subject=store.TransitionSubject(f"write item {ITEM_ID}"),
-                intent=protocol.ItemWriteIntent(
-                    item_id=ITEM_ID,
-                    expected=store.hash_blob(worktree, _item_text("Item.")),
-                    new_oid=store.hash_blob(worktree, _item_text("Item, edited.")),
-                    operation_id="edit-op",
-                ),
-            )
-        real_push(transport, worktree=worktree, remote=remote, ref=ref, new_oid=new_oid)
+    def edit_item() -> None:
+        store.commit_transition(
+            observed=fresh_observation(worktree, bare_remote),
+            subject=store.TransitionSubject(f"write item {ITEM_ID}"),
+            intent=protocol.ItemWriteIntent(
+                item_id=ITEM_ID,
+                expected=store.hash_blob(worktree, _item_text("Item.")),
+                new_oid=store.hash_blob(worktree, _item_text("Item, edited.")),
+                operation_id="edit-op",
+            ),
+        )
 
-    monkeypatch.setattr(store.GitPushTransport, "push", edit_lands_first)
+    racer = RaceOnceTransport(edit_item)
+    monkeypatch.setattr(store, "GitPushTransport", lambda: racer)
 
 
 def test_a_claim_whose_item_is_edited_after_its_checks_refuses_and_writes_no_claim(
@@ -73,9 +64,10 @@ def test_a_claim_whose_item_is_edited_after_its_checks_refuses_and_writes_no_cla
     monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
     _edit_item_under_the_claims_push(monkeypatch, worktree, bare_remote)
 
-    status = issue_claim.main(["claim", ITEM_ID, "--scope", "src/work.py"])
+    status = issue_claim.main(["claim", ITEM_ID, "--scope", "src/work.py", "--json"])
 
     captured = capsys.readouterr()
     assert status == 2
     assert "was written since it was read" in captured.err
+    assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
     assert not store.fetch_state(worktree=worktree, remote=f"file://{bare_remote}").claims

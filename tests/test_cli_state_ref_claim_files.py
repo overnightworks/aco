@@ -101,12 +101,7 @@ _SCOPE_REFUSAL = "field 'scope' must be a non-empty list of text"
 _HAND_EDITED_CLAIM_FIELDS = (
     *(
         pytest.param(field, value, f"field '{field}' {_NON_EMPTY_TEXT}", id=f"{field}-{kind}")
-        for field in ("agent", "role", "branch")
-        for kind, value in (("empty", '""'), ("not-text", "5"))
-    ),
-    *(
-        pytest.param(field, value, f"field '{field}' {_NON_EMPTY_TEXT}", id=f"{field}-{kind}")
-        for field in ("base", "opened_commit")
+        for field in ("agent", "role", "branch", "base", "opened_commit")
         for kind, value in (("empty", '""'), ("not-text", "5"))
     ),
     pytest.param("scope", "[]", _SCOPE_REFUSAL, id="scope-empty"),
