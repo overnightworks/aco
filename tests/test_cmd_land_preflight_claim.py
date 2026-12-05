@@ -32,6 +32,8 @@ from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
 from aco import body, forge, protocol, store, workboard
 
+pytestmark = pytest.mark.integration
+
 
 class CheckoutState(Enum):
     CLEAN = ("", "main\n")
@@ -174,14 +176,13 @@ def world(
             children={case.parent.reference.number: ()} if case.parent is not None else {},
         ),
     )
-    shared = landing_world(github_clone, bare_remote, client, remote_tip=seeded.tip)
-    unchanged = shared.unchanged
+    unchanged = landing_world(github_clone, bare_remote, client, remote_tip=seeded.tip).unchanged
     checkout_before = (
         real_git(github_clone, "status", "--porcelain").stdout,
         real_git(github_clone, "branch", "--show-current").stdout,
     )
     assert checkout_before == case.checkout.value
-    result = ClaimWorld(
+    return ClaimWorld(
         github_clone,
         bare_remote,
         client,
@@ -195,7 +196,6 @@ def world(
         if case.default_branch == "trunk"
         else None,
     )
-    return result
 
 
 def assert_refusal(world: ClaimWorld, capsys: pytest.CaptureFixture[str]) -> None:

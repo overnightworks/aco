@@ -23,6 +23,9 @@ from claim_worktrees import (
 
 from aco import forge
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py", "src/other.py", "tests/test_widget.py")
 WIDE_SCOPE = ("a.py", "b.py", "c.py", "d.py")
 WIDE_REFUSAL = "scope is wide: 4 paths exceeds three; pass --whole REASON or set whole in the body"

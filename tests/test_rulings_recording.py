@@ -17,6 +17,8 @@ from option_cards import (
 
 from aco import body, inbox
 
+pytestmark = pytest.mark.imports_adapter
+
 
 @pytest.mark.usefixtures("github_world")
 @pytest.mark.parametrize(

@@ -9,6 +9,9 @@ from cli_fixtures import push_repository_trunk, real_git, real_repository_with_b
 
 from aco import checkout, workboard
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK = "refs/remotes/hub/main"
 NO_ITEM_FIX = workboard.NoItemClassification(workboard.NoItemKind.FIX)
 

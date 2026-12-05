@@ -28,6 +28,9 @@ from label_witness import LabelWitnessForge
 
 from aco import forge, item_attempt, protocol
 
+pytestmark = pytest.mark.integration
+
+
 LABEL = item_attempt.ATTEMPT_LABEL
 
 

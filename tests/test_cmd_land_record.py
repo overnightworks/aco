@@ -14,6 +14,8 @@ from lane_record_fixtures import (
 )
 from store_fixtures import lane_trailers
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def lane(

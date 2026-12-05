@@ -13,7 +13,7 @@ from item_lock_witness import LockWitnessForge, run_second_writer_beside_the_fir
 
 from aco import cli, forge
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
 CONTAINER = 79
 CUT_ARGUMENTS = ["cut", str(CONTAINER), "--title", "Slice A", "--not-a-twin"]

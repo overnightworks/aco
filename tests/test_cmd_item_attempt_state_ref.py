@@ -17,6 +17,9 @@ from cli_fixtures import run_cli, set_git_identity
 from item_base import edit_with_base, shown_body_hash
 from store_fixtures import SeedItem, stored_item_file
 
+pytestmark = pytest.mark.integration
+
+
 ITEM_ID = "aco-000001"
 NOT_READ_BACK = "; stored, that body would not read back, so nothing was written"
 

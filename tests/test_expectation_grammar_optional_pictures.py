@@ -21,6 +21,8 @@ from option_cards import (
     pictureless_card,
 )
 
+pytestmark = pytest.mark.imports_adapter
+
 
 @pytest.mark.usefixtures("clone")
 class TestPicturelessCardCheck:

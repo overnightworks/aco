@@ -15,6 +15,9 @@ from store_fixtures import claim_intent, state_ref_listing, state_ref_tip
 
 from aco import lineage_stamp, protocol, store
 
+pytestmark = pytest.mark.integration
+
+
 BOOTSTRAP_REPOSITORY = "example/agent-coordination"
 
 

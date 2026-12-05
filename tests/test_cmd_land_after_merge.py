@@ -29,6 +29,8 @@ from github_fixtures import (
 from aco import process, store
 from aco.workboard import MergeMethod
 
+pytestmark = pytest.mark.integration
+
 
 class TrunkState(Enum):
     ALIGNED = "0\t1\n"

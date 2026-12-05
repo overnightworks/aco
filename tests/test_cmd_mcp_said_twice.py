@@ -39,7 +39,10 @@ _MISMATCH = (
     "aco item show 2 --json prints the body_hash"
 )
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+    pytest.mark.integration,
+]
 
 
 def _count(checkout: board_forge.BoardForge, operation: board_forge.ForgeOperation) -> int:

@@ -29,6 +29,8 @@ from landing_world_parts import landing_listing
 
 from aco import cmd_land, forge, protocol, workboard
 
+pytestmark = pytest.mark.integration
+
 
 class HeldRole(Enum):
     BUILDER = "builder"

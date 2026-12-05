@@ -8,6 +8,8 @@ from store_fixtures import commit_tree, lineage_observation
 
 from aco import store
 
+pytestmark = pytest.mark.integration
+
 
 def test_reset_names_the_remotes_current_tip_and_moves_neither_anchor_nor_stamp(
     clone: Path,

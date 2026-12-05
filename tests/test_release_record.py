@@ -19,6 +19,9 @@ from lane_run_entries import added, begun
 
 from aco import lane_record_file, lane_runs, protocol, release_record, store, workboard
 
+pytestmark = pytest.mark.integration
+
+
 OUTCOME = "lane_outcome: abandoned"
 REVIEWED = "a" * 40
 BOTH_REFUSED = "{label} has stored runs, so aco computes its record from them; drop --record"

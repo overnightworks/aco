@@ -14,6 +14,9 @@ from github_fixtures import FakeForge, serve_forge
 from aco import body, forge
 from aco.cmd_item_edit import appended_now
 
+pytestmark = pytest.mark.integration
+
+
 PROSE = "Prose above the block."
 SENTENCE = 'Landed with "PR" #7 \\ done.'
 NO_NOW_BLOCK = 'version = 1\nnext = "X"\ndone_when = "D"\n'

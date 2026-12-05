@@ -24,6 +24,9 @@ from option_cards import SECOND_CARD, YES_NO_LINE, card, card_head, check_defect
 from aco.board.board import LINE_CHANGED, SHUTTING_DOWN, Board, Boards
 from aco.board.ports import PostedCard, PostedLine
 
+pytestmark = pytest.mark.integration
+
+
 _BAD_REQUEST = "bad request: decision"
 _ITEM = 7
 _ANSWER = "Nur auf dem Desktop offen lassen."

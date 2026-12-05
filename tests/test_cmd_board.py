@@ -19,6 +19,9 @@ from discovery_fixtures import BoardUnit
 from aco import body, cmd_board, workboard
 from aco.workboard import BoardConfig
 
+pytestmark = pytest.mark.integration
+
+
 CONTAINER = 120
 LOCAL_CHILD = 121
 FOREIGN_CHILD = workboard.IssueReference("overnightworks/other-repo", 954)

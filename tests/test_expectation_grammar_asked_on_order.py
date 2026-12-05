@@ -3,6 +3,9 @@
 import pytest
 from option_cards import E, card_body, check_defects, malformed, ruled_card
 
+pytestmark = pytest.mark.imports_adapter
+
+
 ASKED_ON = "asked_on = 2026-08-20\n"
 RULED_ON = "ruled_on = 2026-10-28\n"
 

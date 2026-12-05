@@ -10,6 +10,9 @@ from aco import body, forge, lane_measure, progress, workboard
 from aco.body import ItemKind, Size
 from aco.lane_record import LaneOutcome, LaneRecord, RecordedLane
 
+pytestmark = pytest.mark.integration
+
+
 type Arranged = tuple[workboard.Issue, workboard.ChildList]
 
 NO_LANE_RECORDS = lane_measure.lane_prices(())

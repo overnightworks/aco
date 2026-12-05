@@ -9,6 +9,9 @@ from cli_fixtures import run_cli
 from github_fixtures import MERGE_COMMIT_SHA, FakeForge, landed_world
 from github_pages import actions_check, checks_client, other_app_check, workflow_run
 
+pytestmark = pytest.mark.integration
+
+
 RELEASED = (
     "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\nmerged: {merged}\n"
 )

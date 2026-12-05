@@ -6,6 +6,8 @@ import pytest
 from cli_fixtures import run_cli
 from github_fixtures import arrange_follow_up_failures, landed_world
 
+pytestmark = pytest.mark.integration
+
 
 class TestLandMergedLine:
     def test_a_first_landing_names_the_merge_commit(

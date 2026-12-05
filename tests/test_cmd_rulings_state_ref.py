@@ -12,6 +12,9 @@ from store_fixtures import item_record, seed_state_ref_checkout
 from aco import items
 from aco.body import render_block
 
+pytestmark = pytest.mark.integration
+
+
 LISTED_ID = "aco-000004"
 EXISTING_BLOCKER_ID = "aco-000005"
 MISSING_ID = "aco-ffffff"

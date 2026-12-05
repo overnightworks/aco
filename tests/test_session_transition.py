@@ -11,6 +11,8 @@ from store_fixtures import claim_intent
 from aco import protocol, store
 from aco.session import RunContext
 
+pytestmark = pytest.mark.integration
+
 
 def _claim(issue: int) -> protocol.ClaimIntent:
     return claim_intent(

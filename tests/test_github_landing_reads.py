@@ -10,6 +10,9 @@ from github_pages import api_head, api_pull_request, paged_listing
 
 from aco import forge, github, github_pull_requests
 
+pytestmark = pytest.mark.integration
+
+
 NUMBER = 12
 MOVED_HEAD = "b" * 40
 REPOSITORY_ID = github.repository_id(REPOSITORY)

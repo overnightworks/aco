@@ -16,6 +16,9 @@ from store_fixtures import SeedItem, state_ref_body
 
 from aco import body
 
+pytestmark = pytest.mark.imports_adapter
+
+
 ITEM_ID = "aco-000001"
 TABLES = [
     pytest.param("caller", {"kind": "ruling"}, id="caller"),

@@ -30,6 +30,9 @@ from store_fixtures import fail_every_state_ref_push, state_ref_tip
 from aco import body, cli, forge
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 FOUR_FILE_REASON = "the four files share one lock"

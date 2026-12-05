@@ -14,6 +14,9 @@ from github_fixtures import FakeForge
 
 from aco import forge, github
 
+pytestmark = pytest.mark.integration
+
+
 LIST_PATH = ".aco/ahead-of-caller.toml"
 TOP_WORK_LINES = (
     "#11 score -10: Top work\nNext: Claim #11.\n"

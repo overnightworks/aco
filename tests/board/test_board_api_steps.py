@@ -9,6 +9,9 @@ from aco_board_fixtures import BoardClient, serving_two
 from board_fixtures import OPERATOR_WAIT, complete_contract
 from board_forge import BoardForge
 
+pytestmark = pytest.mark.integration
+
+
 STEP_TABLE = {
     "purpose": "Release the build.",
     "paste": "make release",

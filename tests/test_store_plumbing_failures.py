@@ -1,5 +1,6 @@
 """`aco.store` fails loud when a git plumbing call fails, through its public entry points."""
 
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -7,6 +8,8 @@ import pytest
 from store_fixtures import UNRESOLVABLE_OBJECT_ID, fail_git_subprocesses_carrying
 
 from aco import process, protocol, store
+
+pytestmark = pytest.mark.integration
 
 
 def test_bootstrap_fails_loud_when_a_plumbing_write_exits_nonzero(
@@ -167,3 +170,33 @@ def test_bootstrap_fails_loud_when_the_commit_cannot_be_created(
 
     with pytest.raises(protocol.ClaimError, match="simulated commit failure"):
         store.bootstrap(worktree=worktree, remote=str(bare_remote))
+
+
+def test_hash_blob_returns_the_object_id_git_prints_on_stdout_while_tracing(
+    worktree: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = b"claim state"
+    expected = (
+        subprocess.run(
+            ["git", "-C", str(worktree), "hash-object", "--stdin"],
+            input=content,
+            check=True,
+            capture_output=True,
+        )
+        .stdout.decode()
+        .strip()
+    )
+    monkeypatch.setenv("GIT_TRACE", "1")
+
+    assert store.hash_blob(worktree, content) == expected
+
+
+def test_a_failing_hash_object_reports_the_stderr_git_wrote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LC_ALL", "C")
+    outside_any_repository = tmp_path / "plain"
+    outside_any_repository.mkdir()
+
+    with pytest.raises(protocol.ClaimError, match="not a git repository"):
+        store.hash_blob(outside_any_repository, b"claim state")

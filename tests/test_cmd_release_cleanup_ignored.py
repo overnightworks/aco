@@ -12,6 +12,8 @@ from release_cleanup_world import (
     rendered,
 )
 
+pytestmark = pytest.mark.integration
+
 
 class OnlyAnIgnoredFile:
     def install(self, target: CleanupIntervention) -> None:

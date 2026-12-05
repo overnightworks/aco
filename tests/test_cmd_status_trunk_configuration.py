@@ -9,6 +9,8 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import protocol, workboard
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     "argv",
