@@ -1,8 +1,0 @@
-claim_id = "33c2ce7c5e8340d88bdf32bc2658a0f0"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "5bb41a30efc8687cf5274bc5b276c779b07d4c30"
-branch = "claude/issue-1328-the-last-uncited-spec-ids-are-proven-or"
-scope = ["docs/specs", "quality/baseline.toml", "tests"]
-opened_commit = "4a0d543525afc55a750c408702d92434642b4767"
-whole_reason = "The leftover IDs sit in several specs and their tests in several modules; they must all close together before the pin moves."
