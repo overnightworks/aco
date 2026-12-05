@@ -1,5 +1,5 @@
 claim_id = "6e24f4874a544c3fba09248056676f32"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
 role = "builder"
 base = "1a1115df2366b91a540e83385dfd37b51f55d7fc"
 branch = "claude/issue-1341-start-next-stats-out-and-clm-citations-p"
