@@ -112,7 +112,6 @@ def test_a_linked_worktree_is_not_found_beside_its_checkout(tmp_path: Path) -> N
 def test_a_submodule_is_not_found_beside_the_checkout_that_holds_it(tmp_path: Path) -> None:
     """ABRD-111."""
     source = board_checkout(tmp_path / "source")
-    real_git(source.directory, "commit", "-q", "--allow-empty", "-m", "second")
     root = tmp_path / "root"
     root.mkdir()
     real_git(root, "init", "--quiet")
@@ -131,6 +130,7 @@ def test_a_submodule_is_not_found_beside_the_checkout_that_holds_it(tmp_path: Pa
     discovery = repositories.discover(root)
 
     assert _directories(discovery) == [kept.directory]
+    assert discovery.unavailable == ()
 
 
 def test_a_symlinked_directory_and_a_clone_inside_a_checkout_are_not_found(tmp_path: Path) -> None:

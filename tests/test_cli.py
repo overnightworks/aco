@@ -9452,7 +9452,7 @@ def test_release_abandoned_records_why_the_lane_stopped(
     assert store.fetch_state(worktree=Path("."), remote="origin").claims == {}
 
 
-def test_release_abandoned_prints_no_freed_or_next_lines(
+def test_release_abandoned_prints_only_released_and_never_touches_the_forge_or_board(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: REL-18, REL-21. An abandoned release never touches the forge: only `RELEASED`."""
