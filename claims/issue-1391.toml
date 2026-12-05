@@ -1,8 +1,0 @@
-claim_id = "71a847a644334974a7dc04555fbe64d3"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "1f6f97bb2409ec0d7ec0398d90d7ed9d7be44a69"
-branch = "claude/issue-1391-claim-and-body-citations"
-scope = ["docs/specs", "quality/baseline.toml", "tests"]
-opened_commit = "bde67661376feb925720e05bc6ad46031a72b836"
-whole_reason = "Small test additions across one spec group's citing modules, landing together."
