@@ -227,6 +227,26 @@ def test_restore_revision_of_a_body_already_equal_to_it_prints_unchanged(
     assert (result.status, result.stdout, item.patches) == (0, f"UNCHANGED #{ITEM}\n", [])
 
 
+@pytest.mark.parametrize(
+    "flag",
+    [
+        pytest.param(["--caller", "operator"], id="caller"),
+        pytest.param(["--size", "S"], id="size"),
+        pytest.param(["--kind", "task"], id="kind"),
+    ],
+)
+def test_restore_revision_takes_no_other_field_flag(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], flag: list[str]
+) -> None:
+    """Spec: ITEM-95 -- another field flag beside it is refused before anything is written."""
+    item = _served(monkeypatch, ItemOnGitHub(REWRITTEN, [Revision(CLEAN)]))
+
+    result = run_cli([*RESTORE, *flag], capsys)
+
+    assert (result.status, item.patches) == (2, [])
+    assert f"not allowed with argument {RESTORE[-1]}" in result.stderr
+
+
 def test_restore_revision_reads_no_stdin(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
