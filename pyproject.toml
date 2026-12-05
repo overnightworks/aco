@@ -143,6 +143,7 @@ layers = [
     "refusal_text",
     "protocol | process | routing_line | wide_scope | installed_code | worktree_list",
     "toml_text",
+    "terminal",
 ]
 # `items` may import `body`, never the reverse.
 # The five cmd_* -> cmd_* edges: land.spec cites the release rules;
@@ -212,10 +213,10 @@ allow_indirect_imports = true
 as_packages = false
 
 [[tool.importlinter.contracts]]
-name = "The decision board imports no forge transport, store or output"
+name = "The decision board imports no forge transport, store or aco.report"
 type = "forbidden"
 # The board reaches the forge and the claim-state store only through aco's
-# own library above them, and prints nothing through aco's report.
+# own library above them, and renders nothing through aco's report.
 # true checks only the direct edge: the board's aco source reaches every one of
 # these through `session` and `decide`.
 source_modules = ["aco.board", "aco.board.**"]

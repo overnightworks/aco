@@ -1,5 +1,4 @@
 """The `reset` command (`docs/specs/reset.spec.md`)."""
-# ruff: noqa: T201 - the reset command writes its result lines to stdout
 
 import argparse
 from collections.abc import Iterable
@@ -8,7 +7,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from . import body, checkout, item_handover, protocol, state_export, store, workboard
+from . import body, checkout, item_handover, protocol, state_export, store, terminal, workboard
 from .session import RunContext
 
 # A short, still-practically-unique prefix of an `ObjectId`'s 40 hex
@@ -213,9 +212,9 @@ def _print_reset_dry_run(plan: _ResetPlan) -> None:
         _ResetStep.BOOTSTRAP: _reset_bootstrap_line(tip=None),
     }
     if plan.unreadable_schema_version is not None:
-        print(_reset_unreadable_line(plan.unreadable_schema_version))
+        terminal.say(_reset_unreadable_line(plan.unreadable_schema_version))
     for step in _RESET_STEP_ORDER:
-        print(f"would: {lines[step]}")
+        terminal.say(f"would: {lines[step]}")
 
 
 def _execute_reset(*, worktree: Path, remote: str, plan: _ResetPlan) -> None:
@@ -230,16 +229,16 @@ def _execute_reset(*, worktree: Path, remote: str, plan: _ResetPlan) -> None:
         state_export.export_state_bundle(
             worktree=worktree, tip=remote_tip, destination=plan.export.destination
         )
-    print(_reset_export_line(plan, done=True))
+    terminal.say(_reset_export_line(plan, done=True))
     local_deleted = store.delete_state_ref(
         worktree=worktree, remote=remote, expected_remote_tip=remote_tip
     )
-    print(_reset_delete_remote_line(plan, done=True))
-    print(_reset_delete_local_line(present=local_deleted, done=True))
+    terminal.say(_reset_delete_remote_line(plan, done=True))
+    terminal.say(_reset_delete_local_line(present=local_deleted, done=True))
     cleared_worktrees = store.clear_lineage_stamps(worktree=worktree)
-    print(_reset_clear_stamps_line(worktree_count=len(cleared_worktrees), done=True))
+    terminal.say(_reset_clear_stamps_line(worktree_count=len(cleared_worktrees), done=True))
     fresh_tip = store.bootstrap(worktree=worktree, remote=remote)
-    print(_reset_bootstrap_line(tip=fresh_tip))
+    terminal.say(_reset_bootstrap_line(tip=fresh_tip))
 
 
 def _reset_observation(

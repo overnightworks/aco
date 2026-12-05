@@ -9,7 +9,6 @@ machine; `turn` is that lock plus the fresh read, and a writer that judges from
 another read (`aco cut`) holds `item_lock` alone."""
 
 import hashlib
-import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, fields
@@ -31,6 +30,7 @@ from . import (
     protocol,
     recordings,
     repositories,
+    terminal,
     workboard,
 )
 from .session import RunContext
@@ -185,8 +185,7 @@ def item_lock(
     lock_path = _item_lock_path(context, number, environment, home)
 
     def say_waiting() -> None:
-        sys.stderr.write(f"waiting for the item lock at {lock_path}\n")
-        sys.stderr.flush()
+        terminal.warn(f"waiting for the item lock at {lock_path}")
 
     with ExitStack() as held:
         try:
@@ -260,11 +259,10 @@ def _committed_and_signalled(
         signal.parent.mkdir(parents=True, exist_ok=True)
         signal.touch()
     except OSError as error:
-        sys.stderr.write(
+        terminal.warn(
             f"WARNING: the ruling stands, but its signal at {signal} "
-            f"could not be touched: {error.strerror or str(error)}\n"
+            f"could not be touched: {error.strerror or str(error)}"
         )
-        sys.stderr.flush()
     return committed
 
 

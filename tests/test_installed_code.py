@@ -13,7 +13,6 @@ from aco import installed_code
 
 _OLD = {"__init__.py": b"VERSION = 1\n", "cli.py": b"OLD = 1\n"}
 _NEW = {"__init__.py": b"VERSION = 1\n", "cli.py": b"NEW = 2\n"}
-_MAIN_RESULT = 7
 
 
 def _rewrite(path: Path, content: bytes) -> None:
@@ -62,7 +61,6 @@ def _install_finishes(purelib: Path, paths: list[Path]) -> None:
 )
 def test_the_loaded_aco_is_refused_unless_it_is_one_complete_install(
     tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
     change: Callable[[Path, list[Path]], None],
     refused: str | None,
 ) -> None:
@@ -72,15 +70,13 @@ def test_the_loaded_aco_is_refused_unless_it_is_one_complete_install(
     first = installed_code.first_read(purelib)
     change(purelib, paths)
 
-    exit_code = installed_code.checked(first, lambda: _MAIN_RESULT, purelib=purelib, loaded=paths)
+    changed = installed_code.changed_since(first, purelib=purelib, loaded=paths)
 
-    error = capsys.readouterr().err
     if refused is None:
-        assert (exit_code, error) == (_MAIN_RESULT, "")
+        assert changed is None
     else:
-        assert exit_code == 1
-        assert error.startswith("the installed aco changed while this call loaded it: ")
-        assert error.strip().endswith(refused)
+        assert changed is not None
+        assert changed.endswith(refused)
 
 
 def test_a_loaded_module_with_no_stamp_from_the_first_read_is_refused_though_its_bytes_match(
@@ -98,7 +94,7 @@ def test_a_loaded_module_with_no_stamp_from_the_first_read_is_refused_though_its
 
 
 def test_a_loaded_module_is_refused_when_no_record_was_there_from_the_start(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
 ) -> None:
     """MCP-88."""
     purelib = tmp_path / "purelib"
@@ -106,17 +102,12 @@ def test_a_loaded_module_is_refused_when_no_record_was_there_from_the_start(
     (purelib / install_world.DISTRIBUTION_DIRECTORY / "RECORD").unlink()
     first = installed_code.first_read(purelib)
 
-    exit_code = installed_code.checked(
-        first, lambda: _MAIN_RESULT, purelib=purelib, loaded=[module]
-    )
+    changed = installed_code.changed_since(first, purelib=purelib, loaded=[module])
 
-    assert exit_code == 1
-    assert capsys.readouterr().err.strip().endswith("RECORD")
+    assert changed == "RECORD"
 
 
-def test_a_module_the_record_does_not_list_is_refused(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_a_module_the_record_does_not_list_is_refused(tmp_path: Path) -> None:
     """MCP-83."""
     purelib = tmp_path / "purelib"
     paths = install_world.install(purelib, _OLD)
@@ -124,12 +115,9 @@ def test_a_module_the_record_does_not_list_is_refused(
     extra.write_bytes(b"EXTRA = 1\n")
     first = installed_code.first_read(purelib)
 
-    exit_code = installed_code.checked(
-        first, lambda: _MAIN_RESULT, purelib=purelib, loaded=[*paths, extra.resolve()]
-    )
+    changed = installed_code.changed_since(first, purelib=purelib, loaded=[*paths, extra.resolve()])
 
-    assert exit_code == 1
-    assert capsys.readouterr().err.strip().endswith("extra.py")
+    assert changed == str(extra.resolve())
 
 
 @pytest.mark.parametrize("with_record", [True, False], ids=["with a record", "without one"])
@@ -147,11 +135,9 @@ def test_a_source_run_that_loaded_nothing_from_purelib_is_never_refused(
     source.write_bytes(b"SOURCE = 1\n")
     first = installed_code.first_read(purelib)
 
-    exit_code = installed_code.checked(
-        first, lambda: _MAIN_RESULT, purelib=purelib, loaded=[source.resolve()]
-    )
+    changed = installed_code.changed_since(first, purelib=purelib, loaded=[source.resolve()])
 
-    assert exit_code == _MAIN_RESULT
+    assert changed is None
 
 
 def test_the_loaded_files_are_the_sources_of_the_aco_modules_of_this_process() -> None:
@@ -161,12 +147,12 @@ def test_the_loaded_files_are_the_sources_of_the_aco_modules_of_this_process() -
     assert all(path.suffix == ".py" for path in loaded)
 
 
-def test_checked_asks_the_interpreters_own_purelib_by_default() -> None:
+def test_changed_since_asks_the_interpreters_own_purelib_by_default() -> None:
     first = installed_code.first_read()
 
-    exit_code = installed_code.checked(first, lambda: _MAIN_RESULT)
+    changed = installed_code.changed_since(first)
 
-    assert exit_code == _MAIN_RESULT
+    assert changed is None
 
 
 def test_running_the_package_prints_its_version(

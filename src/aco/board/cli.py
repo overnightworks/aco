@@ -1,19 +1,17 @@
 """Start the decision board for every repository under the configured root,
 one page and one URL for all of them. `aco serve` (`aco.cmd_serve`) parses the
 command line and calls `serve`."""
-# ruff: noqa: T201 - the board command line prints its URL and its refusals to the terminal
 
 import contextlib
 import logging
 import os
 import signal
-import sys
 from pathlib import Path
 from types import FrameType
 
 from logline import configure
 
-from .. import __version__, protocol, repositories
+from .. import __version__, protocol, repositories, terminal
 from ..board_link import LOOPBACK_HOST
 from ..board_token import (
     MalformedTokenFileError,
@@ -62,7 +60,8 @@ def _serve_until_stopped(running: RunningBoard) -> None:
     previous_handler = signal.signal(signal.SIGTERM, _end_serving)
     try:
         with contextlib.suppress(KeyboardInterrupt):
-            print(running.url, flush=True)
+            terminal.say(running.url)
+            terminal.flush()
             _LOGGER.info("server_listen.started")
             running.httpd.serve_forever()
     finally:
@@ -86,13 +85,13 @@ def serve(port: int | None) -> int:
     try:
         configure(_SERVICE_NAME)
     except ValueError as refusal:
-        print(f"ERROR: {refusal}", file=sys.stderr)
+        terminal.warn(f"ERROR: {refusal}")
         return _REFUSED_EXIT_CODE
     try:
         discovered_boards()
         port = _listening_port(port)
     except (RepositoriesUnavailableError, protocol.ClaimError) as refusal:
-        print(f"ERROR: {refusal}", file=sys.stderr)
+        terminal.warn(f"ERROR: {refusal}")
         return _REFUSED_EXIT_CODE
     boards = Boards(discovered_boards)
     try:
@@ -101,18 +100,17 @@ def serve(port: int | None) -> int:
         remedy = ""
         if isinstance(error, MalformedTokenFileError):
             remedy = "; delete it to start with a new one"
-        print(f"ERROR: {error}{remedy}", file=sys.stderr)
+        terminal.warn(f"ERROR: {error}{remedy}")
         return 1
     try:
         running = start_board(port, boards, token)
     except OSError as error:
-        print(
+        terminal.warn(
             f"ERROR: cannot listen on {LOOPBACK_HOST}:{port}: {error.strerror}",
-            file=sys.stderr,
         )
         return 1
     except StaticAssetsMissingError as error:
-        print(f"ERROR: {error}", file=sys.stderr)
+        terminal.warn(f"ERROR: {error}")
         return 1
     try:
         _serve_until_stopped(running)

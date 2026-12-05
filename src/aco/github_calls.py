@@ -1,12 +1,10 @@
 """The record of every `gh` call an aco process starts (`docs/specs/github-calls.spec.md`): one
 JSON line per call in a file of aco's state directory, so the share of GitHub's quota that
 aco spends can be counted across processes after the fact."""
-# ruff: noqa: T201 - the one owner of the one-time warning that the call record failed
 
 import json
 import os
 import re
-import sys
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -18,7 +16,7 @@ from pathlib import Path
 from typing import ClassVar
 from urllib.parse import parse_qsl
 
-from . import file_lock, github_failure, github_head, github_paging, protocol
+from . import file_lock, github_failure, github_head, github_paging, protocol, terminal
 
 RECORD_FILE = "github-calls.jsonl"
 ROTATED_FILE = "github-calls.1.jsonl"
@@ -189,9 +187,8 @@ class _Recorder:
                 self._write(json.dumps(asdict(line), separators=(",", ":")) + "\n")
             except OSError as error:
                 self._failed = True
-                print(
+                terminal.warn(
                     f"warning: GitHub calls not recorded: {error.strerror or error}",
-                    file=sys.stderr,
                 )
 
     def _write(self, line: str) -> None:

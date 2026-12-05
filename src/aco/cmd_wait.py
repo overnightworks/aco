@@ -2,11 +2,9 @@
 card learns the answer when it is recorded, and an idle head learns that its board
 has something to do, by running this command in the background and waking when it
 ends."""
-# ruff: noqa: T201 - the wait command writes its result lines to stdout
 
 import argparse
 import os
-import sys
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -23,6 +21,7 @@ from . import (
     protocol,
     report,
     repositories,
+    terminal,
     usage,
     workboard,
 )
@@ -125,7 +124,7 @@ def _emit_changed(
         return
     label = workboard.item_label(number, storage)
     for line in changed:
-        print(f"CHANGED {label} line {line.index}: {line.state}")
+        terminal.say(f"CHANGED {label} line {line.index}: {line.state}")
 
 
 def _reread_or_failure(
@@ -140,8 +139,7 @@ def _reread_or_failure(
 
 
 def _say_still_waiting(failure: forge.ForgeTransientError) -> None:
-    sys.stderr.write(f"WARNING: the item could not be read, still waiting: {failure}\n")
-    sys.stderr.flush()
+    terminal.warn(f"WARNING: the item could not be read, still waiting: {failure}")
 
 
 def _first_read(
@@ -247,11 +245,13 @@ def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json:
         _emit_board_end_json(end, storage, changed)
         return
     for name in end.audits_due:
-        print(f"AUDIT {name}")
+        terminal.say(f"AUDIT {name}")
     if end.actionable_item is not None:
-        print(f"ACTIONABLE {workboard.item_label(end.actionable_item, storage)}")
+        terminal.say(f"ACTIONABLE {workboard.item_label(end.actionable_item, storage)}")
     for line in end.changed:
-        print(f"CHANGED {workboard.item_label(line.item, storage)} line {line.index}: {line.state}")
+        terminal.say(
+            f"CHANGED {workboard.item_label(line.item, storage)} line {line.index}: {line.state}"
+        )
 
 
 def _wait_on_the_board(
