@@ -3064,7 +3064,7 @@ def _claim_in_lane_worktree(
     worktree = tmp_path / "lane"
     real_git(repo, "worktree", "add", "-q", "-b", "codex/issue-314-lane", str(worktree))
     _stand_in_with_the_live_trunk(monkeypatch, worktree)
-    return ["claim", "314", "--scope", "src/x.py"]
+    return ["claim", "314", "--scope", "src/x.py", "--json"]
 
 
 def _close_real_item(
@@ -3159,12 +3159,9 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
     build_line: str | None,
 ) -> None:
-    """CLM-31, START-27: the item is closed after the claim's checks judged
-    it open; the claim's write finds the item's blob no longer the one
-    checked and refuses with CAS-20's sentence -- no live claim ever stands
-    on the closed item. The refusal is certain, so
-    `start` removes its build whether or not the claim's push was sent
-    (START-18); `claim` builds nothing."""
+    """CLM-31, START-27: an item closed after the claim's checks judged it open refuses with
+    CAS-20's sentence, `unavailable` under `--json`, and no live claim stands on it. The refusal
+    is certain, so `start` removes its build, sent push or not (START-18); `claim` builds none."""
     repo, bare_remote, open_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     argv = arrange(monkeypatch, repo, tmp_path)
     closed_oids: list[protocol.ObjectId] = []
@@ -3182,12 +3179,15 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     build_lines = (
         [] if build_line is None else [build_line.format(worktree=worktree, branch=_START_BRANCH)]
     )
+    captured = capsys.readouterr()
     assert status == 2
-    assert capsys.readouterr().err.splitlines() == [
+    assert captured.err.splitlines() == [
         f"ERROR: item '{items.format_item_id(314)}' was written since it was read "
         f"(expected {open_oid}, found '{closed_oid}'); re-read and retry",
         *build_lines,
     ]
+    if build_line is None:
+        assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
     assert not worktree.exists()
     assert _START_BRANCH not in real_git(repo, "branch", "--list").stdout
     refetched = store.fetch_state(worktree=repo, remote="origin")
