@@ -13,7 +13,7 @@ from typing import TypeGuard
 
 from .protocol import has_line_control
 
-DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
+DAY_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", re.ASCII)
 
 FILE_EXTENSIONS = (
     "py",
