@@ -267,9 +267,9 @@ Decided by the head.
 | ITEM-92 | A TEXT that is empty, padded with a blank, holding a line break, TAB or display control, or over 512 characters | `--now-append must be one bounded non-empty line` | exit `2`, before any read |
 | ITEM-93 | Under `github`, a body without a valid aco block (none, or no `now`) | `#<n> <body defect sentence>; item edit --now-append needs a valid aco block` | exit `2`, nothing written; state-ref: ITEM-38 |
 | ITEM-94 | A `now` that already is TEXT or ends with one space and TEXT | `UNCHANGED #<n> now=<now>` | `--json`: `reason: "unchanged"`, ITEM-91's keys; exit `0`, and writes nothing |
-| ITEM-95 | `item edit --restore-revision` writes the newest edit revision as the whole body, as OUT-15 says | `EDITED #<n>` | `--json`: ITEM-15's keys; a body on stdin refuses (ITEM-49) (see E-ITEM-21) |
+| ITEM-95 | `item edit --restore-revision` writes the newest edit revision as the whole body (OUT-15) | `EDITED #<n>` | `--json`: ITEM-15's keys; no other field flag, no stdin body (ITEM-49) (see E-ITEM-21) |
 | ITEM-96 | `--restore-revision` on an issue with no edit revision, or whose newest one was deleted | `#<n> has no edit revision to restore` | exit `2`, `reason: "precondition_failed"`, nothing written |
-| ITEM-97 | `--restore-revision` after a transfer past the newest revision | `#<n> was transferred after its newest revision; restoring it would re-point its references` | exit `2`, `precondition_failed` |
+| ITEM-97 | `--restore-revision` after a later transfer | `#<n> was transferred after its newest revision; restoring it would re-point its references` | exit `2`, `precondition_failed`, nothing written |
 | ITEM-98 | `--restore-revision` on a live body already equal to the newest revision | `UNCHANGED #<n>` | `--json`: `reason: "unchanged"`, ITEM-15's keys; exit `0`, writes nothing |
 | ITEM-99 | `--restore-revision` under `storage = "state-ref"` | `--restore-revision reads GitHub's edit history; this board's storage is state-ref` | exit `2`, `precondition_failed`, before any read |
 | ITEM-41 | That `[record]` naming `state = "closed"` | `a repair records state = "open"; close <id> afterwards with aco item close <id>` | before any write |
