@@ -1,6 +1,6 @@
 """`aco status` over hand-edited claim files on a real `refs/aco/state`: a malformed claim key,
-text field or commit id stops the read with the named refusal (CLAIM-59..CLAIM-62, CLAIM-64,
-STAT-18)."""
+text field, scope, claim id or commit id stops the read with the named refusal (CLAIM-59..CLAIM-62,
+CLAIM-64, STAT-18)."""
 
 import json
 from pathlib import Path
