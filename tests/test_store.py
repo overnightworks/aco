@@ -317,12 +317,11 @@ def test_fetch_state_anchors_the_tip_without_creating_the_shared_state_ref(
 def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage_stamp(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-49: `store.peek_state`: the tip comes from `ls_remote_state`'s own
+    """`store.peek_state`: the tip comes from `ls_remote_state`'s own
     answer and reads whatever tip is on the remote right now -- even one
     another writer landed after this worktree's own last observation --
     without ever anchoring it or stamping its own lineage, unlike
-    `fetch_state`, which would advance both to the newly read tip
-    (CAS-49)."""
+    `fetch_state`, which would advance both to the newly read tip."""
     first_tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.fetch_state(worktree=worktree, remote=str(bare_remote))
     anchor_before = real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip()
