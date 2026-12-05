@@ -76,7 +76,7 @@ Decided by the head.
 - CUT-04 (retired).
 - CUT-41: `cut` holds the item's lock (RULE-40) from before its first forge read through its container write: a held lock prints RULE-42's line; one it cannot take refuses as RULE-41 (see E-CUT-11).
 - CUT-42: A row-removal write the body check answers refuses `created #<child>; <check sentence>; if row <idx> is still in #<n>'s aco block, re-run aco cut <n> --row <idx> -- it adopts the child`, exit `2`.
-- CUT-43: CUT-42 reports `reason: "overwritten"` (with `kept`), `"not_verified"`, `"changed"` (with `recorded`) or `"not_written"` and `written` (`<child>`) as siblings, never `partial_write`, exit `2` (see E-CUT-12).
+- CUT-43: CUT-42 reports OUT-11's, OUT-16's or OUT-17's `reason`, with `written` (`<child>`) as a sibling, never `partial_write`, exit `2` (see E-CUT-12).
 - The check sentence and its `reason` tokens are `docs/specs/output.spec.md`'s (OUT-10, OUT-11, OUT-16, OUT-17).
 
 ## The body precondition
