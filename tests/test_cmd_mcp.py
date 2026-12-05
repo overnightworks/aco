@@ -78,7 +78,7 @@ class _Child:
 
 @contextmanager
 def _started() -> Iterator[_Child]:
-    process = subprocess.Popen(  # noqa: S603 - the interpreter running these tests
+    process = subprocess.Popen(
         [sys.executable, "-c", CHILD_PROGRAM],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,

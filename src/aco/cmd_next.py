@@ -1,5 +1,4 @@
 """The `next` command (`docs/specs/next.spec.md`)."""
-# ruff: noqa: T201 - the next command writes its result lines to stdout
 
 import argparse
 from collections.abc import Iterable
@@ -18,6 +17,7 @@ from . import (
     recurring_audit,
     report,
     session,
+    terminal,
     workboard,
 )
 
@@ -524,7 +524,7 @@ def _next(next_report: _NextReport, storage: body.Storage) -> None:
             for skipped_item in next_report.skipped
         )
         lines.extend(("", "SKIPPED", *skipped_lines))
-    print("\n".join(lines))
+    terminal.say("\n".join(lines))
 
 
 def _unworkable(projected: workboard.Board) -> tuple[workboard.BoardItem, ...]:

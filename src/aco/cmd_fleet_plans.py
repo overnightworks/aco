@@ -1,11 +1,10 @@
 """The `fleet-plans` command (`docs/specs/fleet-plans.spec.md`)."""
-# ruff: noqa: T201 - the fleet-plans command writes its result lines to stdout
 
 import argparse
 from dataclasses import dataclass
 from enum import StrEnum
 
-from . import inbox, protocol, report, usage, workboard
+from . import inbox, protocol, report, terminal, usage, workboard
 from .session import RunContext
 
 _DESCRIPTION = (
@@ -110,5 +109,5 @@ def run(parsed: argparse.Namespace, _context: RunContext) -> int:
         )
         return 0
     lines = [*map(_plan_text, plans), *map(_unavailable_text, unavailable)]
-    print("\n".join(lines) if lines else "No fleet-wide plans.")
+    terminal.say("\n".join(lines) if lines else "No fleet-wide plans.")
     return 0

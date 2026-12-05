@@ -1,7 +1,6 @@
 """The `bootstrap` command (`docs/specs/bootstrap.spec.md`)."""
-# ruff: noqa: T201 - the bootstrap command writes its result lines to stdout
 
-from . import store
+from . import store, terminal
 from .session import RunContext
 
 
@@ -12,5 +11,5 @@ def run(context: RunContext) -> int:
     one, so an untracked `board.toml` refuses here too, before this
     command's own first write, as a canonical remote with no URL does."""
     canonical_remote = context.configured_canonical_remote
-    print(store.bootstrap(worktree=context.toplevel, remote=canonical_remote))
+    terminal.say(store.bootstrap(worktree=context.toplevel, remote=canonical_remote))
     return 0

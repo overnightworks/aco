@@ -1,5 +1,4 @@
 """The `board` command (`docs/specs/board.spec.md`)."""
-# ruff: noqa: T201 - the board command writes its URL to stdout
 
 import argparse
 from dataclasses import asdict
@@ -7,7 +6,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import cast
 
-from . import board_link, board_read, protocol, report, workboard
+from . import board_link, board_read, protocol, report, terminal, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -215,7 +214,7 @@ def _print_url(parsed: argparse.Namespace, context: RunContext) -> int:
     """The board's address, or the card's or step's link: the URL and a newline."""
     url = board_link.configured_board_url(_selection(parsed, context))
     # The URL is this command's whole output: a head pastes it as it is.
-    print(url)
+    terminal.say(url)
     return 0
 
 

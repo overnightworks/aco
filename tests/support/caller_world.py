@@ -114,4 +114,4 @@ def caller_world(
 def updated_at(stored: str) -> object:
     """The `record.updated_at` a stored body holds, none for a body without a `[record]`."""
     record = body.locate_block(stored).data.get("record")
-    return None if record is None else record["updated_at"]  # type: ignore[index]
+    return record["updated_at"] if isinstance(record, dict) else None
