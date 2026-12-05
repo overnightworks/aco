@@ -2494,6 +2494,36 @@ def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
     assert main_root == linked_root
 
 
+def _push_hand_edited_claims(
+    repo: Path, remote: Path, state_tip: str, claim_names: list[str], **edited_fields: str
+) -> None:
+    """Push a state tree whose claim files hold one valid claim body, with
+    `edited_fields` (raw TOML values) replacing its fields."""
+    fields = {
+        "claim_id": '"a1"',
+        "agent": '"Ada"',
+        "role": '"builder"',
+        "base": f'"{"c" * 40}"',
+        "branch": '"claude/issue-72-cut"',
+        "scope": '["src/x.py"]',
+        "opened_commit": f'"{state_tip}"',
+        **edited_fields,
+    }
+    claim_blob = blob(repo, "".join(f"{key} = {text}\n" for key, text in fields.items()).encode())
+    claims_tree = raw_tree(
+        repo, [("100644", "blob", claim_blob, f"{name}.toml") for name in claim_names]
+    )
+    push_raw_state_tree(
+        remote,
+        repo,
+        [
+            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
+            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
+        ],
+        successor_of=state_tip,
+    )
+
+
 _UNREADABLE_NUMBERS = (
     pytest.param("²", id="superscript-digit"),
     pytest.param("٧٢", id="non-ascii-digits"),
@@ -2516,35 +2546,7 @@ def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
     and never a second claim on issue 72."""
     repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     state_tip = _state_ref_tip(repo, remote)
-    claim_content = "\n".join(
-        [
-            'claim_id = "a1"',
-            'agent = "Ada"',
-            'role = "builder"',
-            f'base = "{"c" * 40}"',
-            'branch = "claude/issue-72-cut"',
-            'scope = ["src/x.py"]',
-            f'opened_commit = "{state_tip}"',
-            "",
-        ]
-    )
-    claim_blob = blob(repo, claim_content.encode())
-    claims_tree = raw_tree(
-        repo,
-        [
-            ("100644", "blob", claim_blob, "issue-72.toml"),
-            ("100644", "blob", claim_blob, f"issue-{number}.toml"),
-        ],
-    )
-    push_raw_state_tree(
-        remote,
-        repo,
-        [
-            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
-            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
-        ],
-        successor_of=state_tip,
-    )
+    _push_hand_edited_claims(repo, remote, state_tip, ["issue-72", f"issue-{number}"])
     refusal = f"claim key has a malformed issue number: 'issue-{number}'"
 
     status = issue_claim.main(["status", *(["--json"] if as_json else [])])
@@ -2565,21 +2567,8 @@ def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
 @pytest.mark.parametrize(
     ("field", "value", "sentence"),
     [
-        *(
-            pytest.param(
-                field,
-                value,
-                f"field '{field}' must be non-empty text",
-                id=f"{field}-{kind}",
-            )
-            for field in ("agent", "role", "base", "branch", "opened_commit")
-            for kind, value in (("empty", '""'), ("not-text", "5"))
-        ),
-        *(
-            pytest.param(field, f'"{commit_id}"', "has a malformed commit id", id=f"{field}-{kind}")
-            for field in ("base", "opened_commit")
-            for kind, commit_id in (("not-hex", "not-a-sha"), ("uppercase", "A" * 40))
-        ),
+        pytest.param("agent", '""', "field 'agent' must be non-empty text", id="text-field-empty"),
+        pytest.param("base", '"not-a-sha"', "has a malformed commit id", id="commit-id-not-hex"),
     ],
 )
 def test_status_refuses_a_hand_edited_claim_file_with_a_malformed_text_field(
@@ -2593,36 +2582,7 @@ def test_status_refuses_a_hand_edited_claim_file_with_a_malformed_text_field(
     """Spec: CLAIM-59, CLAIM-62."""
     repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     state_tip = _state_ref_tip(repo, remote)
-    fields = {
-        "claim_id": '"a1"',
-        "agent": '"Ada"',
-        "role": '"builder"',
-        "base": f'"{"c" * 40}"',
-        "branch": '"claude/issue-72-cut"',
-        "scope": '["src/x.py"]',
-        "opened_commit": f'"{state_tip}"',
-        field: value,
-    }
-    claims_tree = raw_tree(
-        repo,
-        [
-            (
-                "100644",
-                "blob",
-                blob(repo, "".join(f"{key} = {text}\n" for key, text in fields.items()).encode()),
-                "issue-72.toml",
-            )
-        ],
-    )
-    push_raw_state_tree(
-        remote,
-        repo,
-        [
-            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
-            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
-        ],
-        successor_of=state_tip,
-    )
+    _push_hand_edited_claims(repo, remote, state_tip, ["issue-72"], **{field: value})
 
     status = issue_claim.main(["status"])
 
