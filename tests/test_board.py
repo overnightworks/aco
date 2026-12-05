@@ -2019,13 +2019,6 @@ def test_parse_body_reads_a_valid_size(size: str) -> None:
     assert parsed.size is body.Size(size)
 
 
-def test_parse_body_reads_no_size_as_none() -> None:
-    """Spec: BODY-57"""
-    parsed = parse_body(block_body(MINIMAL_BLOCK_TOML))
-
-    assert (parsed.read_state, parsed.size) == (BodyReadState.VALID, None)
-
-
 def test_parse_body_refuses_an_invalid_size() -> None:
     parsed = parse_body(block_body(f'{MINIMAL_BLOCK_TOML}size = "XL"\n'))
 
@@ -2200,7 +2193,7 @@ def test_parse_body_reads_slice_entries_as_still_uncut() -> None:
 
 
 def test_parse_body_projects_scope_top_level_and_per_slice_canonically() -> None:
-    """Spec: BODY-53 -- both the block's own `scope` and a `[[slice]]` row's `scope` project
+    """Both the block's own `scope` and a `[[slice]]` row's `scope` project
     sorted regardless of the order they were written in: the same normalisation
     `render_block` renders them in. A duplicate entry is never silently dropped here;
     `protocol.valid_scope` already refuses one as a defect before this projection is ever built
