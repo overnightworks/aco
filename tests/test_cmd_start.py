@@ -156,8 +156,31 @@ def _worktree_of_another_repository(repo: Path, tmp_path: Path) -> str:
     return f"worktree {lane} belongs to a different repository; {_REPAIR}"
 
 
+def _directory_inside_a_foreign_root(repo: Path, tmp_path: Path) -> str:
+    lane = _lane_worktree(repo)
+    lane.mkdir(parents=True)
+    real_git(lane.parent, "init", "-q", "-b", "main")
+    return (
+        f"worktree {lane} is not a checkout root by itself (its own toplevel is "
+        f"{lane.parent}); {_REPAIR}"
+    )
+
+
+def _this_repositorys_own_main_checkout(repo: Path, tmp_path: Path) -> str:
+    lane = _lane_worktree(repo)
+    lane.parent.mkdir(parents=True)
+    lane.symlink_to(repo)
+    return f"worktree {lane} is a repository's own main checkout, not a linked worktree; {_REPAIR}"
+
+
 def _plain_directory(repo: Path, tmp_path: Path) -> str:
     _lane_worktree(repo).mkdir(parents=True)
+    return "path exists and is not a worktree of this repository"
+
+
+def _plain_directory_with_content(repo: Path, tmp_path: Path) -> str:
+    _lane_worktree(repo).mkdir(parents=True)
+    (_lane_worktree(repo) / "keep.txt").write_text("not a worktree\n")
     return "path exists and is not a worktree of this repository"
 
 
@@ -168,7 +191,10 @@ def _plain_directory(repo: Path, tmp_path: Path) -> str:
         pytest.param(_worktree_on_another_branch, id="worktree-on-another-branch"),
         pytest.param(_dirty_worktree, id="dirty-worktree"),
         pytest.param(_worktree_of_another_repository, id="worktree-of-another-repository"),
-        pytest.param(_plain_directory, id="plain-directory-at-the-path"),
+        pytest.param(_directory_inside_a_foreign_root, id="directory-inside-a-foreign-root"),
+        pytest.param(_this_repositorys_own_main_checkout, id="this-repositorys-own-main-checkout"),
+        pytest.param(_plain_directory, id="empty-directory-at-the-path"),
+        pytest.param(_plain_directory_with_content, id="non-empty-directory-at-the-path"),
     ],
 )
 def test_start_refuses_a_collision_at_the_computed_branch_or_path(

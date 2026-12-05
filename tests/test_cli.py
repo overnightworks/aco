@@ -3129,24 +3129,27 @@ def _close_after_starts_build(monkeypatch: pytest.MonkeyPatch, close: Callable[[
 
 
 @pytest.mark.parametrize(
-    ("arrange", "close_at", "build_line"),
+    ("arrange", "close_at", "build_line", "json_output"),
     [
         pytest.param(
             _start_in_main_checkout,
             _close_under_the_claims_push,
             _REMOVED_BOTH,
+            False,
             id="start-close-under-its-push",
         ),
         pytest.param(
             _start_in_main_checkout,
             _close_after_starts_build,
             _REMOVED_BOTH,
+            False,
             id="start-close-before-its-push",
         ),
         pytest.param(
             _claim_in_lane_worktree,
             _close_under_the_claims_push,
             None,
+            True,
             id="claim-close-under-its-push",
         ),
     ],
@@ -3158,6 +3161,7 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     arrange: Callable[[pytest.MonkeyPatch, Path, Path], list[str]],
     close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
     build_line: str | None,
+    json_output: bool,
 ) -> None:
     """CLM-31, START-27: an item closed after the claim's checks judged it open refuses with
     CAS-20's sentence, `unavailable` under `--json`, and no live claim stands on it. The refusal
@@ -3172,7 +3176,7 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
         ),
     )
 
-    status = issue_claim.main([*argv, *(["--json"] if build_line is None else [])])
+    status = issue_claim.main([*argv, *(["--json"] if json_output else [])])
 
     [closed_oid] = closed_oids
     worktree = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
@@ -3186,7 +3190,7 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
         f"(expected {open_oid}, found '{closed_oid}'); re-read and retry",
         *build_lines,
     ]
-    if build_line is None:
+    if json_output:
         assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
     assert not worktree.exists()
     assert _START_BRANCH not in real_git(repo, "branch", "--list").stdout

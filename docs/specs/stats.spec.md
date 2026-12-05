@@ -67,9 +67,9 @@ Decided by the head.
 
 - STATS-11: Success is `{"ok": true, "reason": "compared", "a": <group>, "b": <group>}`; a group has `group`, `lanes`, `outcomes`, `figures` (`median` `null` if unknown, `n`, `unknown`), `stages` and `risks`.
 - STATS-26: `risks` lists the blocks as `{risk, lanes, outcomes, stages}`, `risk` `null` for `(none)`; `stages` maps a stage to `fix_rounds` and `misses`, each `{total, n, unknown}`, `total` `null` if unknown.
-- STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, its order carrying no meaning, as a stage's `choices` do, and `leak` and `recuts` each as `{total, n, unknown}`, `total` `null` if unknown.
+- STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, unordered as a stage's `choices`, and `leak` and `recuts` each as `{total, n, unknown}` (`total` `null` if unknown).
 - STATS-27: A stage a lane states as `none` counts under `none` for that stage, `build` included, as `fix: none 1` does; `none` is no model and no count names one for it.
-- STATS-40: `--json` adds `by_choice` to a block's `stages` entries, each choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci}`, totals as STATS-26, order carrying no meaning; `ci`'s is `null`.
+- STATS-40: `--json` adds `by_choice` to a block's `stages` entries, each choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci}`, totals as STATS-26, unordered; `ci`: `null`.
 - STATS-41: `--json` adds to each block, after `stages`, `lanes_with_miss` and `lanes_with_miss_not_ci`, each `{total, n, unknown}` as STATS-26 shapes a total, `total` `null` if unknown.
 
 The order of a stage's `choices` in `--json` carries no meaning; only the text form is ordered (STATS-10).
