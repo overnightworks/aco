@@ -21,7 +21,7 @@
 "tests/support/cli_fixtures.py" = 888
 "tests/test_board.py" = 3272
 "tests/test_checkout.py" = 2020
-"tests/test_cli.py" = 11408
+"tests/test_cli.py" = 11337
 "tests/test_cmd_adopt.py" = 1381
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_after_merge_rerun.py" = 862
@@ -29,8 +29,8 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 818
 "tests/test_github.py" = 2237
-"tests/test_state_board.py" = 5695
-"tests/test_store.py" = 3815
+"tests/test_state_board.py" = 5694
+"tests/test_store.py" = 3814
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66

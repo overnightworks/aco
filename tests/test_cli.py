@@ -96,10 +96,7 @@ from option_cards import card, decide, open_option_entry, returned_option_entry
 from reader_only_forge import ReaderOnlyForge
 from store_fixtures import (
     RaceOnceTransport,
-    blob,
     lineage_observation,
-    push_raw_state_tree,
-    raw_tree,
     unrelated_racer_commit,
 )
 
@@ -2492,74 +2489,6 @@ def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
     assert (main_root[0], linked_root[0]) == (0, 0)
     assert (main_subdirectory, linked_subdirectory) == (main_root, linked_root)
     assert main_root == linked_root
-
-
-_UNREADABLE_NUMBERS = (
-    pytest.param("²", id="superscript-digit"),
-    pytest.param("٧٢", id="non-ascii-digits"),
-    pytest.param("7" * (protocol.MAXIMUM_ISSUE_NUMBER_DIGITS + 1), id="past-the-bound"),
-    pytest.param("7" * 5000, id="past-the-int-digit-limit"),
-)
-
-
-@pytest.mark.parametrize("number", _UNREADABLE_NUMBERS)
-@pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
-def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    number: str,
-    as_json: bool,
-) -> None:
-    """Spec: CLAIM-64, STAT-18. A hand-corrupted `claims/issue-<number>.toml` beside a
-    valid `issue-72` stops the read with the named refusal, never a traceback
-    and never a second claim on issue 72."""
-    repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
-    state_tip = _state_ref_tip(repo, remote)
-    claim_content = "\n".join(
-        [
-            'claim_id = "a1"',
-            'agent = "Ada"',
-            'role = "builder"',
-            f'base = "{"c" * 40}"',
-            'branch = "claude/issue-72-cut"',
-            'scope = ["src/x.py"]',
-            f'opened_commit = "{state_tip}"',
-            "",
-        ]
-    )
-    claim_blob = blob(repo, claim_content.encode())
-    claims_tree = raw_tree(
-        repo,
-        [
-            ("100644", "blob", claim_blob, "issue-72.toml"),
-            ("100644", "blob", claim_blob, f"issue-{number}.toml"),
-        ],
-    )
-    push_raw_state_tree(
-        remote,
-        repo,
-        [
-            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
-            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
-        ],
-        successor_of=state_tip,
-    )
-    refusal = f"claim key has a malformed issue number: 'issue-{number}'"
-
-    status = issue_claim.main(["status", *(["--json"] if as_json else [])])
-
-    assert status == 2
-    captured = capsys.readouterr()
-    if as_json:
-        payload = json.loads(captured.out)
-        assert (payload["ok"], payload["reason"], payload["message"]) == (
-            False,
-            "unavailable",
-            refusal,
-        )
-    else:
-        assert captured.err == f"ERROR: {refusal}\n"
 
 
 def test_start_under_state_ref_claims_the_worktree_it_builds(

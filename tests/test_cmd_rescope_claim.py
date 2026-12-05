@@ -5,6 +5,7 @@ refusals that come before any write. The forge is the only fake."""
 
 import json
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,14 @@ from claim_worktrees import (
     rescope_arguments,
     serve_body,
 )
-from cli_fixtures import count_context_reads, real_git, run_cli, set_agent_identity_env
+from cli_fixtures import (
+    FROZEN_CLI_NOW,
+    count_context_reads,
+    freeze_cli_now,
+    real_git,
+    run_cli,
+    set_agent_identity_env,
+)
 from store_fixtures import state_ref_tip
 
 from aco import checkout, protocol, store
@@ -65,6 +73,30 @@ def test_a_rescope_adds_a_path_whatever_the_head_and_the_working_tree_stand_at(
         before.base,
         (NEW_FILE, "src/widget.py"),
     )
+
+
+def test_a_rescope_keeps_the_claim_id_the_base_and_the_age_of_the_first_claim(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: CLAIM-49."""
+    freeze_cli_now(monkeypatch)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", (FROZEN_CLI_NOW - timedelta(hours=3)).isoformat())
+    standpoint = stand_in(standing=held_by_ada(HELD_SCOPE))
+    serve_body(monkeypatch, complete_contract("Build it."))
+    before = claimed_here(standpoint)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", FROZEN_CLI_NOW.isoformat())
+
+    rescoped = run_cli(rescope_arguments("--add", f"{standpoint.directory}/{NEW_FILE}"), capsys)
+    status = run_cli(["--repo", REPOSITORY, "status", str(ISSUE)], capsys)
+
+    assert (rescoped.status, status.status) == (0, 0)
+    claim_line = status.stdout.splitlines()[0]
+    assert claim_line.endswith(
+        f"base={before.base} branch={before.branch} claim={before.claim_id} 3h 0m old"
+    )
+    assert claimed_here(standpoint).scope == (NEW_FILE, "src/widget.py")
 
 
 @dataclass(frozen=True)
