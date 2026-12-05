@@ -169,7 +169,8 @@ class LandingWrite:
     the result into one atomic `protocol.LandingIntent` alongside the claim
     it releases. `record` is the item's own already-closed record, carried
     along so `mark_landed` can fold the committed write back into this
-    instance's in-memory view without re-decoding `content`."""
+    instance's in-memory view without re-decoding `content`. `closed_at` is
+    the timestamp the close write carries, returned by `close_item`."""
 
     item_id: str
     expected: ObjectId
