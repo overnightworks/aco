@@ -1,10 +1,12 @@
 """The card contract's schema, defects and hash (`docs/specs/card-contract.spec.md`)."""
 
+import re
 import subprocess
 import sys
 import tomllib
 from datetime import date
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, cast
 
 import pytest
@@ -24,7 +26,7 @@ from option_cards import (
 
 import aco
 from aco import card_contract, expectation_grammar
-from aco.card_contract import CardContractError
+from aco.card_contract import AskArguments, CardContractError
 from aco.expectations import ExpectationCardDefectError, ask_line
 
 ASKED_DAY = date(2026, 12, 1)
@@ -51,6 +53,7 @@ def test_the_contract_offers_the_names_its_spec_lists() -> None:
         name: hasattr(card_contract, name)
         for name in (
             "card_schema",
+            "ask_arguments_schema",
             "card_defects",
             "card_hash",
             "AskArguments",
@@ -84,6 +87,135 @@ def test_the_schema_holds_the_card_keys_and_requires_what_an_open_line_requires(
         False,
         False,
     )
+
+
+def valid_arguments() -> AskArguments:
+    return AskArguments(
+        repository="owner/a",
+        item=7,
+        asked_by="head",
+        asked_on=date(2026, 12, 1),
+        card=MappingProxyType(ask_card()),
+    )
+
+
+def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_others() -> None:
+    """Spec: CARD-18"""
+    arguments = valid_arguments().to_json()
+
+    schema = cast(dict[str, Any], card_contract.ask_arguments_schema())
+
+    assert (schema["type"], schema["additionalProperties"]) == ("object", False)
+    assert set(schema["required"]) == set(arguments)
+    assert set(schema["properties"]) == set(arguments)
+    assert AskArguments.from_json(arguments) == valid_arguments()
+    with pytest.raises(CardContractError, match="unknown key extra"):
+        AskArguments.from_json({**arguments, "extra": 1})
+
+
+def test_the_card_of_the_ask_arguments_schema_is_the_card_schema() -> None:
+    """Spec: CARD-19"""
+    schema = cast(dict[str, Any], card_contract.ask_arguments_schema())
+
+    assert schema["properties"]["card"] == card_contract.card_schema()
+
+
+def scalar_schema(key: str) -> dict[str, Any]:
+    return cast(dict[str, Any], card_contract.ask_arguments_schema())["properties"][key]
+
+
+def schema_fits(schema: dict[str, Any], value: object) -> bool:
+    """Whether `value` fits the scalar `schema` as a JSON Schema validator reads it."""
+    if schema["type"] == "integer":
+        return type(value) is int or (type(value) is float and value.is_integer())
+    if type(value) is not str:
+        return False
+    return (
+        schema.get("minLength", 0) <= len(value) <= schema.get("maxLength", len(value))
+        # JSON Schema searches the pattern unanchored, and `$` there ends only the text.
+        and re.search(schema.get("pattern", "").replace("$", r"\Z"), value) is not None
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("repository", 7, id="repository-a-number"),
+        pytest.param("item", "7", id="item-a-string"),
+        pytest.param("item", True, id="item-a-boolean"),
+        pytest.param("asked_by", "", id="asked-by-empty"),
+        pytest.param("asked_by", "x" * 513, id="asked-by-too-long"),
+        pytest.param("asked_by", " head", id="asked-by-padded-in-front"),
+        pytest.param("asked_by", "head ", id="asked-by-padded-behind"),
+        pytest.param("asked_by", "he\nad", id="asked-by-with-a-newline"),
+        pytest.param("asked_by", "he\tad", id="asked-by-with-a-tab"),
+        pytest.param("asked_on", "2026-12-1", id="day-without-padding"),
+        pytest.param("asked_on", "x2026-12-01y", id="day-inside-other-text"),
+        pytest.param("asked_on", "x2026-12-01", id="day-with-a-prefix"),
+        pytest.param("asked_on", 20261201, id="day-a-number"),
+        pytest.param(
+            "asked_on",
+            "\u0662\u0660\u0662\u0666-\u0661\u0662-\u0660\u0665",
+            id="day-in-arabic-indic-digits",
+        ),
+    ],
+)
+def test_the_ask_arguments_schema_refuses_the_scalars_the_arguments_refuse(
+    key: str, value: object
+) -> None:
+    """Spec: CARD-20"""
+    wrong = {**valid_arguments().to_json(), key: value}
+
+    with pytest.raises(CardContractError):
+        AskArguments.from_json(wrong)
+    assert schema_fits(scalar_schema(key), value) is False
+
+
+def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> None:
+    """Spec: CARD-20"""
+    arguments = valid_arguments().to_json()
+
+    assert {
+        key: schema_fits(scalar_schema(key), arguments[key])
+        for key in ("repository", "item", "asked_by", "asked_on")
+    } == dict.fromkeys(("repository", "item", "asked_by", "asked_on"), True)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("asked_on", "2026-13-45", id="day-that-does-not-exist"),
+        pytest.param("asked_by", "he\x0bad", id="line-with-a-vertical-tab"),
+        pytest.param("item", 1.0, id="item-written-as-a-float"),
+    ],
+)
+def test_the_arguments_refuse_what_the_ask_arguments_schema_cannot_state(
+    key: str, value: object
+) -> None:
+    """Spec: CARD-21"""
+    arguments = {**valid_arguments().to_json(), key: value}
+
+    assert schema_fits(scalar_schema(key), value) is True
+    with pytest.raises(CardContractError):
+        AskArguments.from_json(arguments)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("asked_on", "2026-12-01\n", id="day-with-a-trailing-line-break"),
+        pytest.param("asked_by", "head\n", id="asked-by-with-a-trailing-line-break"),
+    ],
+)
+def test_the_arguments_refuse_the_trailing_line_break_that_pythons_dollar_lets_through(
+    key: str, value: str
+) -> None:
+    """Spec: CARD-21"""
+    arguments = {**valid_arguments().to_json(), key: value}
+
+    assert re.search(scalar_schema(key)["pattern"], value) is not None
+    with pytest.raises(CardContractError):
+        AskArguments.from_json(arguments)
 
 
 def test_the_schema_is_built_anew_on_every_call() -> None:
