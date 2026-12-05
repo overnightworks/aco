@@ -19,7 +19,7 @@
 "src/aco/store.py" = 1498
 "src/aco/workboard.py" = 2534
 "tests/support/cli_fixtures.py" = 888
-"tests/test_board.py" = 3278
+"tests/test_board.py" = 3272
 "tests/test_checkout.py" = 2020
 "tests/test_cli.py" = 11417
 "tests/test_cmd_adopt.py" = 1381
