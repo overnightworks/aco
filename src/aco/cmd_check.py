@@ -1,13 +1,11 @@
 """The `check` command (`docs/specs/check.spec.md`)."""
-# ruff: noqa: T201 - the check command writes its result lines to stdout
 
 import argparse
-import sys
 from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Literal, NamedTuple, cast
 
-from . import board_read, body, checkout, forge, policy, protocol, report, workboard
+from . import board_read, body, checkout, forge, policy, protocol, report, terminal, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 STDIN_SUBJECT = "-"
@@ -143,10 +141,12 @@ class _CheckOutcome:
             if self.message is not None:
                 payload["message"] = self.message
             report.emit_json(self.reason is _CheckReason.VALID, self.reason, **payload)
+        elif self.message is not None:
+            terminal.warn(self.line)
         else:
-            print(self.line, file=sys.stderr if self.message is not None else sys.stdout)
+            terminal.say(self.line)
         for note in self.notes:
-            print(note, file=sys.stderr if as_json else sys.stdout)
+            terminal.note(note, as_json=as_json)
         return self.exit_code()
 
 
@@ -253,9 +253,9 @@ def _body_check_report(check: body.BodyShapeCheck, *, as_json: bool) -> int:
         report.emit_json(ok, _CheckReason(check.verdict.value), defects=list(check.defects))
     elif check.defects:
         for defect in check.defects:
-            print(defect, file=sys.stderr)
+            terminal.warn(defect)
     else:
-        print("body ok")
+        terminal.say("body ok")
     return 0 if ok else 2
 
 

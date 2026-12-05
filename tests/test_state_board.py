@@ -56,6 +56,7 @@ from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, 
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
     LANE_BRANCH,
+    claim_intent,
     enter_claim_lane,
     item_record,
     path_without_gh,
@@ -4998,14 +4999,12 @@ class TestCliStateRefForge:
         store.commit_transition(
             observed=fresh_observation(worktree, f"file://{bare_remote}"),
             subject=store.TransitionSubject(f"claim issue {CLOSE_BLOCKER_NUMBER}"),
-            intent=protocol.ClaimIntent(
+            intent=claim_intent(
                 identity=protocol.IssueIdentity(CLOSE_BLOCKER_NUMBER),
                 agent="Codex Sol",
-                role="builder",
-                base=protocol.ObjectId("c" * 40),
                 branch="codex/closed-and-claimed",
                 scope=("README",),
-                claim_id=protocol.ClaimId("closed-and-claimed"),
+                claim_id="closed-and-claimed",
                 operation_id="closed-and-claimed-op",
             ),
         )

@@ -1,14 +1,12 @@
 """The merge door path of the `land` command (`docs/specs/land.spec.md`): where a pull request whose
 only red checks are the quality gate's own merges through `quality merge`, and what `aco land`
 makes of that command's ending. `cmd_land` decides when this path runs and what follows a merge."""
-# ruff: noqa: T201 - the kill line is written to stderr as it happens
 
-import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import cmd_land_merge, forge, github, process, protocol, report
+from . import cmd_land_merge, forge, github, process, protocol, report, terminal
 
 QUALITY_CONFIG_PATH = Path("quality/config.toml")
 VERDICT_CHECK = "quality / verdict"
@@ -175,8 +173,7 @@ def merge(client: github.GitHubForge, detail: forge.Landing, head_sha: str) -> D
     number = detail.number
     repository = client.repository.path
     command = [_DOOR_COMMAND, "merge", f"{repository}#{number}", "--head", head_sha]
-    sys.stdout.flush()
-    sys.stderr.flush()
+    terminal.flush()
     try:
         result = process.run_attached(
             command, interrupt_after=INTERRUPT_AFTER_SECONDS, kill_after=KILL_GRACE_SECONDS
@@ -185,7 +182,7 @@ def merge(client: github.GitHubForge, detail: forge.Landing, head_sha: str) -> D
         raise _not_started(number, error) from error
     if result.killed:
         seconds = INTERRUPT_AFTER_SECONDS + KILL_GRACE_SECONDS
-        print(_KILL_LINE.format(seconds=seconds, repository=repository), file=sys.stderr)
+        terminal.warn(_KILL_LINE.format(seconds=seconds, repository=repository))
     try:
         return _read_back(client, number, head_sha, result)
     except protocol.ClaimUnavailableError as refusal:

@@ -9,7 +9,6 @@ from aco import protocol
 
 
 def test_claim_key_round_trips_an_issue_identity() -> None:
-    """Spec: CLAIM-02."""
     key = protocol.claim_key(protocol.IssueIdentity(42), "claude/issue-42-cut")
 
     assert key == "issue-42"
@@ -45,7 +44,6 @@ def test_claim_key_round_trips_a_255_character_lane_branch(empty_checkout: Path)
 
 
 def test_claim_key_issue_and_lane_prefixes_never_collide() -> None:
-    """Spec: CLAIM-04."""
     issue_key = protocol.claim_key(protocol.IssueIdentity(1), "irrelevant")
     lane_key = protocol.claim_key(protocol.LaneIdentity(), "issue-1")
 

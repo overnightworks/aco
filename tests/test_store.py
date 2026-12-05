@@ -3240,7 +3240,6 @@ def test_apply_claim_intent_refuses_a_claim_the_ledger_cannot_take(
 
 
 def test_apply_rescope_intent_replaces_scope_and_preserves_opened_commit() -> None:
-    """Spec: CLAIM-49."""
     claimed = protocol.apply(STATE_WITH_TIP, claim_intent())
     rescope = protocol.RescopeIntent(
         claim_id=protocol.ClaimId("a1"),

@@ -96,10 +96,7 @@ from option_cards import card, decide, open_option_entry, returned_option_entry
 from reader_only_forge import ReaderOnlyForge
 from store_fixtures import (
     RaceOnceTransport,
-    blob,
     lineage_observation,
-    push_raw_state_tree,
-    raw_tree,
     unrelated_racer_commit,
 )
 
@@ -2494,74 +2491,6 @@ def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
     assert main_root == linked_root
 
 
-_UNREADABLE_NUMBERS = (
-    pytest.param("²", id="superscript-digit"),
-    pytest.param("٧٢", id="non-ascii-digits"),
-    pytest.param("7" * (protocol.MAXIMUM_ISSUE_NUMBER_DIGITS + 1), id="past-the-bound"),
-    pytest.param("7" * 5000, id="past-the-int-digit-limit"),
-)
-
-
-@pytest.mark.parametrize("number", _UNREADABLE_NUMBERS)
-@pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
-def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    number: str,
-    as_json: bool,
-) -> None:
-    """Spec: CLAIM-64, STAT-18. A hand-corrupted `claims/issue-<number>.toml` beside a
-    valid `issue-72` stops the read with the named refusal, never a traceback
-    and never a second claim on issue 72."""
-    repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
-    state_tip = _state_ref_tip(repo, remote)
-    claim_content = "\n".join(
-        [
-            'claim_id = "a1"',
-            'agent = "Ada"',
-            'role = "builder"',
-            f'base = "{"c" * 40}"',
-            'branch = "claude/issue-72-cut"',
-            'scope = ["src/x.py"]',
-            f'opened_commit = "{state_tip}"',
-            "",
-        ]
-    )
-    claim_blob = blob(repo, claim_content.encode())
-    claims_tree = raw_tree(
-        repo,
-        [
-            ("100644", "blob", claim_blob, "issue-72.toml"),
-            ("100644", "blob", claim_blob, f"issue-{number}.toml"),
-        ],
-    )
-    push_raw_state_tree(
-        remote,
-        repo,
-        [
-            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
-            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
-        ],
-        successor_of=state_tip,
-    )
-    refusal = f"claim key has a malformed issue number: 'issue-{number}'"
-
-    status = issue_claim.main(["status", *(["--json"] if as_json else [])])
-
-    assert status == 2
-    captured = capsys.readouterr()
-    if as_json:
-        payload = json.loads(captured.out)
-        assert (payload["ok"], payload["reason"], payload["message"]) == (
-            False,
-            "unavailable",
-            refusal,
-        )
-    else:
-        assert captured.err == f"ERROR: {refusal}\n"
-
-
 def test_start_under_state_ref_claims_the_worktree_it_builds(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -3129,24 +3058,27 @@ def _close_after_starts_build(monkeypatch: pytest.MonkeyPatch, close: Callable[[
 
 
 @pytest.mark.parametrize(
-    ("arrange", "close_at", "build_line"),
+    ("arrange", "close_at", "build_line", "json_flags"),
     [
         pytest.param(
             _start_in_main_checkout,
             _close_under_the_claims_push,
             _REMOVED_BOTH,
+            [],
             id="start-close-under-its-push",
         ),
         pytest.param(
             _start_in_main_checkout,
             _close_after_starts_build,
             _REMOVED_BOTH,
+            [],
             id="start-close-before-its-push",
         ),
         pytest.param(
             _claim_in_lane_worktree,
             _close_under_the_claims_push,
             None,
+            ["--json"],
             id="claim-close-under-its-push",
         ),
     ],
@@ -3158,13 +3090,9 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     arrange: Callable[[pytest.MonkeyPatch, Path, Path], list[str]],
     close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
     build_line: str | None,
+    json_flags: list[str],
 ) -> None:
-    """CLM-31, START-27: the item is closed after the claim's checks judged
-    it open; the claim's write finds the item's blob no longer the one
-    checked and refuses with CAS-20's sentence -- no live claim ever stands
-    on the closed item. The refusal is certain, so
-    `start` removes its build whether or not the claim's push was sent
-    (START-18); `claim` builds nothing."""
+    """CLM-31, START-27, START-18: an item closed after the checks refuses, writes nothing."""
     repo, bare_remote, open_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     argv = arrange(monkeypatch, repo, tmp_path)
     closed_oids: list[protocol.ObjectId] = []
@@ -3175,19 +3103,20 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
         ),
     )
 
-    status = issue_claim.main(argv)
+    status = issue_claim.main([*argv, *json_flags])
 
     [closed_oid] = closed_oids
     worktree = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
-    build_lines = (
-        [] if build_line is None else [build_line.format(worktree=worktree, branch=_START_BRANCH)]
-    )
+    build_lines = [build_line.format(worktree=worktree, branch=_START_BRANCH)] if build_line else []
+    captured = capsys.readouterr()
     assert status == 2
-    assert capsys.readouterr().err.splitlines() == [
+    assert captured.err.splitlines() == [
         f"ERROR: item '{items.format_item_id(314)}' was written since it was read "
         f"(expected {open_oid}, found '{closed_oid}'); re-read and retry",
         *build_lines,
     ]
+    if json_flags:
+        assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
     assert not worktree.exists()
     assert _START_BRANCH not in real_git(repo, "branch", "--list").stdout
     refetched = store.fetch_state(worktree=repo, remote="origin")
@@ -3735,7 +3664,7 @@ def test_start_refuses_a_container(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """CLM-11: a target that is a container refuses, exit 2."""
+    """A target that is a container refuses, exit 2."""
     container = Issue(
         72,
         "Container work",

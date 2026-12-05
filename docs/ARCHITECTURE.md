@@ -286,6 +286,18 @@ the URL its stdout is one JSON record per answered request plus its start and
 stop lines (`docs/specs/serve.spec.md`). `aco mcp` keeps stdout for JSON-RPC, and no
 other command logs.
 
+### Terminal output
+
+One module, `terminal`, writes the program's standard output and standard error,
+and it sits in the bottom layer so every module may use it. It also owns the
+`--json` stream choice (a note goes to stderr, so stdout stays one document) and
+the flush before an attached child process writes to the same terminal. `aco mcp`'s
+stdout is JSON-RPC, a transport apart from it. Three alternatives are not chosen,
+because output streams while commands wait and before an attached child runs:
+a result type each command returns for `cli` to print, generators yielding lines that
+`cli` prints (it threads `yield from` through `decide`, `board_wait` and the call
+and response warnings), and a writer port passed to every command.
+
 ### Proof strategy
 
 `docs/specs/` owns each command's behaviour, with criterion IDs that tests

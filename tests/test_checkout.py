@@ -1598,7 +1598,7 @@ def test_create_linked_worktree_builds_a_repository_nested_in_an_outer_working_t
 def test_existing_start_worktree_refuses_a_dirty_resume(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """START-10: a dirty worktree at the computed path refuses."""
+    """A dirty worktree at the computed path refuses."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
     branch = "codex/issue-9-widget"
@@ -1613,7 +1613,7 @@ def test_existing_start_worktree_refuses_a_dirty_resume(
 def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_item(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """START-08: a branch name taken elsewhere refuses."""
+    """A branch name taken elsewhere refuses."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     branch = "codex/issue-9-widget"
     real_git(repo, "branch", branch)
@@ -1627,7 +1627,7 @@ def test_existing_start_worktree_refuses_a_branch_taken_by_no_worktree_of_this_i
 def test_existing_start_worktree_refuses_an_existing_non_worktree_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """START-15: an ordinary directory at the target path, empty or not, is refused outright
+    """An ordinary directory at the target path, empty or not, is refused outright
     rather than left for `git worktree add` to adopt."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     branch = "codex/issue-9-widget"
@@ -1653,7 +1653,7 @@ EVERY_NAMING = pytest.mark.parametrize(
 def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
-    """START-09: a worktree on a different branch refuses."""
+    """A worktree on a different branch refuses."""
     repo = bare_remote_repository_with_one_commit(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-9-widget"
     worktree.parent.mkdir(parents=True)
@@ -1668,7 +1668,7 @@ def test_existing_start_worktree_refuses_a_worktree_on_a_different_branch(
 def test_existing_start_worktree_refuses_a_worktree_from_a_different_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
-    """START-13: a worktree of a foreign repository refuses by name."""
+    """A worktree of a foreign repository refuses by name."""
     caller = _scratch_git_repository(tmp_path)
     foreign_root = tmp_path / "foreign"
     foreign_root.mkdir()
@@ -1696,7 +1696,7 @@ def test_existing_start_worktree_refuses_a_path_that_is_not_a_checkout_root_itse
 def test_existing_start_worktree_refuses_the_repositorys_own_main_checkout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, naming: checkout.StartNaming, repair: str
 ) -> None:
-    """START-13: the repository's own main checkout refuses by name."""
+    """The repository's own main checkout refuses by name."""
     caller = _scratch_git_repository(tmp_path)
     monkeypatch.chdir(caller)
 

@@ -9,7 +9,7 @@ import importlib.metadata
 import os
 import sys
 import sysconfig
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -52,23 +52,18 @@ def first_read(purelib: Path | None = None) -> Reading:
     return read(installed_purelib() if purelib is None else purelib)
 
 
-def checked(
+def changed_since(
     first: Reading,
-    main: Callable[[], int],
     *,
     purelib: Path | None = None,
     loaded: Sequence[Path] | None = None,
-) -> int:
-    """The exit status of `main` when the aco loaded since `first` is one complete
-    install; else 1, with the file named on standard error and `main` not run."""
+) -> str | None:
+    """What shows the aco loaded since `first` is no one complete install: the changed
+    file as text, or `RECORD`; None when it is one."""
     purelib = installed_purelib() if purelib is None else purelib
     loaded = loaded_files() if loaded is None else loaded
     second = read(purelib, [path for path in loaded if path.is_relative_to(purelib)])
-    changed = mismatch(first, second, loaded, purelib)
-    if changed is None:
-        return main()
-    sys.stderr.write(f"the installed aco changed while this call loaded it: {changed}\n")
-    return 1
+    return mismatch(first, second, loaded, purelib)
 
 
 def loaded_files() -> list[Path]:

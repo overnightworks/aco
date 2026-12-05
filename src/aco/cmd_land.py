@@ -1,5 +1,4 @@
 """The `land` command (`docs/specs/land.spec.md`)."""
-# ruff: noqa: T201 - the land command writes its result lines to stdout
 
 import argparse
 import time
@@ -26,6 +25,7 @@ from . import (
     release_record,
     report,
     store,
+    terminal,
     workboard,
 )
 from .session import RunContext
@@ -559,12 +559,12 @@ def _land_trunk_state_line(
 
 def _land_print_released_notes(client: github.GitHubForge, merge_sha: str, toplevel: Path) -> None:
     """What follows a RELEASED ending: LANDCMD-57's line, then LANDCMD-54's, then LANDCMD-17's."""
-    print(f"merged: {merge_sha}")
+    terminal.say(f"merged: {merge_sha}")
     trunk_line = _land_trunk_state_line(client, merge_sha, toplevel)
     if trunk_line is not None:
-        print(trunk_line)
+        terminal.say(trunk_line)
     if _land_is_own_repository(toplevel):
-        print(_LAND_REINSTALL_LINE)
+        terminal.say(_LAND_REINSTALL_LINE)
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -683,7 +683,7 @@ def _land_merge_unmerged(
     )
     checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
     for note in preflighted.notes:
-        print(note)
+        terminal.say(note)
     if preflighted.path is MergePath.DOOR:
         door = cmd_land_door.merge(client, preflighted.detail, preflighted.readiness.head_sha)
         return _Merged(preflighted.detail, preflighted.classification, door.merge_commit, door)

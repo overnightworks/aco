@@ -45,7 +45,7 @@ Ruled by the operator.
 | two writers of one item on this machine | WITHDRAW-15 | WITHDRAW-15 | — |
 | a withdrawal written | WITHDRAW-18 | WITHDRAW-18 | — |
 
-- WITHDRAW-01: An open or returned option line makes `aco withdraw ITEM --line N` print `WITHDRAWN #<n> line <k>; <m> line(s) still open`, exit `0` (see E-WITHDRAW-01).
+- WITHDRAW-01: A head takes back its own open or returned option line: `aco withdraw ITEM --line N` prints `WITHDRAWN #<n> line <k>; <m> line(s) still open`, exit `0` (see E-WITHDRAW-01).
 - WITHDRAW-02: That line's entry becomes its `text` and today's UTC `withdrawn_on`, nothing else, at the same index; every other entry keeps its values (BODY-88, BODY-104).
 - WITHDRAW-03: `--json` on the same call prints the envelope with `reason: "withdrawn"`, then `"item": <n>, "index": <k>, "withdrawn_on": "<date>", "open": <m>` (see E-WITHDRAW-01).
 - WITHDRAW-04: `--line` may repeat: each named line is checked in the order written by WITHDRAW-06..08, and all are written in one body write with one UTC date, or none is.
@@ -96,7 +96,7 @@ the write may have landed, tells "done" from "stop, it is ruled".
 - `aco withdraw` never writes a key beside `text` and `withdrawn_on`: a returned line's `returned_on` and `returned_note` leave with it; the forge's edit history keeps the note.
 - `aco withdraw` never changes another expectation line's values or a byte outside the block; the block itself is rendered canonically (BODY-88), and under `state-ref` the record merge sets `updated_at` as for `rule`.
 - `aco withdraw` never takes `--via` or `--card-hash`: it decides nothing for the operator.
-- `aco withdraw` never checks who runs it: aco cannot tell a head from another session, and the forge's edit history is the record.
+- `aco withdraw` never checks whose line or step it takes back: a line stores no session as its author, `asked_by` names only a role, and a head's successor takes back its predecessor's lines. Another head's line taken back is a gap only cooperation closes, a tripwire's cooperative case: the boundary against a session that lies is its own user on the machine, and the forge's edit history is the record.
 - `aco serve`'s decision board never calls `aco withdraw`.
 - `aco withdraw` reaches the same checkout-less refusal `docs/specs/check.spec.md` owns (CHECK-10) before it resolves the forge or the item.
 - `aco withdraw --step` never answers the step, never writes a `now` that tells an operator answered, and never touches an option line; the operator's own way stays the board's and `answer_step`'s (ABRD-168, MCP-72).
