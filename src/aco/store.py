@@ -1108,8 +1108,9 @@ def _keyed_subtrees(
 def _write_incremental_state_tree(
     worktree: Path, *, observed: ClaimState, tip: ObjectId, new_state: ClaimState
 ) -> ObjectId:
-    """`new_state`'s tree, reusing every blob and subtree oid `observed.tip`'s
-    already-committed tree still carries unchanged: the write
+    """`new_state`'s tree, reusing every blob and subtree oid `tip`'s
+    already-committed tree still carries unchanged (`tip` is `observed.tip`,
+    passed non-optional because the caller has checked it): the write
     seam inside `commit_transition`'s retry loop, read fresh every attempt
     against that attempt's own `observed.tip` -- never lifted above the
     loop, never cached on `ClaimState` itself, which stays free of this
