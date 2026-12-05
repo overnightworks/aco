@@ -100,8 +100,6 @@
 
 [clones]
 
-[spec_citations]
-
 [test_twins]
 "tests/board/test_aco_source.py" = { helpers = 2 }
 "tests/board/test_aco_source_state_ref.py" = { helpers = 1 }
