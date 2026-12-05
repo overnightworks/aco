@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
@@ -22,6 +22,7 @@ from cli_fixtures import (
 )
 
 from aco import body, items, lineage_stamp, process, protocol, store
+from aco.lane_record import LaneRecord
 
 TIP = protocol.ObjectId("a" * 40)
 CLAIM_BASE = protocol.ObjectId("c" * 40)
@@ -551,6 +552,18 @@ def release_message(trailers: tuple[str, ...]) -> str:
     return "\n".join(["release lane", "", *trailers])
 
 
+def push_release_commits(
+    monkeypatch: pytest.MonkeyPatch,
+    worktree: Path,
+    remote: Path,
+    lanes: Iterable[tuple[int, LaneRecord]],
+) -> None:
+    """Append one release commit per `(committed_at, record)` of `lanes` to the state ref."""
+    for committed_at, lane in lanes:
+        message = release_message(lane.trailers())
+        push_release_commit(monkeypatch, worktree, remote, message, committed_at)
+
+
 def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
     result = run_cli(["stats", *arguments], capsys)
     return result.status, result.stdout, result.stderr
@@ -560,3 +573,8 @@ def expected_reset_bundle(export_dir: Path, clone: Path, tip: str) -> Path:
     return export_dir / (
         f"aco-state-{clone.name}-{FROZEN_CLI_NOW.date().isoformat()}-{tip[:12]}.bundle"
     )
+
+
+def total(value: int | None, n: int, unknown: int) -> dict[str, object]:
+    """A figure of `aco stats --json`: a total over `n` lanes, `unknown` lanes stating none."""
+    return {"total": value, "n": n, "unknown": unknown}

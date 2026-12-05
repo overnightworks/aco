@@ -127,16 +127,41 @@ class StageFigures:
 
 
 @dataclass(frozen=True)
+class ChoiceRule:
+    """How a routed stage's choice is judged: `finder` is the finding stage whose own figures it
+    shows, `None` for a stage every finding stage judges (`build`, `fix`), whose figures are the
+    lane's totals; `later` are the finding stages whose misses the choice let through."""
+
+    finder: FindingStage | None
+    later: tuple[FindingStage, ...]
+
+
+_MISS_STAGES = (FindingStage.GATE, FindingStage.CI, FindingStage.TEST)
+CHOICE_RULES: Mapping[RoutingStage, ChoiceRule] = {
+    RoutingStage.BUILD: ChoiceRule(None, _MISS_STAGES),
+    RoutingStage.FIX: ChoiceRule(None, _MISS_STAGES),
+    RoutingStage.REVIEW: ChoiceRule(FindingStage.REVIEW, _MISS_STAGES),
+    RoutingStage.GATE: ChoiceRule(FindingStage.GATE, (FindingStage.CI, FindingStage.TEST)),
+    RoutingStage.TEST: ChoiceRule(FindingStage.TEST, ()),
+}
+"""The stages whose choice `aco stats` splits the figures by, in the order a block prints them;
+`ci` runs on no choice, `land` finds nothing."""
+
+
+@dataclass(frozen=True)
 class ChoiceFigures:
-    """The lanes of a block that state one choice of a routed finding stage, with that stage's own
-    figures and the lanes with a miss at a later stage, with and without `ci`. A stage with no
-    later finding stage has no such count: `None`."""
+    """The lanes of a block that state one choice of a routed stage, with the figures `ChoiceRule`
+    names, the blocking findings and the leak of those lanes (`None` in a `material` block), and
+    the lanes with a miss at a later stage, with and without `ci`. A stage with no later finding
+    stage has no such count: `None`."""
 
     lanes: int
     fix_rounds: StageTotal
     misses: StageTotal
     lanes_with_miss: StageTotal | None
     lanes_with_miss_not_ci: StageTotal | None
+    blocking: StageTotal
+    leak: StageTotal | None
 
 
 @dataclass(frozen=True)
@@ -150,7 +175,7 @@ class RiskBlock:
     lanes: int
     outcomes: Mapping[LaneOutcome, int]
     stages: Mapping[FindingStage, StageFigures]
-    by_choice: Mapping[FindingStage, Mapping[str, ChoiceFigures]]
+    by_choice: Mapping[RoutingStage, Mapping[str, ChoiceFigures]]
     lanes_with_miss: StageTotal
     lanes_with_miss_not_ci: StageTotal
     sample: StageChoices
@@ -233,21 +258,6 @@ def _risk_blocks(records: Sequence[LaneRecord]) -> tuple[RiskBlock, ...]:
     )
 
 
-_ROUTED_STAGE: Mapping[FindingStage, RoutingStage] = {
-    FindingStage.REVIEW: RoutingStage.REVIEW,
-    FindingStage.GATE: RoutingStage.GATE,
-    FindingStage.TEST: RoutingStage.TEST,
-}
-"""The finding stages that run on a recorded choice; `ci` runs on none."""
-_STAGES_AFTER: Mapping[FindingStage, tuple[FindingStage, ...]] = {
-    FindingStage.REVIEW: (FindingStage.GATE, FindingStage.CI, FindingStage.TEST),
-    FindingStage.GATE: (FindingStage.CI, FindingStage.TEST),
-    FindingStage.TEST: (),
-}
-"""The stages whose misses a routed stage's choice let through, in the order lane.md runs them."""
-_MISS_STAGES = _STAGES_AFTER[FindingStage.REVIEW]
-
-
 def _without_ci(stages: Iterable[FindingStage]) -> tuple[FindingStage, ...]:
     return tuple(stage for stage in stages if stage is not FindingStage.CI)
 
@@ -272,32 +282,46 @@ def _lanes_with_miss_after(
     return _lanes_with_miss(records, stages) if stages else None
 
 
-def _lane_has_miss(record: LaneRecord, stages: Sequence[FindingStage]) -> int | None:
+def _misses_at(record: LaneRecord, stages: Sequence[FindingStage]) -> int | None:
     misses = [_count_at(record, stage, lambda counts: counts.misses) for stage in stages]
-    return None if None in misses else int(sum(miss or 0 for miss in misses) >= 1)
+    return None if None in misses else sum(miss or 0 for miss in misses)
+
+
+def _lane_has_miss(record: LaneRecord, stages: Sequence[FindingStage]) -> int | None:
+    misses = _misses_at(record, stages)
+    return None if misses is None else int(misses >= 1)
 
 
 def _choice_figures(
-    records: Sequence[LaneRecord], stage: FindingStage, routed: RoutingStage
+    records: Sequence[LaneRecord], routed: RoutingStage, *, material: bool
 ) -> dict[str, ChoiceFigures]:
     lanes_by_choice: dict[str, list[LaneRecord]] = {}
     for record in records:
         if record.routing is not None and routed in record.routing.stages:
             lanes_by_choice.setdefault(record.routing.stages[routed], []).append(record)
-    later = _STAGES_AFTER[stage]
-    return {choice: _choice_of(lanes, stage, later) for choice, lanes in lanes_by_choice.items()}
+    return {
+        choice: _choice_of(lanes, CHOICE_RULES[routed], material=material)
+        for choice, lanes in lanes_by_choice.items()
+    }
 
 
-def _choice_of(
-    lanes: Sequence[LaneRecord], stage: FindingStage, later: Sequence[FindingStage]
-) -> ChoiceFigures:
-    own = _stage_figures(lanes, stage)
+def _choice_of(lanes: Sequence[LaneRecord], rule: ChoiceRule, *, material: bool) -> ChoiceFigures:
+    if rule.finder is None:
+        fix_rounds = _stage_total([_fix_rounds(record) for record in lanes])
+        misses = _stage_total([_misses_at(record, rule.later) for record in lanes])
+        blocking = _stage_total([_blocking(record) for record in lanes])
+    else:
+        own = _stage_figures(lanes, rule.finder)
+        fix_rounds, misses = own.fix_rounds, own.misses
+        blocking = _stage_total(_stage_values(lanes, rule.finder, lambda counts: counts.blocking))
     return ChoiceFigures(
         lanes=len(lanes),
-        fix_rounds=own.fix_rounds,
-        misses=own.misses,
-        lanes_with_miss=_lanes_with_miss_after(lanes, later),
-        lanes_with_miss_not_ci=_lanes_with_miss_after(lanes, _without_ci(later)),
+        fix_rounds=fix_rounds,
+        misses=misses,
+        lanes_with_miss=_lanes_with_miss_after(lanes, rule.later),
+        lanes_with_miss_not_ci=_lanes_with_miss_after(lanes, _without_ci(rule.later)),
+        blocking=blocking,
+        leak=None if material else _leak(lanes),
     )
 
 
@@ -308,8 +332,8 @@ def _risk_block(risk: str | None, records: Sequence[LaneRecord]) -> RiskBlock:
         outcomes=_outcomes(records),
         stages={stage: _stage_figures(records, stage) for stage in FindingStage},
         by_choice={
-            stage: _choice_figures(records, stage, routed)
-            for stage, routed in _ROUTED_STAGE.items()
+            routed: _choice_figures(records, routed, material=risk == RiskClass.MATERIAL)
+            for routed in CHOICE_RULES
         },
         lanes_with_miss=_lanes_with_miss(records, _MISS_STAGES),
         lanes_with_miss_not_ci=_lanes_with_miss(records, _without_ci(_MISS_STAGES)),
