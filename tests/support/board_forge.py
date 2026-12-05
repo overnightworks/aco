@@ -274,7 +274,8 @@ class BoardForge:
 
     def answer_next_write(self, answer: _CheckAnswer) -> None:
         """The next body write is logged and stored, then raises `answer`, the
-        forge's check of a write that landed; the write after it answers nothing."""
+        forge's check of a write that landed; the write after it answers nothing.
+        A not-written answer leaves the stored body as it was."""
         state = self._state()
         state.write_answer = answer
         self._replace_state(state)
