@@ -11394,7 +11394,7 @@ def test_a_command_reads_its_static_facts_and_the_state_ref_once_per_directory(
     pipe_onto_stdin: Callable[[str], None],
     arrange: Callable[[pytest.MonkeyPatch, Path], _CountedRun],
 ) -> None:
-    """CAS-54: A run's static facts are read the first time a
+    """A run's static facts are read the first time a
     command asks and held after that -- one toplevel and one board
     configuration read per directory the command works in, however many of
     its steps ask again, unless the command itself wrote that directory's

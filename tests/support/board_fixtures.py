@@ -53,8 +53,15 @@ class NoBoardProbe:
 
 
 searchless = partial(RunContext, ruling_search=_NoRulingSearch(), board_probe=NoBoardProbe())
+
+
 """A `RunContext` whose test never searches rulings and never probes the board: either fails
 the test."""
+
+
+def forge_never_built(_context: RunContext) -> forge.ForgeReader:
+    """A `build_forge` for a context whose command must never reach the forge."""
+    pytest.fail("the forge must not be built")
 
 
 @dataclass

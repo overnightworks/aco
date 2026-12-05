@@ -168,7 +168,6 @@ def _fake_git_log_result(
 def test_claim_ages_fails_loud_when_the_log_read_fails(
     monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-37."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     claim = _committed_claim(bare_remote, worktree, issue=1)
     state = store.fetch_state(worktree=worktree, remote=str(bare_remote))
