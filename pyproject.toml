@@ -213,7 +213,7 @@ allow_indirect_imports = true
 as_packages = false
 
 [[tool.importlinter.contracts]]
-name = "The decision board imports no forge transport, store or aco.report"
+name = "The decision board imports no forge transport, store or output"
 type = "forbidden"
 # The board reaches the forge and the claim-state store only through aco's
 # own library above them, and renders nothing through aco's report.
