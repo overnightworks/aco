@@ -3064,7 +3064,7 @@ def _claim_in_lane_worktree(
     worktree = tmp_path / "lane"
     real_git(repo, "worktree", "add", "-q", "-b", "codex/issue-314-lane", str(worktree))
     _stand_in_with_the_live_trunk(monkeypatch, worktree)
-    return ["claim", "314", "--scope", "src/x.py", "--json"]
+    return ["claim", "314", "--scope", "src/x.py"]
 
 
 def _close_real_item(
@@ -3172,7 +3172,7 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
         ),
     )
 
-    status = issue_claim.main(argv)
+    status = issue_claim.main([*argv, *(["--json"] if build_line is None else [])])
 
     [closed_oid] = closed_oids
     worktree = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
