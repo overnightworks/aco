@@ -1,8 +1,0 @@
-claim_id = "04170e715a7d4130b0c216202334f208"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "c015c3a8cdafa9327ef9e108d3a0e92630d2e93b"
-branch = "fix/minimatch-advisory"
-scope = ["frontend/pnpm-lock.yaml", "frontend/pnpm-workspace.yaml", "src/aco/board/static"]
-opened_commit = "f930a136820a930b89b14ad5d673617152780600"
-whole_reason = "a lockfile bump commits the rebuilt board assets with it, which CI's Assets fresh step demands"
