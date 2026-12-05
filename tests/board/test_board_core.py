@@ -269,6 +269,20 @@ def test_a_step_answer_waits_for_the_turn_of_a_card_being_written_and_is_then_st
     assert _each_call_completes_before_the_next_enters(port.calls())
 
 
+def test_a_card_decision_after_stopping_began_is_refused_and_writes_nothing(
+    repository: BoardForge,
+) -> None:
+    """ABRD-04."""
+    decisions, card = _card_held_in(repository, _LABEL)
+    boards = Boards(fixed_boards({_LABEL: Board(decisions)}))
+    boards.close_writes()
+
+    refused = boards.decide_card(_LABEL, card)
+
+    assert refused == DecisionResult(DecisionStatus.FAILED, SHUTTING_DOWN)
+    assert (decisions.ruled_cards, repository.body_writes()) == ([], [])
+
+
 def test_a_step_answer_after_stopping_began_is_refused_and_reaches_no_source(
     repository: BoardForge,
 ) -> None:
