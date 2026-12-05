@@ -93,10 +93,12 @@ other printable space are text.
 | `--digest`: a failed check at the trunk's tip | NEXT-97 | NEXT-106 |
 | `--digest`: the trunk's check read fails | NEXT-98 | NEXT-106 |
 | `--digest`: stored runs that cannot be used | NEXT-99 | NEXT-105 |
-| `--digest`: no claim, no unclaimed worktree, trunk not red | NEXT-100 | NEXT-102 |
+| `--digest`: no claim, no unclaimed worktree, no untyped item, trunk not red | NEXT-100 | NEXT-102 |
 | `--digest`: `git worktree list` fails | NEXT-101 | NEXT-101, NEXT-24 |
 | `--digest` under `storage = "state-ref"` | NEXT-93, NEXT-98 | NEXT-104, NEXT-106 |
 | `--digest`: a display control in an agent, role, branch, path or check name | NEXT-107 | NEXT-107 |
+| `--digest`: open items without a caller kind | NEXT-108 | NEXT-109, NEXT-110 |
+| `--digest`: every open item names a kind or is an idea | NEXT-108 | NEXT-109 |
 
 ## No actionable item
 
@@ -262,7 +264,7 @@ Decided by the head.
 
 Decided by the head.
 
-- NEXT-89: `aco next --digest` prints a block per live claim (NEXT-90), then NEXT-96's and NEXT-97's lines and one blank line, then what plain `aco next` prints, with its exit (E-NEXT-28).
+- NEXT-89: `aco next --digest` prints a block per live claim (NEXT-90), then NEXT-96's, NEXT-108's and NEXT-97's lines and one blank line, then what plain `aco next` prints, with its exit (E-NEXT-28).
 - NEXT-90: A block opens `claim <subject>: <agent> (<role>)[, this session][, branch <branch>]`, `<subject>` `issue <label>` or `lane <branch>`, the branch part for an issue only, in claim id order.
 - NEXT-91: `, this session` stands only when the claim's agent is the one CLAIM-75 resolves from this session's environment; when it resolves none or an unusable one, no block carries it.
 - NEXT-92: The block's first indented line is `worktree <path> at <sha7>`, the worktree git lists on the claim's branch and its HEAD, or `worktree: none` when no worktree is on that branch.
@@ -273,14 +275,17 @@ Decided by the head.
 - NEXT-97: Under `github`, a failed check at the trunk's tip prints `trunk: red at <sha7>: <check> (<conclusion>)` as LANDCMD-54 and LANDCMD-58 judge it; else no line.
 - NEXT-98: A failed read of those checks prints `trunk: unreadable at <sha7>: <error>` (LANDCMD-55); under `state-ref`, `--digest` reads no checks and prints no `trunk:` line.
 - NEXT-99: Stored runs that cannot be used print `runs: unavailable (<sentence>)`, LANREC-62's sentence, in their block; every other line still prints and the exit is unchanged.
-- NEXT-100: The blank line stands only after a digest line; with no claim, no unclaimed worktree and no `trunk:` line, `--digest` prints exactly what plain `aco next` prints.
+- NEXT-100: The blank line stands only after a digest line; with no claim, no unclaimed worktree, no `untyped:` line and no `trunk:` line, `--digest` prints exactly what plain `aco next` prints.
 - NEXT-101: A failed `git worktree list` refuses `--digest` as `unavailable` with git's own text, exit `2`, before any line prints.
-- NEXT-102: `--digest --json` adds `claims`, `unclaimed_worktrees` and `trunk` after `audits`; plain `next --json` carries none of them (E-NEXT-29).
+- NEXT-102: `--digest --json` adds `claims`, `unclaimed_worktrees`, `trunk` and NEXT-109's `untyped` after `audits`; plain `next --json` carries none of them (E-NEXT-29).
 - NEXT-103: A `claims` entry opens with CLAIM-69's identity fields (`issue` .. `scope`), then `this_session`, `worktree`, `head`, `pull_request`, `stored`, `stored_unavailable`.
 - NEXT-104: `worktree` and `head` are null with no worktree, `pull_request` with none or under `state-ref`; `stored` is `{runs, complete, lane}` as LANREC-84..86 and LANREC-88 state them.
 - NEXT-105: `stored` is null when NEXT-99's line prints, and `stored_unavailable` then holds its sentence; else `stored_unavailable` is null.
 - NEXT-106: `unclaimed_worktrees` holds `{path, head, branch}`, `branch` null when detached; `trunk` is null or `{sha, state, check, conclusion, error}`, `state` `red` or `unreadable`.
 - NEXT-107: Text escapes every display control in an agent, role, branch, path and check name as NEXT-37 does; `--json` carries each as read.
+- NEXT-108: After NEXT-96's lines, `untyped: <N> open work item(s) name no caller kind: <label>, ...` names, ascending, each open non-idea item without a kind (BOARD-69, BOARD-70); none when <N> is 0.
+- NEXT-109: `--digest --json` carries those items' numbers as `untyped`, ascending, `[]` when none.
+- NEXT-110: Plain `aco next` and plain `aco next --json` print no such line and carry no such key.
 
 ## Never
 
@@ -754,8 +759,8 @@ exit 0
 ### E-NEXT-28 — a claim with its worktree, pull request and runs, an unclaimed worktree, a red trunk
 
 Setup: bare-remote, fake `gh`, run from the main checkout, `ACO_AGENT` set to `Ada`, and:
-- issue `#10` open, complete, scope `README.md`;
-- issue `#42` claimed by `Ada (builder)` on `claude/issue-42-work` (scope `src/a.py`), its linked worktree `<w42>` at `5d6e7f8…`, open pull request `#57` from that branch;
+- issue `#10` open, complete, scope `README.md`, caller kind `incident`;
+- issue `#42` claimed by `Ada (builder)` on `claude/issue-42-work` (scope `src/a.py`; not an open board item), its linked worktree `<w42>` at `5d6e7f8…`, open pull request `#57` from that branch;
 - run `run-1` begun and added with `--end-tip 5d6e7f8… --ran build review`, its record stating risk `normal` and a review `approve` at `5d6e7f8…`;
 - a linked worktree `<w7>` on `claude/issue-7-old` with no claim;
 - check `quality / verdict` failed at the trunk tip `1a2b3c4…`.
@@ -791,16 +796,43 @@ exit 0
 
 ### E-NEXT-30 — `state-ref`: a lane claim without a worktree or runs
 
-Setup: bare-remote, `storage = "state-ref"`, `ACO_AGENT` set to `Ada`; one open complete item; a live lane claim on `hotfix/x` held by `Bob (builder)`, no worktree on that branch, no stored runs
+Setup: bare-remote, `storage = "state-ref"`, `ACO_AGENT` set to `Ada`; one open complete item naming no caller kind; a live lane claim on `hotfix/x` held by `Bob (builder)`, no worktree on that branch, no stored runs
 
 ```console
 $ aco next --digest
 claim lane hotfix/x: Bob (builder)
   worktree: none
   runs: none stored
+untyped: 1 open work item(s) name no caller kind: aco-0a1b2c
 
 <the lines plain `aco next` prints>
 exit 0
 ```
 
 No pull request line and no `trunk:` line stand under `state-ref` (NEXT-93, NEXT-98), and a lane claim's opening line names no branch part (NEXT-90). Nothing is written.
+
+### E-NEXT-31 — open items that name no caller kind
+
+Setup: as E-NEXT-28 with open items `#20` and `#30` without a `[caller]` table, `#40` with `kind = "incident"`, container `#50` with `kind = "operator"` and its child `#51` without a table, container `#60` and its child `#61` without a table, and `#70` labelled `idea` without a table.
+
+```console
+$ aco next --digest
+<the claim blocks and unclaimed worktrees of E-NEXT-28>
+untyped: 4 open work item(s) name no caller kind: #20, #30, #60, #61
+trunk: red at 1a2b3c4: quality / verdict (failure)
+
+<the lines plain `aco next` prints>
+exit 0
+```
+
+`#51` takes `#50`'s kind (BOARD-70) and `#70` is an idea. Nothing is written.
+
+### E-NEXT-32 — the same under `--json`
+
+Setup: as E-NEXT-31
+
+```console
+$ aco next --digest --json | jq -c .untyped
+[20,30,60,61]
+exit 0
+```

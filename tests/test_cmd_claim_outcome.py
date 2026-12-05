@@ -119,7 +119,7 @@ def test_claim_json_conflict_prints_the_error_object_and_changes_no_claim(
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: CLM-25, OUT-01, OUT-03."""
+    """Spec: CLM-25, OUT-01, OUT-03, OUT-07."""
     standpoint = stand_in(standing=(Standing(("src",), issue=ISSUE),))
     serve_item(monkeypatch, ("docs",))
     held_before = standing_claims(standpoint)
@@ -138,7 +138,7 @@ def test_claim_json_reports_unavailable_when_the_state_ref_cannot_be_written(
     bare_remote: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: CLM-27, OUT-01, OUT-03."""
+    """Spec: CLM-27, OUT-01, OUT-03, OUT-07."""
     standpoint = stand_in()
     serve_item(monkeypatch, ("docs",))
     (bare_remote / f"{store.STATE_REF}.lock").write_text("")

@@ -119,8 +119,8 @@ def test_a_body_the_check_refuses_prints_its_sentence_and_writes_nothing(
     sentence: str,
     as_json: bool,
 ) -> None:
-    """Spec: OUT-15 to OUT-18, ITEM-100 -- the check's sentence, exit 2, `changed` with
-    `recorded` (or `not_written`) and `message` last; no PATCH is sent."""
+    """Spec: OUT-15, OUT-16, OUT-17, OUT-18, ITEM-100 -- the check's sentence, exit 2,
+    `changed` with `recorded` (or `not_written`) and `message` last; no PATCH is sent."""
     _served(monkeypatch, item)
 
     result = run_cli([*EDIT, *(["--json"] * as_json)], capsys)

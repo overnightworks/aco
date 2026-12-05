@@ -561,13 +561,13 @@ def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
         )
         issues = listings.issues
         observed = board_read.observed_board(context, listings=listings)
+        projected = observed.board
         digest = (
-            next_digest.read_digest(context, listings.pull_requests or ())
+            next_digest.read_digest(context, listings.pull_requests or (), projected)
             if parsed.digest
             else None
         )
         storage = context.config.storage
-        projected = observed.board
         action = workboard.next_action(projected)
         site = _pull_site(action, context)
     except session.RepoMeaninglessUnderStateRefError as error:

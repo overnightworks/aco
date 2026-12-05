@@ -2,11 +2,10 @@
 written into the pull request, one enqueue pinned to the preflight head, and the wait for
 the queue's verdict. `cmd_land` decides when this path runs and what follows a merge."""
 
-import sys
 import time
 from collections.abc import Callable
 
-from . import forge, github, protocol, report
+from . import forge, github, protocol, report, terminal
 
 # The queue merges after its checks ran, which takes minutes: a read every minute is plenty.
 QUEUE_READ_PAUSE_SECONDS = 60.0
@@ -128,8 +127,7 @@ def await_merge(
     the queue refuses and the claim stays. A pull request still queued at the start says
     once on stderr that it waits."""
     if isinstance(state, forge.QueuedPullRequest):
-        sys.stderr.write(_WAITING.format(number=number) + "\n")
-        sys.stderr.flush()
+        terminal.warn(_WAITING.format(number=number))
     unqueued_reads = 0
     while not isinstance(state, forge.MergedPullRequest):
         unqueued_reads = unqueued_reads + 1 if isinstance(state, forge.UnqueuedPullRequest) else 0

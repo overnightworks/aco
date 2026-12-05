@@ -24,7 +24,7 @@ from aco.workboard import ChildItem, ChildState, Issue
 LANE_BRANCH = "codex/issue-72-claims"
 NESTED = 299
 NESTED_LANE_BRANCH = "codex/issue-299-nested-epic"
-ROW_SCOPE = ("docs/nested.md", "src/it's here.py")
+ROW_SCOPE = ("-dashed.md", "docs/nested.md", "src/it's here.py")
 RUN_FROM_THE_PRIMARY = "Run: aco start 72 --slug=ship-it\n"
 
 
@@ -130,7 +130,7 @@ def serve_nested_container(monkeypatch: pytest.MonkeyPatch, nested: Issue) -> Fa
     [
         pytest.param(
             None,
-            "aco start 299 --slug=nested-epic --scope=docs/nested.md "
+            "aco start 299 --slug=nested-epic --scope=-dashed.md --scope=docs/nested.md "
             "--scope='src/it'\"'\"'s here.py'",
             id="row-scope-only",
         ),
@@ -148,7 +148,7 @@ def test_next_proposes_a_nested_rows_cut_and_names_a_one_row_items_exact_scope(
     top_level_scope: tuple[str, ...] | None,
     expected_start: str,
 ) -> None:
-    """Spec: NEXT-03, NEXT-27, NEXT-30, NEXT-71, NEXT-16."""
+    """Spec: NEXT-03, NEXT-27, NEXT-30, NEXT-31, NEXT-71, NEXT-16."""
     assert_github_world(github_clone, bare_remote)
     publish_claims_from_a_second_clone(github_clone, bare_remote, ())
     lane = lane_worktree(github_clone, NESTED_LANE_BRANCH)

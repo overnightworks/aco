@@ -1,7 +1,6 @@
 """Shared board reads, builds, claim history, validation, post-write hints,
 and live-body gates before item rewrites."""
 
-import sys
 from collections.abc import Callable, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -17,6 +16,7 @@ from . import (
     protocol,
     recurring_audit,
     state_history,
+    terminal,
     workboard,
 )
 from .session import RunContext
@@ -119,7 +119,7 @@ def print_board_read_hint(hint: str, *, as_json: bool) -> None:
     callers share: stderr under `--json`, so stdout stays one JSON document,
     and stdout in text mode, in place of the lines the read would have
     printed."""
-    print(hint, file=sys.stderr if as_json else sys.stdout)
+    terminal.note(hint, as_json=as_json)
 
 
 def missing_item_refusal(number: int, client: forge.ForgeReader, storage: body.Storage) -> str:

@@ -1,7 +1,6 @@
 """The CLI's `--json` flag, the shared `--line` parser, output envelope, refusal rendering
 (`docs/specs/output.spec.md`) and the piped-body reader every stdin-fed command
 shares."""
-# ruff: noqa: T201 - the one owner of the JSON envelope and the error line
 
 import argparse
 import json
@@ -11,7 +10,7 @@ import sys
 from collections.abc import Callable, Sequence
 from enum import StrEnum
 
-from . import forge, protocol, refusal_text, workboard
+from . import forge, protocol, refusal_text, terminal, workboard
 
 CLI_ERROR_PREFIX = refusal_text.CLI_ERROR_PREFIX
 REFUSAL_LINE_LENGTH_LIMIT = refusal_text.REFUSAL_LINE_LENGTH_LIMIT
@@ -87,12 +86,12 @@ def emit_json(ok: bool, reason: StrEnum, **payload: object) -> None:
     envelope.update(payload)
     if message is not None:
         envelope["message"] = message
-    print(json.dumps(envelope))
+    terminal.say(json.dumps(envelope))
 
 
 def render_error(error: protocol.ClaimError | str) -> int:
     """Write the CLI error line to stderr and return its refusal exit code."""
-    print(f"{CLI_ERROR_PREFIX}{error}", file=sys.stderr)
+    terminal.warn(f"{CLI_ERROR_PREFIX}{error}")
     return 2
 
 

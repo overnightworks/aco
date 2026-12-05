@@ -12,7 +12,7 @@
 [file_lines]
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
-"src/aco/cmd_claim.py" = 1097
+"src/aco/cmd_claim.py" = 1092
 "src/aco/github.py" = 983
 "src/aco/protocol.py" = 1391
 "src/aco/state_board.py" = 917
@@ -31,9 +31,6 @@
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5694
 "tests/test_store.py" = 3814
-
-[function_lines."src/aco/cli.py"]
-"_add_item_parser" = 66
 
 [function_lines."src/aco/cmd_claim.py"]
 "checked_claim" = 76

@@ -3058,24 +3058,27 @@ def _close_after_starts_build(monkeypatch: pytest.MonkeyPatch, close: Callable[[
 
 
 @pytest.mark.parametrize(
-    ("arrange", "close_at", "build_line"),
+    ("arrange", "close_at", "build_line", "json_flags"),
     [
         pytest.param(
             _start_in_main_checkout,
             _close_under_the_claims_push,
             _REMOVED_BOTH,
+            [],
             id="start-close-under-its-push",
         ),
         pytest.param(
             _start_in_main_checkout,
             _close_after_starts_build,
             _REMOVED_BOTH,
+            [],
             id="start-close-before-its-push",
         ),
         pytest.param(
             _claim_in_lane_worktree,
             _close_under_the_claims_push,
             None,
+            ["--json"],
             id="claim-close-under-its-push",
         ),
     ],
@@ -3087,13 +3090,9 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
     arrange: Callable[[pytest.MonkeyPatch, Path, Path], list[str]],
     close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
     build_line: str | None,
+    json_flags: list[str],
 ) -> None:
-    """CLM-31, START-27: the item is closed after the claim's checks judged
-    it open; the claim's write finds the item's blob no longer the one
-    checked and refuses with CAS-20's sentence -- no live claim ever stands
-    on the closed item. The refusal is certain, so
-    `start` removes its build whether or not the claim's push was sent
-    (START-18); `claim` builds nothing."""
+    """CLM-31, START-27, START-18: an item closed after the checks refuses, writes nothing."""
     repo, bare_remote, open_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
     argv = arrange(monkeypatch, repo, tmp_path)
     closed_oids: list[protocol.ObjectId] = []
@@ -3104,19 +3103,20 @@ def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
         ),
     )
 
-    status = issue_claim.main(argv)
+    status = issue_claim.main([*argv, *json_flags])
 
     [closed_oid] = closed_oids
     worktree = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
-    build_lines = (
-        [] if build_line is None else [build_line.format(worktree=worktree, branch=_START_BRANCH)]
-    )
+    build_lines = [build_line.format(worktree=worktree, branch=_START_BRANCH)] if build_line else []
+    captured = capsys.readouterr()
     assert status == 2
-    assert capsys.readouterr().err.splitlines() == [
+    assert captured.err.splitlines() == [
         f"ERROR: item '{items.format_item_id(314)}' was written since it was read "
         f"(expected {open_oid}, found '{closed_oid}'); re-read and retry",
         *build_lines,
     ]
+    if json_flags:
+        assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
     assert not worktree.exists()
     assert _START_BRANCH not in real_git(repo, "branch", "--list").stdout
     refetched = store.fetch_state(worktree=repo, remote="origin")
@@ -3664,7 +3664,7 @@ def test_start_refuses_a_container(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """CLM-11: a target that is a container refuses, exit 2."""
+    """A target that is a container refuses, exit 2."""
     container = Issue(
         72,
         "Container work",

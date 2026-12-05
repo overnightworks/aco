@@ -1,16 +1,16 @@
 """`aco next --digest` through the CLI on real git under `github`: each live claim with its
-worktree, pull request and stored runs, the worktrees no claim names and a red trunk, then
-what plain `aco next` prints (`docs/specs/next.spec.md`, NEXT-89..NEXT-107). The forge is the only
-fake."""
+worktree, pull request and stored runs, the worktrees no claim names, the untyped items and a
+red trunk, then what plain `aco next` prints (`docs/specs/next.spec.md`, NEXT-89..NEXT-110). The
+forge is the only fake."""
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from board_fixtures import board_issue, complete_contract
+from board_fixtures import board_issue, complete_contract, typed_body, typed_container
 from claim_worktrees import ISSUE, LANE_BRANCH, Standing, held_by_ada, make_stand_in
 from cli_fixtures import CliRun, freeze_cli_now, real_git, set_agent_identity_env
 from git_on_path import git_on_path
@@ -119,7 +119,11 @@ def make_digest_world(
             FakeForge(
                 board_issues=(
                     board_issue(
-                        FREE_ITEM, "Work", complete_contract("Ship.", scope=FREE_ITEM_SCOPE)
+                        FREE_ITEM,
+                        "Work",
+                        complete_contract(
+                            "Ship.", scope=FREE_ITEM_SCOPE, caller={"kind": "incident"}
+                        ),
                     ),
                 )
             ),
@@ -159,8 +163,8 @@ def claim_line(branch: str = LANE_BRANCH, *, this_session: bool = True) -> str:
 def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
     digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: NEXT-89, NEXT-90, NEXT-91, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-96, NEXT-97 --
-    E-NEXT-28."""
+    """Spec: NEXT-89, NEXT-108, NEXT-90, NEXT-91, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-96,
+    NEXT-97 -- E-NEXT-28."""
     served = digest_world.served
     served.board_open_pull_requests = (
         workboard.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
@@ -170,6 +174,7 @@ def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
         capsys, FIRST_RUN, verdicts=[verdict("review", "approve", head)], added=True
     )
     unclaimed = digest_world.add_worktree("old", "-b", "claude/issue-7-old")
+    add_items_naming_and_leaving_out_a_caller_kind(digest_world)
     served.commit_checks_by_sha[digest_world.trunk_tip] = (
         forge.CheckRun(TRUNK_CHECK, "success"),
         forge.CheckRun(TRUNK_CHECK, "failure"),
@@ -187,6 +192,7 @@ def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
         f"risk normal\n"
         f"  verdicts: review approve at {sha7(head)}\n"
         f"unclaimed worktree {unclaimed} on claude/issue-7-old\n"
+        "untyped: 4 open work item(s) name no caller kind: #20, #30, #60, #61\n"
         f"trunk: red at {sha7(digest_world.trunk_tip)}: {TRUNK_CHECK} (failure)\n"
         f"\n{plain.stdout}"
     )
@@ -390,21 +396,37 @@ def test_stored_runs_that_cannot_be_used_print_their_sentence_and_change_nothing
         assert plain_part(printed.stdout).startswith(f"#{FREE_ITEM} score")
 
 
-def test_nothing_to_digest_prints_exactly_what_plain_next_prints(
+@pytest.mark.parametrize(
+    ("untyped_numbers", "digest_prefix"),
+    [
+        pytest.param((), "", id="nothing-to-digest"),
+        pytest.param(
+            (30,),
+            "untyped: 1 open work item(s) name no caller kind: #30\n\n",
+            id="untyped-only-digest",
+        ),
+    ],
+)
+def test_a_digest_without_claims_or_worktrees_is_plain_next_behind_its_untyped_line(
     make_digest_world: Callable[..., DigestWorld],
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     github_clone: Path,
+    untyped_numbers: tuple[int, ...],
+    digest_prefix: str,
 ) -> None:
-    """Spec: NEXT-100 -- no claim, no linked worktree, a trunk that is not red."""
+    """Spec: NEXT-100, NEXT-108 -- no claim, no linked worktree, a trunk that is not red."""
     world = make_digest_world(())
+    world.served.board_issues += tuple(
+        board_issue(number, "Untyped", typed_body("Ship.", None)) for number in untyped_numbers
+    )
     monkeypatch.chdir(github_clone)
     real_git(github_clone, "worktree", "remove", "--force", str(world.world.directory))
     plain = world.next(capsys)
 
     printed = world.digest(capsys)
 
-    assert printed.stdout == plain.stdout
+    assert printed.stdout == f"{digest_prefix}{plain.stdout}"
     assert printed.status == plain.status == 0
 
 
@@ -494,8 +516,13 @@ def test_the_digest_keys_follow_audits_and_plain_json_has_none(
     """Spec: NEXT-102."""
     keys = list(json_scenario.digest)
 
-    assert {"claims", "unclaimed_worktrees", "trunk"}.isdisjoint(json_scenario.plain)
-    assert keys[keys.index("audits") + 1 :][:3] == ["claims", "unclaimed_worktrees", "trunk"]
+    assert {"claims", "unclaimed_worktrees", "trunk", "untyped"}.isdisjoint(json_scenario.plain)
+    assert keys[keys.index("audits") + 1 :][:4] == [
+        "claims",
+        "unclaimed_worktrees",
+        "trunk",
+        "untyped",
+    ]
 
 
 def test_a_claim_entry_holds_its_identity_then_the_digest_fields(
@@ -590,3 +617,87 @@ def test_display_controls_are_escaped_in_text_and_read_as_stored_in_json(
     assert data["claims"][0]["branch"] == "fix/\x1b[2Jx"
     assert data["trunk"]["check"] == check
     assert str(controlled) in [entry["path"] for entry in data["unclaimed_worktrees"]]
+
+
+UNTYPED_NUMBERS = [20, 30, 60, 61]
+
+
+def add_items_naming_and_leaving_out_a_caller_kind(digest_world: DigestWorld) -> None:
+    """Items 30 and 20 (listed apart) and untyped container 60 with child 61 name no kind; item 40
+    names its own, container 50 types its child 51, and idea 70 is left out."""
+    typed_container_50, children_50 = typed_container(50, (51,), "operator")
+    typed_container_50 = replace(typed_container_50, author_is_member=True)
+    untyped_container_60, children_60 = typed_container(60, (61,), None)
+    untyped_container_60 = replace(untyped_container_60, author_is_member=True)
+    served = digest_world.served
+    served.board_issues += (
+        board_issue(30, "Untyped", typed_body("Ship.", None)),
+        board_issue(20, "Untyped too", typed_body("Ship.", None)),
+        board_issue(40, "Typed", typed_body("Ship.", "incident")),
+        typed_container_50,
+        board_issue(51, "Child", typed_body("Ship.", None)),
+        untyped_container_60,
+        board_issue(61, "Child", typed_body("Ship.", None)),
+        board_issue(70, "Wish", typed_body("Ship.", None), labels=(workboard.DEFAULT_IDEA_LABEL,)),
+    )
+    served.children = {50: children_50, 60: children_60}
+
+
+def test_the_digest_names_untyped_open_items_between_the_worktrees_and_the_trunk_line(
+    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: NEXT-108, NEXT-109, NEXT-110 -- E-NEXT-31."""
+    add_items_naming_and_leaving_out_a_caller_kind(digest_world)
+    unclaimed = digest_world.add_worktree("old", "-b", "claude/issue-7-old")
+    digest_world.served.commit_checks_by_sha[digest_world.trunk_tip] = (
+        forge.CheckRun(TRUNK_CHECK, "failure"),
+    )
+
+    lines = digest_lines(digest_world.digest(capsys).stdout)
+
+    assert lines[1:] == [
+        line for line in lines[1:] if line.startswith(("  ", "unclaimed", "untyped", "trunk"))
+    ]
+    untyped_at = next(index for index, line in enumerate(lines) if line.startswith("untyped"))
+    assert lines[untyped_at] == (
+        "untyped: 4 open work item(s) name no caller kind: #20, #30, #60, #61"
+    )
+    assert lines[untyped_at - 1] == f"unclaimed worktree {unclaimed} on claude/issue-7-old"
+    assert lines[untyped_at + 1].startswith("trunk: red")
+
+
+@pytest.mark.parametrize("surface", ["text", "json"])
+def test_no_untyped_item_is_named_when_every_item_names_a_kind_or_is_an_idea(
+    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str], surface: str
+) -> None:
+    """Spec: NEXT-108, NEXT-109."""
+    digest_world.served.board_issues += (
+        board_issue(70, "Wish", typed_body("Ship.", None), labels=(workboard.DEFAULT_IDEA_LABEL,)),
+    )
+
+    if surface == "json":
+        assert json.loads(digest_world.digest(capsys, "--json").stdout)["untyped"] == []
+    else:
+        assert "untyped:" not in digest_world.digest(capsys).stdout
+
+
+def test_plain_next_prints_no_untyped_line(
+    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: NEXT-110."""
+    add_items_naming_and_leaving_out_a_caller_kind(digest_world)
+
+    assert "untyped:" not in digest_world.next(capsys).stdout
+
+
+def test_the_digest_json_lists_the_untyped_numbers_in_ascending_order_and_plain_json_has_none(
+    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: NEXT-109, NEXT-110 -- E-NEXT-32."""
+    add_items_naming_and_leaving_out_a_caller_kind(digest_world)
+
+    plain = json.loads(digest_world.next(capsys, "--json").stdout)
+    printed = json.loads(digest_world.digest(capsys, "--json").stdout)
+
+    assert printed["untyped"] == UNTYPED_NUMBERS
+    assert "untyped" not in plain
