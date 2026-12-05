@@ -1,0 +1,8 @@
+claim_id = "6e24f4874a544c3fba09248056676f32"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "1a1115df2366b91a540e83385dfd37b51f55d7fc"
+branch = "claude/issue-1341-start-next-stats-out-and-clm-citations-p"
+scope = ["docs/specs", "quality/baseline.toml", "tests"]
+opened_commit = "b7c35e8d794d464f642b453c758ca4d4e8c40467"
+whole_reason = "The citing tests of one spec group sit across many test modules."
