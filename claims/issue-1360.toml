@@ -1,0 +1,8 @@
+claim_id = "4b8d516b18814ce2b1f9e02c734a1270"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "1f9c03b9c5973a7c1c7894051bdb9e14a4d558f3"
+branch = "claude/issue-1360-body-write-refuses-unrecorded-change"
+scope = ["docs/ARCHITECTURE.md", "docs/specs/item.spec.md", "docs/specs/output.spec.md", "quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_adopt.py", "src/aco/cmd_cut.py", "src/aco/cmd_item_edit.py", "src/aco/cmd_rescope.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_body_check.py", "src/aco/github_body_write.py", "src/aco/github_graphql.py", "src/aco/report.py", "tests"]
+opened_commit = "1ff3bcb699564e63e7b557ed0e9fbc58f273fc75"
+whole_reason = "One pre-write check in the one body-write owner, its typed refusal through every writer, and their specs move together."
