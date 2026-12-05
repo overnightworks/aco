@@ -236,8 +236,7 @@ def test_text_prints_each_choice_of_review_gate_and_test_with_the_lanes_with_a_m
 def test_json_carries_the_choices_and_the_lanes_with_a_miss(
     choice_lanes: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: STATS-35, STATS-36, STATS-37, STATS-40, STATS-41, STATS-43, STATS-44, STATS-45,
-    STATS-46.
+    """Spec: STATS-35, STATS-36, STATS-37, STATS-40, STATS-41, STATS-44, STATS-45.
     Example: E-STATS-07."""
     status, stdout, stderr = stats(capsys, DECEMBER, UNUSED_TAG, "--json")
 
@@ -273,6 +272,16 @@ def test_json_carries_the_choices_and_the_lanes_with_a_miss(
         "blocking": total(0, 2, 0),
         "leak": total(0, 1, 1),
     }
+
+
+def test_json_carries_the_build_and_fix_choices_of_each_block_after_its_outcomes(
+    choice_lanes: None, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: STATS-43, STATS-46. Example: E-STATS-07."""
+    status, stdout, stderr = stats(capsys, DECEMBER, UNUSED_TAG, "--json")
+
+    block = json.loads(stdout)["a"]["risks"][0]
+    assert (status, stderr) == (0, "")
     assert list(block)[:4] == ["risk", "lanes", "outcomes", "by_choice"]
     assert list(block["by_choice"]) == ["build", "fix"]
     assert block["by_choice"]["build"]["sonnet-5.5/high"] == {

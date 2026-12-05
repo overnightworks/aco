@@ -4,6 +4,7 @@ recorded releases; no forge is built."""
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from unittest.mock import ANY
 
 import pytest
 from cli_fixtures import (
@@ -144,6 +145,54 @@ def recorded(clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch) ->
     return clone
 
 
+def group_a_choice_lines() -> dict[str, list[str]]:
+    """The routed stages' lines in the `(none)` block of E-STATS-01's group A."""
+    return {
+        "build": [
+            "    lanes_build: sonnet-5.5/high 2, unknown 0",
+            "    fix_rounds_build sonnet-5.5/high: total 3, n 2, unknown 0",
+            "    misses_build sonnet-5.5/high: total unknown, n 0, unknown 2",
+            "    lanes_with_miss_build sonnet-5.5/high: total unknown, n 0, unknown 2",
+            "    lanes_with_miss_not_ci_build sonnet-5.5/high: total unknown, n 0, unknown 2",
+            "    blocking_build sonnet-5.5/high: total 2, n 1, unknown 1",
+            "    leak_build sonnet-5.5/high: total unknown, n 0, unknown 2",
+        ],
+        "fix": [
+            "    lanes_fix: none 1, unknown 1",
+            "    fix_rounds_fix none: total 1, n 1, unknown 0",
+            "    misses_fix none: total unknown, n 0, unknown 1",
+            "    lanes_with_miss_fix none: total unknown, n 0, unknown 1",
+            "    lanes_with_miss_not_ci_fix none: total unknown, n 0, unknown 1",
+            "    blocking_fix none: total 2, n 1, unknown 0",
+            "    leak_fix none: total unknown, n 0, unknown 1",
+        ],
+        "review": [
+            "    lanes_review: opus-5.5/medium 2, unknown 0",
+            "    fix_rounds_review opus-5.5/medium: total unknown, n 0, unknown 2",
+            "    misses_review opus-5.5/medium: total unknown, n 0, unknown 2",
+            "    lanes_with_miss_review opus-5.5/medium: total unknown, n 0, unknown 2",
+            "    lanes_with_miss_not_ci_review opus-5.5/medium: total unknown, n 0, unknown 2",
+            "    blocking_review opus-5.5/medium: total unknown, n 0, unknown 2",
+            "    leak_review opus-5.5/medium: total unknown, n 0, unknown 2",
+        ],
+    }
+
+
+def group_b_choice_lines() -> dict[str, list[str]]:
+    """The routed stages' lines in the `(none)` block of E-STATS-01's group B."""
+    return {
+        "build": [
+            "    lanes_build: opus-5.5/high 1, unknown 0",
+            "    fix_rounds_build opus-5.5/high: total 0, n 1, unknown 0",
+            "    misses_build opus-5.5/high: total unknown, n 0, unknown 1",
+            "    lanes_with_miss_build opus-5.5/high: total unknown, n 0, unknown 1",
+            "    lanes_with_miss_not_ci_build opus-5.5/high: total unknown, n 0, unknown 1",
+            "    blocking_build opus-5.5/high: total 0, n 1, unknown 0",
+            "    leak_build opus-5.5/high: total unknown, n 0, unknown 1",
+        ]
+    }
+
+
 def test_the_text_compares_two_groups_figure_by_figure(
     recorded: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -166,40 +215,7 @@ def test_the_text_compares_two_groups_figure_by_figure(
         "  test: unknown 2",
         "  gate: unknown 2",
         "  land: haiku-5.5/low 1, unknown 1",
-        *unknown_risk_block(
-            2,
-            {
-                "build": [
-                    "    lanes_build: sonnet-5.5/high 2, unknown 0",
-                    "    fix_rounds_build sonnet-5.5/high: total 3, n 2, unknown 0",
-                    "    misses_build sonnet-5.5/high: total unknown, n 0, unknown 2",
-                    "    lanes_with_miss_build sonnet-5.5/high: total unknown, n 0, unknown 2",
-                    "    lanes_with_miss_not_ci_build sonnet-5.5/high: "
-                    "total unknown, n 0, unknown 2",
-                    "    blocking_build sonnet-5.5/high: total 2, n 1, unknown 1",
-                    "    leak_build sonnet-5.5/high: total unknown, n 0, unknown 2",
-                ],
-                "fix": [
-                    "    lanes_fix: none 1, unknown 1",
-                    "    fix_rounds_fix none: total 1, n 1, unknown 0",
-                    "    misses_fix none: total unknown, n 0, unknown 1",
-                    "    lanes_with_miss_fix none: total unknown, n 0, unknown 1",
-                    "    lanes_with_miss_not_ci_fix none: total unknown, n 0, unknown 1",
-                    "    blocking_fix none: total 2, n 1, unknown 0",
-                    "    leak_fix none: total unknown, n 0, unknown 1",
-                ],
-                "review": [
-                    "    lanes_review: opus-5.5/medium 2, unknown 0",
-                    "    fix_rounds_review opus-5.5/medium: total unknown, n 0, unknown 2",
-                    "    misses_review opus-5.5/medium: total unknown, n 0, unknown 2",
-                    "    lanes_with_miss_review opus-5.5/medium: total unknown, n 0, unknown 2",
-                    "    lanes_with_miss_not_ci_review opus-5.5/medium: "
-                    "total unknown, n 0, unknown 2",
-                    "    blocking_review opus-5.5/medium: total unknown, n 0, unknown 2",
-                    "    leak_review opus-5.5/medium: total unknown, n 0, unknown 2",
-                ],
-            },
-        ),
+        *unknown_risk_block(2, group_a_choice_lines()),
         "B tag:builder-opus: lanes 1 (landed 1, abandoned 0)",
         "  wall_seconds: median 1200, n 1, unknown 0",
         "  fix_rounds: median 0, n 1, unknown 0",
@@ -213,20 +229,7 @@ def test_the_text_compares_two_groups_figure_by_figure(
         "  test: unknown 1",
         "  gate: unknown 1",
         "  land: unknown 1",
-        *unknown_risk_block(
-            1,
-            {
-                "build": [
-                    "    lanes_build: opus-5.5/high 1, unknown 0",
-                    "    fix_rounds_build opus-5.5/high: total 0, n 1, unknown 0",
-                    "    misses_build opus-5.5/high: total unknown, n 0, unknown 1",
-                    "    lanes_with_miss_build opus-5.5/high: total unknown, n 0, unknown 1",
-                    "    lanes_with_miss_not_ci_build opus-5.5/high: total unknown, n 0, unknown 1",
-                    "    blocking_build opus-5.5/high: total 0, n 1, unknown 0",
-                    "    leak_build opus-5.5/high: total unknown, n 0, unknown 1",
-                ]
-            },
-        ),
+        *unknown_risk_block(1, group_b_choice_lines()),
     ]
 
 
@@ -263,28 +266,6 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
     assert (payload["ok"], payload["reason"]) == (True, "compared")
     assert payload["a"]["figures"]["fix_rounds"] == {"median": 1.5, "n": 2, "unknown": 0}
     assert payload["a"]["stages"]["land"] == {"choices": {"haiku-5.5/low": 1}, "unknown": 1}
-    assert payload["a"]["risks"][0]["stages"]["review"]["by_choice"] == {
-        "opus-5.5/medium": {
-            "lanes": 2,
-            "fix_rounds": UNKNOWN_TOTAL_OF_TWO,
-            "misses": UNKNOWN_TOTAL_OF_TWO,
-            "lanes_with_miss": UNKNOWN_TOTAL_OF_TWO,
-            "lanes_with_miss_not_ci": UNKNOWN_TOTAL_OF_TWO,
-            "blocking": UNKNOWN_TOTAL_OF_TWO,
-            "leak": UNKNOWN_TOTAL_OF_TWO,
-        }
-    }
-    assert payload["a"]["risks"][0]["by_choice"]["fix"] == {
-        "none": {
-            "lanes": 1,
-            "fix_rounds": total(1, 1, 0),
-            "misses": UNKNOWN_TOTAL,
-            "lanes_with_miss": UNKNOWN_TOTAL,
-            "lanes_with_miss_not_ci": UNKNOWN_TOTAL,
-            "blocking": total(2, 1, 0),
-            "leak": UNKNOWN_TOTAL,
-        }
-    }
     assert payload["a"]["risks"][0]["lanes_with_miss"] == UNKNOWN_TOTAL_OF_TWO
     assert payload["b"] == {
         "group": "tag:builder-opus",
@@ -311,20 +292,7 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
                 "risk": None,
                 "lanes": 1,
                 "outcomes": {"landed": 1, "abandoned": 0},
-                "by_choice": {
-                    "build": {
-                        "opus-5.5/high": {
-                            "lanes": 1,
-                            "fix_rounds": total(0, 1, 0),
-                            "misses": UNKNOWN_TOTAL,
-                            "lanes_with_miss": UNKNOWN_TOTAL,
-                            "lanes_with_miss_not_ci": UNKNOWN_TOTAL,
-                            "blocking": total(0, 1, 0),
-                            "leak": UNKNOWN_TOTAL,
-                        }
-                    },
-                    "fix": {},
-                },
+                "by_choice": ANY,
                 "stages": {
                     stage: {**UNKNOWN_STAGE_FIGURES, "by_choice": None if stage == "ci" else {}}
                     for stage in FINDING_STAGES
@@ -336,6 +304,51 @@ def test_json_carries_the_same_figures_under_the_shared_envelope(
                 "recuts": UNKNOWN_TOTAL,
             }
         ],
+    }
+
+
+def test_json_adds_findings_and_leak_to_every_choice_and_the_build_and_fix_choices_to_a_block(
+    recorded: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: STATS-40, STATS-43, STATS-44, STATS-46. Example: E-STATS-01."""
+    _status, stdout, _stderr = stats(capsys, "2026-11-01..2026-11-07", "tag:builder-opus", "--json")
+
+    payload = json.loads(stdout)
+    assert payload["a"]["risks"][0]["stages"]["review"]["by_choice"] == {
+        "opus-5.5/medium": {
+            "lanes": 2,
+            "fix_rounds": UNKNOWN_TOTAL_OF_TWO,
+            "misses": UNKNOWN_TOTAL_OF_TWO,
+            "lanes_with_miss": UNKNOWN_TOTAL_OF_TWO,
+            "lanes_with_miss_not_ci": UNKNOWN_TOTAL_OF_TWO,
+            "blocking": UNKNOWN_TOTAL_OF_TWO,
+            "leak": UNKNOWN_TOTAL_OF_TWO,
+        }
+    }
+    assert payload["a"]["risks"][0]["by_choice"]["fix"] == {
+        "none": {
+            "lanes": 1,
+            "fix_rounds": total(1, 1, 0),
+            "misses": UNKNOWN_TOTAL,
+            "lanes_with_miss": UNKNOWN_TOTAL,
+            "lanes_with_miss_not_ci": UNKNOWN_TOTAL,
+            "blocking": total(2, 1, 0),
+            "leak": UNKNOWN_TOTAL,
+        }
+    }
+    assert payload["b"]["risks"][0]["by_choice"] == {
+        "build": {
+            "opus-5.5/high": {
+                "lanes": 1,
+                "fix_rounds": total(0, 1, 0),
+                "misses": UNKNOWN_TOTAL,
+                "lanes_with_miss": UNKNOWN_TOTAL,
+                "lanes_with_miss_not_ci": UNKNOWN_TOTAL,
+                "blocking": total(0, 1, 0),
+                "leak": UNKNOWN_TOTAL,
+            }
+        },
+        "fix": {},
     }
 
 
