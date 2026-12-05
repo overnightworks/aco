@@ -156,13 +156,26 @@ _UNKNOWN_HISTORY = "GitHub returned a malformed batched edit history"
             "#79 body written, not verified (a revision in the edit history was deleted)",
             id="deleted-newest-revision",
         ),
+        pytest.param(
+            [_revision("hand edit", editor="ghost", newer=True), _revision("new")],
+            None,
+            "#79 body written, but overwritten in the meantime by ghost at 2026-11-08T10:05:00Z",
+            id="deleted-newest-revision-lost-write-is-overwritten",
+        ),
+        pytest.param(
+            [],
+            None,
+            "#79 body written, not verified (the edit history holds fewer than two revisions)",
+            id="deleted-newest-revision-empty-history-is-not-verified",
+        ),
     ],
 )
 def test_the_judgement_says_what_the_newest_two_revisions_show_of_the_write(
-    nodes: list[dict[str, object]], replacing: str, sentence: str | None
+    nodes: list[dict[str, object]], replacing: str | None, sentence: str | None
 ) -> None:
     """The compare is pure: it says what the history shows of this write, and nothing it
-    cannot show."""
+    cannot show. With no earlier body to compare (`replacing` is `None`) the write is judged
+    by its own revisions alone."""
     judgement = github_body_check.judge_write(79, "new", replacing, _revisions(*nodes))
 
     assert (None if judgement is None else str(judgement)) == sentence
@@ -294,31 +307,6 @@ def test_a_malformed_edit_history_is_not_verified(nodes: object) -> None:
     assert answer == (
         "#79 body written, not verified (GitHub returned a malformed batched edit history)"
     )
-
-
-@pytest.mark.parametrize(
-    ("nodes", "sentence"),
-    [
-        pytest.param(
-            [_revision("hand edit", editor="ghost", newer=True), _revision("new")],
-            "#79 body written, but overwritten in the meantime by ghost at 2026-11-08T10:05:00Z",
-            id="overwritten-is-lost",
-        ),
-        pytest.param(
-            [],
-            "#79 body written, not verified (the edit history holds fewer than two revisions)",
-            id="no-revision",
-        ),
-    ],
-)
-def test_the_judgement_of_a_write_over_an_item_whose_newest_revision_was_deleted(
-    nodes: list[dict[str, object]], sentence: str
-) -> None:
-    """Spec: OUT-10 -- with no earlier body to compare, the write is judged by its own
-    revisions alone: one someone overwrote is reported lost, an empty history is not verified."""
-    judgement = github_body_check.judge_write(79, "new", None, _revisions(*nodes))
-
-    assert (None if judgement is None else str(judgement)) == sentence
 
 
 @pytest.mark.parametrize(
