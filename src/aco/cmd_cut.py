@@ -1,5 +1,4 @@
 """The `cut` command (`docs/specs/cut.spec.md`)."""
-# ruff: noqa: T201 - the cut command writes its result lines to stdout
 
 import argparse
 import os
@@ -11,7 +10,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from . import board_read, body, decide, forge, protocol, report, workboard
+from . import board_read, body, decide, forge, protocol, report, terminal, workboard
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY
 from .cmd_item_common import PartialWriteError, refuse_partial_write
 from .session import RunContext
@@ -177,7 +176,9 @@ def _print_cut_result(outcome: _CutOutcome, storage: body.Storage, *, as_json: b
     suffix = "" if outcome.row_index is None else f" row {outcome.row_index}"
     verb = "ADOPTED" if outcome.adopted else "CUT"
     container_label = workboard.item_label(outcome.container, storage)
-    print(f"{verb} {container_label}{suffix} -> {workboard.item_label(outcome.child, storage)}")
+    terminal.say(
+        f"{verb} {container_label}{suffix} -> {workboard.item_label(outcome.child, storage)}"
+    )
 
 
 def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:

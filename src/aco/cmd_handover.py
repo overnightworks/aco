@@ -1,7 +1,6 @@
 """The `handover` command (`docs/specs/handover.spec.md`): the acting session takes over the claim a
 predecessor session held; an item records who took over from whom and why, a lane claim has
 only its claim transition."""
-# ruff: noqa: T201 - the handover command writes its result line to stdout
 
 import argparse
 import os
@@ -12,7 +11,7 @@ from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from . import body, decide, item_handover, protocol, report, store, usage, workboard
+from . import body, decide, item_handover, protocol, report, store, terminal, usage, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 _COMMAND = "handover"
@@ -170,7 +169,7 @@ def _emit(
         )
         return
     verb = "ALREADY HANDED OVER" if repeated else "HANDED OVER"
-    print(f"{verb} {label}: {record.from_agent} -> {record.to_agent}")
+    terminal.say(f"{verb} {label}: {record.from_agent} -> {record.to_agent}")
 
 
 def _take_over_item(

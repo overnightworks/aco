@@ -1,12 +1,10 @@
 """The `rulings` command (`docs/specs/rulings.spec.md`)."""
-# ruff: noqa: T201 - the rulings command writes its result lines to stdout
 
 import argparse
-import sys
 from collections.abc import Iterable
 from enum import StrEnum
 
-from . import board_read, body, forge, protocol, report, rulings, usage, workboard
+from . import board_read, body, forge, protocol, report, rulings, terminal, usage, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -20,9 +18,9 @@ def _rulings(issues: Iterable[workboard.Issue], *, as_json: bool, storage: body.
         )
         return
     if not rows:
-        print("No expectation lines.")
+        terminal.say("No expectation lines.")
         return
-    print("\n".join(rulings.row_text(row, storage) for row in rows))
+    terminal.say("\n".join(rulings.row_text(row, storage) for row in rows))
 
 
 class _RulingsReason(StrEnum):
@@ -71,7 +69,7 @@ def _refuse_named_item(
         if as_json:
             report.emit_json(False, reason, kind="missing", number=number, message=finding)
         else:
-            print(f"REFUSED: {label} {finding}", file=sys.stderr)
+            terminal.warn(f"REFUSED: {label} {finding}")
         return 2
     return report.refuse(
         reason, board_read.pull_request_sentence(number, command="rulings"), as_json=as_json

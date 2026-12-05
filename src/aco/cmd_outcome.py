@@ -1,5 +1,4 @@
 """The `outcome` command (`docs/specs/outcome.spec.md`): how an item's attempt ended."""
-# ruff: noqa: T201 - the outcome command writes its result line to stdout
 
 import argparse
 import os
@@ -8,7 +7,7 @@ from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from . import body, decide, item_attempt, protocol, report, usage, workboard
+from . import body, decide, item_attempt, protocol, report, terminal, usage, workboard
 from .cmd_item_common import PartialWriteError, label_as_an_attempt, refuse_partial_write
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
@@ -159,7 +158,7 @@ def _emit_ended(
             ended_on=ended_on,
         )
         return
-    print(f"ENDED {workboard.item_label(number, storage)} {ending.outcome} {ended_on}")
+    terminal.say(f"ENDED {workboard.item_label(number, storage)} {ending.outcome} {ended_on}")
 
 
 def _end_the_attempt(parsed: argparse.Namespace, context: RunContext) -> int:

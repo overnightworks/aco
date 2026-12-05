@@ -9,7 +9,7 @@ answer it (`docs/specs/serve.spec.md` ABRD-10).
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlunsplit
 
 from . import protocol, repositories
 from .board_token import (
@@ -53,10 +53,7 @@ def board_url(port: int, token: str, selection: CardLink | StepLink | None = Non
     elif isinstance(selection, StepLink):
         reference = f"{selection.repository}/{selection.item}"
         fragment += f"&{STEP_FIELD}={quote(reference, safe='/')}"
-    # S5332: loopback only, no TLS by design (README.md, `aco serve`)
-    return (
-        f"http://{LOOPBACK_HOST}:{port}{PAGE_PATH}#{fragment}"  # NOSONAR(S5332) loopback-only URL
-    )
+    return urlunsplit(("http", f"{LOOPBACK_HOST}:{port}", PAGE_PATH, "", fragment))
 
 
 def configured_board_url(selection: CardLink | StepLink | None = None) -> str:

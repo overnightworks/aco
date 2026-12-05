@@ -1,5 +1,6 @@
 """Git-state-ref tree builders and claim-intent values."""
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -8,6 +9,7 @@ import tomllib
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict, Unpack
 from unittest.mock import patch
 
 import pytest
@@ -345,11 +347,29 @@ def push_claim_record(
     real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
 
 
+def fake_object_id(seed: str) -> protocol.ObjectId:
+    """A well-formed 40-character git object id, deterministic in `seed`: only its shape,
+    never its content-addressing, matters to a test that never pushes it through real git."""
+    return protocol.ObjectId(hashlib.sha1(seed.encode(), usedforsecurity=False).hexdigest())
+
+
+class RecordFields(TypedDict, total=False):
+    """The keywords of `item_record`, for a builder that forwards them."""
+
+    title: str
+    state: str
+    kind: str
+    parent: str | None
+    labels: tuple[str, ...]
+    blocked_by: tuple[str, ...]
+    closed_at: str | None
+
+
 def item_record(
     *,
-    title: str,
-    state: str,
-    kind: str,
+    title: str = "Karte",
+    state: str = "open",
+    kind: str = "task",
     parent: str | None = None,
     labels: tuple[str, ...] = (),
     blocked_by: tuple[str, ...] = (),
@@ -376,16 +396,15 @@ def state_ref_body(
     *,
     block_toml: str = MINIMAL_BLOCK_TOML,
     tables: dict[str, object] | None = None,
-    **record: object,
+    **record: Unpack[RecordFields],
 ) -> str:
     """A valid state-ref item body whose prose line is `prose`, whose `[record]` is `record` over
     an open task's defaults and whose block is `block_toml` followed by `extra_toml`, then
     `tables`, the block's tables that hold dates, which TOML text cannot carry."""
-    fields = {"title": "Karte", "state": "open", "kind": "task"} | record
     data = {
         **tomllib.loads(block_toml + extra_toml),
         **(tables or {}),
-        "record": item_record(**fields),  # type: ignore[arg-type]
+        "record": item_record(**record),
     }
     return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
 

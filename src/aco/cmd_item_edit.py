@@ -1,7 +1,6 @@
 """`aco item edit` (`docs/specs/item.spec.md`): the whole-body replacement against `--base`, the
 narrow writes of the block fields in `BLOCK_FIELDS` and of `--now-append`, and the narrow
 `--kind` write."""
-# ruff: noqa: T201 - the item command writes its result lines to stdout
 
 import argparse
 import os
@@ -19,6 +18,7 @@ from . import (
     protocol,
     report,
     state_board,
+    terminal,
     workboard,
 )
 from .cmd_item_common import (
@@ -382,7 +382,9 @@ def _print_item_edit_field_result(
         fields = " ".join(
             f"{key}={protocol.terminal_text(value)}" for key, value in written.items()
         )
-        print(f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} {fields}")
+        terminal.say(
+            f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} {fields}"
+        )
 
 
 _ITEM_EDIT_KIND_COMMAND = "item edit --kind"
@@ -441,7 +443,7 @@ def _print_item_edit_kind_result(
     if as_json:
         report.emit_json(True, outcome, item=label, number=number, kind=kind.value)
     else:
-        print(f"{_narrow_edit_word(outcome)} {label} kind={kind.value}")
+        terminal.say(f"{_narrow_edit_word(outcome)} {label} kind={kind.value}")
 
 
 def _print_item_edit_result(
@@ -453,4 +455,4 @@ def _print_item_edit_result(
             True, replaced.outcome, item=item_id, number=number, body_hash=replaced.body_hash, **oid
         )
     else:
-        print(f"{_narrow_edit_word(replaced.outcome)} {item_id}")
+        terminal.say(f"{_narrow_edit_word(replaced.outcome)} {item_id}")

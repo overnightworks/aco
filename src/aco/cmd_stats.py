@@ -1,11 +1,10 @@
 """The `stats` command (`docs/specs/stats.spec.md`)."""
-# ruff: noqa: T201 - the stats command writes its result lines to stdout
 
 import argparse
 from collections.abc import Mapping
 from enum import StrEnum
 
-from . import lane_measure, lane_record, protocol, report, store, usage
+from . import lane_measure, lane_record, protocol, report, store, terminal, usage
 from .lane_measure import ChoiceFigures, Figure, RiskBlock, SideStats, StageChoices, StageTotal
 from .lane_record import FindingStage, LaneOutcome
 from .session import RunContext
@@ -224,5 +223,5 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
         )
         return 0
     for name, side in zip(_SIDE_NAMES, sides, strict=True):
-        print("\n".join(_side_text(name, side)))
+        terminal.say("\n".join(_side_text(name, side)))
     return 0

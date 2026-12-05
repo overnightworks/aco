@@ -331,7 +331,7 @@ def test_a_child_started_without_input_reads_no_stdin(function: str) -> None:
     )
     source_root = Path(process.__file__).parent.parent
 
-    result = subprocess.run(  # noqa: S603 - the interpreter running these tests
+    result = subprocess.run(
         [sys.executable, "-c", outer],
         input=b"from the parent",
         capture_output=True,
