@@ -1,0 +1,8 @@
+claim_id = "53a8e9c20dd447fd8deefb37ea36cd74"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "1f9c03b9c5973a7c1c7894051bdb9e14a4d558f3"
+branch = "claude/issue-1365-item-show-revision"
+scope = ["docs/specs/item.spec.md", "quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_item.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_graphql.py", "tests"]
+opened_commit = "5aee79a77566213c8d2be4111b8115784451bb52"
+whole_reason = "One read flag through its parser, port, adapter, fake, spec and tests."
