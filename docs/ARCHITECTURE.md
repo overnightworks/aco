@@ -250,10 +250,14 @@ refused, never merged.
 
 GitHub's REST API has no conditional body write, so a hand edit or another
 machine between read and write is not prevented, and a write past aco
-(`gh issue edit`, a browser tab) is not seen. After each GitHub write the
-adapter reads the item's newest two edit revisions and raises a typed answer
-when its write was overwritten, kept over an unread change, or cannot be
-verified; an edit saved after that read overwrites unseen. Under
+(`gh issue edit`, a browser tab) is not seen. Before each GitHub issue write the
+adapter reads the item's body, newest edit revision and last transfer once and
+writes nothing when the body changed since aco read it, or differs from its newest
+revision with no transfer after it: GitHub rewrites references in bodies that
+mention a transferred issue without recording a revision. After the write it reads
+the newest two revisions and raises a typed answer when its write was overwritten,
+kept over a change saved between those reads, or cannot be verified; an edit saved
+after that read overwrites unseen. Under
 `state-ref` the store's compare-and-swap refuses a write from a stale snapshot.
 
 ### The ruling signal

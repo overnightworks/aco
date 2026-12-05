@@ -346,6 +346,23 @@ def test_a_lost_or_unverified_write_answers_failed_and_never_touches_the_label(
     assert repository.stored_item(_ITEM).labels == [_LABEL]
 
 
+@pytest.mark.parametrize("recorded", [True, False], ids=["recorded", "unrecorded"])
+def test_a_body_the_forge_refuses_to_write_answers_failed_and_changes_nothing(
+    repository: BoardForge, board: BoardClient, recorded: bool
+) -> None:
+    """ABRD-170, OUT-15 -- the check's sentence stands, the body and the label stay."""
+    _put_step(repository)
+    stored = repository.stored_body(_ITEM)
+    refusal = forge.ForgeBodyChangedError(_ITEM, "2026-10-03T08:00:00Z", "ada", recorded=recorded)
+    repository.answer_next_write(refusal)
+
+    answer = board.answer_step_through_api(_ITEM, "yes")
+
+    assert (answer.json()["status"], answer.json()["message"]) == ("failed", str(refusal))
+    assert repository.stored_body(_ITEM) == stored
+    assert repository.stored_item(_ITEM).labels == [_LABEL]
+
+
 def test_a_label_that_cannot_be_removed_keeps_the_answer_and_names_the_repair(
     repository: BoardForge, board: BoardClient
 ) -> None:

@@ -154,6 +154,8 @@ class BodyCheckReason(StrEnum):
 
     OVERWRITTEN = "overwritten"
     NOT_VERIFIED = "not_verified"
+    CHANGED = "changed"
+    NOT_WRITTEN = "not_written"
 
 
 class ForgeReachReason(StrEnum):
@@ -165,20 +167,27 @@ class ForgeReachReason(StrEnum):
 
 
 def refuse_checked_write(
-    answer: forge.ForgeBodyWrittenError,
+    answer: forge.ForgeBodyCheckError,
     *,
     as_json: bool,
     sentence: str | None = None,
     **payload: object,
 ) -> int:
-    """The refusal for a body write the forge's check found overwritten or
-    unverified: `overwritten` with `kept` after `payload`, or `not_verified`.
-    It prints `sentence`, the answer's own when none is given."""
+    """The refusal for a body write the forge's check answers: `overwritten` with `kept`
+    after `payload` or `not_verified` for a write that landed; `changed` with `recorded`
+    or `not_written` for one it stopped. It prints `sentence`, the answer's own when none
+    is given."""
     shown = str(answer) if sentence is None else sentence
     if isinstance(answer, forge.ForgeBodyOverwrittenError):
         return refuse(
             BodyCheckReason.OVERWRITTEN, shown, as_json=as_json, **payload, kept=answer.kept
         )
+    if isinstance(answer, forge.ForgeBodyChangedError):
+        return refuse(
+            BodyCheckReason.CHANGED, shown, as_json=as_json, **payload, recorded=answer.recorded
+        )
+    if isinstance(answer, forge.ForgeBodyUnreadError):
+        return refuse(BodyCheckReason.NOT_WRITTEN, shown, as_json=as_json, **payload)
     return refuse(BodyCheckReason.NOT_VERIFIED, shown, as_json=as_json, **payload)
 
 
@@ -196,11 +205,11 @@ def refusing_by_type[Reason: StrEnum](
     reason of the first type in `reasons` it is an instance of, `otherwise`
     for any other -- a command's whole run, so a failure inside its shared
     write path still names that command's own reason. The forge's check of a
-    write that landed (`forge.ForgeBodyWrittenError`) comes first, through
+    write (`forge.ForgeBodyCheckError`) comes first, through
     `refuse_checked_write`."""
     try:
         return work()
-    except forge.ForgeBodyWrittenError as error:
+    except forge.ForgeBodyCheckError as error:
         return refuse_checked_write(error, as_json=as_json)
     except protocol.ClaimError as error:
         reason = next((named for kind, named in reasons if isinstance(error, kind)), otherwise)

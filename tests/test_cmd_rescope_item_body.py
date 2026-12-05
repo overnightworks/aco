@@ -250,6 +250,29 @@ def test_a_rescope_whose_body_write_the_check_answers_leaves_the_claim_and_a_rer
     assert len(served.body_replacings) == 1
 
 
+@pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
+def test_a_rescope_whose_body_the_check_refuses_to_write_leaves_the_claim_and_the_body(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    as_json: bool,
+) -> None:
+    """Spec: OUT-15, OUT-16 -- the check's own sentence, exit 2, `changed` with `recorded`,
+    and neither the claim nor the body moved, not `unavailable`."""
+    standpoint = stand_in(standing=held_by_ada(HELD_SCOPE))
+    served = serve_body(monkeypatch, complete_contract("Build it."))
+    refusal = forge.ForgeBodyChangedError(ISSUE, "2026-11-08T10:05:00Z", "ghost", recorded=True)
+    served.update_item_body_error = refusal
+
+    refused = run_cli(rescope_arguments("--add", NEW_FILE, *(["--json"] * as_json)), capsys)
+
+    envelope = {"ok": False, "reason": "changed", "recorded": True, "message": str(refusal)}
+    assert (refused.status, refused.stderr) == (2, f"ERROR: {refusal}\n")
+    assert refused.stdout == (json.dumps(envelope) + "\n" if as_json else "")
+    assert claimed_here(standpoint).scope == HELD_SCOPE
+    assert ISSUE not in served.item_bodies
+
+
 def test_a_rescope_rerun_after_an_overwritten_body_writes_the_body_again_and_completes_the_claim(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,

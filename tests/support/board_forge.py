@@ -89,7 +89,9 @@ class StoredItem:
     parent: int | None = None
 
 
-type _CheckAnswer = forge.ForgeBodyOverwrittenError | forge.ForgeBodyNotVerifiedError
+type _CheckAnswer = (
+    forge.ForgeBodyOverwrittenError | forge.ForgeBodyNotVerifiedError | forge.ForgeBodyChangedError
+)
 
 
 @dataclass
@@ -159,6 +161,13 @@ def _answer_to_json(answer: _CheckAnswer | None) -> dict[str, object] | None:
             "editor": answer.editor,
             "kept": answer.kept,
         }
+    if isinstance(answer, forge.ForgeBodyChangedError):
+        return {
+            "number": answer.number,
+            "edited_at": answer.edited_at,
+            "editor": answer.editor,
+            "recorded": answer.recorded,
+        }
     return {"number": answer.number, "cause": answer.cause}
 
 
@@ -171,6 +180,13 @@ def _answer_from_json(stored: dict[str, object] | None) -> _CheckAnswer | None:
             str(stored["edited_at"]),
             str(stored["editor"]),
             kept=bool(stored["kept"]),
+        )
+    if "recorded" in stored:
+        return forge.ForgeBodyChangedError(
+            int(str(stored["number"])),
+            str(stored["edited_at"]),
+            str(stored["editor"]),
+            recorded=bool(stored["recorded"]),
         )
     return forge.ForgeBodyNotVerifiedError(int(str(stored["number"])), str(stored["cause"]))
 
@@ -383,10 +399,11 @@ class BoardForge:
             state.write_failure = None
             self._replace_state(state)
             raise RuntimeError(failure)
-        state.items[number].body = body
-        state.replacings.append(replacing)
         answer = state.write_answer
         state.write_answer = None
+        if not isinstance(answer, forge.ForgeBodyNotWrittenError):
+            state.items[number].body = body
+        state.replacings.append(replacing)
         self._replace_state(state)
         if answer is not None:
             raise answer
