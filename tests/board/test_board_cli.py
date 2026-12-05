@@ -29,7 +29,7 @@ from logline.testing import configured
 from option_cards import RECORDING_DIGEST
 
 import aco
-from aco import cli
+from aco import board_link, cli
 from aco.board import cli as board_cli
 from aco.board import static
 from aco.board.board import Board, Boards
@@ -133,6 +133,18 @@ def test_serve_without_port_binds_the_configured_board_port(
 
     assert exit_code == 0
     assert _printed_port(printed) == port
+
+
+def test_serve_prints_the_url_the_board_link_producer_builds(
+    root: Path, config_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ABRD-187."""
+    repository_with_card(root / "here", 1, "Here")
+    write_config(config_file, f'root = "{root}"\nboard_port = {_free_port()}\n')
+
+    _exit_code, printed = _serve_printing(monkeypatch, _look_once, signal.SIGINT, ())
+
+    assert printed.first_line() == board_link.configured_board_url()
 
 
 def test_serve_port_flag_overrides_the_configured_board_port(
