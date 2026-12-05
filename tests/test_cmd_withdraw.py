@@ -489,3 +489,46 @@ def test_a_withdrawal_whose_write_the_check_answers_prints_the_check_sentence(
     assert (result.status, result.stderr) == (2, f"ERROR: {sentence}\n")
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
     assert client.item_bodies[7] != initial
+
+
+@pytest.mark.usefixtures("github_world")
+@pytest.mark.parametrize(
+    ("answer", "reason", "sentence"),
+    [
+        pytest.param(
+            forge.ForgeBodyChangedError(7, "2026-11-08T10:05:00Z", "ghost", recorded=True),
+            {"reason": "changed", "recorded": True},
+            "#7 body not written: changed by ghost at 2026-11-08T10:05:00Z after aco read it; "
+            "read it again and repeat the change",
+            id="changed",
+        ),
+        pytest.param(
+            forge.ForgeBodyUnreadError(7, "timeout"),
+            {"reason": "not_written"},
+            "#7 body not written: its edit history could not be read (timeout)",
+            id="not-written",
+        ),
+    ],
+)
+def test_a_withdrawal_the_check_stops_before_the_write_prints_the_check_sentence(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answer: forge.ForgeBodyNotWrittenError,
+    reason: dict[str, object],
+    sentence: str,
+) -> None:
+    """Spec: OUT-16, OUT-17 -- the check's own sentence, exit 2, `changed` (with `recorded`)
+    or `not_written`; the body stays as it was."""
+    served = item_forge(item_body(card()))
+    served.update_item_body_error = answer
+    client = serve_forge(monkeypatch, served)
+
+    result = run_cli(["withdraw", "7", "--line", "2", "--json"], capsys)
+
+    envelope = {"ok": False, **reason, "message": sentence}
+    assert (result.status, result.stdout, result.stderr) == (
+        2,
+        json.dumps(envelope) + "\n",
+        f"ERROR: {sentence}\n",
+    )
+    assert client.item_bodies == {}
