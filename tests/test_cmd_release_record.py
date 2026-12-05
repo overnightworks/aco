@@ -16,7 +16,7 @@ from lane_record_fixtures import (
     lane_record_object,
     write_lane_record_file,
 )
-from store_fixtures import lane_trailers, state_ref_tip
+from store_fixtures import lane_trailers, release_commit_message, state_ref_tip
 
 pytestmark = pytest.mark.integration
 
@@ -75,7 +75,8 @@ def test_an_abandoned_release_with_a_record_file_leaves_the_files_figures_not_th
     expected_trailers: tuple[str, ...],
 ) -> None:
     """Spec: LANREC-05, LANREC-41, LANREC-42, LANREC-43, LANREC-50, LANREC-105, LANREC-108
-    -- the reason's routing line is not read."""
+    -- the reason's routing line, the blocking finding it names included, is not read
+    and never reaches the release commit."""
     stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     record = write_lane_record_file(tmp_path, content)
@@ -88,6 +89,7 @@ def test_an_abandoned_release_with_a_record_file_leaves_the_files_figures_not_th
     assert (result.status, result.stderr) == (0, "")
     assert lines[0] == "lane_outcome: abandoned"
     assert lines[2:] == expected_trailers
+    assert "a red check" not in release_commit_message(bare_remote)
 
 
 @pytest.mark.parametrize(

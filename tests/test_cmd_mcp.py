@@ -327,6 +327,7 @@ def test_a_step_shows_in_the_inbox_read_and_each_repository_is_listed_once(
 def test_an_asked_card_shows_in_the_inbox_read_and_is_stored_once(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """MCP-21."""
     here = repository_with_card(root / "here", 1, "Here")
 
     _, [asked, repeated, inbox] = run_mcp(monkeypatch, ask_line(1), ask_line(2), call_line(3))
@@ -334,7 +335,10 @@ def test_an_asked_card_shows_in_the_inbox_read_and_is_stored_once(
     written, again = asked["result"], repeated["result"]
     line = written["structuredContent"]["line"]
     assert (written["isError"], written["structuredContent"]["written"]) == (False, True)
-    assert written["structuredContent"]["repository"] == "board-forge/here"
+    assert (written["structuredContent"]["repository"], written["structuredContent"]["item"]) == (
+        "board-forge/here",
+        1,
+    )
     assert (line["index"], line["asked_on"]) == (2, board_forge.RULING_DAY.isoformat())
     assert (again["structuredContent"]["written"], again["structuredContent"]["line"]) == (
         False,
@@ -383,7 +387,7 @@ def test_a_recorded_card_whose_recording_is_absent_is_refused_and_writes_nothing
 def test_an_asked_card_answers_the_link_that_opens_it_on_the_board(
     root: Path, board_unit: BoardUnit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: MCP-79"""
+    """Spec: MCP-79, ABRD-187"""
     repository_with_card(root / "here", 1, "Here")
 
     _, [asked, repeated] = run_mcp(monkeypatch, ask_line(1), ask_line(2))
