@@ -163,14 +163,12 @@ _NO_RECORD = ContractDefect(RECORD_KEY, "no [record] table")
 @dataclass(frozen=True)
 class LandingWrite:
     """One item's own close write, composed but not yet applied:
-    `item_id`/`expected`/`content` are exactly the CAS write
-    `close_item` performs immediately today, staged instead so `release
-    --merged <sha|empty>` can hash `content` into a blob itself and fold
-    the result into one atomic `protocol.LandingIntent` alongside the claim
-    it releases. `record` is the item's own already-closed record, carried
-    along so `mark_landed` can fold the committed write back into this
-    instance's in-memory view without re-decoding `content`. `closed_at` is
-    the timestamp the close write carries, returned by `close_item`."""
+    `item_id`/`expected`/`content` are exactly the CAS write `close_item` performs immediately
+    today, staged instead so `release --merged <sha|empty>` can hash `content` into a blob itself
+    and fold the result into one atomic `protocol.LandingIntent` alongside the claim it releases.
+    `record` is the item's own already-closed record, carried along so `mark_landed` can fold the
+    committed write back into this instance's in-memory view without re-decoding `content`.
+    `closed_at` is the timestamp the close write carries, returned by `close_item`."""
 
     item_id: str
     expected: ObjectId
@@ -865,15 +863,12 @@ class StateRefBoard(forge.ItemBodyWriter):
         )
 
     def close_item(self, number: int) -> str:
-        """Closes `number`'s item record in one CAS write over
-        this instance's own already-read `current.oid` (the same oid
-        discipline `update_item_body` uses), through the
-        writer's own `close_item`, which also refuses a live claim on every
-        attempt -- the one place
-        `state`/`closed_at` are ever composed for an immediate close;
-        `cmd_item._cmd_item_close` delegates the whole write here rather than
-        building its own record. Returns the fresh `closed_at` for the
-        CLI's own report line."""
+        """Closes `number`'s item record in one CAS write over this instance's own already-read
+        `current.oid` (the same oid discipline `update_item_body` uses), through the writer's own
+        `close_item`, which also refuses a live claim on every attempt -- the one place
+        `state`/`closed_at` are ever composed for an immediate close; `cmd_item._cmd_item_close`
+        delegates the whole write here rather than building its own record. Returns the fresh
+        `closed_at` for the CLI's own report line."""
         write = self._closing_write(number)
         new_oid = self._writer.close_item(
             write.item_id,

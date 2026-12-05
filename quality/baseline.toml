@@ -15,7 +15,7 @@
 "src/aco/cmd_claim.py" = 1092
 "src/aco/github.py" = 982
 "src/aco/protocol.py" = 1391
-"src/aco/state_board.py" = 917
+"src/aco/state_board.py" = 915
 "src/aco/store.py" = 1496
 "src/aco/workboard.py" = 2534
 "tests/support/cli_fixtures.py" = 887
