@@ -2,6 +2,8 @@
 `aco item edit`'s writer, so a table test states only which table it expects back, and what a
 write to the record alone leaves of the rest."""
 
+import re
+
 from github_fixtures import FakeForge
 
 from aco import body, cmd_item_edit, forge
@@ -30,9 +32,11 @@ def data_after_item_edit_write(held: str) -> dict[str, object]:
     return body.locate_block(client.item_bodies[_ITEM_NUMBER]).data
 
 
-def body_outside_record(held: str) -> tuple[str, str, dict[str, object]]:
-    """What a write to `held`'s `[record]` alone leaves: the text around the block's interior
-    and its top-level keys but `[record]`."""
+def body_outside_record(held: str) -> tuple[str, str, str]:
+    """What a write to `held`'s `[record]` alone leaves: the text before the block's interior,
+    the interior with the `[record]` table cut out, and the text after it."""
     located = body.locate_block(held)
-    other_keys = {key: value for key, value in located.data.items() if key != body.RECORD_KEY}
-    return held[: located.content_start], held[located.content_end :], other_keys
+    interior = held[located.content_start : located.content_end]
+    record_table = rf"^\[{body.RECORD_KEY}\]\n(?:[^\[\n].*\n)*"
+    without_record = re.sub(record_table, "", interior, flags=re.MULTILINE)
+    return held[: located.content_start], without_record, held[located.content_end :]
