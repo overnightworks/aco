@@ -280,7 +280,8 @@ anchor is listed again only when the newest trunk landing or the day changed.
 ### Logging
 
 `aco serve` is the one deployed process and the one logline host: it configures
-the fleet's logger once, as `aco-board`, and only `aco.board` imports it. After
+the fleet's logger once, as `aco-board`, and only `aco.board` imports it. logline is
+the `serve` extra, so aco's core declares no runtime dependency. After
 the URL its stdout is one JSON record per answered request plus its start and
 stop lines (`docs/specs/serve.spec.md`). `aco mcp` keeps stdout for JSON-RPC, and no
 other command logs.

@@ -106,13 +106,16 @@ wheels = [
 [[package]]
 name = "overnightworks-aco"
 source = { editable = "." }
-dependencies = [
+
+[package.optional-dependencies]
+serve = [
     { name = "overnightworks-logline" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "build" },
+    { name = "overnightworks-aco", extra = ["serve"] },
     { name = "pyright" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -123,11 +126,13 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "overnightworks-logline", git = "https://github.com/overnightworks/logline?rev=ea8660e216506ba34bfb6eeb392bf5fae4e300f6" }]
+requires-dist = [{ name = "overnightworks-logline", marker = "extra == 'serve'", git = "https://github.com/overnightworks/logline?rev=ea8660e216506ba34bfb6eeb392bf5fae4e300f6" }]
+provides-extras = ["serve"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "build", specifier = ">=1" },
+    { name = "overnightworks-aco", extras = ["serve"] },
     { name = "pyright", specifier = "==1.1.414" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-cov", specifier = ">=7.1.0" },

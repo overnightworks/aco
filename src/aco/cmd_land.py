@@ -37,7 +37,9 @@ _LAND_HEAD_REQUIRED_REFUSAL = (
     "aco land needs --head <sha>, the head the reviewers saw: it merges only that state"
 )
 _LAND_SELF_PACKAGE_NAME = "overnightworks-aco"
-_LAND_REINSTALL_LINE = f"reinstall: uv tool install --force --from . {_LAND_SELF_PACKAGE_NAME}"
+_LAND_REINSTALL_LINE = (
+    f"reinstall: uv tool install --force --python 3.14 --from '.[serve]' {_LAND_SELF_PACKAGE_NAME}"
+)
 
 
 # GitHub answers `mergeable_state = unknown` while it recomputes a pull

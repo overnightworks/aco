@@ -120,9 +120,20 @@ check_package_manifest "working-tree ${tree_wheel##*/}" "$(unzip -Z1 "$tree_whee
 echo "wheels and sdist carry exactly the committed aco package"
 
 UV_TOOL_DIR="$scratch/tools" UV_TOOL_BIN_DIR="$scratch/bin" \
-    uv tool install --force "$wheel"
+    uv tool install --force "overnightworks-aco[serve] @ file://$wheel"
 "$scratch/bin/aco" --help >/dev/null
 echo "installed aco runs"
+
+# The wheel installed without the extra is the library form a host takes: the
+# card contract imports and aco is the only distribution there, logline absent.
+uv run --isolated --no-project --with "$wheel" python -c "
+import sys
+from importlib.metadata import distributions
+import aco.card_contract
+names = sorted({distribution.metadata['Name'] for distribution in distributions()})
+sys.exit(0 if names == ['overnightworks-aco'] else print(names, file=sys.stderr) or 1)
+"
+echo "the wheel without the extra imports aco.card_contract and installs only overnightworks-aco"
 
 uv run --isolated --no-project --with "$wheel" python -c "
 import sys

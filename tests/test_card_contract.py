@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import tomllib
 from datetime import date
 from pathlib import Path
 from typing import Any, cast
@@ -193,6 +194,15 @@ def test_a_hash_asked_of_a_card_with_defects_raises_them_all() -> None:
     defects = ("card.text must be a non-empty string", "card.option[0].name must be 2 to 5 words")
     assert refusal.value.defects == defects
     assert str(refusal.value) == "; ".join(defects)
+
+
+def test_the_package_declares_no_runtime_dependency() -> None:
+    """Spec: CARD-17"""
+    pyproject = Path(aco.__file__).parents[2] / "pyproject.toml"
+
+    project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
+
+    assert project.get("dependencies", []) == []
 
 
 def test_importing_the_contract_adds_only_the_standard_library_and_the_card_grammar(

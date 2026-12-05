@@ -10,9 +10,12 @@ readme = "README.md"
 requires-python = ">=3.14,<3.15"
 license = "MIT"
 authors = [{name = "aco contributors"}]
-# aco is installed without a lock (`uv tool install` reads none), so the pin is
-# the release tag's full commit, the tag named beside it.
-dependencies = [
+
+[project.optional-dependencies]
+# Only `aco serve` imports logline. aco is installed without a lock (`uv tool
+# install` reads none), so the pin is the release tag's full commit, the tag
+# named beside it.
+serve = [
     "overnightworks-logline @ git+https://github.com/overnightworks/logline@ea8660e216506ba34bfb6eeb392bf5fae4e300f6",  # v1.16.0
 ]
 
@@ -296,6 +299,7 @@ venv = ".venv"
 
 [dependency-groups]
 dev = [
+    "overnightworks-aco[serve]",
     "pytest>=8",
     "pytest-cov>=7.1.0",
     "build>=1",
