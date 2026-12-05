@@ -215,10 +215,11 @@ class _Recorder:
         """Moves the full record aside under a lock, so that two processes never rename one
         generation twice and lose the older one."""
         record = self._directory / RECORD_FILE
-        with (
-            file_lock.held(self._directory / _ROTATION_LOCK_FILE),
-            suppress(FileNotFoundError),
-        ):
+        with file_lock.held(self._directory / _ROTATION_LOCK_FILE):
+            self._move_aside_if_full(record)
+
+    def _move_aside_if_full(self, record: Path) -> None:
+        with suppress(FileNotFoundError):
             if record.stat().st_size > ROTATION_BYTES:
                 record.replace(self._directory / ROTATED_FILE)
 

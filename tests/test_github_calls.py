@@ -4,7 +4,7 @@ from the real record file with a fake `gh` on `PATH`."""
 import contextlib
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -550,24 +550,37 @@ def test_a_repository_discovery_that_times_out_records_failed(
     assert [line["outcome"] for line in lines_of(state_directory)] == [github_calls.Outcome.FAILED]
 
 
-def test_a_record_another_process_moved_aside_meanwhile_is_not_moved_again(
+@pytest.fixture
+def full_record_changed_under_the_lock(
     monkeypatch: pytest.MonkeyPatch, state_directory: Path
-) -> None:
-    """Spec: CALLS-07 -- the size is judged again under the lock, so one generation is never
-    renamed twice and the older one lost."""
+) -> Callable[[Callable[[Path], object]], None]:
+    """Arranges a full record and makes `action` run on it once the rotation lock is held, as
+    another process would."""
     state_directory.mkdir(parents=True)
     record = state_directory / github_calls.RECORD_FILE
     record.touch()
     os.truncate(record, github_calls.ROTATION_BYTES)
     held = file_lock.held
 
-    @contextlib.contextmanager
-    def held_after_another_process_rotated(path: Path) -> Iterator[None]:
-        with held(path):
-            os.truncate(record, 0)
-            yield
+    def arrange(action: Callable[[Path], object]) -> None:
+        @contextlib.contextmanager
+        def held_after_another_process_acted(path: Path) -> Iterator[None]:
+            with held(path):
+                action(record)
+                yield
 
-    monkeypatch.setattr(file_lock, "held", held_after_another_process_rotated)
+        monkeypatch.setattr(file_lock, "held", held_after_another_process_acted)
+
+    return arrange
+
+
+def test_a_record_another_process_moved_aside_meanwhile_is_not_moved_again(
+    full_record_changed_under_the_lock: Callable[[Callable[[Path], object]], None],
+    state_directory: Path,
+) -> None:
+    """Spec: CALLS-07 -- the size is judged again under the lock, so one generation is never
+    renamed twice and the older one lost."""
+    full_record_changed_under_the_lock(lambda record: os.truncate(record, 0))
 
     with github_calls.recording(state_directory, "item"):
         call()
@@ -576,23 +589,14 @@ def test_a_record_another_process_moved_aside_meanwhile_is_not_moved_again(
 
 
 def test_a_record_another_process_renamed_away_meanwhile_does_not_stop_recording(
-    monkeypatch: pytest.MonkeyPatch, state_directory: Path
+    full_record_changed_under_the_lock: Callable[[Callable[[Path], object]], None],
+    state_directory: Path,
 ) -> None:
     """Spec: CALLS-08 -- a rotation that finds the record already renamed away by another
     process is no failure, so this process keeps recording."""
-    state_directory.mkdir(parents=True)
-    record = state_directory / github_calls.RECORD_FILE
-    record.touch()
-    os.truncate(record, github_calls.ROTATION_BYTES)
-    held = file_lock.held
-
-    @contextlib.contextmanager
-    def held_after_another_process_renamed_the_record(path: Path) -> Iterator[None]:
-        with held(path):
-            record.replace(state_directory / github_calls.ROTATED_FILE)
-            yield
-
-    monkeypatch.setattr(file_lock, "held", held_after_another_process_renamed_the_record)
+    full_record_changed_under_the_lock(
+        lambda record: record.replace(state_directory / github_calls.ROTATED_FILE)
+    )
 
     with github_calls.recording(state_directory, "item"):
         call()
