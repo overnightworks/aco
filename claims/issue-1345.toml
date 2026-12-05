@@ -1,8 +1,0 @@
-claim_id = "771450ad04c14eeba3f3f66cfcb5af1a"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "051c8ad2af9edb8dabaa232a6b897fab3ec825d3"
-branch = "claude/issue-1345-cas-citations-prove-their-whole-sentence"
-scope = ["docs/specs", "quality/baseline.toml", "tests"]
-opened_commit = "9045ce771af8997cd1851efeaf1f5b65aa2ab175"
-whole_reason = "The citing tests of one spec group sit across many test modules."
