@@ -141,8 +141,10 @@ class _CheckOutcome:
             if self.message is not None:
                 payload["message"] = self.message
             report.emit_json(self.reason is _CheckReason.VALID, self.reason, **payload)
+        elif self.message is not None:
+            terminal.warn(self.line)
         else:
-            terminal.note(self.line, as_json=self.message is not None)
+            terminal.say(self.line)
         for note in self.notes:
             terminal.note(note, as_json=as_json)
         return self.exit_code()
