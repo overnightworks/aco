@@ -2036,7 +2036,6 @@ def test_github_adapter_reads_a_pull_request_and_the_default_branch() -> None:
         github.repository_id(REPOSITORY),
         LANDING_BRANCH,
         "main",
-        True,
         MERGE_COMMIT_SHA,
         "feat: land the lane",
         head_sha,

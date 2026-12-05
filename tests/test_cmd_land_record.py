@@ -52,7 +52,7 @@ def test_a_landing_whose_record_judged_another_head_refuses_before_any_write(
     record = write_lane_record_file(tmp_path, lane_record_object(verdicts=verdict_on(other)))
     if merged:
         landing = lane.forge.landings[12]
-        lane.forge.landings[12] = replace(landing, merged=True, merge_commit=MERGE_COMMIT_SHA)
+        lane.forge.landings[12] = replace(landing, merge_commit=MERGE_COMMIT_SHA)
     capsys.readouterr()
 
     result = run_cli(["land", "12", "--head", lane.head, "--record", str(record)], capsys)
@@ -105,7 +105,7 @@ def test_a_landing_whose_record_ends_in_a_revise_verdict_refuses_before_any_writ
     record = write_lane_record_file(tmp_path, lane_record_object(verdicts=verdicts))
     if merged:
         landing = lane.forge.landings[12]
-        lane.forge.landings[12] = replace(landing, merged=True, merge_commit=MERGE_COMMIT_SHA)
+        lane.forge.landings[12] = replace(landing, merge_commit=MERGE_COMMIT_SHA)
     capsys.readouterr()
 
     result = run_cli(["land", "12", "--head", lane.head, "--record", str(record)], capsys)
@@ -129,7 +129,7 @@ def test_a_landing_whose_record_states_no_risk_class_refuses_before_any_write(
     record = write_lane_record_file(tmp_path, content)
     if merged:
         landing = lane.forge.landings[12]
-        lane.forge.landings[12] = replace(landing, merged=True, merge_commit=MERGE_COMMIT_SHA)
+        lane.forge.landings[12] = replace(landing, merge_commit=MERGE_COMMIT_SHA)
     capsys.readouterr()
 
     result = run_cli(["land", "12", "--head", lane.head, "--record", str(record)], capsys)

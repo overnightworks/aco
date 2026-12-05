@@ -659,7 +659,6 @@ def dependabot_pull_request(head_sha: str) -> forge.Landing:
         source_repository=github.repository_id(REPOSITORY),
         source_branch=ADOPTED_BRANCH,
         target_branch="main",
-        merged=False,
         merge_commit=None,
         title="Bump x",
         head_sha=head_sha,

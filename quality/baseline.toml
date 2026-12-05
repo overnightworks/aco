@@ -13,12 +13,12 @@
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
 "src/aco/cmd_claim.py" = 1092
-"src/aco/github.py" = 984
+"src/aco/github.py" = 982
 "src/aco/protocol.py" = 1391
 "src/aco/state_board.py" = 917
-"src/aco/store.py" = 1498
+"src/aco/store.py" = 1496
 "src/aco/workboard.py" = 2534
-"tests/support/cli_fixtures.py" = 888
+"tests/support/cli_fixtures.py" = 887
 "tests/test_board.py" = 3272
 "tests/test_checkout.py" = 2020
 "tests/test_cli.py" = 11337
@@ -28,7 +28,7 @@
 "tests/test_cmd_land_preflight_claim.py" = 824
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 818
-"tests/test_github.py" = 2237
+"tests/test_github.py" = 2236
 "tests/test_state_board.py" = 5688
 "tests/test_store.py" = 3814
 

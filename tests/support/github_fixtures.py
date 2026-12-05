@@ -66,8 +66,8 @@ def landing_pull_request(
     changed_files: int = 1,
     default_branch: str | None = None,
 ) -> forge.Landing:
-    """`merge_commit` defaults to a shared sha once `merged` is true and to `None` otherwise;
-    `default_branch` to the branch the pull request targets."""
+    """`merge_commit` defaults to a shared sha once `merged` is true and an unmerged pull request
+    has none; `default_branch` defaults to the branch the pull request targets."""
     return forge.Landing(
         number,
         author,
@@ -75,8 +75,7 @@ def landing_pull_request(
         github.repository_id(head_repository),
         head_ref_name,
         base_ref_name,
-        merged,
-        merge_commit if merge_commit is not None else (MERGE_COMMIT_SHA if merged else None),
+        (merge_commit or MERGE_COMMIT_SHA) if merged else None,
         title,
         MERGE_COMMIT_SHA,
         author_is_dependency_bot,
@@ -342,7 +341,7 @@ class FakeForge:
                 f"{title}\n\n{body}",
                 method,
             )
-        self.landings[number] = replace(landing, merged=True, merge_commit=sha, head_sha=head_sha)
+        self.landings[number] = replace(landing, merge_commit=sha, head_sha=head_sha)
         return sha
 
     def delete_branch(self, branch: str) -> None:

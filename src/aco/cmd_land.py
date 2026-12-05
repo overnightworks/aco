@@ -610,8 +610,7 @@ def _land(parsed: argparse.Namespace, context: RunContext) -> int:
     release_record.require_landable_runs(
         context.toplevel, observed, detail.source_branch, parsed.record, parsed.head
     )
-    if detail.merged:
-        assert detail.merge_commit is not None  # noqa: S101 - `merged` is true; github.py guarantees this.
+    if detail.merge_commit is not None:
         checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
         # A rerun's own preflight never ran, so it verified no classification:
         # `_land_release_routing` reads the merge commit's own trailer instead.
