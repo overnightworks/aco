@@ -28,6 +28,13 @@ def test_a_block_without_a_handover_reads_none() -> None:
     assert item_handover.parse_handover(located.data) is None
 
 
+def _handover_with(key: str, value: str) -> str:
+    fields = {"from": '"Ada"', "to": '"Grace"', "reason": '"R"', key: value}
+    return (
+        "handover = { " + ", ".join(f"{k} = {v}" for k, v in fields.items()) + ", on = 2026-11-15 }"
+    )
+
+
 @pytest.mark.parametrize(
     ("handover_line", "printed"),
     [
@@ -41,20 +48,15 @@ def test_a_block_without_a_handover_reads_none() -> None:
             "body malformed: handover.from: handover.from must be a non-empty one-line string",
             id="missing-from",
         ),
-        pytest.param(
-            'handover = { from = 7, to = "Grace", reason = "R", on = 2026-11-15 }',
-            "body malformed: handover.from: handover.from must be a non-empty one-line string",
-            id="from-not-a-string",
-        ),
-        pytest.param(
-            'handover = { from = "Ada", to = " ", reason = "R", on = 2026-11-15 }',
-            "body malformed: handover.to: handover.to must be a non-empty one-line string",
-            id="blank-to",
-        ),
-        pytest.param(
-            'handover = { from = "Ada", to = "Grace", reason = "a\\nb", on = 2026-11-15 }',
-            "body malformed: handover.reason: handover.reason must be a non-empty one-line string",
-            id="reason-over-two-lines",
+        *(
+            pytest.param(
+                _handover_with(key, value),
+                f"body malformed: handover.{key}: "
+                f"handover.{key} must be a non-empty one-line string",
+                id=f"{key}-{shape}",
+            )
+            for key in ("from", "to", "reason")
+            for shape, value in (("blank", '" "'), ("not-a-string", "7"), ("multi-line", '"a\\nb"'))
         ),
         pytest.param(
             'handover = { from = "Ada", to = "Grace", reason = "R", on = "today" }',

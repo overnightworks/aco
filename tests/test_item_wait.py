@@ -68,20 +68,14 @@ def test_a_block_reads_its_one_wait(wait_line: str, expected: item_wait.ItemWait
             "body malformed: wait: wait must name exactly one of operator, until, trigger",
             id="two-kinds",
         ),
-        pytest.param(
-            'wait = { operator = " ", since = 2026-11-01 }',
-            "body malformed: wait.operator: wait.operator must be a non-empty string",
-            id="blank-operator",
-        ),
-        pytest.param(
-            "wait = { operator = 3, since = 2026-11-01 }",
-            "body malformed: wait.operator: wait.operator must be a non-empty string",
-            id="operator-not-a-string",
-        ),
-        pytest.param(
-            "wait = { trigger = 3, since = 2026-11-01 }",
-            "body malformed: wait.trigger: wait.trigger must be a non-empty string",
-            id="trigger-not-a-string",
+        *(
+            pytest.param(
+                f"wait = {{ {key} = {value}, since = 2026-11-01 }}",
+                f"body malformed: wait.{key}: wait.{key} must be a non-empty string",
+                id=f"{key}-{shape}",
+            )
+            for key in ("operator", "trigger")
+            for shape, value in (("blank", '" "'), ("not-a-string", "3"))
         ),
         pytest.param(
             'wait = { until = "2026-12-01", since = 2026-11-01 }',
