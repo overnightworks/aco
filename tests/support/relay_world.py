@@ -68,7 +68,7 @@ class Relay:
 
 @contextmanager
 def started(command: Sequence[str], environment: dict[str, str]) -> Iterator[Relay]:
-    process = subprocess.Popen(  # noqa: S603 - the interpreter running these tests
+    process = subprocess.Popen(
         command,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,

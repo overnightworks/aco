@@ -65,6 +65,12 @@ def _written_block(fake: FakeForge) -> dict[str, object]:
     return body.locate_block(written).data
 
 
+def _slice_length(block: dict[str, object]) -> int:
+    rows = block["slice"]
+    assert isinstance(rows, list)
+    return len(rows)
+
+
 def _cut(capsys: pytest.CaptureFixture[str], *extra: str) -> int | str | None:
     return run_cli(["cut", str(CONTAINER), "--not-a-twin", *extra], capsys).status
 
@@ -78,7 +84,7 @@ def test_the_first_cut_stamps_the_children_plus_the_rows(
     status = _cut(capsys)
 
     block = _written_block(fake)
-    assert (status, block["planned_at_first_cut"], len(block["slice"])) == (0, 3, 2)  # type: ignore[arg-type]
+    assert (status, block["planned_at_first_cut"], _slice_length(block)) == (0, 3, 2)
 
 
 @pytest.mark.parametrize(
@@ -234,4 +240,4 @@ def test_the_first_cut_stamps_a_state_ref_container(
     assert tip is not None
     written = store.read_item_files(worktree, tip)[f"{container_id}.md"].decode()
     block = body.locate_block(written).data
-    assert (status, block["planned_at_first_cut"], len(block["slice"])) == (0, 3, 2)  # type: ignore[arg-type]
+    assert (status, block["planned_at_first_cut"], _slice_length(block)) == (0, 3, 2)

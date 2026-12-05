@@ -16,12 +16,10 @@ import aco
 def _venv_with_aco(directory: Path) -> tuple[Path, Path, dict[str, bytes]]:
     """A venv whose purelib holds aco as an installer leaves it: the interpreter,
     the purelib and the files by name under `aco/`."""
-    subprocess.run(  # noqa: S603 - the interpreter running these tests
-        [sys.executable, "-m", "venv", "--without-pip", str(directory)], check=True
-    )
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(directory)], check=True)
     python = directory / "bin" / "python"
     purelib = Path(
-        subprocess.run(  # noqa: S603 - the interpreter just created
+        subprocess.run(
             [str(python), "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
             check=True,
             capture_output=True,

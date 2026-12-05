@@ -2,14 +2,15 @@
 
 Only isolation fixtures live here -- the autouse ones and the isolation more
 than one module asks for by name -- plus `git_call_spy`, the git call counter two store
-modules share, and `github_world`, the GitHub-checkout
-world check many modules share; everything else stays local to its test
-module. The one exception is registration: `cli_fixtures`, `adoption_world`,
+modules share; everything else stays local to its test
+module. The one exception is registration: `cli_fixtures`, `github_fixtures`, `adoption_world`,
 `release_cleanup_world`, `check_pull_request_fixtures`, `lane_record_runs_world`,
 `discovery_fixtures`, `wait_fixtures`, `audit_world`, `caller_world` and `store_fixtures` are
 loaded as pytest plugins (`pytest_plugins` below).
-`cli_fixtures` gives every test module its `bare_remote` and `worktree` fixtures
-by name, and its autouse `_isolate_agent_identity` applies to every test;
+`cli_fixtures` gives every test module its `bare_remote` and `worktree` fixtures,
+and its autouse `_isolate_agent_identity` applies to every test;
+`github_fixtures` gives every module its `github_world`, the GitHub-checkout world check, and
+`frozen_today`;
 `adoption_world` gives every module its `world` fixture, and
 `release_cleanup_world` gives the release cleanup modules their `cleanup_check`;
 `check_pull_request_fixtures` gives the `aco check <pr>` tests their `check_pull_request`;
@@ -37,6 +38,7 @@ from aco.cmd_mcp import ROLE_ENV
 pytest_plugins = [
     "cli_fixtures",
     "store_fixtures",
+    "github_fixtures",
     "adoption_world",
     "release_cleanup_world",
     "check_pull_request_fixtures",
@@ -78,40 +80,12 @@ def isolated_global_git_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     return global_config
 
 
-@pytest.fixture
-def github_world(github_clone: Path, bare_remote: Path) -> Path:
-    """The checkout and bare remote of a GitHub-hosted board, asserted to be
-    a consistent world; a module that only needs the check ignores the path."""
-    # Imported here: at module level it would import `cli_fixtures` before the
-    # plugin registration above rewrites its asserts.
-    from github_fixtures import assert_github_world  # noqa: PLC0415
-
-    assert_github_world(github_clone, bare_remote)
-    return github_clone
-
-
 @pytest.fixture(autouse=True)
 def _isolate_state_and_cache_homes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """aco's state directory (item locks, the board token) and cache directory (the kept GitHub
     answers) are the test's own, never the operator's."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-
-
-@pytest.fixture
-def frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The run's clock, `RunContext.today`, reads the frozen day; nothing else is patched."""
-    # Imported here for the reason `github_world` gives.
-    from board_fixtures import searchless  # noqa: PLC0415
-    from cli_fixtures import FROZEN_CLI_NOW  # noqa: PLC0415
-
-    from aco import session  # noqa: PLC0415
-
-    monkeypatch.setattr(
-        session,
-        "run_context",
-        lambda repo: searchless(repo, build_forge=session.build_forge, today=FROZEN_CLI_NOW.date),
-    )
 
 
 @pytest.fixture

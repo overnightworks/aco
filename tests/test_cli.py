@@ -1,6 +1,5 @@
 import argparse
 import contextlib
-import hashlib
 import io
 import json
 import os
@@ -96,6 +95,7 @@ from option_cards import card, decide, open_option_entry, returned_option_entry
 from reader_only_forge import ReaderOnlyForge
 from store_fixtures import (
     RaceOnceTransport,
+    fake_object_id,
     lineage_observation,
     unrelated_racer_commit,
 )
@@ -6118,7 +6118,7 @@ def _landing_item_oid(number: int) -> protocol.ObjectId:
     same value seeds both the fake `state_board.StateRefBoard` and the fake store's own
     `ClaimState.items`, so `protocol.LandingIntent`'s CAS agrees with what
     `prepare_landing` reads."""
-    return protocol.ObjectId(hashlib.sha1(f"landing-item-{number}".encode()).hexdigest())  # noqa: S324 - a git object id is SHA-1 by definition
+    return fake_object_id(f"landing-item-{number}")
 
 
 _LANDING_ITEM_NUMBERS = (10, 11, 13)  # merge (#10), squash (#11, #12), rebase (#13)
