@@ -3,12 +3,10 @@ read an aco process makes, kept on this machine under its ETag. The next read of
 GitHub again with the ETag; GitHub's 304 costs no primary quota and the kept answer stands in for
 the body it did not send. The store never answers without asking GitHub, so deleting it changes no
 result."""
-# ruff: noqa: T201 - the one owner of the one-time warnings that the response store failed
 
 import hashlib
 import json
 import os
-import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -18,7 +16,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import ClassVar
 
-from . import forge, github_failure, github_head, github_paging, whole_file
+from . import forge, github_failure, github_head, github_paging, terminal, whole_file
 
 STORE_DIRECTORY = "github"
 PRUNE_MARKER = ".pruned"
@@ -142,7 +140,7 @@ class _Store:
             if message in self._warned:
                 return
             self._warned.add(message)
-        print(f"warning: {message}", file=sys.stderr)
+        terminal.warn(f"warning: {message}")
 
     def _disable(self, error: OSError) -> None:
         self.usable = False

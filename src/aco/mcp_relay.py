@@ -6,7 +6,7 @@ import sys
 from collections.abc import Iterable
 from typing import TextIO
 
-from . import mcp_server, process
+from . import mcp_server, process, terminal
 
 # A hung child must not hang the session forever; no tool call runs this long.
 CHILD_TIMEOUT_SECONDS = 600.0
@@ -35,7 +35,7 @@ def _answer(request: bytes, timeout: float) -> str | None:
     except process.ProcessError as error:
         return _unanswered(request, _reason(error, timeout))
     stderr = result.stderr.decode("utf-8", errors="replace")
-    sys.stderr.write(stderr)
+    terminal.warn(stderr, end="")
     if result.exit_status != 0:
         lines = stderr.strip().splitlines()
         return _unanswered(request, lines[-1] if lines else f"exit status {result.exit_status}")

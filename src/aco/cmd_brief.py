@@ -1,5 +1,4 @@
 """The `brief` command (`docs/specs/brief.spec.md`)."""
-# ruff: noqa: T201 - the brief command writes its result lines to stdout
 
 import argparse
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ from . import (
     protocol,
     report,
     state_history,
+    terminal,
     workboard,
 )
 from .body import Storage
@@ -69,18 +69,18 @@ def _print_brief_claim(
     observed_at: datetime,
     lane_shared: LaneSharedReading,
 ) -> None:
-    print(
+    terminal.say(
         f"{claim_json.claim_holder(claim)} branch={protocol.terminal_text(claim.branch)} "
         f"base={claim.base}"
         f"{workboard.claim_age_suffix(opened_at, observed_at)}"
     )
     for path in claim.scope:
-        print(f"  {path}")
+        terminal.say(f"  {path}")
     if claim.whole_reason is not None:
-        print(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
+        terminal.say(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
     shared = cmd_status.lane_shared_line(lane_shared)
     if shared is not None:
-        print(f"  {shared}")
+        terminal.say(f"  {shared}")
 
 
 def _print_brief_step_rules(step_rules: workboard.BriefStepRules) -> None:
@@ -89,14 +89,14 @@ def _print_brief_step_rules(step_rules: workboard.BriefStepRules) -> None:
     `.aco/brief.toml` entries for that lane step, one per line,
     each as `protocol.terminal_text` shows it so no entry can break into a forged
     line or section."""
-    print()
-    print("RULES")
+    terminal.say()
+    terminal.say("RULES")
     for rule in step_rules.rules:
-        print(protocol.terminal_text(rule))
-    print()
-    print("CHECKS")
+        terminal.say(protocol.terminal_text(rule))
+    terminal.say()
+    terminal.say("CHECKS")
     for check in step_rules.checks:
-        print(protocol.terminal_text(check))
+        terminal.say(protocol.terminal_text(check))
 
 
 @dataclass(frozen=True)
@@ -117,11 +117,13 @@ class _BriefComposition:
 
 
 def _print_brief(composition: _BriefComposition, storage: Storage) -> None:
-    print(protocol.terminal_block(expectations.briefed_body(composition.body, storage=storage)))
-    print()
-    print("CLAIM")
+    terminal.say(
+        protocol.terminal_block(expectations.briefed_body(composition.body, storage=storage))
+    )
+    terminal.say()
+    terminal.say("CLAIM")
     if composition.live is None:
-        print("no active claim")
+        terminal.say("no active claim")
     else:
         _print_brief_claim(
             composition.live.claim,
@@ -129,14 +131,14 @@ def _print_brief(composition: _BriefComposition, storage: Storage) -> None:
             composition.observed_at,
             composition.lane_shared,
         )
-    print()
-    print("TIP")
+    terminal.say()
+    terminal.say("TIP")
     if composition.live is not None:
-        print(composition.tip if composition.tip is not None else "branch not found")
-    print()
-    print("TOUCHED")
+        terminal.say(composition.tip if composition.tip is not None else "branch not found")
+    terminal.say()
+    terminal.say("TOUCHED")
     for path in composition.touched:
-        print(path)
+        terminal.say(path)
     if composition.step_rules is not None:
         _print_brief_step_rules(composition.step_rules)
 

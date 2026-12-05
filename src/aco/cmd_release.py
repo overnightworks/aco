@@ -1,5 +1,4 @@
 """The `release` command (`docs/specs/release.spec.md`)."""
-# ruff: noqa: T201 - the release command writes its result lines to stdout
 
 import argparse
 import uuid
@@ -24,6 +23,7 @@ from . import (
     report,
     state_board,
     store,
+    terminal,
     workboard,
 )
 from .session import RunContext
@@ -529,9 +529,9 @@ def _report_nothing_left_to_release(
             worktree=worktree,
         )
         return
-    print(f"LANDED {landing} already; {_NOTHING_LEFT_TO_RELEASE}")
+    terminal.say(f"LANDED {landing} already; {_NOTHING_LEFT_TO_RELEASE}")
     if worktree is not None:
-        print(f"worktree: {worktree}")
+        terminal.say(f"worktree: {worktree}")
 
 
 _WORKTREE_KEPT_CLAIMED_AGAIN_REASON = "claimed again while this release ran"
@@ -697,17 +697,19 @@ def _print_release_result(result: _ReleaseReport, *, as_json: bool) -> None:
         if isinstance(landing, str):
             board_read.print_board_read_hint(landing, as_json=True)
         return
-    print(f"RELEASED {workboard.claim_subject(selected, result.storage)}: {selected.claim_id}")
+    terminal.say(
+        f"RELEASED {workboard.claim_subject(selected, result.storage)}: {selected.claim_id}"
+    )
     if isinstance(landing, str):
         board_read.print_board_read_hint(landing, as_json=False)
     elif landing is not None:
-        print(workboard.release_freed_line(landing.freed, result.storage))
-        print(_release_next_line(landing.next_item, result.storage))
+        terminal.say(workboard.release_freed_line(landing.freed, result.storage))
+        terminal.say(_release_next_line(landing.next_item, result.storage))
         parent_line = workboard.parent_closable_line(landing.parent_closable, result.storage)
         if parent_line is not None:
-            print(parent_line)
+            terminal.say(parent_line)
     if result.worktree is not None:
-        print(f"worktree: {landed_worktree.worktree_cleanup_outcome_text(result.worktree)}")
+        terminal.say(f"worktree: {landed_worktree.worktree_cleanup_outcome_text(result.worktree)}")
 
 
 def _release_branch_for(parsed: argparse.Namespace) -> str | None:

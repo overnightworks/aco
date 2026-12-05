@@ -1,5 +1,4 @@
 """The `lane-record` command (`docs/specs/lane-record.spec.md`)."""
-# ruff: noqa: T201 - the lane-record command writes its result line to stdout
 
 import argparse
 import json
@@ -19,6 +18,7 @@ from . import (
     refusal_text,
     report,
     store,
+    terminal,
     usage,
     workboard,
 )
@@ -391,7 +391,7 @@ def _begin(parsed: argparse.Namespace, context: RunContext) -> int:
         )
     else:
         verb = "BEGAN" if merged.changed else "ALREADY BEGUN"
-        print(f"{verb} run {parsed.run} of {opened.label}")
+        terminal.say(f"{verb} run {parsed.run} of {opened.label}")
     return 0
 
 
@@ -421,7 +421,7 @@ def _add(parsed: argparse.Namespace, context: RunContext) -> int:
         )
     else:
         verb = "ADDED" if merged.changed else "ALREADY ADDED"
-        print(f"{verb} run {parsed.run} to {opened.label}: {stored} stored")
+        terminal.say(f"{verb} run {parsed.run} to {opened.label}: {stored} stored")
     return 0
 
 
@@ -438,13 +438,13 @@ def _run_line(entry: lane_runs.RunEntry, label: str) -> str:
 
 def _print_shown(label: str, runs: lane_runs.RunsFile) -> None:
     for entry in runs.runs:
-        print(_run_line(entry, label))
+        terminal.say(_run_line(entry, label))
         if entry.added is not None:
-            print(f"  record {_compact(lane_runs.record_object(entry.added.record))}")
+            terminal.say(f"  record {_compact(lane_runs.record_object(entry.added.record))}")
     state = "complete" if lane_runs.is_complete(runs) else "incomplete"
     named = label if label.startswith("lane ") else f"lane {label}"
-    print(f"{named}: {state}")
-    print(f"  record {_compact(lane_runs.lane_object(lane_runs.lane_figures(runs)))}")
+    terminal.say(f"{named}: {state}")
+    terminal.say(f"  record {_compact(lane_runs.lane_object(lane_runs.lane_figures(runs)))}")
 
 
 def _show(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -460,7 +460,7 @@ def _show(parsed: argparse.Namespace, context: RunContext) -> int:
             **lane_runs.stored_object(stored),
         )
     elif not stored.holds_runs():
-        print(f"{live.label} has no stored runs")
+        terminal.say(f"{live.label} has no stored runs")
     else:
         _print_shown(live.label, stored)
     return 0
@@ -488,5 +488,5 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
             as_json=parsed.json,
         )
     read_record_file(parsed.file)
-    print(f"lane record {protocol.terminal_text(parsed.file)} is valid")
+    terminal.say(f"lane record {protocol.terminal_text(parsed.file)} is valid")
     return 0

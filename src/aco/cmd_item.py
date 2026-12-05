@@ -1,8 +1,6 @@
 """The `item` command (`docs/specs/item.spec.md`)."""
-# ruff: noqa: T201 - the item command writes its result lines to stdout
 
 import argparse
-import sys
 from dataclasses import dataclass
 
 from . import (
@@ -17,6 +15,7 @@ from . import (
     protocol,
     report,
     state_board,
+    terminal,
     workboard,
 )
 from .cmd_item_common import (
@@ -208,7 +207,7 @@ def _retype_task_parent(
         return
     client.set_item_kind(parent.number, body.ItemKind.CONTAINER)
     label = workboard.item_label(parent.number, storage)
-    print(f"retyped {label} to Container for its first child", file=sys.stderr)
+    terminal.warn(f"retyped {label} to Container for its first child")
 
 
 def _item_new_on_state_ref(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -251,10 +250,9 @@ def _item_new_on_state_ref(parsed: argparse.Namespace, context: RunContext) -> i
     item_id = client.create_item(new_item)
     _print_item_new_result(item_id, items.item_number(item_id), as_json=parsed.json)
     for section in body.missing_or_empty_sections(body.parse_body(new_body).contract):
-        print(
+        terminal.warn(
             f"{item_id} misses {section}; aco item edit {item_id} --base <body_hash> fills it "
             f"(hash: aco item show {item_id} --json)",
-            file=sys.stderr,
         )
     return 0
 
@@ -263,7 +261,7 @@ def _print_item_new_result(item_id: str, number: int, *, as_json: bool) -> None:
     if as_json:
         report.emit_json(True, ItemReason.CREATED, item=item_id, number=number)
     else:
-        print(item_id)
+        terminal.say(item_id)
 
 
 _ITEM_CLOSE_GITHUB_REFUSAL = "the forge closes its issues; aco never governs them"
@@ -382,17 +380,17 @@ def _print_item_close_result(result: _ItemCloseResult, *, as_json: bool) -> None
         if isinstance(result.freed, str):
             board_read.print_board_read_hint(result.freed, as_json=True)
         return
-    print(f"CLOSED {result.item_id}")
+    terminal.say(f"CLOSED {result.item_id}")
     if isinstance(result.freed, str):
         board_read.print_board_read_hint(result.freed, as_json=False)
     else:
         # `item close` only ever runs under `storage = "state-ref"`
         # (`_cmd_item_close`'s own refusal otherwise), so `freed:`'s own id
         # chooser is fixed here rather than threaded as a further field.
-        print(workboard.release_freed_line(result.freed, body.Storage.STATE_REF))
+        terminal.say(workboard.release_freed_line(result.freed, body.Storage.STATE_REF))
     parent_line = workboard.parent_closable_line(result.parent_closable, body.Storage.STATE_REF)
     if parent_line is not None:
-        print(parent_line)
+        terminal.say(parent_line)
 
 
 def _item_state_text(state: forge.ItemState) -> str:
@@ -464,8 +462,8 @@ def _cmd_item_show(parsed: argparse.Namespace, context: RunContext) -> int:
             body_hash=decide.body_hash(body),
         )
         return 0
-    print(_item_header(number, reference))
-    print(protocol.terminal_block(body), end="")
+    terminal.say(_item_header(number, reference))
+    terminal.say(protocol.terminal_block(body), end="")
     return 0
 
 
