@@ -8,6 +8,8 @@ from cli_fixtures import run_cli
 
 from aco import cli
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("outcome", "argv"),

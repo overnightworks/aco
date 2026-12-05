@@ -17,6 +17,9 @@ from queue_forge import QueueForge
 
 from aco import forge, github
 
+pytestmark = pytest.mark.imports_adapter
+
+
 PULL_REQUEST_ID = "PR_kwDOVpnG6s8AAAABOKFfHA"
 MERGE_COMMIT = "7342fa9c38b9dd29252ff81cb5e837cc6b0405a0"
 HEAD = "5f46e82d36b5629a8bfee52902166528f06e0ca8"

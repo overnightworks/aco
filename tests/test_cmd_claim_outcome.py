@@ -25,6 +25,9 @@ from cli_fixtures import set_agent_identity_env
 from aco import cli as issue_claim
 from aco import forge, protocol, store
 
+pytestmark = pytest.mark.integration
+
+
 JSON_SCOPE = ("src/widget.py", "docs/guide.md")
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "tests/c.py", "scripts/d.py")
 

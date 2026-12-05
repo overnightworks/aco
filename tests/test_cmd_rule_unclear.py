@@ -31,6 +31,8 @@ from option_cards import (
 
 from aco import body, forge
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.usefixtures("clone")
 class TestReturnedLineGrammar:

@@ -17,6 +17,8 @@ from github_fixtures import MERGE_COMMIT_SHA, FakeForge
 
 from aco import body, forge, github, policy, protocol, workboard
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     "after_count, expected",

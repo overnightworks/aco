@@ -19,6 +19,9 @@ from option_cards import open_option_entry
 
 from aco.board.board import LINE_CHANGED
 
+pytestmark = pytest.mark.integration
+
+
 _ITEM = 42
 _OPEN_CARD = item_body(open_option_entry())
 _YES_NO = {"text": "Guests?", "ruling": "yes", "ruled_on": date(2026, 10, 1)}

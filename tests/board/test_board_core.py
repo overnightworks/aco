@@ -35,6 +35,9 @@ from aco.board.ports import (
 )
 from aco.item_step import StepSucceeded
 
+pytestmark = pytest.mark.integration
+
+
 _WAIT_SECONDS = 5
 _LABEL = "repo"
 _STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See it."}

@@ -3,6 +3,8 @@
 import pytest
 from cli_fixtures import run_cli
 
+pytestmark = pytest.mark.integration
+
 
 def test_an_invalid_size_is_refused_by_argparse_with_exit_two_before_any_write(
     capsys: pytest.CaptureFixture[str],

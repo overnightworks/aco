@@ -4,6 +4,8 @@ and options may be named together is the parser's refusal, before any repository
 import pytest
 from cli_fixtures import run_cli
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("arguments", "usage_error"),

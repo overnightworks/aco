@@ -31,6 +31,9 @@ from store_fixtures import (
 
 from aco import cmd_status, github, protocol, store, workboard
 
+pytestmark = pytest.mark.integration
+
+
 STATE_REF_PIN = 'storage = "state-ref"\n'
 Flags = list[str]
 Record = tuple[object, ...]

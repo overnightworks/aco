@@ -4,6 +4,9 @@ import pytest
 
 from aco.lane_record import FindingStage, LaneOutcome, LaneRecord, StageCounts, parse_record
 
+pytestmark = pytest.mark.integration
+
+
 OUTCOME_LINE = "lane_outcome: landed"
 
 

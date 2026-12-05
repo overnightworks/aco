@@ -26,6 +26,9 @@ from aco import board_read, checkout, forge, github, workboard
 from aco import cli as issue_claim
 from aco.github import GitHubForge
 
+pytestmark = pytest.mark.integration
+
+
 STALE = "overnightworks/agent-providers"
 CURRENT = "overnightworks/agent-runtime"
 OTHER = "overnightworks/other-repo"

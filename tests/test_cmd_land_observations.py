@@ -9,6 +9,9 @@ from store_fixtures import lineage_observation
 
 from aco import protocol, store
 
+pytestmark = pytest.mark.integration
+
+
 NUMBER = 12
 
 

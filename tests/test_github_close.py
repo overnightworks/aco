@@ -8,6 +8,8 @@ from board_fixtures import REPOSITORY
 
 from aco import github
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def requests() -> list[tuple[list[str], bytes | None]]:

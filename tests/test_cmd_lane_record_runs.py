@@ -28,6 +28,8 @@ from lane_record_runs_world import (
 from aco import checkout, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def world(lane_record_runs_world: World) -> World:

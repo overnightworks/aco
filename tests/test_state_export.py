@@ -16,6 +16,9 @@ from store_fixtures import fail_git_subprocesses_carrying, push_custom_tree
 
 from aco import process, protocol, state_export, store
 
+pytestmark = pytest.mark.integration
+
+
 _PLACEHOLDER_TIP = protocol.ObjectId("1" * 40)
 
 

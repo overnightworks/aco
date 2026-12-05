@@ -31,6 +31,9 @@ from aco import body, expectations, forge, repositories
 from aco import decide as decide_module
 from aco.expectation_grammar import card_hash
 
+pytestmark = pytest.mark.imports_adapter
+
+
 ASKED_ON = "asked_on = 2026-08-20\n"
 TODAY = date(2026, 10, 29)
 

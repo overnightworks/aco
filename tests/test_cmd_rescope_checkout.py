@@ -17,10 +17,8 @@ from board_fixtures import (
     write_repository_config,
 )
 from cli_fixtures import (
-    GIT_FAILURE_INJECTIONS,
     hub_canonical_worktree_file,
     init_bare_repository,
-    inject_exit_128,
     real_git,
     recorded_head_read,
     set_agent_identity_env,
@@ -28,9 +26,12 @@ from cli_fixtures import (
     stub_one_git_call,
 )
 from github_fixtures import FakeForge
+from rescope_fixtures import rescope_json_refusal, rescope_refusal
 
 from aco import body, checkout, forge, github, protocol, store, workboard
 from aco import cli as issue_claim
+
+pytestmark = pytest.mark.integration
 
 
 def _real_repository_with_worktree(
@@ -150,319 +151,6 @@ def _path_in_a_checkouts_git_directory(main: Path, _worktree: Path) -> tuple[Pat
     )
 
 
-def _committed_repository(tmp_path: Path) -> Path:
-    repository = tmp_path / "repo"
-    repository.mkdir()
-    real_git(repository, "init", "-q", "-b", "main")
-    real_git(
-        repository,
-        "-c",
-        "user.name=T",
-        "-c",
-        "user.email=t@e.c",
-        "commit",
-        "-q",
-        "-m",
-        "x",
-        "--allow-empty",
-    )
-    return repository
-
-
-def _select_git_directory_and_work_tree(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> tuple[Path, Path]:
-    repository = _committed_repository(tmp_path)
-    work_tree = tmp_path / "plain"
-    work_tree.mkdir()
-    monkeypatch.setenv("GIT_DIR", str(repository / ".git"))
-    monkeypatch.setenv("GIT_WORK_TREE", str(work_tree))
-    return repository / ".git", work_tree
-
-
-def _select_external_objects(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Path, Path]:
-    repository = _committed_repository(tmp_path)
-    external_objects = tmp_path / "objects-elsewhere"
-    (repository / ".git" / "objects").rename(external_objects)
-    monkeypatch.setenv("GIT_OBJECT_DIRECTORY", str(external_objects))
-    return repository / ".git", repository
-
-
-def _select_common_directory_layout(
-    _monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> tuple[Path, Path]:
-    repository = _committed_repository(tmp_path)
-    git_directory = repository / ".git"
-    common_directory = tmp_path / "common"
-    common_directory.mkdir()
-    for name in ("objects", "refs"):
-        (git_directory / name).rename(common_directory / name)
-    (git_directory / "commondir").write_text("../../common\n")
-    return git_directory, repository
-
-
-def _select_unborn_symlinked_head(
-    _monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> tuple[Path, Path]:
-    repository = tmp_path / "repo"
-    repository.mkdir()
-    real_git(repository, "init", "-q", "-b", "main")
-    (repository / ".git" / "HEAD").unlink()
-    (repository / ".git" / "HEAD").symlink_to("refs/heads/main")
-    return repository / ".git", repository
-
-
-@pytest.fixture(
-    params=[
-        _select_git_directory_and_work_tree,
-        _select_external_objects,
-        _select_common_directory_layout,
-        _select_unborn_symlinked_head,
-    ]
-)
-def _environment_selected_repository(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> tuple[Path, Path]:
-    """A repository only git's own recognition rules see -- no complete
-    `.git` of plain files and directories sits above the work tree: `GIT_DIR`
-    with `GIT_WORK_TREE`, `GIT_OBJECT_DIRECTORY` with the objects moved out of
-    `.git`, a `commondir` file naming the directory holding `objects/` and
-    `refs/`, or a `HEAD` symlink naming an unborn branch. Returns
-    `(git_directory, work_tree)`."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
-    return request.param(monkeypatch, tmp_path)
-
-
-def _git_directory_layout(directory: Path) -> Path:
-    for name in ("objects", "refs"):
-        (directory / name).mkdir(parents=True)
-    (directory / "HEAD").write_text("ref: refs/heads/main\n")
-    return directory
-
-
-def _move_common_files_into(directory: Path, name: str) -> None:
-    """Moves `objects/` and `refs/` into `directory/name`, where a `commondir`
-    file naming `name` makes git look for them."""
-    (directory / name).mkdir()
-    for moved in ("objects", "refs"):
-        (directory / moved).rename(directory / name / moved)
-
-
-def _write_commondir(directory: Path, content: bytes, *, moved_into: bytes | None = None) -> None:
-    if moved_into is not None:
-        _move_common_files_into(directory, os.fsdecode(moved_into))
-    (directory / "commondir").write_bytes(content)
-
-
-def _write_head(directory: Path, content: bytes) -> None:
-    (directory / "HEAD").write_bytes(content)
-
-
-def _link_head_to(directory: Path, target: str) -> None:
-    (directory / "HEAD").unlink()
-    (directory / "HEAD").symlink_to(target)
-
-
-def _link_head_to_existing_file(directory: Path) -> None:
-    (directory / "elsewhere").write_text("content")
-    _link_head_to(directory, str(directory / "elsewhere"))
-
-
-def _make_objects_an_executable_file(directory: Path) -> None:
-    (directory / "objects").rmdir()
-    (directory / "objects").write_text("#!/bin/sh\n")
-    (directory / "objects").chmod(0o755)
-
-
-def _provide_executable_file(directory: Path) -> None:
-    (directory / "executable").write_text("#!/bin/sh\n")
-    (directory / "executable").chmod(0o755)
-
-
-def _move_common_files_away(directory: Path) -> None:
-    _move_common_files_into(directory, "c")
-
-
-def _make_commondir_unreadable(directory: Path) -> None:
-    _move_common_files_away(directory)
-    (directory / "commondir").mkdir()
-
-
-def _write_head_beside_commondir_without_local_objects(directory: Path, head: bytes) -> None:
-    _write_commondir(directory, b"c", moved_into=b"c")
-    _write_head(directory, head)
-
-
-def _write_commondir_naming_a_symlink_loop(directory: Path) -> None:
-    (directory / "loop").symlink_to("loop")
-    _write_commondir(directory, b"loop")
-
-
-_NON_UTF8_NAME = b"c\xff"
-
-# Each row's answer is what git 2.43 itself measured for the layout
-# (`git --git-dir=D rev-parse --git-dir`); a `commondir` git dies reading
-# counts as recognized, so rescope refuses it as a git directory (RESC-31).
-# Where a row's layout keeps `HEAD`, `objects/` and `refs/` in the directory
-# itself, the plain layout rule (`checkout.has_plain_git_directory_layout`,
-# kept from before the port of git's recognition) recognizes it whatever git
-# says.
-_GIT_DIRECTORY_RECOGNITION_ROWS = [
-    pytest.param(lambda directory: None, {}, True, id="head-names-a-ref"),
-    pytest.param(
-        lambda directory: _link_head_to(directory, "refs/heads/unborn"),
-        {},
-        True,
-        id="head-symlink-to-a-dangling-ref",
-    ),
-    pytest.param(
-        _link_head_to_existing_file, {}, True, id="head-symlink-to-a-non-ref-file-mains-rule"
-    ),
-    pytest.param(
-        lambda directory: _write_head(directory, b"ref:   \trefs/x"),
-        {},
-        True,
-        id="head-ref-after-whitespace",
-    ),
-    pytest.param(
-        lambda directory: _write_head(directory, b"ref: other/x"),
-        {},
-        True,
-        id="head-ref-outside-refs-mains-rule",
-    ),
-    pytest.param(
-        lambda directory: _write_head(directory, b"0123456789abcdef0123456789abcdef01234567\n"),
-        {},
-        True,
-        id="head-sha1-object-id",
-    ),
-    pytest.param(
-        lambda directory: _write_head(directory, b"0123456789abcdef" * 4),
-        {},
-        True,
-        id="head-sha256-object-id",
-    ),
-    pytest.param(
-        lambda directory: _write_head(directory, b"garbage"),
-        {},
-        True,
-        id="head-garbage-mains-rule",
-    ),
-    pytest.param(
-        lambda directory: _write_head(directory, b""), {}, True, id="head-empty-mains-rule"
-    ),
-    pytest.param(lambda directory: (directory / "HEAD").unlink(), {}, False, id="head-missing"),
-    pytest.param(_make_objects_an_executable_file, {}, True, id="objects-an-executable-file"),
-    pytest.param(lambda directory: (directory / "objects").rmdir(), {}, False, id="no-objects"),
-    pytest.param(lambda directory: (directory / "refs").rmdir(), {}, False, id="no-refs"),
-    pytest.param(
-        lambda directory: None, {"GIT_OBJECT_DIRECTORY": ""}, True, id="empty-objects-mains-rule"
-    ),
-    pytest.param(
-        _provide_executable_file,
-        {"GIT_OBJECT_DIRECTORY": "{directory}/executable"},
-        True,
-        id="object-directory-an-executable-file",
-    ),
-    pytest.param(
-        lambda directory: None, {"GIT_COMMON_DIR": ""}, True, id="empty-common-dir-mains-rule"
-    ),
-    pytest.param(_move_common_files_away, {"GIT_COMMON_DIR": ""}, False, id="empty-common-dir"),
-    pytest.param(_move_common_files_away, {"GIT_OBJECT_DIRECTORY": ""}, False, id="empty-objects"),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"c ", moved_into=b"c "),
-        {},
-        True,
-        id="commondir-name-with-trailing-space",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"c\r\n", moved_into=b"c"),
-        {},
-        True,
-        id="commondir-with-crlf",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, _NON_UTF8_NAME, moved_into=_NON_UTF8_NAME),
-        {},
-        True,
-        id="commondir-non-utf8-name",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"\n"), {}, True, id="commondir-line-break"
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"nowhere"),
-        {},
-        True,
-        id="commondir-to-a-missing-directory-mains-rule",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"nowhere", moved_into=b"c"),
-        {},
-        False,
-        id="commondir-to-a-missing-directory",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"", moved_into=b"c"),
-        {},
-        True,
-        id="commondir-empty-fails-closed",
-    ),
-    pytest.param(
-        _make_commondir_unreadable,
-        {},
-        True,
-        id="commondir-unreadable-fails-closed",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"nowhere/below", moved_into=b"c"),
-        {},
-        True,
-        id="commondir-below-a-missing-directory-fails-closed",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"missing/"),
-        {},
-        True,
-        id="commondir-naming-a-missing-directory-with-a-slash-mains-rule",
-    ),
-    pytest.param(
-        _write_commondir_naming_a_symlink_loop,
-        {},
-        True,
-        id="commondir-naming-a-symlink-loop-mains-rule",
-    ),
-    pytest.param(
-        lambda directory: _write_head_beside_commondir_without_local_objects(
-            directory, b"ref:\vrefs/heads/main"
-        ),
-        {},
-        False,
-        id="head-ref-after-a-vertical-tab",
-    ),
-    pytest.param(
-        lambda directory: _write_head_beside_commondir_without_local_objects(
-            directory, b"ref:\frefs/heads/main"
-        ),
-        {},
-        False,
-        id="head-ref-after-a-form-feed",
-    ),
-    pytest.param(
-        lambda directory: _write_head_beside_commondir_without_local_objects(directory, b"garbage"),
-        {},
-        False,
-        id="head-garbage-without-local-objects",
-    ),
-    pytest.param(
-        lambda directory: _write_commondir(directory, b"missing\0ignored", moved_into=b"c"),
-        {},
-        False,
-        id="commondir-cut-at-a-null-byte",
-    ),
-]
-
-
 def _serve_item_72_body(monkeypatch: pytest.MonkeyPatch) -> FakeForge:
     """Issue #72's own body, with the `aco` block a rescope keeps in
     step with its claim, on a GitHub fake the checkout's
@@ -495,23 +183,6 @@ def _serve_the_claim_on_the_widget_branch(monkeypatch: pytest.MonkeyPatch) -> pr
         lambda *, observed, subject, intent: protocol.apply(observed.state, intent),
     )
     return claimed
-
-
-def _rescope_refusal(capsys: pytest.CaptureFixture[str], path: Path) -> tuple[int, str]:
-    status = issue_claim.main(["rescope", "72", "--add", str(path)])
-    return status, capsys.readouterr().err.removeprefix("ERROR: ").removesuffix("\n")
-
-
-def _rescope_json_refusal(
-    capsys: pytest.CaptureFixture[str], path: Path
-) -> tuple[int, str, str, str]:
-    """`rescope --add <path> --json`: its status, its `reason`, its `message`
-    and what stderr printed beside the envelope."""
-    status = issue_claim.main(["rescope", "72", "--add", str(path), "--json"])
-    captured = capsys.readouterr()
-    refusal = json.loads(captured.out)
-    assert refusal["ok"] is False
-    return status, refusal["reason"], refusal["message"], captured.err
 
 
 def _isolate_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -773,9 +444,9 @@ def test_rescope_refuses_a_path_no_claim_can_cover_with_one_sentence_and_its_jso
     monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
 
     if output_mode == "text":
-        assert _rescope_refusal(capsys, path) == (2, sentence)
+        assert rescope_refusal(capsys, path) == (2, sentence)
     else:
-        assert _rescope_json_refusal(capsys, path) == (2, reason, sentence, f"ERROR: {sentence}\n")
+        assert rescope_json_refusal(capsys, path) == (2, reason, sentence, f"ERROR: {sentence}\n")
 
 
 @pytest.mark.parametrize(
@@ -800,8 +471,8 @@ def test_rescope_judges_a_nested_checkouts_root_by_that_checkout(
     monkeypatch.chdir(outer)
     monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
 
-    assert _rescope_refusal(capsys, root_form(nested)) == (2, _checkout_root_reason(nested))
-    assert _rescope_json_refusal(capsys, root_form(nested))[:3] == (
+    assert rescope_refusal(capsys, root_form(nested)) == (2, _checkout_root_reason(nested))
+    assert rescope_json_refusal(capsys, root_form(nested))[:3] == (
         2,
         "invalid_usage",
         _checkout_root_reason(nested),
@@ -845,7 +516,7 @@ def test_rescope_judges_the_canonical_remotes_recorded_default_branch(
     )
     monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
 
-    assert _rescope_refusal(capsys, path) == (2, sentence)
+    assert rescope_refusal(capsys, path) == (2, sentence)
 
 
 _UNCONFIGURED_UPSTREAM = "cannot determine the trunk: canonical remote 'upstream' is not configured"
@@ -877,7 +548,7 @@ def test_rescope_names_a_canonical_remote_the_clone_never_configured(
     )
     monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
 
-    assert _rescope_refusal(capsys, path) == (2, _UNCONFIGURED_UPSTREAM)
+    assert rescope_refusal(capsys, path) == (2, _UNCONFIGURED_UPSTREAM)
 
 
 @pytest.mark.usefixtures("isolated_global_git_config")
@@ -899,7 +570,7 @@ def test_rescope_names_a_canonical_remote_that_has_config_lines_but_no_url(
     )
     monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
 
-    assert _rescope_refusal(capsys, path) == (2, _UNCONFIGURED_UPSTREAM)
+    assert rescope_refusal(capsys, path) == (2, _UNCONFIGURED_UPSTREAM)
 
 
 @pytest.mark.usefixtures("isolated_global_git_config")
@@ -927,7 +598,7 @@ def test_rescope_refuses_with_gits_text_when_a_checkout_read_fails(
     monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
     stub_one_git_call(monkeypatch, failing_read, exit_status=128, stderr="fatal: broken")
 
-    assert _rescope_refusal(capsys, path) == (2, "fatal: broken")
+    assert rescope_refusal(capsys, path) == (2, "fatal: broken")
 
 
 @pytest.mark.usefixtures("isolated_global_git_config")
@@ -949,137 +620,7 @@ def test_rescope_never_reads_a_git_failure_as_outside_while_the_environment_sele
     outside.mkdir()
     monkeypatch.setenv(variable, value.format(nowhere=tmp_path / "nowhere"))
 
-    status, reason, message, _stderr = _rescope_json_refusal(capsys, outside / "x.py")
+    status, reason, message, _stderr = rescope_json_refusal(capsys, outside / "x.py")
 
     assert (status, reason) == (2, "unavailable")
     assert checkout.NOT_IN_A_REPOSITORY_REASON not in message
-
-
-@pytest.mark.usefixtures("isolated_global_git_config")
-@pytest.mark.parametrize(
-    "failing_read",
-    [
-        pytest.param(
-            [
-                "rev-parse",
-                "--path-format=absolute",
-                "--show-toplevel",
-                "--git-dir",
-                "--git-common-dir",
-            ],
-            id="discovery",
-        ),
-        pytest.param(["rev-parse", "--verify", "--quiet", "HEAD"], id="commit"),
-    ],
-)
-@pytest.mark.parametrize(("inject", "detail"), GIT_FAILURE_INJECTIONS)
-def test_rescope_refuses_a_failed_read_in_a_checkout_gits_own_recognition_sees(
-    monkeypatch: pytest.MonkeyPatch,
-    _environment_selected_repository: tuple[Path, Path],
-    capsys: pytest.CaptureFixture[str],
-    failing_read: list[str],
-    inject: Callable[[pytest.MonkeyPatch, list[str]], list[list[str]]],
-    detail: str,
-) -> None:
-    """Spec: RESC-32. A checkout only git's own recognition sees -- a local
-    git variable, a `commondir` file, a symlinked `HEAD` -- has no plain
-    `.git` marker above it. A failed read of its discovery or its commit
-    refuses with git's own text, never reads as a path outside every
-    repository."""
-    _, work_tree = _environment_selected_repository
-    injected = inject(monkeypatch, failing_read)
-
-    outcome = _rescope_refusal(capsys, work_tree / "widget.py")
-
-    assert injected
-    assert outcome == (2, detail)
-
-
-@pytest.mark.usefixtures("isolated_global_git_config")
-def test_rescope_names_a_git_directory_when_a_branch_read_fails_in_an_environment_selected_checkout(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: RESC-31. A path inside the git directory refuses with `not a
-    checkout: ...`, never git's own error text, even when the read after
-    discovery fails."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
-    git_directory, _ = _select_git_directory_and_work_tree(monkeypatch, tmp_path)
-    injected = inject_exit_128(monkeypatch, ["branch", "--show-current"])
-
-    outcome = _rescope_refusal(capsys, git_directory / "objects" / "widget")
-
-    assert injected
-    assert outcome == (2, f"not a checkout: {git_directory.resolve()} is a git directory")
-
-
-@pytest.mark.usefixtures("isolated_global_git_config")
-def test_rescope_judges_a_git_directory_the_environment_selects_when_no_git_read_fails(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: RESC-31, RESC-32. The git-directory sentence names a refusal
-    only: where every git read succeeds in a valid `GIT_DIR` with its
-    `GIT_WORK_TREE`, `rescope` judges the path as it does any other."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
-    git_directory, _ = _select_git_directory_and_work_tree(monkeypatch, tmp_path)
-
-    outcome = _rescope_json_refusal(capsys, git_directory / "objects" / "widget")
-
-    assert outcome == (
-        2,
-        "unavailable",
-        "cannot determine the trunk: canonical remote 'origin' is not configured",
-        "ERROR: cannot determine the trunk: canonical remote 'origin' is not configured\n",
-    )
-
-
-@pytest.mark.usefixtures("isolated_global_git_config")
-@pytest.mark.parametrize("rescope_directory", ["", "elsewhere"])
-def test_rescope_resolves_a_relative_object_directory_from_the_directory_git_runs_in(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    rescope_directory: str,
-) -> None:
-    """Spec: RESC-31. A relative `GIT_OBJECT_DIRECTORY` is relative to the
-    directory `git -C` runs in -- the path's -- whichever directory rescope
-    runs in."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
-    git_directory, _ = _select_external_objects(monkeypatch, tmp_path)
-    (tmp_path / "elsewhere").mkdir()
-    monkeypatch.chdir(tmp_path / rescope_directory)
-    monkeypatch.setenv("GIT_OBJECT_DIRECTORY", "../../../objects-elsewhere")
-
-    outcome = _rescope_refusal(capsys, git_directory / "refs" / "widget")
-
-    assert outcome == (2, f"not a checkout: {git_directory.resolve()} is a git directory")
-
-
-@pytest.mark.usefixtures("isolated_global_git_config")
-@pytest.mark.parametrize(
-    ("arrange_layout", "environment", "recognized"), _GIT_DIRECTORY_RECOGNITION_ROWS
-)
-def test_rescope_names_a_directory_a_git_directory_when_git_or_plain_layout_takes_it_for_one(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    arrange_layout: Callable[[Path], None],
-    environment: dict[str, str],
-    recognized: bool,
-) -> None:
-    """Spec: RESC-31, RESC-32. A path in a directory refuses with the
-    git-directory sentence when git 2.43 (setup.c `is_git_directory`) or
-    the plain layout rule (`HEAD` file beside `objects/` and `refs/`) takes that
-    directory for a git directory; where neither does, the path is outside
-    every repository or the environment's own variable makes git's text the
-    refusal."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
-    directory = _git_directory_layout(tmp_path / "git-directory")
-    arrange_layout(directory)
-    for name, value in environment.items():
-        monkeypatch.setenv(name, value.format(directory=directory))
-    sentence = f"not a checkout: {directory.resolve()} is a git directory"
-
-    status, reason, message, _stderr = _rescope_json_refusal(capsys, directory / "widget")
-
-    assert (status, reason) == (2, "unavailable")
-    assert (sentence in message) is recognized

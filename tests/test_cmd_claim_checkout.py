@@ -20,6 +20,9 @@ from claim_worktrees import (
 
 from aco import checkout
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = (
     "src/widget.py",
     "src/a.py",

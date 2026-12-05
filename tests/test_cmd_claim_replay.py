@@ -29,6 +29,9 @@ from store_fixtures import fail_every_state_ref_push
 
 from aco import checkout, protocol
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py", "src/other.py", "tests/test_widget.py")
 CLAIM_ID = "live-claim"
 OVERLAP_LINE = "1 of 4 versioned files (25%); overlaps no other open claims"

@@ -21,6 +21,9 @@ from lane_record_runs_world import (
 
 from aco import checkout
 
+pytestmark = pytest.mark.integration
+
+
 LANE_ONLY_BRANCH = "hotfix/x"
 
 

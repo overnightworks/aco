@@ -7,6 +7,8 @@ from github_pages import checks_client, gh_api_prints, listing_answer
 
 from aco import forge, github
 
+pytestmark = pytest.mark.integration
+
 
 def run_row(run_id: int, name: str, conclusion: str | None) -> dict[str, object]:
     return {"id": run_id, "name": name, "conclusion": conclusion}

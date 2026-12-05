@@ -28,6 +28,8 @@ from option_cards import (
     ruled_card,
 )
 
+pytestmark = pytest.mark.integration
+
 
 def open_card_with(decision: str) -> str:
     return card(card_head(("question = ", decision + "question = ")))

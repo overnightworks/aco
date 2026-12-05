@@ -8,6 +8,8 @@ from store_fixtures import expected_reset_bundle, state_ref_tip
 
 from aco import store
 
+pytestmark = pytest.mark.integration
+
 
 def test_reset_refuses_an_export_path_that_already_carries_the_bundles_name(
     clone: Path,

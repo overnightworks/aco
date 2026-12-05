@@ -11,6 +11,9 @@ from release_cleanup_world import ALLOW_FILE_TRANSPORT, one_commit_repository
 
 from aco import protocol, submodule_stores
 
+pytestmark = pytest.mark.integration
+
+
 BRANCH = "codex/issue-1-widget"
 
 

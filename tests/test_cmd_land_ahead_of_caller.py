@@ -9,6 +9,9 @@ from landing_refusals import refusal_observations
 
 from aco import ahead_of_caller, protocol
 
+pytestmark = pytest.mark.integration
+
+
 MALFORMED_LIST = "[[cod]]\n"
 REFUSAL = (
     f"pull request #12 leaves {ahead_of_caller.LIST_PATH} malformed: "
