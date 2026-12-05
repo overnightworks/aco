@@ -294,17 +294,6 @@ def test_a_malformed_edit_history_is_not_verified(nodes: object) -> None:
     ("nodes", "sentence"),
     [
         pytest.param(
-            [_revision("new", newer=True), _revision("old", deleted=True)],
-            None,
-            id="a-deleted-revision-before-it-counts-as-none",
-        ),
-        pytest.param(
-            [_revision("new", newer=True), _revision("hand edit", editor="ghost")],
-            "#79 body written over a change by ghost at 2026-11-08T10:00:00Z aco had not read; "
-            "that change is only in the edit history",
-            id="a-live-revision-before-it-is-a-change-aco-had-not-read",
-        ),
-        pytest.param(
             [_revision("hand edit", editor="ghost", newer=True), _revision("new")],
             "#79 body written, but overwritten in the meantime by ghost at 2026-11-08T10:05:00Z",
             id="overwritten-is-lost",

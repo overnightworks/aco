@@ -102,7 +102,7 @@ def _judged_by_the_write(
 def _written_over_a_change(earlier: github_graphql.BodyRevision, before: str | None) -> bool:
     """Whether `earlier`, the revision before the write, is a change aco had not read: one
     that differs from `before`, or any live one when the newest revision read was deleted."""
-    return not earlier.deleted and (before is None or earlier.text != before)
+    return not earlier.deleted and (before is None or not _same_text(earlier.text, before))
 
 
 def judge_write(

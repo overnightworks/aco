@@ -144,7 +144,7 @@ def test_a_change_saved_between_the_check_and_the_patch_is_kept_and_named(
     """Spec: OUT-10 -- the write stands, and the sentence names the editor of the change it
     went over."""
     racing = Revision("hand edit", editor="ada", edited_at="2026-12-05T12:00:00Z")
-    item = _served(monkeypatch, ItemOnGitHub(CLEAN, arranged, racing=racing))
+    item = _served(monkeypatch, ItemOnGitHub(CLEAN, list(arranged), racing=racing))
 
     result = run_cli(EDIT, capsys)
 
