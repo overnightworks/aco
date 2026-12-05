@@ -103,7 +103,7 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-104: A stage value that does not fit refuses `stage <stage> must be <model>/<effort> or none` where LANREC-34 allows `none`, else `stage <stage> must be <model>/<effort>` (E-LANREC-23).
 - LANREC-105: `none` for `build` means no agent built the lane, as for `fix`: a pull request a bot or a person outside the fleet built is adopted with `"build": "none"` and writes `lane_build: none`.
 - LANREC-35: `fix_rounds` and `blocking` each hold a whole number from `0` to `999` for each finding stage `review`, `gate`, `ci` and `test`; a finding a stand-in raised counts under `gate`.
-- LANREC-47: A fix round counts under the stage whose report raised the blocking findings it fixes; one fixing only folded follow-ups, under the stage that raised them, the first of `review`, `gate`, `ci`, `test`.
+- LANREC-47 (retired).
 - LANREC-36: `verdicts` lists each review and gate verdict, oldest first, as `stage` (`review` or `gate`), `verdict` (`approve` or `revise`) and the full commit `sha` it judged; the list may be empty.
 - LANREC-37: `experiment`, optional, is a tag as LANREC-20 reads one; `risk`, optional, is the lane's risk class, `material` or `normal`, else refused `risk must be material or normal`; no value holds whitespace.
 - LANREC-48: `misses`, optional, holds a whole number from `0` to `999` for each finding stage: how many of its blocking findings the head contract's Misses rule counts, its exclusions applied by the writer.
@@ -122,7 +122,7 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-108: A file that states them writes `lane_sample: <value>` and `lane_recut: yes` or `no` after the `lane_misses_<stage>` lines, as do stored runs (LANREC-109); an omitted or unknown key has no line.
 - LANREC-111: A reader reads `lane_sample` and `lane_recut` as LANREC-51 reads its keys: a missing, repeated or malformed line, or a value LANREC-108 never writes, is unknown alone.
 
-LANREC-47 and the writer's part of LANREC-48 (Misses and its exclusions) bind the lane writer: `aco` cannot check them, so their proof is `plugins/atelier/lane/record.js` in overnightworks/marketplace, and the figures stay unknown until it writes them.
+A fix round counts under the stage whose report raised the blocking findings it fixes; one fixing only folded follow-ups, under the stage that raised them, the first of `review`, `gate`, `ci`, `test`. That rule and the writer's part of LANREC-48 (Misses and its exclusions) bind the lane writer: `aco` cannot check them, so their proof is `plugins/atelier/lane/record.js` in overnightworks/marketplace, and the figures stay unknown until it writes them.
 
 `sample` is `taken` when the lane's final gate ran as the sample or as the re-check an earlier run owed, `skipped` when the sampled look gave no verdict, `none` when no look was due. `recut` is `true` only on the first lane that does the work of a re-cut or of a redone landing that followed the item's plan review (a landing redone through a new fix item included; where the claim continues through the re-cut, its first run after it), so each event counts once; the two kinds are deliberately one value. Both bind the lane writer: `aco` cannot check them, so their proof is `plugins/atelier/lane/record.js` and the `aco` skill's hand-written record in overnightworks/marketplace, and the figures stay unknown until they write them.
 

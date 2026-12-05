@@ -19,7 +19,6 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a fresh process whose loaded code is not one complete install | — | MCP-83, MCP-88 | E-MCP-21 |
 | `aco mcp --direct` | MCP-84 | — | — |
 | the host closed the session while a call ran | MCP-87 | — | — |
-| a change to the relay, or to a tool's schema | — | MCP-85, MCP-86 | — |
 | a line that is no JSON, no object or no request | — | MCP-04 | — |
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
@@ -134,9 +133,11 @@ Decided by the head.
 - MCP-83: A fresh process answers nothing and ends with exit `1`, naming the file on standard error, when a site-packages aco module it loaded is missing from the RECORD or differs from its hash there.
 - MCP-88: A fresh process also ends that way when a loaded aco module was replaced or lacks its pre-load stamp, or the RECORD changed or is missing while it loaded; a source run is never refused.
 - MCP-84: `aco mcp --direct` answers its standard input in its own process, as MCP-02 to MCP-80 describe, hidden from help; a change to it or MCP-81's command line takes a reconnect.
-- MCP-85: The process the host starts loads its own code once, so a change to the relay (`aco mcp` without `--direct`, MCP-82's answers) reaches a session only at its next reconnect.
-- MCP-86: A change to the tool list or a tool's schema reaches a session at its host's next `tools/list`, which hosts send at connect: the next reconnect.
+- MCP-85 (retired).
+- MCP-86 (retired).
 - MCP-87: A fresh process whose host process ended mid-call finishes its one call, then ends with exit `0` and no traceback on the closed pipe (MCP-03).
+
+When a host loads new code is the host's behaviour, which aco does not observe. The process the host starts loads its own code once, so a change to the relay (`aco mcp` without `--direct`, MCP-82's answers) reaches a session at its next reconnect; a change to the tool list or a tool's schema reaches it at its host's next `tools/list`, which hosts send at connect: also the next reconnect.
 
 ## Reading the inbox
 
@@ -191,8 +192,10 @@ A head that asks a card is shown the operator's nearest rulings for the card's w
 - MCP-61: The same card asked again, nothing written, answers `earlier` as the first call did; the lines are shown, never applied, and the card is written whatever they hold.
 - MCP-62: A search that cannot answer gives `earlier_unavailable`, a sentence, not `earlier`; the card is written (see E-MCP-19).
 - MCP-63: `earlier` is what the forge's search index finds when the card is asked, so a ruling of the last minutes can be missing; the search runs after the item's lock is released.
-- MCP-64: Words are matched as written (`Sicherung` and `Backup` differ); a body that no longer parses, a `state-ref` repository, a second forge host, a repository with a former remote name are not searched.
+- MCP-64: Words are matched as written (`Sicherung` and `Backup` differ); a body that no longer parses is not searched.
 - MCP-65: The search cannot answer on a forge error, an incomplete result or a refusal of MCP-125; a result past the hundred is no error (MCP-114) (see MCP-62).
+
+A `state-ref` repository, a second forge host and a repository with a former remote name are not searched: which repositories are found is the scan's decision, not the search's.
 
 ## Recording an answer
 
@@ -329,7 +332,7 @@ Decided by the head.
 - MCP-112: One request asks the forge for issue bodies of the tracked owner holding `ruled_on` and any searched word: `ruled_on AND (a OR b) in:body is:issue user:<owner>` (see E-MCP-27).
 - MCP-113: The adapter sets the forge's `advanced_search` flag, which the group needs; the first hundred hits are taken, in the forge's best-match order.
 - MCP-114: A result past the hundred is no error: `searched.total` is the forge's count, so a session sees when the hits were a cut.
-- MCP-115: A found line is a ruled option line or a ruled yes/no line of an item, closed ones too, that a member wrote in a repository found (MCP-64); open, returned and withdrawn lines are left out.
+- MCP-115: A found line is a ruled option line or a ruled yes/no line of an item, closed ones too, that a member wrote in a repository found; open, returned and withdrawn lines are left out.
 - MCP-116: Found lines are ranked by Okapi BM25 (k1 1.2, b 0.75, idf `ln(1 + (N - n + 0.5) / (n + 0.5))`) of the question's words over each line's ranked text, counted over the found lines.
 - MCP-117: The ranked text of an option line is its `question`, `text`, the chosen option's `name` and `effect` or his `other` words, `area` and `topic`; of a yes/no line its `question` and `text`.
 - MCP-118: A line sharing no word is left out; equal ranks come newest `ruled_on` first, then repository, item descending, line. The rank reads words only, never which option he chose, how often or how fast.

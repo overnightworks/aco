@@ -142,7 +142,7 @@ is read (`parse_pull_request_classification`).
 - LAND-78: A `#n`, slice-title or trunk `Work-Item:` number has at most 18 ASCII digits; a longer or non-ASCII one is no reference, never truncated, and a trunk trailer carrying one lands nothing.
 - LAND-87: A pull request changing paths its live claim leaves uncovered passes and prints `uncovered: <paths>`, named as LAND-77; neither `check` nor `land` writes the claim.
 - LAND-88: A claim covers a path a scope entry equals or is an ancestor of, or a tracked `lane_shared` entry covers it (PIN-41); `--whole` widens nothing; a rename needs both paths covered (LAND-74).
-- LAND-89: LAND-87 and LAND-98 judge the listing LAND-73..76 proves, computed against the merge base: merging the default branch adds none of its paths, a merge's own resolution counts.
+- LAND-89 (retired).
 - LAND-90: Every pull request's listing is read once and judged by LAND-73..76; its notes print only past every refusal, and `lane_shared` is read at most once, only when a scope leaves a path.
 - LAND-98: Live claims whose held paths (CLAIM-78) meet the paths LAND-99 counts print `overlaps issue <label> on <paths>`, joined by `, `, named as CLAIM-31, 33 and 34, escaped as LAND-77.
 - LAND-99: LAND-98 counts every listed path but one only a tracked `lane_shared` entry covers; a claim never meets its own pull request, and with nothing uncovered or met no line prints.
@@ -150,6 +150,8 @@ is read (`parse_pull_request_classification`).
 - LAND-91: A body with no live `Work-Item:` or `No-Item:` line and the forge author `app/dependabot` classifies as `No-Item: deps`; LAND-70..77 and LAND-87..90 judge it, `land` writes the trailer (LAND-48).
 - LAND-94: A pull request listing `.aco/ahead-of-caller.toml` malformed at its head refuses `leaves .aco/ahead-of-caller.toml malformed: <sentence>` (AHEAD-04..09, 16..19, 21, 22), exit `2`.
 - LAND-95: A list removed at the head, empty or without `code` passes LAND-94 (AHEAD-01); a pull request that does not list the file is never judged by it, and a refusal writes nothing.
+
+The forge computes the file listing against the merge base, which aco does not observe: merging the default branch adds none of its paths, a merge's own resolution counts. LAND-87 and LAND-98 judge the listing LAND-73..76 proves.
 
 Issue-less refusal order: LAND-16, LAND-17, LAND-70, LAND-75/76, LAND-73, LAND-71/77, LAND-94.
 - LAND-18: A `Work-Item:` body with no closing reference for that item refuses `carries no closing reference for its work item <item>`, exit `2`.
