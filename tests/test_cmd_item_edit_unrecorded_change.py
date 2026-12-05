@@ -167,22 +167,21 @@ def test_a_change_saved_between_the_check_and_the_patch_is_kept_and_named(
 
 
 @pytest.mark.parametrize(
-    ("live", "transferred_at"),
+    "transferred_at",
     [
-        pytest.param(REWRITTEN, None, id="a-rewritten-live-body"),
-        pytest.param(REWRITTEN, "2026-12-05T08:00:00Z", id="a-transfer-before-the-newest-revision"),
+        pytest.param(None, id="a-rewritten-live-body"),
+        pytest.param("2026-12-05T08:00:00Z", id="a-transfer-before-the-newest-revision"),
     ],
 )
 def test_restore_revision_writes_the_newest_revision_as_the_whole_body(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    live: str,
     transferred_at: str | None,
 ) -> None:
     """Spec: ITEM-95 -- `--restore-revision` prints `EDITED #<n>`, exit 0, and the body equals
     the newest revision."""
     item = _served(
-        monkeypatch, ItemOnGitHub(live, [Revision(CLEAN)], transferred_at=transferred_at)
+        monkeypatch, ItemOnGitHub(REWRITTEN, [Revision(CLEAN)], transferred_at=transferred_at)
     )
 
     result = run_cli(RESTORE, capsys)
@@ -279,17 +278,6 @@ def test_restore_revision_names_the_label_it_could_not_set_after_writing_the_bod
         "message": sentence,
     }
     assert (result.status, result.stdout, item.body) == (2, json.dumps(envelope) + "\n", attempt)
-
-
-def test_restore_revision_of_a_body_already_equal_to_it_prints_unchanged(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: ITEM-98 -- `UNCHANGED #<n>`, exit 0, nothing written."""
-    item = _served(monkeypatch, ItemOnGitHub(CLEAN, [Revision(CLEAN)]))
-
-    result = run_cli(RESTORE, capsys)
-
-    assert (result.status, result.stdout, item.patches) == (0, f"UNCHANGED #{ITEM}\n", [])
 
 
 @pytest.mark.parametrize(

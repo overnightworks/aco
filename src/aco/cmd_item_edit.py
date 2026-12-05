@@ -136,10 +136,11 @@ def _refuse_a_body_on_stdin(command: str) -> None:
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """`aco item edit ITEM`: with a block field's flag (`BLOCK_FIELDS`), `--now-append` or
     `--kind`, a narrow write of only that one field (both storages); with none, the item's
-    whole body replaced from stdin against `--base`, the hash `item show --json` printed. Every
+    whole body replaced from stdin against `--base`, the hash `item show --json` printed,
+    or with `--restore-revision` its newest edit revision written as its whole body. Every
     refusal is `precondition_failed` except a malformed piped body (`body_invalid`, with
-    `check -`'s own `defects`), a stale base (`stale`) and a write the forge's check
-    answers (ITEM-76)."""
+    `check -`'s own `defects`), a stale base (`stale`), a write the forge's check answers
+    (ITEM-76) and a written body whose attempt label failed (`partial_write`)."""
     for field in BLOCK_FIELDS:
         if getattr(parsed, field.key) is not None:
             return _cmd_item_edit_field(parsed, context, field)
