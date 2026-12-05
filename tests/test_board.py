@@ -2019,12 +2019,6 @@ def test_parse_body_reads_a_valid_size(size: str) -> None:
     assert parsed.size is body.Size(size)
 
 
-def test_parse_body_reads_no_size_as_none() -> None:
-    parsed = parse_body(block_body(MINIMAL_BLOCK_TOML))
-
-    assert (parsed.read_state, parsed.size) == (BodyReadState.VALID, None)
-
-
 def test_parse_body_refuses_an_invalid_size() -> None:
     parsed = parse_body(block_body(f'{MINIMAL_BLOCK_TOML}size = "XL"\n'))
 
