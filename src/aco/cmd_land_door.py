@@ -40,7 +40,7 @@ _UNREADABLE_AFTER_FAILURE = (
 _STILL_OPEN_AFTER_SUCCESS = "quality merge exited 0 and the pull request is still open"
 _KILL_LINE = (
     "quality merge was killed after {seconds:.0f} s; quality_gate may still be off on "
-    "{repository}; switch it on as quality's docs/runbooks/merge.md, Rollback, says"
+    "{repository}; run quality restore-gate {repository}"
 )
 
 
