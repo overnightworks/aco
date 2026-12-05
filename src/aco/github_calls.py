@@ -7,7 +7,7 @@ import os
 import re
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -216,6 +216,10 @@ class _Recorder:
         generation twice and lose the older one."""
         record = self._directory / RECORD_FILE
         with file_lock.held(self._directory / _ROTATION_LOCK_FILE):
+            self._move_aside_if_full(record)
+
+    def _move_aside_if_full(self, record: Path) -> None:
+        with suppress(FileNotFoundError):
             if record.stat().st_size > ROTATION_BYTES:
                 record.replace(self._directory / ROTATED_FILE)
 
