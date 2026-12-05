@@ -161,9 +161,11 @@ def run_context(repo: forge.RepositoryId | None) -> RunContext:
     repository at all."""
     return RunContext(
         repo,
-        build_forge=build_forge,
-        ruling_search=github_search.GitHubRulingSearch(github.bounded_command),
-        board_probe=github_probe.GitHubBoardProbe(github.response_command),
+        ForgeReach(
+            build_forge=build_forge,
+            ruling_search=github_search.GitHubRulingSearch(github.bounded_command),
+            board_probe=github_probe.GitHubBoardProbe(github.response_command),
+        ),
     )
 
 
@@ -423,26 +425,34 @@ _OBSERVATION_BOUND_FACTS = frozenset({"observation", "forge"})
 _RECORDED_HEAD_FACTS = frozenset({"trunk_ref", "recorded_default_branch"})
 
 
+@dataclass(frozen=True)
+class ForgeReach:
+    """What a run reaches the forge through. `build_forge` turns a context's facts into the
+    storage pin's forge adapter. `ruling_search` is the forge's search for rulings, which `ask`
+    and `read_rulings` read. `board_probe` is the forge's cheap change check, which `aco wait`
+    reads."""
+
+    build_forge: ForgeBuilder
+    ruling_search: forge.RulingSearch
+    board_probe: forge.BoardProbe
+
+
 class RunContext:
     """The static facts of one command run in one directory, each read
     lazily and held once read (see the module docstring).
 
     `directory` is the checkout this context answers for, or `None` for
-    the calling process's own cwd. `build_forge` turns this context's facts
-    into the storage pin's forge adapter; the context holds what it builds.
+    the calling process's own cwd. `reach` builds the forge from this context's
+    facts; the context holds what it builds.
     `today` is the run's clock; `rule` reads its one date from it. `now` is the run's
     timestamp clock; a release reads its wall time from it.
-    `ruling_search` is the forge's search for rulings, which `ask` and `read_rulings` read.
-    `board_probe` is the forge's cheap change check, which `aco wait` reads.
     """
 
-    def __init__(  # noqa: PLR0913 - one port per reach of the forge; a record would only wrap them
+    def __init__(
         self,
         repo: forge.RepositoryId | None,
+        reach: ForgeReach,
         *,
-        build_forge: ForgeBuilder,
-        ruling_search: forge.RulingSearch,
-        board_probe: forge.BoardProbe,
         directory: Path | None = None,
         today: Callable[[], date] = utc_today,
         now: Callable[[], datetime] = utc_now,
@@ -451,9 +461,7 @@ class RunContext:
         self.directory = directory
         self.today = today
         self.now = now
-        self.ruling_search = ruling_search
-        self.board_probe = board_probe
-        self._forge_builder = build_forge
+        self.reach = reach
         self._fetched_trunk_remote: str | None = None
 
     def for_directory(self, directory: Path, *, is_toplevel: bool = False) -> RunContext:
@@ -464,12 +472,10 @@ class RunContext:
         child holds it as read instead of asking git a second time."""
         child = RunContext(
             self.repo,
-            build_forge=self._forge_builder,
+            self.reach,
             directory=directory,
             today=self.today,
             now=self.now,
-            ruling_search=self.ruling_search,
-            board_probe=self.board_probe,
         )
         if is_toplevel:
             child.toplevel = directory
@@ -484,12 +490,10 @@ class RunContext:
         configuration names when that is another."""
         child = RunContext(
             self.repo,
-            build_forge=self._forge_builder,
+            self.reach,
             directory=self.directory,
             today=self.today,
             now=self.now,
-            ruling_search=self.ruling_search,
-            board_probe=self.board_probe,
         )
         child._fetched_trunk_remote = self._fetched_trunk_remote
         return child
@@ -683,7 +687,7 @@ class RunContext:
 
     @cached_property
     def forge(self) -> forge.ForgeReader:
-        return self._forge_builder(self)
+        return self.reach.build_forge(self)
 
     @property
     def forge_writer(self) -> forge.ForgeWriter:

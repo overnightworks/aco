@@ -414,17 +414,25 @@ class Merged:
     changed: bool
 
 
+@dataclass(frozen=True)
+class Begun(Merged):
+    """A begin's merge, with the entry the run has afterwards."""
+
+    entry: RunEntry
+
+
 def _tip_text(tip: str | None) -> str:
     return "none" if tip is None else tip
 
 
-def begin(runs: RunsFile, *, run: str, start_tip: str | None, follows: bool, label: str) -> Merged:
+def begin(runs: RunsFile, *, run: str, start_tip: str | None, follows: bool, label: str) -> Begun:
     """`runs` with `run` begun at `start_tip`; `follows` is stored only for a run not begun
     yet. The same begin again changes nothing; another start tip, or a begin after the run's
     add, refuses."""
     existing = runs.entry(run)
     if existing is None:
-        return Merged(RunsFile((*runs.runs, RunEntry(run, start_tip, follows))), changed=True)
+        entry = RunEntry(run, start_tip, follows)
+        return Begun(RunsFile((*runs.runs, entry)), True, entry)
     if existing.added is not None:
         raise RunsRefusedError(f"run {run} of {label} was added already; it cannot be begun again")
     if existing.start_tip != start_tip:
@@ -432,7 +440,7 @@ def begin(runs: RunsFile, *, run: str, start_tip: str | None, follows: bool, lab
             f"run {run} of {label} was begun with start tip {_tip_text(existing.start_tip)}, "
             f"not {_tip_text(start_tip)}"
         )
-    return Merged(runs, changed=False)
+    return Begun(runs, False, existing)
 
 
 def add(runs: RunsFile, *, run: str, added: RunAdded, label: str) -> Merged:

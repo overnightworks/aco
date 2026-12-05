@@ -220,7 +220,6 @@ def landing(value: object, source_repository: SourceRepository) -> forge.Landing
         source,
         branch,
         target,
-        merge_commit is not None,
         merge_commit,
         title,
         head_sha,

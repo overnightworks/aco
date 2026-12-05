@@ -18,6 +18,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from types import FrameType
+from typing import IO
+
+from . import presence
 
 DEFAULT_TIMEOUT_SECONDS = 60
 MAX_COMMAND_OUTPUT_BYTES = 8 * 1024 * 1024
@@ -150,17 +153,18 @@ def _register_process_streams(
     selector: selectors.BaseSelector,
     process_handle: subprocess.Popen[bytes],
     input_data: bytes | None,
-) -> memoryview | None:
-    assert process_handle.stdout is not None  # noqa: S101 - stdout is requested as a pipe in Popen
-    selector.register(process_handle.stdout, selectors.EVENT_READ, _STDOUT_KEY)
+) -> dict[str, IO[bytes]]:
+    """Registers the pipes `_start_bounded_process` requested and returns them by key."""
+    streams = {_STDOUT_KEY: presence.present(process_handle.stdout)}
+    selector.register(streams[_STDOUT_KEY], selectors.EVENT_READ, _STDOUT_KEY)
     if process_handle.stderr is not None:
+        streams[_STDERR_KEY] = process_handle.stderr
         selector.register(process_handle.stderr, selectors.EVENT_READ, _STDERR_KEY)
-    if input_data is None:
-        return None
-    assert process_handle.stdin is not None  # noqa: S101 - stdin is requested as a pipe when input is given
-    os.set_blocking(process_handle.stdin.fileno(), False)
-    selector.register(process_handle.stdin, selectors.EVENT_WRITE, _STDIN_KEY)
-    return memoryview(input_data)
+    if input_data is not None:
+        streams[_STDIN_KEY] = presence.present(process_handle.stdin)
+        os.set_blocking(streams[_STDIN_KEY].fileno(), False)
+        selector.register(streams[_STDIN_KEY], selectors.EVENT_WRITE, _STDIN_KEY)
+    return streams
 
 
 def _await_process_io_events(
@@ -184,16 +188,11 @@ def _await_process_io_events(
 
 def _write_process_input(
     key: selectors.SelectorKey,
+    stream: IO[bytes],
     pending_input: memoryview,
     selector: selectors.BaseSelector,
     process_handle: subprocess.Popen[bytes],
 ) -> memoryview:
-    # `key.fileobj` is typeshed's `int | HasFileno`, the general shape any selector
-    # registration may carry; this module only ever registers `process_handle`'s own
-    # streams (`_register_process_streams`), so the concretely typed stream comes
-    # from there instead of narrowing the selector's wider protocol.
-    stream = process_handle.stdin
-    assert stream is not None  # noqa: S101 - narrows an optional for the type checker
     try:
         written = os.write(stream.fileno(), pending_input)
     except BrokenPipeError:
@@ -210,12 +209,11 @@ def _write_process_input(
 
 def _read_process_output(
     key: selectors.SelectorKey,
+    stream: IO[bytes],
     selector: selectors.BaseSelector,
     output: dict[str, bytearray],
     process_handle: subprocess.Popen[bytes],
 ) -> None:
-    stream = process_handle.stdout if key.data == _STDOUT_KEY else process_handle.stderr
-    assert stream is not None  # noqa: S101 - narrows an optional for the type checker
     try:
         chunk = os.read(stream.fileno(), _OUTPUT_CHUNK_BYTES)
     except OSError as error:
@@ -260,17 +258,17 @@ def _exchange_bounded_io(
         deadline = time.monotonic() + timeout
         output = {_STDOUT_KEY: bytearray(), _STDERR_KEY: bytearray()}
         selector = selectors.DefaultSelector()
-        pending_input = _register_process_streams(selector, process_handle, input_data)
+        streams = _register_process_streams(selector, process_handle, input_data)
+        pending_input = memoryview(input_data or b"")
         while selector.get_map():
             events = _await_process_io_events(selector, process_handle, deadline)
             for key, _ in events:
                 if key.data == _STDIN_KEY:
-                    assert pending_input is not None  # noqa: S101 - pending input stays set while stdin is registered
                     pending_input = _write_process_input(
-                        key, pending_input, selector, process_handle
+                        key, streams[_STDIN_KEY], pending_input, selector, process_handle
                     )
                     continue
-                _read_process_output(key, selector, output, process_handle)
+                _read_process_output(key, streams[key.data], selector, output, process_handle)
         exit_status = _wait_for_process_exit(process_handle)
         return CapturedResult(exit_status, bytes(output[_STDOUT_KEY]), bytes(output[_STDERR_KEY]))
     except OSError as error:
