@@ -1,4 +1,4 @@
-"""The state-ref adapter's single-item read, and the repair of a malformed item."""
+"""The state-ref adapter's single-item read."""
 
 import hashlib
 from pathlib import Path
@@ -24,15 +24,13 @@ class _ReadOnlyWriter:
         raise AssertionError(f"unexpected close of item {item_id}")
 
 
-def _item_file(title: str, parent: str | None = None, blocked_by: tuple[str, ...] = ()) -> bytes:
+def _item_file(title: str, parent: str | None = None) -> bytes:
     block = {
         "version": 1,
         "now": "Build it.",
         "next": "Ship it.",
         "done_when": "It is shipped.",
-        "record": item_record(
-            title=title, state="open", kind="task", parent=parent, blocked_by=blocked_by
-        ),
+        "record": item_record(title=title, state="open", kind="task", parent=parent),
     }
     body = block_body(render_block(block).removesuffix("\n"), before="Prose.\n\n", after="")
     return body.encode()
@@ -129,55 +127,3 @@ def test_a_state_ref_number_is_no_pull_request_though_an_item_holds_it() -> None
     board = _board_with_one_open_task()
 
     assert board.find_landing(items.item_number(_ITEM_ID)) is None
-
-
-_OTHER_ID = "aco-000003"
-_MISSING_ID = "aco-ffffff"
-_DANGLING_PARENT = f"item {_MISSING_ID} is referenced as a parent but does not exist"
-_DANGLING_BLOCKER = f"item {_ITEM_ID} lists blocker {_MISSING_ID}, which does not exist"
-
-
-@pytest.mark.parametrize(
-    ("parent", "blocked_by", "refusal_starts"),
-    [
-        pytest.param(_MISSING_ID, (), _DANGLING_PARENT, id="missing-parent"),
-        pytest.param(None, (_MISSING_ID,), _DANGLING_BLOCKER, id="missing-blocker"),
-        pytest.param(
-            _OTHER_ID,
-            (),
-            f"item {_OTHER_ID} has a malformed aco block",
-            id="another-malformed-item-as-parent",
-        ),
-        pytest.param(
-            None,
-            (_OTHER_ID,),
-            f"item {_OTHER_ID} has a malformed aco block",
-            id="another-malformed-item-as-blocker",
-        ),
-        pytest.param(
-            _ITEM_ID,
-            (),
-            f"item {_ITEM_ID} has a malformed aco block",
-            id="itself-as-parent",
-        ),
-        pytest.param(
-            None,
-            (_ITEM_ID,),
-            f"item {_ITEM_ID} has a malformed aco block",
-            id="itself-as-blocker",
-        ),
-    ],
-)
-def test_a_repair_naming_an_unresolved_relation_refuses_before_any_write(
-    parent: str | None, blocked_by: tuple[str, ...], refusal_starts: str
-) -> None:
-    """ITEM-40: a repaired `[record]`'s `parent` or `blocked_by` naming a missing item refuses
-    PIN-16/PIN-17's sentence, a malformed one or the item itself the malformed item's own
-    refusal; the board's writer fails any write."""
-    board = _board({f"{_ITEM_ID}.md": _item_file(""), f"{_OTHER_ID}.md": _item_file("")})
-    repair = _item_file("Repaired", parent, blocked_by).decode()
-
-    with pytest.raises(protocol.ClaimError) as refused:
-        board.update_item_body(items.item_number(_ITEM_ID), repair, replacing="")
-
-    assert str(refused.value).startswith(refusal_starts)

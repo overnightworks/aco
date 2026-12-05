@@ -319,6 +319,7 @@ MALFORMED_ID = "aco-3e26d9"
 BLANK_TITLE_DEFECT = "record.title: record.title must be a non-empty string"
 WHOLE_DEFECT = "whole: whole reason must be one bounded non-empty line"
 MALFORMED_NUMBER = items.item_number(MALFORMED_ID)
+OTHER_MALFORMED_ID = "aco-3e26da"
 
 
 # PIN-43: the key's ESC and BEL shown as NEXT-37 escapes them.
@@ -881,15 +882,30 @@ class TestMalformedItem:
                 _malformed_item_refusal(_malformed_block(BLANK_TITLE_DEFECT)),
                 id="itself-as-parent",
             ),
+            pytest.param(
+                item_record(title="Repaired", state="open", kind="task", parent=OTHER_MALFORMED_ID),
+                _malformed_item_refusal(_malformed_block(BLANK_TITLE_DEFECT), OTHER_MALFORMED_ID),
+                id="another-malformed-item-as-parent",
+            ),
+            pytest.param(
+                item_record(
+                    title="Repaired", state="open", kind="task", blocked_by=(MALFORMED_ID,)
+                ),
+                _malformed_item_refusal(_malformed_block(BLANK_TITLE_DEFECT)),
+                id="itself-as-blocker",
+            ),
         ],
     )
     def test_a_repair_whose_record_does_not_resolve_refuses_before_any_write(
         self, record: dict[str, object], refusal: str
     ) -> None:
-        """A repair writes its `[record]` whole, so a relation
+        """ITEM-40: A repair writes its `[record]` whole, so a relation
         that would leave the item unreadable, or a close that skips `item
         close`'s claim guard, refuses; `_UnusedItemWriter` fails any write."""
-        adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
+        adapter = _state_ref_board(
+            _item_files_with_a_malformed_item(_blank_title_item())
+            | {f"{OTHER_MALFORMED_ID}.md": _blank_title_item()}
+        )
 
         repair = _state_ref_body(_CHILD_A_PROJECTION, record)
 
@@ -899,7 +915,7 @@ class TestMalformedItem:
         assert str(refused.value) == refusal
 
     def test_an_edit_adding_a_malformed_blocker_refuses_naming_its_repair(self) -> None:
-        """A blocker naming a malformed item refuses its
+        """ITEM-40: A blocker naming a malformed item refuses its
         repair before any write; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
         edit = _state_ref_body(
@@ -4386,7 +4402,7 @@ class TestCliStateRefForge:
         assert after.blocked_by == ()
         stored = ("state", "parent", "created_at", "kind", "origin", "closed_at")
         assert [getattr(after, f) for f in stored] == [getattr(before, f) for f in stored]
-        assert after.updated_at != before.updated_at
+        assert after.updated_at.startswith(datetime.now(UTC).date().isoformat())
 
     def test_item_edit_sets_blocked_by_and_aco_next_skips_then_frees_it(
         self,
