@@ -155,7 +155,7 @@ def schema_fits(schema: dict[str, Any], value: object) -> bool:
         pytest.param("asked_on", "x2026-12-01y", id="day-inside-other-text"),
         pytest.param("asked_on", "x2026-12-01", id="day-with-a-prefix"),
         pytest.param("asked_on", 20261201, id="day-a-number"),
-        pytest.param("asked_on", "٢٠٢٦-١٢-٠٥", id="day-in-arabic-indic-digits"),
+        pytest.param("asked_on", "\u0662\u0660\u0662\u0666-\u0661\u0662-\u0660\u0665", id="day-in-arabic-indic-digits"),
     ],
 )
 def test_the_ask_arguments_schema_refuses_the_scalars_the_arguments_refuse(
