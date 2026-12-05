@@ -72,8 +72,8 @@ def serve_item(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, scenario: Scenar
 def test_a_hash_item_show_printed_lets_item_edit_replace_the_body(
     serve_item: ServeItem, scenario: Scenario, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: ITEM-70, ITEM-71 -- the edit prints `EDITED` and, under `--json`, the hash of the
-    written body, which is the one a later `item show --json` prints for it."""
+    """Spec: ITEM-15, ITEM-70, ITEM-71 -- the edit prints `EDITED` and, under `--json`, the hash
+    of the written body, which is the one a later `item show --json` prints for it."""
     client = serve_item()
     arguments = edit_with_base(scenario.argument, capsys)
 
