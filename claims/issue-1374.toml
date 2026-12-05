@@ -1,0 +1,7 @@
+claim_id = "781d82a845994cf597e24611236552b6"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "efa058f281aee6abed2b15b9cb5d04d7708d508c"
+branch = "claude/issue-1374-call-record-survives-rotation"
+scope = ["src/aco/github_calls.py", "tests/test_github_calls.py"]
+opened_commit = "e6851cb489c7a45e4f85563921a89738102fb9c4"
