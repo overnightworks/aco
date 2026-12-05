@@ -1,5 +1,5 @@
 claim_id = "60a5c19ef54d4cc2ae639821a647c98f"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
 role = "builder"
 base = "b44da20256eff26989f1edb2157014e398cdb633"
 branch = "claude/issue-1346-rel-lanrec-land-mcp-and-abrd-citations-p"
