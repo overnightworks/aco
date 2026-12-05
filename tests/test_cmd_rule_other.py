@@ -26,6 +26,8 @@ from option_cards import (
 
 from aco import body
 
+pytestmark = pytest.mark.integration
+
 
 def line_two(rulings_stdout: str) -> dict[str, object]:
     return json.loads(rulings_stdout)["rulings"][0]["lines"][1]

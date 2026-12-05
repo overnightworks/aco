@@ -20,6 +20,8 @@ from store_fixtures import blob, commit_tree, state_ref_tip
 
 from aco import lineage_stamp, protocol, store
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture(autouse=True)
 def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:

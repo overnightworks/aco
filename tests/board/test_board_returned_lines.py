@@ -10,6 +10,9 @@ from aco_board_fixtures import BoardClient
 from board_forge import BoardForge, item_body
 from option_cards import open_option_entry
 
+pytestmark = pytest.mark.integration
+
+
 _RETURNED_ON = date(2026, 10, 27)
 
 

@@ -23,6 +23,9 @@ from aco import inbox, item_step
 from aco.board.ports import CardChanged, CardCheck, DecisionResult, StepCheck
 from aco.board.server import LOOPBACK_HOST
 
+pytestmark = pytest.mark.integration
+
+
 _REQUEST_EVENT = "request.ended"
 _FAILURE_EVENT = "request_handling.failed"
 _HEADERS = b" HTTP/1.1\r\nHost: x\r\n"

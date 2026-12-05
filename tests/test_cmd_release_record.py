@@ -18,6 +18,9 @@ from lane_record_fixtures import (
 )
 from store_fixtures import lane_trailers, state_ref_tip
 
+pytestmark = pytest.mark.integration
+
+
 LANE_RECORD_TRAILERS_WITHOUT_MISSES = tuple(
     line for line in LANE_RECORD_TRAILERS if not line.startswith("lane_misses_")
 )

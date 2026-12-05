@@ -18,6 +18,8 @@ from store_fixtures import (
 from aco import cli as issue_claim
 from aco import protocol, store
 
+pytestmark = pytest.mark.integration
+
 
 def _push_hand_edited_claims(
     worktree: Path, remote: Path, claim_names: list[str], **edited_fields: str

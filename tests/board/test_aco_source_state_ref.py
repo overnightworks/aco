@@ -31,6 +31,9 @@ from aco import body, cli, decide, expectation_grammar, items, protocol, session
 from aco.board.aco_source import RECORDING_LACKING
 from aco.board.board import LINE_CHANGED
 
+pytestmark = pytest.mark.integration
+
+
 _FIRST_ID, _SECOND_ID = "aco-000001", "aco-000002"
 _FIRST, _SECOND = items.item_number(_FIRST_ID), items.item_number(_SECOND_ID)
 _QUESTION = "Bleibt der Song offen?"

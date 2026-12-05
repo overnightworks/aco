@@ -20,6 +20,9 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import protocol
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK = "refs/remotes/origin/main"
 STORAGES = pytest.mark.parametrize(
     ("pin", "label"),

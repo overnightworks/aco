@@ -13,6 +13,9 @@ from rate_limit_fixtures import REST_REFUSAL
 
 from aco import forge, github, github_paging
 
+pytestmark = pytest.mark.imports_adapter
+
+
 REPOSITORY = github.repository_id("example/agent-coordination")
 LISTING = f"repos/{REPOSITORY}/issues?per_page=100"
 FIRST_ISSUES = "issues?state=open&per_page=100"

@@ -14,6 +14,9 @@ from fake_quality import Door, OnInterrupt, install, run_attached_on_a_cap_clock
 
 from aco import process
 
+pytestmark = pytest.mark.integration
+
+
 COMMAND = ["quality", "merge", "example/repository#12", "--head", "a" * 40]
 NEVER = 120.0
 INTERRUPT_AFTER = 0.8

@@ -6,6 +6,8 @@ from board_fixtures import block_body, ruled_expectation
 from aco import card_picture
 from aco.body import BodyReadState, ContractDefect, parse_body, render_block
 
+pytestmark = pytest.mark.imports_adapter
+
 
 @pytest.mark.parametrize(
     ("picture", "match"),

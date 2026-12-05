@@ -14,7 +14,7 @@ from aco import repositories
 
 _REMOTE = "https://github.com/owner/project"
 
-pytestmark = pytest.mark.usefixtures("isolated_global_git_config")
+pytestmark = [pytest.mark.usefixtures("isolated_global_git_config"), pytest.mark.integration]
 
 
 def _labels(discovery: repositories.Discovery) -> list[str]:

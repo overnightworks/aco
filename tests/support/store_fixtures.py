@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import tomllib
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict, Unpack
@@ -352,6 +352,53 @@ def fake_object_id(seed: str) -> protocol.ObjectId:
     """A well-formed 40-character git object id, deterministic in `seed`: only its shape,
     never its content-addressing, matters to a test that never pushes it through real git."""
     return protocol.ObjectId(hashlib.sha1(seed.encode(), usedforsecurity=False).hexdigest())
+
+
+class UnusedItemWriter:
+    """`ItemWriter` for a test that only ever reads: any write reaching it is
+    the test's own defect, not a behaviour under test, so it fails loud by
+    name rather than silently succeeding at plumbing nothing asked for."""
+
+    def write_item(
+        self,
+        item_id: str,
+        *,
+        expected: protocol.ObjectId | None,
+        content: bytes,
+        store_expected: Mapping[str, protocol.ObjectId] | None,
+        parent_pin: protocol.ItemPin | None,
+    ) -> protocol.ObjectId:
+        del expected, content, store_expected, parent_pin
+        raise AssertionError(f"unexpected write to item {item_id}")
+
+    def close_item(
+        self,
+        item_id: str,
+        *,
+        number: int,
+        expected: protocol.ObjectId,
+        content: bytes,
+        store_expected: Mapping[str, protocol.ObjectId] | None,
+    ) -> protocol.ObjectId:
+        del number
+        return self.write_item(
+            item_id,
+            expected=expected,
+            content=content,
+            store_expected=store_expected,
+            parent_pin=None,
+        )
+
+
+def item_oids(item_files: Mapping[str, bytes]) -> dict[str, protocol.ObjectId]:
+    """Fabricated oids keyed as `store` keys `ClaimState.items`: only the
+    file names that name an item."""
+    named = {filename: protocol.item_id_of_filename(filename) for filename in item_files}
+    return {
+        item_id: fake_object_id(filename)
+        for filename, item_id in named.items()
+        if item_id is not None
+    }
 
 
 class RecordFields(TypedDict, total=False):

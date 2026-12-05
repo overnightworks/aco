@@ -1,9 +1,7 @@
 """`refs/aco/state` store behaviour: the git transport `bootstrap` exercises.
 
 Every test here drives real git subprocesses against a local bare repository
-standing in for the canonical remote -- this module's whole job is git
-transport, so its tests are the thin integration layer the coding
-conventions reserve for exactly that, never a re-implementation of git
+standing in for the canonical remote, never a re-implementation of git
 semantics in Python.
 """
 
@@ -54,6 +52,8 @@ from store_fixtures import (
 
 from aco import cli as issue_claim
 from aco import github, lineage_stamp, process, protocol, state_files, state_history, store
+
+pytestmark = pytest.mark.integration
 
 # `schema.toml`'s content one version below `SUPPORTED_STATE_SCHEMA_VERSION`
 # (2, which added the `items/` directory): unsupported for the same reason
@@ -219,36 +219,6 @@ def test_bootstrap_writes_the_same_tree_while_git_traces_to_stderr(
 
     assert state_ref_tip(bare_remote) == tip
     assert _tree_entries(bare_remote, tip) == {"schema.toml": "version = 2\n"}
-
-
-def test_hash_blob_returns_the_object_id_git_prints_on_stdout_while_tracing(
-    worktree: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    content = b"claim state"
-    expected = (
-        subprocess.run(
-            ["git", "-C", str(worktree), "hash-object", "--stdin"],
-            input=content,
-            check=True,
-            capture_output=True,
-        )
-        .stdout.decode()
-        .strip()
-    )
-    monkeypatch.setenv("GIT_TRACE", "1")
-
-    assert store.hash_blob(worktree, content) == expected
-
-
-def test_a_failing_hash_object_reports_the_stderr_git_wrote(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("LC_ALL", "C")
-    outside_any_repository = tmp_path / "plain"
-    outside_any_repository.mkdir()
-
-    with pytest.raises(protocol.ClaimError, match="not a git repository"):
-        store.hash_blob(outside_any_repository, b"claim state")
 
 
 def test_bootstrap_is_a_no_op_read_when_the_ref_already_holds_state(

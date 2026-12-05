@@ -22,6 +22,9 @@ from cli_fixtures import CliRun, real_git, run_cli
 from aco import checkout, protocol, recurring_audit
 from aco.recurring_audit import Reason
 
+pytestmark = pytest.mark.integration
+
+
 FOREIGN_SHA = "b" * 40
 TOP_WORK_LINES = (
     "#11 score -10: Top work\nNext: Claim #11.\n"

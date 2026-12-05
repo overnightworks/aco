@@ -8,6 +8,9 @@ from board_fixtures import REPOSITORY
 
 from aco import forge, github
 
+pytestmark = pytest.mark.integration
+
+
 _LABEL = "needs-operator"
 
 

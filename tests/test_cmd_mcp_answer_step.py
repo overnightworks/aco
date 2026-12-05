@@ -24,7 +24,10 @@ _WRITES = (
 )
 
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+    pytest.mark.integration,
+]
 
 
 def _put_step(here: board_forge.BoardForge, table: dict[str, str] = _YES_NO_STEP) -> None:

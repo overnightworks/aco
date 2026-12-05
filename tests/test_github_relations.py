@@ -14,6 +14,9 @@ from rate_limit_fixtures import GRAPHQL_REFUSAL
 
 from aco import forge, github, github_graphql, workboard
 
+pytestmark = pytest.mark.imports_adapter
+
+
 REPOSITORY = "example/agent-coordination"
 OTHER = "example/elsewhere"
 NUMBER = 72

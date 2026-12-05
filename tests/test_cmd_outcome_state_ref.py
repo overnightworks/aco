@@ -25,6 +25,9 @@ from store_fixtures import SeedItem, stored_item_file
 
 from aco import item_attempt
 
+pytestmark = pytest.mark.integration
+
+
 ITEM_ID = "aco-000001"
 OPEN_ATTEMPT = state_ref_attempt_file(OPEN_TABLE)
 CLOSED_ATTEMPT = state_ref_attempt_file(OPEN_TABLE, closed=True)

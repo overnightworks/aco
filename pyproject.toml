@@ -49,6 +49,10 @@ testpaths = ["tests"]
 # so a test module run from outside tests/ with this file is guarded too.
 pythonpath = ["tests", "tests/support", "scripts"]
 addopts = ["-p", "network_guard", "--durations=0", "--durations-min=1"]
+markers = [
+    "integration: the test module reaches a module that runs a command (git, gh or another program) through an adapter",
+    "imports_adapter: a core test module that still imports an adapter, counted in quality/baseline.toml",
+]
 
 [tool.coverage.run]
 branch = true
@@ -291,6 +295,89 @@ ignore_imports = [
     "aco.store -> aco.process",
     "aco.mcp_relay -> aco.process",
     "aco.cmd_land_door -> aco.process",
+]
+
+[[tool.importlinter.contracts]]
+id = "core-imports-no-adapter"
+name = "The core imports no adapter"
+type = "forbidden"
+# The core is every module that reaches no module that runs a command (git, gh
+# or another program) through an adapter, so its unit tests start no process;
+# quality's adapter-import and integration-marker rules read this split by its
+# id. A file owner is no adapter: its tests use a temporary directory.
+# `__main__` loads `cli` by name, which the import graph cannot see, and the
+# `aco.board` package holds its adapter-bound `aco_source`.
+source_modules = [
+    "aco.board.static",
+    "aco.board_caller",
+    "aco.board_priority",
+    "aco.body",
+    "aco.body_fence",
+    "aco.body_outside",
+    "aco.body_planned",
+    "aco.card_contract",
+    "aco.card_picture",
+    "aco.card_rules",
+    "aco.claim_conflicts",
+    "aco.claim_json",
+    "aco.cmd_land_checks",
+    "aco.container_verdict",
+    "aco.earlier_rulings",
+    "aco.expectation_grammar",
+    "aco.expectations",
+    "aco.file_lock",
+    "aco.forge",
+    "aco.github_actions",
+    "aco.github_body_check",
+    "aco.github_body_write",
+    "aco.github_calls",
+    "aco.github_failure",
+    "aco.github_graphql",
+    "aco.github_head",
+    "aco.github_issue_payload",
+    "aco.github_merge_queue",
+    "aco.github_paging",
+    "aco.github_probe",
+    "aco.github_pull_requests",
+    "aco.github_relations",
+    "aco.github_responses",
+    "aco.github_search",
+    "aco.installed_code",
+    "aco.item_attempt",
+    "aco.item_caller",
+    "aco.item_handover",
+    "aco.item_quote",
+    "aco.item_said_twice",
+    "aco.item_step",
+    "aco.item_tables",
+    "aco.item_wait",
+    "aco.items",
+    "aco.lineage_stamp",
+    "aco.mcp_server",
+    "aco.mcp_tools",
+    "aco.protocol",
+    "aco.recordings",
+    "aco.recurring_audit",
+    "aco.refusal_text",
+    "aco.report",
+    "aco.routing_line",
+    "aco.rulings",
+    "aco.state_files",
+    "aco.terminal",
+    "aco.toml_text",
+    "aco.trunk_message",
+    "aco.usage",
+    "aco.whole_file",
+    "aco.wide_scope",
+    "aco.workboard",
+    "aco.worktree_list",
+]
+forbidden_modules = [
+    "aco.checkout",
+    "aco.github",
+    "aco.process",
+    "aco.state_board",
+    "aco.store",
 ]
 
 [tool.pyright]

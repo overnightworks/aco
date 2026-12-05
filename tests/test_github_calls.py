@@ -24,6 +24,9 @@ from aco import (
     protocol,
 )
 
+pytestmark = pytest.mark.imports_adapter
+
+
 REPOSITORY = "example/agent-coordination"
 ANOTHER_REPOSITORY = "example/other"
 READ = ["gh", "api", f"repos/{REPOSITORY}"]

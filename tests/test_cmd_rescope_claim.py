@@ -35,6 +35,9 @@ from store_fixtures import state_ref_tip
 
 from aco import checkout, protocol, store
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 NEW_FILE = "src/new.py"

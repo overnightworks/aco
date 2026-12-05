@@ -14,6 +14,9 @@ from adoption_world import (
 )
 from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, stub_one_git_call
 
+pytestmark = pytest.mark.integration
+
+
 PEER_BRANCH = "claude/issue-9-lock"
 TRUNK = "refs/remotes/origin/main"
 

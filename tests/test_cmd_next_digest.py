@@ -29,6 +29,9 @@ from lane_record_runs_world import (
 from aco import checkout, forge, protocol, store, workboard
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
+
 FIRST_RUN = "run-1"
 MERGED_AT = "2026-08-20T00:00:00Z"
 TRUNK_CHECK = "quality / verdict"

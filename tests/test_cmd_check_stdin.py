@@ -24,6 +24,8 @@ from cli_fixtures import (
 
 from aco import body, process, report, store
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def tracked_default_pin(clone: Path) -> Path:

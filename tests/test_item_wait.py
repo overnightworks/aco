@@ -9,6 +9,9 @@ from cli_fixtures import run_cli
 
 from aco import body, item_wait
 
+pytestmark = pytest.mark.imports_adapter
+
+
 SINCE = date(2026, 11, 1)
 DEADLINE = date(2026, 12, 1)
 

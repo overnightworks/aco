@@ -12,6 +12,8 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import protocol, workboard
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture(autouse=True)
 def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:

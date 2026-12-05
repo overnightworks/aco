@@ -22,6 +22,9 @@ from cli_fixtures import forbid_forge_resolution, set_agent_identity_env
 from aco import checkout, protocol
 from aco import cli as issue_claim
 
+pytestmark = pytest.mark.integration
+
+
 TRUNK_FILES = ("src/widget.py", "docs/PRODUCT.md")
 COMMA_PATH = "docs/report,v2.md"
 JOINED_PATH = "docs/PRODUCT.md,src/widget.py"

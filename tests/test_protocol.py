@@ -26,6 +26,8 @@ from aco.protocol import (
     claims_conflict,
 )
 
+pytestmark = pytest.mark.imports_adapter
+
 
 @pytest.mark.parametrize("bad_issue", [0, -1, True])
 def test_issue_identity_requires_a_positive_integer(bad_issue: int) -> None:

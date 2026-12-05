@@ -8,6 +8,8 @@ from store_fixtures import claim_intent, state_ref_listing
 
 from aco import protocol, store
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("identity", "branch", "entry"),

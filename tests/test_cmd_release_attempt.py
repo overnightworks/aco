@@ -25,6 +25,9 @@ from merged_release import (
 
 from aco import forge, protocol
 
+pytestmark = pytest.mark.integration
+
+
 TRAILER = (f"Work-Item: #{WORK_ITEM_ISSUE}",)
 
 

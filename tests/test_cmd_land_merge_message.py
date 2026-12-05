@@ -20,6 +20,8 @@ from landing_world_parts import landing_listing
 
 from aco import forge, process, protocol, workboard
 
+pytestmark = pytest.mark.integration
+
 
 class TrailerKey(Enum):
     DEFAULT = ""

@@ -32,6 +32,9 @@ from store_fixtures import claim_intent, state_ref_tip
 from aco import checkout, forge, protocol, store
 from aco.workboard import MergeMethod
 
+pytestmark = pytest.mark.integration
+
+
 REMOVED = "removed"
 KEPT_NOT_MERGED = "kept -- not merged into the default branch"
 KEPT_DIRTY = "kept -- dirty"
