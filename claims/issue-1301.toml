@@ -1,7 +1,0 @@
-claim_id = "b3ee8c31373140f3966570ee1b6aed5d"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "051c8ad2af9edb8dabaa232a6b897fab3ec825d3"
-branch = "claude/issue-1301-a-killed-merge-door-names-quality-restor"
-scope = ["docs/specs/land.spec.md", "src/aco/cmd_land_door.py", "tests/test_cmd_land_door.py"]
-opened_commit = "38ce8e3b82adfc98e377e7384d2d43e4fc809f86"
