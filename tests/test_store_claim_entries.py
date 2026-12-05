@@ -9,11 +9,6 @@ from store_fixtures import claim_intent, state_ref_listing
 from aco import protocol, store
 
 
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
-
-
 @pytest.mark.parametrize(
     ("identity", "branch", "entry"),
     [
@@ -32,6 +27,7 @@ def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
 )
 def test_a_claim_lands_as_one_tree_entry_under_its_key(
+    monkeypatch: pytest.MonkeyPatch,
     bare_remote: Path,
     worktree: Path,
     identity: protocol.ClaimIdentity,
@@ -39,6 +35,7 @@ def test_a_claim_lands_as_one_tree_entry_under_its_key(
     entry: str,
 ) -> None:
     """Spec: CLAIM-02, CLAIM-04."""
+    set_git_identity(monkeypatch)
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.commit_transition(
         observed=fresh_observation(worktree, bare_remote),

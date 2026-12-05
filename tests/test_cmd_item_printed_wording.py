@@ -68,6 +68,7 @@ class Row:
     world: World = World.GITHUB
     malformed_item: bool = False
     writes: bool = False
+    unread_stdin: bool = False
 
 
 def refused(sentence: str) -> str:
@@ -86,7 +87,17 @@ ROWS = {
         ("item", "new", "--title", "T", "--origin", "nope"),
         refused("'nope' is not an origin; use forge#n or host/owner/repo#n, e.g. gitlab#42"),
     ),
-    "ITEM-36": Row(("item", "new", "--title", "  "), refused("--title must be a non-empty string")),
+    "ITEM-36": Row(
+        ("item", "new", "--title", "  "),
+        refused("--title must be a non-empty string"),
+        unread_stdin=True,
+    ),
+    "ITEM-36-state-ref": Row(
+        ("item", "new", "--title", "  "),
+        refused("--title must be a non-empty string"),
+        world=World.STATE_REF,
+        unread_stdin=True,
+    ),
     "ITEM-05-absolute": Row(
         (*NEW, "--scope", "/etc/passwd"),
         refused("claim scope must be repository-relative: '/etc/passwd'"),
@@ -127,7 +138,7 @@ ROWS = {
     "ITEM-31": Row(
         (*NEW, "--origin", "gitlab#5"),
         refused('--origin needs storage = "state-ref"'),
-        stdin=PIPED_BODY,
+        unread_stdin=True,
     ),
     "ITEM-34": Row(
         NEW,
@@ -167,7 +178,7 @@ ROWS = {
         status=0,
         stdin=STORED,
     ),
-    "ITEM-22": Row(
+    "size-edit": Row(
         (*EDIT_TASK, *TWICE), stdout=f"EDITED #{TASK_ITEM} size=S\n", status=0, writes=True
     ),
     "ITEM-24": Row(
@@ -336,6 +347,13 @@ def state_ref_items(
     return written
 
 
+class UnreadableStdin:
+    """A stdin any access to fails, so a command that reads it cannot pass unnoticed."""
+
+    def __getattr__(self, name: str) -> object:
+        raise AssertionError(f"stdin was read: {name}")
+
+
 @pytest.mark.parametrize(
     "row", [pytest.param(row, id=name) for name, row in ROWS.items()], indirect=True
 )
@@ -347,15 +365,18 @@ def test_the_command_prints_the_sentence_of_each_row(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: ITEM-05, ITEM-06, ITEM-10, ITEM-22, ITEM-29, ITEM-31, ITEM-34, ITEM-36,
-    ITEM-41, ITEM-59, ITEM-81, ITEM-89 -- each row prints or refuses with its sentence;
-    the case id names the row."""
+    ITEM-41, ITEM-59, ITEM-81, ITEM-89 -- each row prints or refuses with its sentence, and a
+    row that `unread_stdin` marks runs on a stdin any read of fails; the case id names the row."""
     written = request.getfixturevalue(row.world)
     if row.first is not None:
         run_cli(list(row.first), capsys)
     arguments = with_current_base(list(row.arguments), capsys)
     before = written()
 
-    if row.stdin is None:
+    if row.unread_stdin:
+        monkeypatch.setattr("sys.stdin", UnreadableStdin())
+        result = run_cli(arguments, capsys)
+    elif row.stdin is None:
         with devnull_on_stdin(tmp_path) as stdin:
             monkeypatch.setattr("sys.stdin", stdin)
             result = run_cli(arguments, capsys)

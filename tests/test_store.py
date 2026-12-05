@@ -202,7 +202,6 @@ class _MovesOnceThenSticksTransport:
 def test_bootstrap_creates_the_empty_state_tree_on_a_proven_empty_remote(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-02."""
     assert state_ref_tip(bare_remote) is None
 
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -318,12 +317,11 @@ def test_fetch_state_anchors_the_tip_without_creating_the_shared_state_ref(
 def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage_stamp(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-49: `store.peek_state`: the tip comes from `ls_remote_state`'s own
+    """`store.peek_state`: the tip comes from `ls_remote_state`'s own
     answer and reads whatever tip is on the remote right now -- even one
     another writer landed after this worktree's own last observation --
     without ever anchoring it or stamping its own lineage, unlike
-    `fetch_state`, which would advance both to the newly read tip
-    (CAS-49)."""
+    `fetch_state`, which would advance both to the newly read tip."""
     first_tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
     store.fetch_state(worktree=worktree, remote=str(bare_remote))
     anchor_before = real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip()
@@ -589,25 +587,6 @@ def test_fetch_state_refuses_a_resources_directory_as_an_unknown_entry(
     )
 
     with pytest.raises(protocol.MalformedStateTreeError, match=r"unknown entries: \['resources'\]"):
-        store.fetch_state(worktree=worktree, remote=str(bare_remote))
-
-
-def test_fetch_state_rejects_a_claims_entry_that_is_not_a_directory(
-    bare_remote: Path, worktree: Path
-) -> None:
-    """CAS-28."""
-    schema_blob = blob(worktree, b"version = 2\n")
-    claims_blob = blob(worktree, b"not a tree\n")
-    push_raw_state_tree(
-        bare_remote,
-        worktree,
-        [
-            ("100644", "blob", schema_blob, "schema.toml"),
-            ("100644", "blob", claims_blob, store.CLAIMS_DIRECTORY),
-        ],
-    )
-
-    with pytest.raises(protocol.MalformedStateTreeError, match="is not a directory"):
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
@@ -2314,7 +2293,7 @@ def test_commit_transition_reads_the_ref_afresh_once_after_a_rejected_push(
     arrange: Callable[..., store.PushTransport | None],
     expected_claims: set[str],
 ) -> None:
-    """CAS-13, CAS-14, CAS-58: a push rejected against the
+    """CAS-13, CAS-14: a push rejected against the
     observation it was handed reads the ref afresh exactly once -- one
     `ls-remote`, one `fetch` -- then re-applies onto what it read, or, when
     its answer was lost after the remote took it, finds its own

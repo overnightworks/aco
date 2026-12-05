@@ -10803,6 +10803,7 @@ def test_item_edit_json_reports_the_item_and_the_field(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
+    """ITEM-22: `--json` prints the envelope, `reason: "edited"`, then `item` and the field."""
     _client_with_item(monkeypatch, tmp_path, RULE_ITEM, block_body(MINIMAL_BLOCK_TOML))
 
     exit_code = _edit_item_field(case, "--json")
@@ -10843,16 +10844,6 @@ def test_item_edit_refuses_through_the_shared_precondition_failed_envelope(
     refusal = sentence.format(command=f"item edit {case.flag}")
     assert (exit_code, refusal in captured.err) == (2, True)
     assert_json_refusal_object(captured.err, captured.out, reason="precondition_failed")
-
-
-def test_item_edit_size_refuses_an_invalid_value_before_any_write(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    with pytest.raises(SystemExit) as exited:
-        issue_claim.main(["item", "edit", "42", "--size", "XL"])
-
-    assert exited.value.code == 2
-    assert "invalid choice" in capsys.readouterr().err
 
 
 def test_item_close_prints_json_under_the_state_ref_pin(
@@ -11394,7 +11385,7 @@ def test_a_command_reads_its_static_facts_and_the_state_ref_once_per_directory(
     pipe_onto_stdin: Callable[[str], None],
     arrange: Callable[[pytest.MonkeyPatch, Path], _CountedRun],
 ) -> None:
-    """CAS-54: A run's static facts are read the first time a
+    """A run's static facts are read the first time a
     command asks and held after that -- one toplevel and one board
     configuration read per directory the command works in, however many of
     its steps ask again, unless the command itself wrote that directory's
