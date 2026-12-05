@@ -19,6 +19,8 @@ from option_cards import card, item_body, open_option_entry, returned_option_ent
 
 from aco import workboard
 
+pytestmark = pytest.mark.integration
+
 FREE_ITEM = 8
 WAITING_LINE = "waiting on operator: #7"
 

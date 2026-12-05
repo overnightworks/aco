@@ -42,6 +42,8 @@ from store_fixtures import claim_intent
 
 from aco import body, forge, protocol
 
+pytestmark = pytest.mark.integration
+
 WORK_ITEM_BODY = "Work-Item: #72\n\nCloses #72"
 NO_ITEM_BODY = "No-Item: docs\n\nTidy the README."
 FORK = "fork/agent-coordination"

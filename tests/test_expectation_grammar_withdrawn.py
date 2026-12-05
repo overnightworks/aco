@@ -20,6 +20,8 @@ from option_cards import (
 
 from aco import body
 
+pytestmark = pytest.mark.imports_adapter
+
 WITHDRAWN = '[[expectation]]\ntext = "Soll der Song offen bleiben?"\nwithdrawn_on = 2026-10-29\n'
 
 

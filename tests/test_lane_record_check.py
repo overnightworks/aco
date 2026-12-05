@@ -10,6 +10,8 @@ from lane_record_fixtures import lane_record_object
 
 from aco import lane_record_file, report
 
+pytestmark = pytest.mark.integration
+
 MISSING = object()
 
 

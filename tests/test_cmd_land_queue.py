@@ -15,6 +15,8 @@ from queue_forge import LANDS, QueueForge, QueueRead
 
 from aco import cmd_land_queue, forge, github, protocol, store
 
+pytestmark = pytest.mark.integration
+
 NUMBER = 12
 MINUTE = 60.0
 FOREIGN_REPOSITORY = "fork/agent-providers"

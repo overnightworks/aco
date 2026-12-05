@@ -39,6 +39,7 @@ from store_fixtures import RaceOnceTransport, claim_intent, fail_every_state_ref
 from aco import checkout, cmd_claim, forge, github, protocol, store
 from aco.github import GitHubForge
 
+pytestmark = pytest.mark.integration
 # One digit past the 4300 Python refuses to turn into an int.
 OVERLONG_ISSUE_NUMBER = "1" * 4301
 
@@ -140,9 +141,8 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
     arguments: tuple[str, ...],
     assert_message: Callable[[str], None],
 ) -> None:
-    """Spec: OUT-05 (checks, in order) -- a missing or invalid identity from the
-    environment refuses first, before the storage pin and before any forge read, and writes
-    nothing."""
+    """Spec: OUT-05 (checks, in order) -- a missing or invalid identity from the environment
+    refuses first, before the storage pin and before any forge read, and writes nothing."""
     arrange(world, monkeypatch)
     before = world.effects()
 
@@ -443,8 +443,8 @@ def test_adopt_cuts_an_overlong_refusal_to_one_line_of_200_characters(
 
 
 def _list_four_files(world: AdoptionWorld) -> None:
-    """Four paths pass the listing's checks and are refused only at the claim
-    check, after both fetches (cell 14)."""
+    """Four paths pass the listing's checks and are refused only at the claim check, after both
+    fetches (cell 14)."""
     _list_files_named(4)(world)
 
 

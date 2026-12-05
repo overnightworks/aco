@@ -11,6 +11,8 @@ from option_cards import RETURNED_ON, YES_NO_LINE, card, card_body, item_body, r
 
 from aco import workboard
 
+pytestmark = pytest.mark.integration
+
 NOT_RETURNED_LINE = card()
 
 

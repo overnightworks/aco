@@ -17,6 +17,8 @@ from rate_limit_fixtures import REST_REFUSAL
 
 from aco import forge, github, github_calls, github_probe, github_responses
 
+pytestmark = pytest.mark.integration
+
 REPOSITORY = github.repository_id("example/agent-coordination")
 DEFAULT_BRANCH_READ = f"repos/{REPOSITORY}"
 SIBLING_READ = f"repos/{REPOSITORY}/issues/7"

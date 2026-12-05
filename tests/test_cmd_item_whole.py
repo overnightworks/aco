@@ -17,6 +17,8 @@ from claim_worktrees import (
 from cli_fixtures import run_cli
 from store_fixtures import state_ref_tip
 
+pytestmark = pytest.mark.integration
+
 BOUND_SENTENCE = "whole reason must be one bounded non-empty line"
 LONG_WHOLE = "x" * 513
 

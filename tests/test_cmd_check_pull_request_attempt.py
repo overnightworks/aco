@@ -28,6 +28,8 @@ from option_cards import open_option_entry
 from aco import workboard
 from aco.body import ItemKind
 
+pytestmark = pytest.mark.integration
+
 LAST_CHILD = "Work-Item: #72\n\nCloses #72"
 CLOSES_ITEM_AND_PARENT = f"Work-Item: #72\n\nCloses #72\nCloses #{PARENT_ISSUE}"
 RUNNING_PARENT = (

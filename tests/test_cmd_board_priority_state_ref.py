@@ -12,6 +12,8 @@ from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import items
 
+pytestmark = pytest.mark.integration
+
 FIRST_LABEL = "priority:first"
 OPERATOR_CALLER = '[caller]\nkind = "operator"\n'
 

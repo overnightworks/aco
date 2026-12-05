@@ -1,8 +1,7 @@
-"""Behavior of the GitHub adapter (`aco.github`): `GitHubForge`'s
-reader/writer methods, repository discovery, and the `gh` process boundary it
-wraps. CLI wiring that merely drives a forge through `cli.py` -- including
-tests that build a `GitHubForge` only to hand it to `board_read.build_board`/
-`issue_claim.main` -- stays in `tests/test_cli.py`."""
+"""Behavior of the GitHub adapter (`aco.github`): `GitHubForge`'s reader/writer methods, repository
+discovery, and the `gh` process boundary it wraps. CLI wiring that merely drives a forge through
+`cli.py` -- including `GitHubForge` handed to `board_read.build_board`/`issue_claim.main` -- stays
+in `tests/test_cli.py`."""
 
 import base64
 import dataclasses
@@ -34,6 +33,7 @@ from aco.body import ItemKind
 from aco.github_actions import CHECK_RUNS_JQ
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
 GitHubForge = github.GitHubForge
 
 

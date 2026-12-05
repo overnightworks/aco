@@ -24,6 +24,8 @@ from queue_forge import LANDS, QueueForge
 
 from aco import cmd_land_queue, forge, protocol
 
+pytestmark = pytest.mark.integration
+
 NUMBER = 12
 LANE_BRANCH = "fix/lane"
 FOREIGN_BODY = "No-Item: fix"

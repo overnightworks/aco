@@ -6,6 +6,8 @@ from github_fixtures import MERGE_COMMIT_SHA
 
 from aco import forge, github, workboard
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("message", "refusal"),

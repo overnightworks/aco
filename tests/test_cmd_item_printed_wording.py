@@ -29,6 +29,8 @@ from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import body, forge, store
 
+pytestmark = pytest.mark.integration
+
 type Written = Callable[[], object]
 
 CONTAINER = 79

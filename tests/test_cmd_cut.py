@@ -15,7 +15,7 @@ from github_fixtures import FakeForge, serve_forge
 from aco import body, forge, workboard
 from aco.workboard import IssueReference, ParentIssue
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("github_world")]
 
 
 class ForgeEvent(Enum):

@@ -20,6 +20,8 @@ from aco import workboard
 from aco.body import ContractDefect, ItemKind, Storage
 from aco.workboard import BoardConfig, CloseContainerAction, ContainerProgress
 
+pytestmark = pytest.mark.imports_adapter
+
 CONTAINER = 243
 NOW = datetime(2026, 8, 21, tzinfo=UTC)
 

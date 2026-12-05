@@ -18,6 +18,8 @@ from store_fixtures import refuse_every_state_write
 from aco import checkout, forge, store, workboard
 from aco import cli as issue_claim
 
+pytestmark = pytest.mark.integration
+
 _BRANCH = "codex/issue-314-fresh-slug-title"
 
 

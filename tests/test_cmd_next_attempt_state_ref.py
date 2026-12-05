@@ -8,6 +8,8 @@ from attempt_tables import ENDED_TABLE, OPEN_TABLE, state_ref_attempt_file
 from cli_fixtures import run_cli, set_git_identity
 from store_fixtures import seed_state_ref_checkout
 
+pytestmark = pytest.mark.integration
+
 RUNNING_PHRASE = (
     "an attempt without its outcome: record it with aco outcome once it ended; "
     "while it runs, its work goes on a child or another item"

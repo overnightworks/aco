@@ -14,6 +14,8 @@ from option_cards import card, ruled_card
 from aco import body, decide, forge, item_step, item_wait, protocol, workboard
 from aco.session import RunContext
 
+pytestmark = pytest.mark.integration
+
 NUMBER = 90
 STEP = "Rotate the deploy key."
 TODAY = date(2026, 11, 8)

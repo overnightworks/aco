@@ -27,7 +27,10 @@ _WRITES = (
 )
 
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+]
 
 
 def _inbox_line(request_id: int) -> str:

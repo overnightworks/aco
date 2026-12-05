@@ -20,6 +20,8 @@ from claim_worktrees import (
     start,
 )
 
+pytestmark = pytest.mark.integration
+
 WIDE_SCOPE = ["a.py", "b.py", "c.py", "d.py"]
 BOUND_SENTENCE = "whole reason must be one bounded non-empty line"
 WIDE_REFUSAL = "scope is wide: 4 paths exceeds three; pass --whole REASON or set whole in the body"

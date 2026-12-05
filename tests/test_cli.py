@@ -139,6 +139,8 @@ from aco.workboard import (
     TrunkWorkItemClassification,
 )
 
+pytestmark = pytest.mark.integration
+
 GitHubForge = github.GitHubForge
 
 # Captured before the autouse `_stub_trunk` fixture (below) ever
@@ -449,9 +451,9 @@ def test_board_json_pins_the_raw_envelope_text_for_a_single_item(
 def test_board_projects_with_no_state_ref_bootstrapped_at_all(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A repository that has never bootstrapped `refs/aco/state` still boards
-    cleanly: `board_read.claim_ages` reads a missing ref as empty rather than
-    crashing, so no claim ages are read at all."""
+    """A repository that has never bootstrapped `refs/aco/state` still boards cleanly:
+    `board_read.claim_ages` reads a missing ref as empty rather than crashing, so no claim ages
+    are read at all."""
     _single_item_board_environment(monkeypatch, tmp_path)
     _patch_store_write(monkeypatch, tip=None)
 
@@ -463,10 +465,9 @@ def test_board_projects_with_no_state_ref_bootstrapped_at_all(
 def test_board_reports_requests_equal_to_the_adapters_own_invocation_count(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], empty_checkout: Path
 ) -> None:
-    """`observed` is the fixture's own independent tally of every
-    `gh` call the injected `run` actually received -- never read from the
-    counter under test -- so a matching `requests` field is real evidence,
-    not a tautology."""
+    """`observed` is the fixture's own independent tally of every `gh` call the injected `run`
+    actually received -- never read from the counter under test -- so a matching `requests` field
+    is real evidence, not a tautology."""
     observed = _board_fixture_environment(monkeypatch)
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
@@ -487,11 +488,10 @@ def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
 def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a_pull_request(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """LAND-01, LAND-42, LAND-51: A trunk commit's own `Work-Item:` trailer lands an
-    item even when no merged pull request body names it -- `landed_references`
-    unions the trunk-derived set (`entry.item` of each
-    `BoardBuildInputs.trunk_landing_items` entry) with the PR-derived one -- and
-    the trailer alone never puts the open item into `recovery`."""
+    """LAND-01, LAND-42, LAND-51: A trunk commit's own `Work-Item:` trailer lands an item even when
+    no merged pull request body names it -- `landed_references` unions the trunk-derived set
+    (`entry.item` of each `BoardBuildInputs.trunk_landing_items` entry) with the PR-derived one --
+    and the trailer alone never puts the open item into `recovery`."""
     _single_item_board_environment(monkeypatch, tmp_path)
     monkeypatch.setattr(
         checkout,

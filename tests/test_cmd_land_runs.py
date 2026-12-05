@@ -39,6 +39,8 @@ from store_fixtures import claim_intent
 
 from aco import cmd_land_queue, forge, lane_runs, protocol, store
 
+pytestmark = pytest.mark.integration
+
 BRANCH = "codex/issue-72-claims"
 RELEASE_AGAIN = ["release", "72", "--merged", "12", "--branch", BRANCH]
 WAITING = "waiting for pull request #12 in the merge queue\n"

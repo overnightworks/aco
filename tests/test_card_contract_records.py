@@ -10,6 +10,8 @@ from option_cards import GOLDEN_CARD_HASH, ask_card, option_changed
 
 from aco.card_contract import AskAnswer, AskArguments, CardContractError
 
+pytestmark = pytest.mark.imports_adapter
+
 ASKED_BY_SENTENCE = "asked_by must be one unpadded non-empty line of at most 512 characters"
 ASKED_ON_SENTENCE = "asked_on must be a date written YYYY-MM-DD"
 HASH_SENTENCE = "card_hash must be sha256: followed by 64 lowercase hex digits"

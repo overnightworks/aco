@@ -13,6 +13,8 @@ from merged_release import adopt_state_ref_storage, arrange_merged_pull_request,
 from aco import items, protocol
 from aco.workboard import Issue
 
+pytestmark = pytest.mark.integration
+
 FIRST_LABEL = "priority:first"
 PLAIN, LABELLED = 80, 81
 Arrangement = tuple[list[str], str]

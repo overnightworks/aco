@@ -7,6 +7,8 @@ import pytest
 
 from aco import cli
 
+pytestmark = pytest.mark.integration
+
 _REFUSED_USAGE_STATUS = 2
 
 

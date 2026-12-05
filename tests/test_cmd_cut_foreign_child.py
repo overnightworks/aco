@@ -9,6 +9,8 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import forge, workboard
 
+pytestmark = pytest.mark.integration
+
 CONTAINER = 79
 FOREIGN_NUMBER = 950
 SLICE_TITLE = "Slice A"

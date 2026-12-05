@@ -8,6 +8,8 @@ from store_fixtures import UNRESOLVABLE_OBJECT_ID, fail_git_subprocesses_carryin
 
 from aco import process, protocol, store
 
+pytestmark = pytest.mark.integration
+
 
 def test_bootstrap_fails_loud_when_a_plumbing_write_exits_nonzero(
     monkeypatch: pytest.MonkeyPatch, bare_remote: Path, worktree: Path

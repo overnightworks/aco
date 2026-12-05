@@ -29,6 +29,8 @@ from aco import card_contract, expectation_grammar
 from aco.card_contract import AskArguments, CardContractError
 from aco.expectations import ExpectationCardDefectError, ask_line
 
+pytestmark = pytest.mark.imports_adapter
+
 ASKED_DAY = date(2026, 12, 1)
 BODY_PREFIX = "body malformed: "
 

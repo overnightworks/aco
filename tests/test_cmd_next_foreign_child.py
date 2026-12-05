@@ -8,6 +8,8 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import workboard
 
+pytestmark = pytest.mark.integration
+
 CONTAINER = 243
 LOCAL_CHILD = 244
 FOREIGN_REPOSITORY = "other/repo"

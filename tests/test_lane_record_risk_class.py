@@ -6,6 +6,8 @@ from lane_record_runs_world import record_stating
 
 from aco import lane_record_file, protocol
 
+pytestmark = pytest.mark.integration
+
 REVIEWED = "a" * 40
 APPROVAL = [{"stage": "review", "verdict": "approve", "sha": REVIEWED}]
 NO_VERDICT = "the lane record states no review or gate verdict, so it judged no head to land"

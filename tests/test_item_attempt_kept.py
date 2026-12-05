@@ -14,6 +14,8 @@ from option_cards import (
 
 from aco import body, item_attempt
 
+pytestmark = pytest.mark.imports_adapter
+
 WITHDRAWN_LINE = '[[expectation]]\ntext = "Alt"\nwithdrawn_on = 2026-10-01\n'
 BOARD_LETTER = ruled_card()
 BOARD_OTHER = other_card(('via = "chat"', 'via = "board"'))

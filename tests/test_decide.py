@@ -27,6 +27,8 @@ from option_cards import (
 from aco import body, body_fence, decide, expectations, forge, protocol, repositories
 from aco.session import RunContext
 
+pytestmark = pytest.mark.integration
+
 TODAY = date(2026, 10, 29)
 TITLE = "Entscheidung"
 STORAGE_PINS = [

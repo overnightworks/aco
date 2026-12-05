@@ -40,7 +40,7 @@ CONTAINERS = (20, 22, 24)
 BLOCKED = (30, 31, 32)
 PULL_REQUEST = workboard.PullRequest(9, "Change", "Closes #50", "branch")
 
-pytestmark = pytest.mark.usefixtures("frozen_wait_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 def board_with_children_and_dependencies() -> FakeForge:

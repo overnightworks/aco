@@ -24,6 +24,8 @@ from option_cards import (
 from aco import board_read, body, forge, github, store
 from aco.expectation_grammar import WITHDRAWN_ON
 
+pytestmark = pytest.mark.integration
+
 WITHDRAWN_LINE = '[[expectation]]\ntext = "Zurück"\nwithdrawn_on = 2026-08-01\n'
 
 

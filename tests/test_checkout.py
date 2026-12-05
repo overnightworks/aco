@@ -1,11 +1,9 @@
-"""Direct `checkout.py` behavior: remote/worktree/branch validation, the
-`git_output` boundary and its `directory`, `resolve_path_checkout`
-(the path-based checkout resolver `rescope` uses), dirty-path
-reading, `versioned_paths`, trunk landings, and remote-location parsing.
-`validate_checkout` -- the precondition every `claim` call site in `cli.py`
-uses -- is exercised directly. Tests that drive these through
-`issue_claim.main([...])` stay in `tests/test_cli.py` as CLI-wiring behavior,
-except `claim`'s and `rescope`'s own proofs of the checkout they judge."""
+"""Direct `checkout.py` behavior: remote/worktree/branch validation, the `git_output` boundary and
+its `directory`, `resolve_path_checkout` (the path-based checkout resolver `rescope` uses),
+dirty-path reading, `versioned_paths`, trunk landings, and remote-location parsing.
+`validate_checkout` -- the precondition every `claim` call site in `cli.py` uses -- is exercised
+directly. Tests that drive these through `issue_claim.main([...])` stay in `tests/test_cli.py` as
+CLI-wiring behavior, except `claim`'s and `rescope`'s own proofs of the checkout they judge."""
 
 import dataclasses
 import os
@@ -36,6 +34,8 @@ from cli_fixtures import (
 from aco import checkout, process, store, workboard
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
+
+pytestmark = pytest.mark.integration
 
 _LIVE_VERSIONED_PATHS = checkout.versioned_paths
 _LIVE_TRUNK_LANDINGS = checkout.trunk_landings

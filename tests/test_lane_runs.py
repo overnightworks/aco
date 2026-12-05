@@ -11,6 +11,8 @@ from lane_record_fixtures import lane_record_object
 from aco import lane_record_file, lane_runs
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
 FIRST_TIP = "1" * 40
 SECOND_TIP = "2" * 40
 LABEL = "#42"

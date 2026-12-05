@@ -21,6 +21,8 @@ from store_fixtures import claim_intent, refuse_every_state_write
 
 from aco import checkout, protocol, store
 
+pytestmark = pytest.mark.integration
+
 LANE = "fix/tidy-readme"
 LANE_DIRECTORY = "fix-tidy-readme"
 CLAIMED_LINE = re.compile(rf"CLAIMED lane {LANE}: [0-9a-f]{{32}}")

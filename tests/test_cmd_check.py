@@ -23,6 +23,8 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone, sta
 from aco import forge, github, protocol, workboard
 from aco.github import GitHubForge
 
+pytestmark = pytest.mark.integration
+
 ISSUE = 81
 Flags = list[str]
 IN_BOTH_FORMS = pytest.mark.parametrize("flags", [[], ["--json"]], ids=["text", "json"])

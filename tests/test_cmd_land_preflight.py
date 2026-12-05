@@ -20,6 +20,8 @@ from store_fixtures import publish_claims_from_a_second_clone
 
 from aco import cli, cmd_land, forge, protocol
 
+pytestmark = pytest.mark.integration
+
 HEAD_REQUIRED = "aco land needs --head <sha>, the head the reviewers saw: it merges only that state"
 
 

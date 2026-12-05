@@ -20,6 +20,8 @@ from store_fixtures import (
 from aco import body, protocol, store
 from aco.state_board import StateRefBoard
 
+pytestmark = pytest.mark.integration
+
 ITEM_ID = "aco-000001"
 NOT_UTF8 = b"\xff\xfe not utf-8"
 NO_BLOCK = b"prose, no block\n"

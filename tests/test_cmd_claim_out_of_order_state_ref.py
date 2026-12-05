@@ -16,6 +16,8 @@ from store_fixtures import (
 from aco import checkout, items
 from aco import cli as issue_claim
 
+pytestmark = pytest.mark.integration
+
 SCOPE = 'scope = ["src/work.py"]\n'
 
 

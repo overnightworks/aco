@@ -6,6 +6,8 @@ from aco import forge, github, github_body_check, github_graphql
 from aco.github import GitHubForge
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
+
 
 def _revision(
     text: str | None,

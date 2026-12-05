@@ -15,6 +15,8 @@ from mcp_lines import call_line, child_environment, relay_mcp
 
 from aco import mcp_relay, process
 
+pytestmark = pytest.mark.integration
+
 _PING = json.dumps({"jsonrpc": "2.0", "id": 2, "method": "ping"})
 _INITIALIZE = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
 _NOTIFICATION = json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"})

@@ -30,6 +30,8 @@ from aco.lane_record import (
 )
 from aco.routing_line import RoutingLine, RoutingStage
 
+pytestmark = pytest.mark.integration
+
 NOVEMBER = DateRange(date(2026, 11, 1), date(2026, 11, 30))
 
 

@@ -11,6 +11,8 @@ from aco import github
 from aco.github import GitHubForge
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
+
 _PULL_REQUEST_PATH = f"repos/{REPOSITORY}/pulls/57"
 
 

@@ -107,7 +107,7 @@ def group_body(*cards: str) -> str:
     return holding_for_the_operator(open_group_body(*cards))
 
 
-pytestmark = pytest.mark.usefixtures("frozen_wait_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 @pytest.fixture

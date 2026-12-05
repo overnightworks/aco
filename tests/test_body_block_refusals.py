@@ -8,6 +8,8 @@ from option_cards import malformed
 
 from aco import body
 
+pytestmark = pytest.mark.imports_adapter
+
 _LOCAL_DATE = "2026-09-06"
 
 

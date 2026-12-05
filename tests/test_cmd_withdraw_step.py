@@ -21,6 +21,8 @@ from store_fixtures import SeedItem, state_ref_body
 
 from aco import body, forge, protocol, store
 
+pytestmark = pytest.mark.integration
+
 PASTE_STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See it."}
 UNTIL_WAIT = {"until": date(2026, 9, 30), "since": date(2026, 8, 31)}
 LABEL = "needs-operator"

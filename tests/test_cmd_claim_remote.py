@@ -23,6 +23,8 @@ from store_fixtures import state_ref_tip
 from aco import checkout, protocol, store
 from aco import cli as issue_claim
 
+pytestmark = pytest.mark.integration
+
 TRUNK_FILES = ("src/widget.py", "docs/guide.md", "README.md")
 
 

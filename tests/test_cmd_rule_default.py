@@ -17,6 +17,8 @@ from option_cards import (
     shown_hash,
 )
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.usefixtures("github_world")
 class TestRuleDefaultStandsInOnlyForAReversibleChoice:

@@ -30,6 +30,8 @@ from store_fixtures import (
 from aco import process, protocol, session, store
 from aco.state_export import EXPORT_BUNDLE_REF, export_state_bundle
 
+pytestmark = pytest.mark.integration
+
 
 def _bootstrap_output(stdout: str) -> tuple[tuple[str, ...], str | None]:
     lines = tuple(
@@ -326,8 +328,7 @@ def test_reset_plans_or_performs_each_state(
     case: ResetPlan,
 ) -> None:
     """Spec: CAS-39, CAS-41, CAS-43, CAS-44, RESET-01, RESET-02,
-    RESET-03, RESET-09, RESET-12, RESET-14, RESET-15, RESET-16, RESET-17.
-    """
+    RESET-03, RESET-09, RESET-12, RESET-14, RESET-15, RESET-16, RESET-17."""
     freeze_cli_now(monkeypatch)
     tip = case.arrange(clone, bare_remote)
     lineage_before = lineage_observation(clone)
@@ -344,7 +345,6 @@ def test_reset_plans_or_performs_each_state(
         for line in case.lines
     )
     capsys.readouterr()
-
     result = run_cli(arguments, capsys)
     remote = state_ref_tip(bare_remote)
     lines, printed = _bootstrap_output(result.stdout)

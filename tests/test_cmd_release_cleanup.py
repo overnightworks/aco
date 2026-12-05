@@ -41,6 +41,8 @@ from release_cleanup_world import (
 
 from aco import workboard
 
+pytestmark = pytest.mark.integration
+
 PAST_HEAD = CleanupCase(
     intervention=Intervention.COMMIT_BEFORE,
     stdout=PREFIX + "worktree: kept -- not merged into the default branch\n",

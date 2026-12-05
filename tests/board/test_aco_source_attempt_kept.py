@@ -14,6 +14,8 @@ from store_fixtures import SeedItem, state_ref_item_file, stored_item_file
 
 from aco import expectation_grammar, items
 
+pytestmark = pytest.mark.integration
+
 ITEM_ID = "aco-000001"
 SECOND_QUESTION = "Bleibt der Song offen?"
 LINE_ONE_REFUSAL = "attempt.shown.line 1 names no line of this item ruled on the board"

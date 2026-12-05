@@ -17,7 +17,10 @@ from option_cards import GOLDEN_CARD_HASH, open_option_entry
 from aco import body_fence, expectations, forge, repositories
 from aco.board.aco_source import AcoSource
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+]
 
 
 def _record_line(request_id: int = 1, /, **changes: object) -> str:

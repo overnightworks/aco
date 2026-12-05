@@ -11,6 +11,8 @@ from aco import forge, items, protocol, workboard
 from aco.body import render_block
 from aco.state_board import StateRefBoard
 
+pytestmark = pytest.mark.integration
+
 _ITEM_ID = "aco-000002"
 
 

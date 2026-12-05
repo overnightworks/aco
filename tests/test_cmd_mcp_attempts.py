@@ -15,7 +15,10 @@ from store_fixtures import push_item_tree
 
 from aco import github, item_attempt, workboard
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+]
 
 _READ_ATTEMPTS = call_line(1, "read_attempts")
 _LABELLED = (item_attempt.ATTEMPT_LABEL,)

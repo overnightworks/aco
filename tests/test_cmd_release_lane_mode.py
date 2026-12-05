@@ -22,6 +22,8 @@ from store_fixtures import state_ref_tip
 
 from aco import protocol
 
+pytestmark = pytest.mark.integration
+
 TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 DOCS_BRANCH = "docs/x"

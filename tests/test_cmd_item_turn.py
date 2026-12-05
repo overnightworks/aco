@@ -14,7 +14,7 @@ from item_lock_witness import LockWitnessForge, run_second_writer_beside_the_fir
 
 from aco import body, cli, forge
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("github_world")]
 
 ITEM = 72
 SIZE_EDIT = ("--size", "L")

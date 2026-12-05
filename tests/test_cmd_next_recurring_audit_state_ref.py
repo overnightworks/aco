@@ -22,6 +22,8 @@ from aco import items
 from aco.body import render_block
 from aco.recurring_audit import Reason
 
+pytestmark = pytest.mark.integration
+
 LABEL = "audit-scenario"
 NAME = "scenario"
 RUN = "Run the audit skill with its ownership lens."

@@ -32,6 +32,8 @@ from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
 from aco import body, forge, protocol, store, workboard
 
+pytestmark = pytest.mark.integration
+
 
 class CheckoutState(Enum):
     CLEAN = ("", "main\n")
@@ -249,11 +251,9 @@ def assert_refusal(world: ClaimWorld, capsys: pytest.CaptureFixture[str]) -> Non
 
 def toml_error(text: str) -> str:
     """The syntax diagnostic owned by the interpreter for this row's input."""
-    try:
+    with pytest.raises(tomllib.TOMLDecodeError) as caught:
         tomllib.loads(text)
-    except tomllib.TOMLDecodeError as error:
-        return str(error)
-    raise AssertionError(f"{text!r} parses as TOML")
+    return str(caught.value)
 
 
 class TestLandClassification:

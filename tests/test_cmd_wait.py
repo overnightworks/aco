@@ -18,6 +18,8 @@ from wait_fixtures import ITEM, install, open_reference, reads_of, serve_item, s
 
 from aco import body, cmd_wait, forge, github, store
 
+pytestmark = pytest.mark.integration
+
 WITHDRAWN_LINE = '[[expectation]]\ntext = "Zurück"\nwithdrawn_on = 2026-08-01\n'
 DATE = r"\d{4}-\d{2}-\d{2}"
 SLOW_READS_PAUSES = int(cmd_wait.ITEM_READ_SECONDS / cmd_wait.SIGNAL_POLL_SECONDS)

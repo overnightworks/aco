@@ -184,7 +184,7 @@ def board_token_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return isolated_xdg_file(tmp_path, monkeypatch, "XDG_STATE_HOME", "aco", "board-token")
 
 
-pytestmark = pytest.mark.usefixtures("config_file")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("config_file")]
 
 
 def _repos_by_name(board: BoardClient) -> dict[str, dict[str, Any]]:

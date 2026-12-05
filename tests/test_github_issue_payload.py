@@ -17,6 +17,8 @@ from github_pages import (
 from aco import github, workboard
 from aco.forge import ForgeMalformedResponseError
 
+pytestmark = pytest.mark.integration
+
 
 def _item_reference_client(**fields: object) -> github.GitHubForge:
     payload = {

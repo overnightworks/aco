@@ -22,6 +22,8 @@ from option_cards import (
     with_role,
 )
 
+pytestmark = pytest.mark.imports_adapter
+
 ROLE_RULE = "must be one unpadded non-empty line of at most 512 characters"
 NOT_A_ROLE = [malformed(f"{E}.asked_by", f"{E}.asked_by {ROLE_RULE}")]
 

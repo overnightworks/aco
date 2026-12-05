@@ -7,6 +7,8 @@ from store_fixtures import blob, push_raw_state_tree
 
 from aco import protocol, store
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     "directory",

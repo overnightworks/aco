@@ -11,6 +11,8 @@ from github_pages import actions_check, checks_client, other_app_check, workflow
 
 from aco import forge
 
+pytestmark = pytest.mark.integration
+
 RELEASED = "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\n"
 PUSH_SUITE = 501
 MANUAL_SUITE = 502

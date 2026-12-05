@@ -28,6 +28,8 @@ from option_cards import (
 
 from aco import body
 
+pytestmark = pytest.mark.integration
+
 RULED_YES_NO_LINE = '[[expectation]]\ntext = "Alt"\nruling = "no"\nruled_on = 2026-10-01\n'
 ALREADY_WITH_HEAD = "line 2 is already with its head; it comes back once revised"
 CARD_CHANGED = "line 2 changed since its card was shown; show it again and rule what it shows now"

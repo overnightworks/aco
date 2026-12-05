@@ -21,6 +21,8 @@ from store_fixtures import claim_intent
 
 from aco import protocol
 
+pytestmark = pytest.mark.integration
+
 WORK_ITEM_BODY = "Work-Item: #72\n\nCloses #72"
 PEER_BRANCH = "bob/issue-55"
 TRUNK = "refs/remotes/origin/main"

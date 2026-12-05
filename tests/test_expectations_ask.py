@@ -8,6 +8,8 @@ from option_cards import ask_card, card, open_option_entry
 
 from aco import body, expectations
 
+pytestmark = pytest.mark.imports_adapter
+
 ASKED_ON = date(2026, 11, 8)
 
 

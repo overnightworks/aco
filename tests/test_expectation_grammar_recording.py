@@ -22,6 +22,8 @@ from option_cards import (
     shown_hash,
 )
 
+pytestmark = pytest.mark.imports_adapter
+
 DIGEST_FORM = "must be sha256: followed by 64 lowercase hex digits"
 SWAPPED_KEYS = f'rollback = "{ROLLBACK_TEXT}"\nrecording = "{RECORDING_DIGEST}"\n'
 

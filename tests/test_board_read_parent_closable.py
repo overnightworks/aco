@@ -7,6 +7,8 @@ from github_fixtures import WORK_ITEM_ISSUE, FakeForge
 
 from aco import board_read, body, workboard
 
+pytestmark = pytest.mark.integration
+
 PHASE = 79
 TOP_EPIC = 1
 

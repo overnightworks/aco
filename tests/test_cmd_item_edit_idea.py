@@ -15,7 +15,7 @@ from item_lock_witness import LockWitnessForge
 
 from aco import forge, workboard
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("github_world")]
 
 NUMBER = 72
 IDEA_BODY = "An idea in prose.\n"

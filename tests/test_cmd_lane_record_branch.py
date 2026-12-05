@@ -19,6 +19,8 @@ from lane_record_runs_world import (
 
 from aco import cli, usage, workboard
 
+pytestmark = pytest.mark.integration
+
 
 def command_line(
     world: World, command: str, *, item: str | None, branch: str | None, flags: tuple[str, ...] = ()

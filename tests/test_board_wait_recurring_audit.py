@@ -12,6 +12,8 @@ from wait_fixtures import FIRST_PAUSE_AFTER_THE_READ, OTHER_ITEM, Ticks, free_it
 
 from aco import board_wait, cmd_wait, forge, protocol, session
 
+pytestmark = pytest.mark.integration
+
 POLLS_PER_HOUR = int(board_wait.FULL_READ_SECONDS / cmd_wait.SIGNAL_POLL_SECONDS)
 
 

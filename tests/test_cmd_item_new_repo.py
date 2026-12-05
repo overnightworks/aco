@@ -21,7 +21,7 @@ STATE_REF_CONFIG = 'storage = "state-ref"\n'
 BODY = complete_contract("Ship it.")
 
 
-pytestmark = pytest.mark.usefixtures("config_file")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("config_file")]
 
 
 @pytest.fixture

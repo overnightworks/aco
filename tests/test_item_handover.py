@@ -9,6 +9,8 @@ from cli_fixtures import run_cli
 
 from aco import body, item_handover, protocol
 
+pytestmark = pytest.mark.imports_adapter
+
 TAKEN_ON = date(2026, 11, 15)
 RECORD = item_handover.ItemHandover("Ada", "Grace", "The operator restarted every head.", TAKEN_ON)
 RECORD_LINE = (

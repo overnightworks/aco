@@ -1,6 +1,5 @@
-"""Behavioral tests for the pure `aco` block write path `body.py`
-owns (moved from `board.py`): the `expectation_lines`
-projection `rule --line` and `rulings` share. CLI wiring lives in
+"""Behavioral tests for the pure `aco` block write path `body.py` owns (moved from `board.py`):
+the `expectation_lines` projection `rule --line` and `rulings` share. CLI wiring lives in
 `tests/test_cmd_rule.py` for `rule` and `tests/test_cmd_rulings.py` for `rulings`."""
 
 import json
@@ -68,6 +67,7 @@ from aco.expectations import (
 from aco.protocol import ClaimError, ClaimRequest
 from aco.workboard import BoardConfig, ClassificationDefect, NoItemClassification, NoItemKind
 
+pytestmark = pytest.mark.integration
 VALID_SVG_PICTURE = '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"/></svg>'
 RULED_YES_NO_KEYS = 'ruling = "no"\nruled_on = 2026-10-01\n'
 

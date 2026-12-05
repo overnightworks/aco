@@ -9,6 +9,8 @@ from github_fixtures import FakeForge, arrange_follow_up_failures, landed_world
 
 from aco import forge
 
+pytestmark = pytest.mark.integration
+
 RELEASED = "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\n"
 FAILED = forge.CheckRun("quality / verdict", "failure")
 PASSED = forge.CheckRun("lint", forge.CHECK_CONCLUSION_SUCCESS)

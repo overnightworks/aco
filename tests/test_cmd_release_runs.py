@@ -37,6 +37,8 @@ from store_fixtures import state_ref_tip
 from aco import checkout, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
 ROUTING_LINE_TRAILERS = (
     "lane_build: sonnet-5.5/high",
     "lane_fix: none",

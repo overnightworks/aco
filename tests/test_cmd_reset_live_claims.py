@@ -12,6 +12,8 @@ from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
 from aco import checkout, forge, protocol, store
 
+pytestmark = pytest.mark.integration
+
 CLAIMS = (
     (protocol.IssueIdentity(42), "Codex Sol", "codex/issue-42-reset", "claim-42"),
     (protocol.IssueIdentity(43), "Grok Ada", "codex/issue-43-reset", "claim-43"),

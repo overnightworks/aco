@@ -49,6 +49,10 @@ testpaths = ["tests"]
 # so a test module run from outside tests/ with this file is guarded too.
 pythonpath = ["tests", "tests/support", "scripts"]
 addopts = ["-p", "network_guard", "--durations=0", "--durations-min=1"]
+markers = [
+    "integration: tests outside the core that reach an adapter",
+    "imports_adapter: core tests that still reach an adapter, ratcheted in quality/baseline.toml",
+]
 
 [tool.coverage.run]
 branch = true
@@ -292,6 +296,70 @@ ignore_imports = [
     "aco.mcp_relay -> aco.process",
     "aco.cmd_land_door -> aco.process",
 ]
+
+[[tool.importlinter.contracts]]
+id = "core-imports-no-adapter"
+name = "Core modules import no adapter"
+type = "forbidden"
+# Pure domain, protocol, body/card grammar, workboard projection, port, report
+# and MCP protocol modules never reach the forge, state-ref, git or subprocess
+# adapters, directly or transitively.
+source_modules = [
+    "aco.board_caller",
+    "aco.board_priority",
+    "aco.body",
+    "aco.body_fence",
+    "aco.body_outside",
+    "aco.body_planned",
+    "aco.card_contract",
+    "aco.card_picture",
+    "aco.card_rules",
+    "aco.claim_conflicts",
+    "aco.claim_json",
+    "aco.cmd_land_checks",
+    "aco.container_verdict",
+    "aco.earlier_rulings",
+    "aco.expectation_grammar",
+    "aco.expectations",
+    "aco.forge",
+    "aco.item_attempt",
+    "aco.item_caller",
+    "aco.item_handover",
+    "aco.item_quote",
+    "aco.item_said_twice",
+    "aco.item_step",
+    "aco.item_tables",
+    "aco.item_wait",
+    "aco.items",
+    "aco.mcp_server",
+    "aco.mcp_tools",
+    "aco.protocol",
+    "aco.recurring_audit",
+    "aco.refusal_text",
+    "aco.report",
+    "aco.routing_line",
+    "aco.rulings",
+    "aco.state_files",
+    "aco.terminal",
+    "aco.toml_text",
+    "aco.trunk_message",
+    "aco.usage",
+    "aco.wide_scope",
+    "aco.workboard",
+]
+forbidden_modules = [
+    "aco.checkout",
+    "aco.github",
+    "aco.github_calls",
+    "aco.github_probe",
+    "aco.github_responses",
+    "aco.github_search",
+    "aco.process",
+    "aco.state_board",
+    "aco.store",
+]
+allow_indirect_imports = false
+as_packages = false
 
 [tool.pyright]
 extraPaths = ["src", "scripts", "tests/support"]

@@ -13,6 +13,8 @@ from github_pages import api_head, api_pull_request, listing_pages
 
 from aco import forge, github, workboard
 
+pytestmark = pytest.mark.integration
+
 FLOOR = datetime(2026, 11, 1, tzinfo=UTC)
 MERGED = "2026-11-10T10:00:00Z"
 TEST_MERGE_COMMIT_SHA = "b" * 40

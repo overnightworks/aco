@@ -6,6 +6,8 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from aco import body
 from aco.body import BodyReadState, ContractDefect
 
+pytestmark = pytest.mark.imports_adapter
+
 STAMP_DEFECT = ContractDefect(
     "planned_at_first_cut", "planned_at_first_cut must be a positive integer"
 )

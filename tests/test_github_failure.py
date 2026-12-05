@@ -10,6 +10,8 @@ from rate_limit_fixtures import GRAPHQL_REFUSAL, REST_REFUSAL, SECONDARY_REFUSAL
 from aco import forge, github_failure
 from aco.github_failure import Quota
 
+pytestmark = pytest.mark.integration
+
 NOW = int(datetime.now(UTC).timestamp())
 A_MINUTE_AGO = NOW - 60
 AN_HOUR_AHEAD = NOW + 3600

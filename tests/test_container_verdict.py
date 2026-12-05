@@ -17,6 +17,8 @@ from option_cards import open_option_entry, returned_option_entry
 from aco import container_verdict, workboard
 from aco.body import BodyReadState, ItemKind, Storage, parse_body
 
+pytestmark = pytest.mark.imports_adapter
+
 CHILDREN = (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),)
 PARENT = workboard.IssueReference("owner/repo", 5)
 

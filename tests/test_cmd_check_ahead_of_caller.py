@@ -23,6 +23,8 @@ from store_fixtures import claim_intent
 
 from aco import ahead_of_caller, forge, protocol
 
+pytestmark = pytest.mark.integration
+
 LIST_PATH = ahead_of_caller.LIST_PATH
 WORK_ITEM_BODY = "Work-Item: #72\n\nCloses #72"
 LABEL = f"Work-Item: {REPOSITORY}#72"

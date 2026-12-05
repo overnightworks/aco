@@ -29,8 +29,8 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 818
 "tests/test_github.py" = 2237
-"tests/test_state_board.py" = 5694
-"tests/test_store.py" = 3814
+"tests/test_state_board.py" = 5693
+"tests/test_store.py" = 3813
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66
@@ -81,7 +81,7 @@
 
 [function_lines."tests/test_cmd_reset.py"]
 "test_reset_bundle_restores_the_released_history" = 63
-"test_reset_plans_or_performs_each_state" = 70
+"test_reset_plans_or_performs_each_state" = 68
 
 [function_lines."tests/test_cmd_status.py"]
 "check_status" = 91
@@ -99,6 +99,9 @@
 "test_fetch_state_canonicalizes_a_stored_unsorted_scope_without_rewriting_the_ref" = 73
 
 [clones]
+
+[adapter_imports]
+tests = 39
 
 [test_twins]
 "tests/board/test_aco_source.py" = { helpers = 2 }

@@ -18,6 +18,8 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import workboard
 
+pytestmark = pytest.mark.integration
+
 FIRST_LABEL = "priority:first"
 
 Row = tuple[int, str, str | None, int]

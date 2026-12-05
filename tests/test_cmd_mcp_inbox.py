@@ -13,7 +13,10 @@ from discovery_fixtures import repository_with_card, unreadable_checkout
 from mcp_lines import call_line, run_mcp
 from option_cards import open_option_entry
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+]
 
 _ROTATE = {**OPERATOR_WAIT, "operator": "Rotate the key."}
 _STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}

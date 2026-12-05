@@ -16,6 +16,8 @@ from github_pages import api_head, api_pull_request
 from rate_limit_fixtures import GRAPHQL_REFUSAL
 from store_fixtures import publish_claims_from_a_second_clone
 
+pytestmark = pytest.mark.integration
+
 ITEM = 90
 ISSUES = f"repos/{REPOSITORY}/issues"
 PULLS = f"repos/{REPOSITORY}/pulls"

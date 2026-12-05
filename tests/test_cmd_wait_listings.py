@@ -29,7 +29,7 @@ DOWN = "the forge is down"
 STILL_WAITING = "WARNING: the board could not be read, still waiting: "
 ACTIONABLE = f"ACTIONABLE #{OTHER_ITEM}\n"
 
-pytestmark = pytest.mark.usefixtures("frozen_wait_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 @dataclass

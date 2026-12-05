@@ -12,6 +12,8 @@ from cli_fixtures import real_git, set_agent_identity_env, stub_one_git_call
 from aco import checkout
 from aco import cli as issue_claim
 
+pytestmark = pytest.mark.integration
+
 TRUNK_FILES = ("src/widget.py", "src/work.py")
 PEER_BRANCH = "bob/issue-55"
 TRUNK = "refs/remotes/origin/main"

@@ -16,6 +16,8 @@ from landing_refusals import RefusalLength, refusal_observations
 
 from aco import forge
 
+pytestmark = pytest.mark.integration
+
 JSON_ERROR = "unexpected end of JSON input"
 PULL_REQUEST_STEP = "the pull request"
 PRECONDITIONS_STEP = "its landing preconditions"

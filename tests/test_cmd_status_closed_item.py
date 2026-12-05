@@ -11,6 +11,8 @@ from store_fixtures import SEEDED_ITEM_ID, SeedItem, claim_intent, fresh_observa
 
 from aco import items, protocol, store
 
+pytestmark = pytest.mark.integration
+
 ITEM_NUMBER = items.item_number(SEEDED_ITEM_ID)
 
 

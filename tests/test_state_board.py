@@ -1,12 +1,9 @@
 """`StateRefBoard` behaviour: the state-ref adapter, reads and writes alike.
 
-The three-item scenario below is built the way the archive reader
-actually walks a real state tree -- `store`'s own git plumbing
-(`hash-object`/`mktree`/`commit-tree`/`push`), never a hand-serialized item
-body -- so this module's central claim (the adapter reads what is really
-there, and reads it into the exact same shapes the GitHub adapter would)
-is proven against a real object database, not an invented one.
-"""
+The three-item scenario below is built the way the archive reader walks a real state tree --
+`store`'s own git plumbing (`hash-object`/`mktree`/`commit-tree`/`push`), never a hand-serialized
+item body -- so this module's central claim (the adapter reads what is really there into the exact
+same shapes the GitHub adapter would) is proven against a real object database."""
 
 import hashlib
 import io
@@ -94,6 +91,8 @@ from aco.cmd_board import board_payload
 from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
 from aco.state_board import ItemWriter, StateRefBoard
 from aco.workboard import BlockerState, IssueDependency, IssueReference
+
+pytestmark = pytest.mark.integration
 
 REPOSITORY_PATH = "acme/items"
 REPOSITORY = forge.RepositoryId("file", ("acme",), "items")

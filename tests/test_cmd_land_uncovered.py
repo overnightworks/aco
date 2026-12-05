@@ -12,6 +12,8 @@ from store_fixtures import claim_intent, lane_trailers, publish_claims_from_a_se
 from aco import protocol, store
 from aco.workboard import MergeMethod
 
+pytestmark = pytest.mark.integration
+
 UNCOVERED = "uncovered: feature.txt"
 OVERLAPS = "overlaps issue #55 on feature.txt"
 

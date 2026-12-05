@@ -17,7 +17,7 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli, track_board_config
 from option_cards import ruled_card
 
-pytestmark = pytest.mark.usefixtures("clone")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("clone")]
 
 _SHOWN_ONE = "{ line = 1 }"
 _BOARD_CARD = ruled_card()

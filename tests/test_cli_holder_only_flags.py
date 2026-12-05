@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from cli_fixtures import count_context_reads, run_cli
 
+pytestmark = pytest.mark.integration
+
 RELEASE = ["release", "--branch", "fix/example", "--abandoned", "stopped"]
 LAND = ["land", "7"]
 RESCOPE = ["rescope", "7", "--add", "AGENTS.md"]

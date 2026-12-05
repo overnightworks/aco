@@ -26,6 +26,8 @@ from queue_forge import QueueForge
 from aco import cmd_land_door, forge, store
 from aco.workboard import MergeMethod
 
+pytestmark = pytest.mark.integration
+
 NUMBER = 12
 GATE = '[gate]\nmandatory_jobs = ["checks"]\n'
 VERDICT_RED = forge.CheckRun("quality / verdict", "failure")

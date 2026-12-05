@@ -13,6 +13,8 @@ from rate_limit_fixtures import GRAPHQL_REFUSAL
 
 from aco import github_calls, github_failure
 
+pytestmark = pytest.mark.integration
+
 OPEN_ITEM = {
     "number": 90,
     "title": "Open item",

@@ -105,7 +105,7 @@ class BoardWorld:
     ticks: Ticks
 
 
-pytestmark = pytest.mark.usefixtures("frozen_wait_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 def serve_board(

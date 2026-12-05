@@ -28,6 +28,8 @@ from store_fixtures import claim_intent, state_ref_tip
 
 from aco import checkout, forge, protocol, store, workboard
 
+pytestmark = pytest.mark.integration
+
 
 @dataclass(frozen=True)
 class SeparateCase:
@@ -283,8 +285,7 @@ def assert_separate_rerun_outcome(
     land_tip: str | None,
     follow_up_checkout: Path,
 ) -> None:
-    """Assert the race guard, then the land outcome of a rerun in a separate
-    checkout against the world's case."""
+    """Assert the race guard, then the land outcome of a separate-checkout rerun."""
     case = world.case
     assert_rerun_race_guard(world, release, follow_up_checkout=follow_up_checkout)
     observed = {
@@ -847,8 +848,7 @@ class TestLandAfterMergeRerun:
         self, world: RerunWorld, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """Spec: LANDCMD-18, LAND-62, LAND-64.
-        The gap between land's current error and release's trailer contract is open.
-        """
+        The gap between land's current error and release's trailer contract is open."""
         case = world.case
         capsys.readouterr()
         head = world.world.landing.head

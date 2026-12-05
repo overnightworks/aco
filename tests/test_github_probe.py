@@ -5,6 +5,8 @@ import pytest
 
 from aco import forge, github_probe
 
+pytestmark = pytest.mark.integration
+
 REPOSITORY_TARGET = forge.ProbeTarget("owner/repo")
 ISSUE_TARGET = forge.ProbeTarget("owner/other", 8)
 ETAG = 'W/"4f9c"'

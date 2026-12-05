@@ -38,6 +38,8 @@ from lane_record_runs_world import (
 from aco import lane_runs, protocol, store, workboard
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
 ENVELOPE_KEYS = ["ok", "reason", "item", "branch", "claim_id", "runs", "complete", "lane"]
 NO_STAGES = dict.fromkeys(RoutingStage, UNKNOWN)
 

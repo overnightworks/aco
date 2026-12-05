@@ -10,6 +10,8 @@ from cli_fixtures import run_cli
 
 from aco.expectation_grammar import content_hash
 
+pytestmark = pytest.mark.integration
+
 WEBM = b"\x1a\x45\xdf\xa3 made-up webm bytes"
 
 

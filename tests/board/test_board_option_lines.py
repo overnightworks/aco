@@ -9,6 +9,8 @@ from aco_board_fixtures import BoardClient, Lister, rulings_lines
 from board_forge import BoardForge, item_body
 from option_cards import open_option_entry
 
+pytestmark = pytest.mark.integration
+
 _RULED_ON = date(2026, 10, 28)
 _YES_NO = {"text": "Guests?", "ruling": "yes", "ruled_on": date(2026, 10, 1)}
 

@@ -1,11 +1,8 @@
 """`refs/aco/state` store behaviour: the git transport `bootstrap` exercises.
 
-Every test here drives real git subprocesses against a local bare repository
-standing in for the canonical remote -- this module's whole job is git
-transport, so its tests are the thin integration layer the coding
-conventions reserve for exactly that, never a re-implementation of git
-semantics in Python.
-"""
+Every test here drives real git subprocesses against a local bare repository standing in for the
+canonical remote -- this module's whole job is git transport, so its tests are the thin
+integration layer reserved for that, never a re-implementation of git semantics in Python."""
 
 import ast
 import errno
@@ -54,6 +51,8 @@ from store_fixtures import (
 
 from aco import cli as issue_claim
 from aco import github, lineage_stamp, process, protocol, state_files, state_history, store
+
+pytestmark = pytest.mark.integration
 
 # `schema.toml`'s content one version below `SUPPORTED_STATE_SCHEMA_VERSION`
 # (2, which added the `items/` directory): unsupported for the same reason

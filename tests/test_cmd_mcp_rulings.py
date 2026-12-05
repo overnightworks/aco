@@ -20,7 +20,10 @@ from option_cards import (
     ruled_option_entry,
 )
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+]
 
 _QUESTION = "How often should the nightly Backup run, and where?"
 _LONG_QUESTION = " ".join(letter * 50 for letter in "abcde")

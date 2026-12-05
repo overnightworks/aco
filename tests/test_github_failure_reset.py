@@ -12,6 +12,8 @@ from rate_limit_fixtures import GRAPHQL_REFUSAL, REST_REFUSAL, SECONDARY_REFUSAL
 
 from aco import forge, github, github_probe
 
+pytestmark = pytest.mark.integration
+
 REPOSITORY = github.repository_id("example/agent-coordination")
 SEARCH = ["gh", "api", "search/issues"]
 PATCH = ["gh", "api", "--method", "PATCH", f"repos/{REPOSITORY}/issues/7", "--input", "-"]

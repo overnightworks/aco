@@ -7,6 +7,8 @@ import pytest
 from cli_fixtures import run_cli, set_git_identity
 from store_fixtures import seed_state_ref_checkout, state_ref_body
 
+pytestmark = pytest.mark.integration
+
 PARENT_ID = "aco-000001"
 CHILD_ID = "aco-000002"
 MISSING_ID = "aco-ffffff"

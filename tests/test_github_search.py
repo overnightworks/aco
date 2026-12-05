@@ -8,6 +8,8 @@ import pytest
 
 from aco import forge, github_search
 
+pytestmark = pytest.mark.integration
+
 QUERY = "ruled_on AND (backup) in:body is:issue user:owner"
 
 

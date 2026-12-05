@@ -11,7 +11,7 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import forge
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("github_world")]
 
 
 def _serve_a_check_answering(

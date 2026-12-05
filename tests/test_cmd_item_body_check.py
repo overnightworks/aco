@@ -11,7 +11,7 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import body, forge
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("github_world")]
 
 ITEM = 72
 EDITS = [

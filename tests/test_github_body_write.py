@@ -5,6 +5,8 @@ import pytest
 from aco import forge, github, github_body_write
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("error", "outcome"),

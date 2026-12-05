@@ -10,6 +10,8 @@ from store_fixtures import claim_intent
 
 from aco import protocol, store
 
+pytestmark = pytest.mark.integration
+
 CLAIM_ID = "a1"
 ITEM_ID = "aco-000001"
 OPERATION_ID = "op-under-test"

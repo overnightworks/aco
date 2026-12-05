@@ -14,6 +14,8 @@ from wait_fixtures import FIRST_PAUSE_AFTER_THE_READ, ITEM, install, open_refere
 
 from aco import board_wait, cmd_wait, protocol
 
+pytestmark = pytest.mark.integration
+
 POLLS_PER_HOUR = int(board_wait.FULL_READ_SECONDS / cmd_wait.SIGNAL_POLL_SECONDS)
 ACTION = "ACTIONABLE #11\n"
 

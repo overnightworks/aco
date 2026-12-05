@@ -9,6 +9,8 @@ from board_fixtures import board_issue
 
 from aco import board_read, board_wait, forge, item_wait, workboard
 
+pytestmark = pytest.mark.integration
+
 TODAY = date(2026, 11, 15)
 TOMORROW = date(2026, 11, 16)
 HOUR = board_wait.FULL_READ_SECONDS

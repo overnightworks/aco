@@ -8,6 +8,8 @@ from board_fixtures import complete_contract
 from claim_worktrees import StandIn, Standing, claim, make_stand_in, serve_body, serve_item
 from cli_fixtures import count_context_reads
 
+pytestmark = pytest.mark.integration
+
 TRUNK_FILES = ("src/widget.py",)
 COMMA_REFUSAL_OPENING = "ERROR: 'a,b' matches no versioned file; "
 

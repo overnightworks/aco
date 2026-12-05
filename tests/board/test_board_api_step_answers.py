@@ -20,6 +20,8 @@ from option_cards import open_option_entry
 from aco import body, forge, workboard
 from aco.board.aco_source import WRITTEN_OVER_NOTE
 
+pytestmark = pytest.mark.integration
+
 _ITEM = 7
 _STEP = {
     "purpose": "Release the build.",

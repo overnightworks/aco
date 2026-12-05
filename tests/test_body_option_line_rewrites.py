@@ -36,6 +36,8 @@ from option_cards import (
 from aco import body, cmd_item_edit, forge
 from aco.decide import FreshItem
 
+pytestmark = pytest.mark.imports_adapter
+
 OLD_YES_NO_CARD = (
     '[[expectation]]\ntext = "Alte Frage?"\nruling = "later"\nruled_on = 2026-10-01\n'
     'question = "Alt?"\nexample = "Wie bisher."\npicture = """\n<svg xmlns="http://www.w3.org/2000/svg"/>"""\n'

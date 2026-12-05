@@ -11,6 +11,8 @@ from aco import lane_record, lane_runs
 from aco.lane_record import FindingStage, Sample
 from aco.routing_line import RoutingStage
 
+pytestmark = pytest.mark.integration
+
 ALL_STAGES = ("build", "fix", "review", "test", "gate")
 
 

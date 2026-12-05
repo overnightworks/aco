@@ -30,6 +30,8 @@ from board_fixtures import OPERATOR_WAIT, complete_contract, holding_for_the_ope
 from board_forge import BoardForge, item_body
 from option_cards import open_option_entry
 
+pytestmark = pytest.mark.integration
+
 _ORIGIN_ELSEWHERE = {"Origin": "http://elsewhere.example"}
 _OPEN_CARD = item_body(open_option_entry())
 

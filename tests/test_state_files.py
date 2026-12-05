@@ -5,6 +5,8 @@ from store_fixtures import CLAIM_BASE, TIP
 
 from aco import protocol, state_files
 
+pytestmark = pytest.mark.imports_adapter
+
 _OTHER_TIP = protocol.ObjectId("b" * 40)
 
 

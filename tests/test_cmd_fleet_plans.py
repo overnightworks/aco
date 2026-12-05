@@ -16,7 +16,10 @@ from aco import session, workboard
 _MARK = workboard.FLEET_PLAN_LABEL
 
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+]
 
 
 @pytest.fixture(autouse=True)

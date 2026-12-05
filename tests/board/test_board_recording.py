@@ -22,6 +22,8 @@ from option_cards import (
 
 from aco.board.aco_source import RECORDING_LACKING
 
+pytestmark = pytest.mark.integration
+
 _ITEM = 7
 _ROUTE = "/api/recording/"
 

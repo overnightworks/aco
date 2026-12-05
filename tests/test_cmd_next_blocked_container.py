@@ -15,6 +15,8 @@ from board_fixtures import (
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
 
+pytestmark = pytest.mark.integration
+
 BLOCKER = 9
 
 

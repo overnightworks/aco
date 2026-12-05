@@ -1,8 +1,6 @@
-"""`aco rescope`'s own checkout resolution against real repositories: which
-checkout a `--add`/`--drop` path locates, and the sentence each path or
-checkout no claim can ever cover is refused with (`docs/specs/rescope.spec.md`).
-Also owns the real-repository arrangements these tests build -- linked
-worktrees, nested worktrees, and a canonical-remote repository."""
+"""`aco rescope`'s own checkout resolution against real repositories: which checkout a `--add`/
+`--drop` path locates, and the refusal sentence (`docs/specs/rescope.spec.md`). Also owns the
+real-repository arrangements these tests build (linked, nested, canonical-remote)."""
 
 import json
 import os
@@ -31,6 +29,8 @@ from github_fixtures import FakeForge
 
 from aco import body, checkout, forge, github, protocol, store, workboard
 from aco import cli as issue_claim
+
+pytestmark = pytest.mark.integration
 
 
 def _real_repository_with_worktree(

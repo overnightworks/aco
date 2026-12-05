@@ -17,7 +17,7 @@ RUNNING_PHRASE = (
 )
 
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("github_world")]
 
 
 def rows_by_number(capsys: pytest.CaptureFixture[str]) -> dict[int, dict[str, object]]:

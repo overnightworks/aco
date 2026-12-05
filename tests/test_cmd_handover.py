@@ -36,6 +36,8 @@ from store_fixtures import fail_every_state_ref_push, state_ref_tip
 from aco import body, checkout, forge, item_handover, protocol, store
 from aco.protocol import ClaimError
 
+pytestmark = pytest.mark.integration
+
 TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 PREDECESSOR = "Claude af547fd1"

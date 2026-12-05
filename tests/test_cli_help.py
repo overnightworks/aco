@@ -7,6 +7,8 @@ from cli_fixtures import run_cli
 
 from aco import cli
 
+pytestmark = pytest.mark.integration
+
 # A command's own row in argparse's listing: four spaces, then its name.
 _COMMAND_ROW = re.compile(r"^ {4}([a-z-]+)\b")
 

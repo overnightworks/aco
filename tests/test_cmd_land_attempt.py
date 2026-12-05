@@ -15,6 +15,8 @@ from store_fixtures import state_ref_tip
 
 from aco import forge
 
+pytestmark = pytest.mark.integration
+
 ITEM = 72
 PULL_REQUEST = 12
 RUNNING_BODY = hand_written(OPEN_TABLE)

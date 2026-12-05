@@ -19,6 +19,8 @@ from store_fixtures import (
 
 from aco import protocol, store
 
+pytestmark = pytest.mark.integration
+
 CLAIM_ID = "a1"
 OTHER_CLAIM_ID = "orphaned"
 RUNS_FILE = b'{"version": 1, "runs": []}\n'

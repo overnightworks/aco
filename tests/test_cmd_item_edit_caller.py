@@ -12,6 +12,8 @@ from github_fixtures import FakeForge, serve_forge
 
 from aco import body, forge
 
+pytestmark = pytest.mark.integration
+
 PROSE = "Prose above the block."
 
 

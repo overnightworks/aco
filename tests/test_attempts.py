@@ -9,6 +9,8 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
 
 from aco import attempts, body, forge, inbox, item_attempt, workboard
 
+pytestmark = pytest.mark.integration
+
 _REPOSITORY = forge.RepositoryId("github.com", ("example",), "work")
 _LABELLED = (item_attempt.ATTEMPT_LABEL,)
 _RUNNING_BODY = hand_written(OPEN_TABLE)

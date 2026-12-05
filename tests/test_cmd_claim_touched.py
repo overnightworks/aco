@@ -20,6 +20,8 @@ from claim_worktrees import (
 )
 from cli_fixtures import real_git, run_cli, stub_one_git_call
 
+pytestmark = pytest.mark.integration
+
 TRUNK_FILES = ("src/widget.py", "src/work.py", "docs/b.md", "README.md")
 PEER_BRANCH = "bob/issue-55"
 TRUNK = "refs/remotes/origin/main"

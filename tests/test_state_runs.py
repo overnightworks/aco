@@ -7,6 +7,8 @@ from cli_fixtures import set_git_identity
 
 from aco import protocol, state_runs
 
+pytestmark = pytest.mark.integration
+
 # A syntactically valid but locally unresolvable object id.
 _UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
 
