@@ -1106,7 +1106,7 @@ def _keyed_subtrees(
 
 
 def _write_incremental_state_tree(
-    worktree: Path, *, observed: ClaimState, new_state: ClaimState
+    worktree: Path, *, observed: ClaimState, tip: ObjectId, new_state: ClaimState
 ) -> ObjectId:
     """`new_state`'s tree, reusing every blob and subtree oid `observed.tip`'s
     already-committed tree still carries unchanged: the write
@@ -1124,7 +1124,6 @@ def _write_incremental_state_tree(
     Unlike `_write_bootstrap_tree`, which has no prior commit to diff
     against on a ref's very first write.
     """
-    tip = presence.present(observed.tip)
     existing = _list_tree(worktree, tip, tip=tip, context="state")
     top_entries: list[_TreeEntry] = [_carried_entry(existing, SCHEMA_TOML_FILENAME)]
     subtrees = {
@@ -1265,20 +1264,21 @@ def commit_transition(
     refusal (CAS-57).
     """
     transport = transport or GitPushTransport()
-    if observed.state.tip is None:
-        raise ClaimError(MISSING_STATE_REF)
     moves = 0
     stationary_since_last_move = 0
     for _ in range(_MAX_TRANSITION_ATTEMPTS):
         state = observed.state
+        tip = state.tip
+        if tip is None:
+            raise ClaimError(MISSING_STATE_REF)
         new_state = apply(state, intent)
         new_tree = _write_incremental_state_tree(
-            observed.worktree, observed=state, new_state=new_state
+            observed.worktree, observed=state, tip=tip, new_state=new_state
         )
         new_commit = _commit_tree(
             observed.worktree,
             tree_oid=new_tree,
-            parent=state.tip,
+            parent=tip,
             message=_transition_message(subject, intent),
             committed_at=subject.committed_at,
         )
