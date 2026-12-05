@@ -174,6 +174,7 @@ def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
         capsys, FIRST_RUN, verdicts=[verdict("review", "approve", head)], added=True
     )
     unclaimed = digest_world.add_worktree("old", "-b", "claude/issue-7-old")
+    add_items_naming_and_leaving_out_a_caller_kind(digest_world)
     served.commit_checks_by_sha[digest_world.trunk_tip] = (
         forge.CheckRun(TRUNK_CHECK, "success"),
         forge.CheckRun(TRUNK_CHECK, "failure"),
@@ -191,6 +192,7 @@ def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
         f"risk normal\n"
         f"  verdicts: review approve at {sha7(head)}\n"
         f"unclaimed worktree {unclaimed} on claude/issue-7-old\n"
+        "untyped: 4 open work item(s) name no caller kind: #20, #30, #60, #61\n"
         f"trunk: red at {sha7(digest_world.trunk_tip)}: {TRUNK_CHECK} (failure)\n"
         f"\n{plain.stdout}"
     )
@@ -664,17 +666,19 @@ def test_the_digest_names_untyped_open_items_between_the_worktrees_and_the_trunk
     assert lines[untyped_at + 1].startswith("trunk: red")
 
 
-def test_no_untyped_line_stands_when_every_item_names_a_kind_or_is_an_idea(
-    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("surface", ["text", "json"])
+def test_no_untyped_item_is_named_when_every_item_names_a_kind_or_is_an_idea(
+    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str], surface: str
 ) -> None:
-    """Spec: NEXT-108."""
+    """Spec: NEXT-108, NEXT-109."""
     digest_world.served.board_issues += (
         board_issue(70, "Wish", typed_body("Ship.", None), labels=(workboard.DEFAULT_IDEA_LABEL,)),
     )
 
-    stdout = digest_world.digest(capsys).stdout
-
-    assert "untyped:" not in stdout
+    if surface == "json":
+        assert json.loads(digest_world.digest(capsys, "--json").stdout)["untyped"] == []
+    else:
+        assert "untyped:" not in digest_world.digest(capsys).stdout
 
 
 def test_plain_next_prints_no_untyped_line(
@@ -697,12 +701,3 @@ def test_the_digest_json_lists_the_untyped_numbers_in_ascending_order_and_plain_
 
     assert printed["untyped"] == UNTYPED_NUMBERS
     assert "untyped" not in plain
-
-
-def test_the_digest_json_lists_no_untyped_number_when_none_is_untyped(
-    digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: NEXT-109."""
-    printed = json.loads(digest_world.digest(capsys, "--json").stdout)
-
-    assert printed["untyped"] == []

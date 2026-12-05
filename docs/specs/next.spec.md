@@ -93,7 +93,7 @@ other printable space are text.
 | `--digest`: a failed check at the trunk's tip | NEXT-97 | NEXT-106 |
 | `--digest`: the trunk's check read fails | NEXT-98 | NEXT-106 |
 | `--digest`: stored runs that cannot be used | NEXT-99 | NEXT-105 |
-| `--digest`: no claim, no unclaimed worktree, trunk not red | NEXT-100 | NEXT-102 |
+| `--digest`: no claim, no unclaimed worktree, no untyped item, trunk not red | NEXT-100 | NEXT-102 |
 | `--digest`: `git worktree list` fails | NEXT-101 | NEXT-101, NEXT-24 |
 | `--digest` under `storage = "state-ref"` | NEXT-93, NEXT-98 | NEXT-104, NEXT-106 |
 | `--digest`: a display control in an agent, role, branch, path or check name | NEXT-107 | NEXT-107 |

@@ -134,7 +134,7 @@ def _add_next_parser(commands: usage.Subcommands, name: str) -> None:
         action="store_true",
         help=(
             "first print each live claim with its worktree, pull request and stored runs, "
-            "the worktrees no claim names and a red trunk"
+            "the worktrees no claim names, the open items that name no caller kind and a red trunk"
         ),
     )
     report.add_json_flag(next_command)
