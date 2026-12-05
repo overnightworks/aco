@@ -21,6 +21,8 @@ from aco.board import static
 from aco.board.board import Boards
 from aco.board.server import start_board
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture
 def static_root(tmp_path: Path) -> Path:

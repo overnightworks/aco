@@ -10,6 +10,9 @@ from board_fixtures import board_issue, complete_contract, ruled_expectation
 from cli_fixtures import add_lane_worktree, freeze_cli_now, push_lane_branch, real_git, run_cli
 from github_fixtures import FakeForge, assert_github_world, serve_forge
 
+pytestmark = pytest.mark.integration
+
+
 RULED_ON = date(2020, 1, 1)
 LANE_BRANCH = "codex/issue-10-work"
 

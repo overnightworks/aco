@@ -7,6 +7,9 @@ from discovery_fixtures import BoardUnit, write_config
 
 from aco import board_link, protocol
 
+pytestmark = pytest.mark.integration
+
+
 _TOKEN = "t" * 43
 
 

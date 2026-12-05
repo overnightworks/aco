@@ -19,6 +19,9 @@ from store_fixtures import (
 from aco.lane_record import LaneOutcome, LaneRecord, Sample
 from aco.routing_line import RoutingLine, RoutingStage
 
+pytestmark = pytest.mark.integration
+
+
 UNUSED_TAG = "tag:unused"
 DECEMBER = "2026-12-10..2026-12-13"
 

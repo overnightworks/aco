@@ -55,9 +55,11 @@ from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, 
 from option_cards import decide, open_option_entry, returned_option_entry
 from store_fixtures import (
     LANE_BRANCH,
+    UnusedItemWriter,
     claim_intent,
     enter_claim_lane,
     fake_object_id,
+    item_oids,
     item_record,
     path_without_gh,
     push_item_tree,
@@ -94,6 +96,8 @@ from aco.cmd_board import board_payload
 from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
 from aco.state_board import ItemWriter, StateRefBoard
 from aco.workboard import BlockerState, IssueDependency, IssueReference
+
+pytestmark = pytest.mark.integration
 
 REPOSITORY_PATH = "acme/items"
 REPOSITORY = forge.RepositoryId("file", ("acme",), "items")
@@ -608,53 +612,6 @@ def _decoded_record(body: str, item_id: str) -> items.ItemRecord:
     return items.parse_item_record(item_id, parsed.record)
 
 
-class _UnusedItemWriter:
-    """`ItemWriter` for a test that only ever reads: any write reaching it is
-    the test's own defect, not a behaviour under test, so it fails loud by
-    name rather than silently succeeding at plumbing nothing asked for."""
-
-    def write_item(
-        self,
-        item_id: str,
-        *,
-        expected: protocol.ObjectId | None,
-        content: bytes,
-        store_expected: Mapping[str, protocol.ObjectId] | None,
-        parent_pin: protocol.ItemPin | None,
-    ) -> protocol.ObjectId:
-        del expected, content, store_expected, parent_pin
-        raise AssertionError(f"unexpected write to item {item_id}")
-
-    def close_item(
-        self,
-        item_id: str,
-        *,
-        number: int,
-        expected: protocol.ObjectId,
-        content: bytes,
-        store_expected: Mapping[str, protocol.ObjectId] | None,
-    ) -> protocol.ObjectId:
-        del number
-        return self.write_item(
-            item_id,
-            expected=expected,
-            content=content,
-            store_expected=store_expected,
-            parent_pin=None,
-        )
-
-
-def _item_oids(item_files: Mapping[str, bytes]) -> dict[str, protocol.ObjectId]:
-    """Fabricated oids keyed as `store` keys `ClaimState.items`: only the
-    file names that name an item."""
-    named = {filename: protocol.item_id_of_filename(filename) for filename in item_files}
-    return {
-        item_id: fake_object_id(filename)
-        for filename, item_id in named.items()
-        if item_id is not None
-    }
-
-
 def _child_numbers(board: forge.BoardSource, number: int) -> set[int]:
     children = workboard.local_children(forge.item_relations(board, number).children)
     return {child.number for child in children}
@@ -672,8 +629,8 @@ def _state_ref_board(
         repository=REPOSITORY,
         default_branch=DEFAULT_BRANCH,
         item_files=item_files,
-        item_oids=_item_oids(item_files),
-        writer=writer or _UnusedItemWriter(),
+        item_oids=item_oids(item_files),
+        writer=writer or UnusedItemWriter(),
     )
 
 
@@ -687,7 +644,7 @@ def _fetch_state_ref_board(
         default_branch=DEFAULT_BRANCH,
         item_files=item_files,
         item_oids=state.items,
-        writer=writer or _UnusedItemWriter(),
+        writer=writer or UnusedItemWriter(),
     )
 
 
@@ -896,7 +853,7 @@ class TestMalformedItem:
     ) -> None:
         """ITEM-40: A repair writes its `[record]` whole, so a relation
         that would leave the item unreadable, or a close that skips `item
-        close`'s claim guard, refuses; `_UnusedItemWriter` fails any write."""
+        close`'s claim guard, refuses; `UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(
             _item_files_with_a_malformed_item(_blank_title_item())
             | {f"{OTHER_MALFORMED_ID}.md": _blank_title_item()}
@@ -911,7 +868,7 @@ class TestMalformedItem:
 
     def test_an_edit_adding_a_malformed_blocker_refuses_naming_its_repair(self) -> None:
         """ITEM-40: A blocker naming a malformed item refuses its
-        repair before any write; `_UnusedItemWriter` fails any write."""
+        repair before any write; `UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
         edit = _state_ref_body(
             _CHILD_A_PROJECTION,

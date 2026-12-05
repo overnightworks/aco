@@ -26,6 +26,9 @@ from option_cards import (
 from aco.card_rules import card_rule_defects, is_one_line, word_count
 from aco.expectation_grammar import card_hash
 
+pytestmark = pytest.mark.imports_adapter
+
+
 ISSUE_NUMBER = "an issue number"
 PATH = "a path"
 FILE_NAME = "a file name"

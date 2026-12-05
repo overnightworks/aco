@@ -13,6 +13,9 @@ from option_cards import card, decide, ruled_card
 
 from aco import body, forge
 
+pytestmark = pytest.mark.imports_adapter
+
+
 _PASTE_TABLE = {"purpose": "Why.", "paste": "cd repo\n./rotate && done", "expected": "See that."}
 _OLD_TABLE = {"purpose": "Why.", "actions": "Do\nthis.", "expected": "See that."}
 _TABLES = [

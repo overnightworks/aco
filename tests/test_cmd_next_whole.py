@@ -11,6 +11,9 @@ from cli_fixtures import run_cli
 from github_fixtures import FakeForge, assert_github_world
 from store_fixtures import state_ref_tip
 
+pytestmark = pytest.mark.integration
+
+
 DEFECT = "body malformed: whole: whole reason must be one bounded non-empty line"
 
 

@@ -26,6 +26,8 @@ from option_cards import (
 
 from aco import board_read, body, cli, expectations, forge, github, session, store
 
+pytestmark = pytest.mark.integration
+
 
 def json_wire(stdout: str) -> dict[str, object]:
     """Parse a JSON wire; empty stdout parses to nothing so the comparison shows it."""

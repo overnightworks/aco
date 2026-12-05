@@ -14,6 +14,9 @@ from option_cards import (
 
 from aco import body
 
+pytestmark = pytest.mark.integration
+
+
 ASKED_TOMORROW = "asked_on = 2026-08-22\n"
 
 

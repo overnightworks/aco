@@ -31,7 +31,7 @@ RUNNING_PHRASE = (
 )
 
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
 
 def task(

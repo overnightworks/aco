@@ -19,6 +19,9 @@ from store_fixtures import seed_state_ref_checkout, state_ref_body
 from aco import items, workboard
 from aco.body import ItemKind
 
+pytestmark = pytest.mark.integration
+
+
 OPERATOR = {"kind": "operator"}
 LANDED_ITEM = 31
 

@@ -18,6 +18,8 @@ from store_fixtures import item_record, state_ref_tip
 
 from aco import body, items, protocol, store
 
+pytestmark = pytest.mark.integration
+
 
 def seed_open_item(clone: Path, remote: Path) -> None:
     """The work item as an open record on the real state ref."""

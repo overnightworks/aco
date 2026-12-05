@@ -45,6 +45,9 @@ from aco.body import ItemKind
 from aco.lane_record import LaneOutcome, LaneRecord
 from aco.routing_line import RoutingLine
 
+pytestmark = pytest.mark.integration
+
+
 _CARD = card_body(card())
 _REPOSITORY = forge.RepositoryId("github.com", ("owner",), "repo")
 _PASTE = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}

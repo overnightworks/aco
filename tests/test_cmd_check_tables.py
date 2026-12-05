@@ -10,7 +10,7 @@ from cli_fixtures import run_cli
 from mcp_echoes import without
 from said_twice_tables import RECORD, WORDS, hand_written
 
-pytestmark = pytest.mark.usefixtures("clone")
+pytestmark = [pytest.mark.usefixtures("clone"), pytest.mark.integration]
 
 
 def after_block(text: str) -> str:

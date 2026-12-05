@@ -15,6 +15,8 @@ from store_fixtures import lane_trailers
 from aco import protocol, workboard
 from aco.lane_record import LaneOutcome, parse_record
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.mark.parametrize(
     ("scope", "expected"),

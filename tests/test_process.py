@@ -17,6 +17,8 @@ import pytest
 
 from aco import process
 
+pytestmark = pytest.mark.integration
+
 
 def test_git_command_prefixes_the_directory_flag_only_when_given(tmp_path: Path) -> None:
     assert process.git_command(["status"]) == ["git", "status"]

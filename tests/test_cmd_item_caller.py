@@ -9,6 +9,9 @@ from cli_fixtures import run_cli
 
 from aco import body, item_caller
 
+pytestmark = pytest.mark.integration
+
+
 _NEW = ["item", "new", "--title", "Fresh"]
 
 

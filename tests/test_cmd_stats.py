@@ -35,6 +35,9 @@ from aco.lane_record import (
 )
 from aco.routing_line import RoutingLine, RoutingStage
 
+pytestmark = pytest.mark.integration
+
+
 UNUSED_TAG = "tag:unused"
 FINDING_STAGES = ("review", "gate", "ci", "test")
 UNKNOWN_TOTAL = {"total": None, "n": 0, "unknown": 1}

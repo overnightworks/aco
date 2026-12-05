@@ -24,6 +24,9 @@ from option_cards import (
 
 from aco import body, session
 
+pytestmark = pytest.mark.integration
+
+
 TODAY = FROZEN_CLI_NOW.date().isoformat()
 ANSWER = "Nur am Desktop."
 NOT_GIVEN_TWICE = "{flag} is given twice; give it once"

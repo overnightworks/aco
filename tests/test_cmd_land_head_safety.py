@@ -14,6 +14,9 @@ from landing_refusals import RefusalLength, refusal_observations
 
 from aco import github, report
 
+pytestmark = pytest.mark.integration
+
+
 FORK = "stranger/fork"
 LONG_UNSAFE_NAME = "x" * 400 + ".."
 

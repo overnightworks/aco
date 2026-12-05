@@ -17,7 +17,7 @@ from item_lock_witness import LockWitnessForge
 
 from aco import forge
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
 
 @dataclass(frozen=True)

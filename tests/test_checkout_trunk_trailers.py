@@ -7,6 +7,8 @@ from cli_fixtures import push_repository_trunk, real_git, real_repository_with_b
 
 from aco import checkout, workboard
 
+pytestmark = pytest.mark.integration
+
 
 def test_trunk_landings_read_an_appended_coauthor_commit_with_the_walked_repository_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

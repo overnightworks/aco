@@ -11,6 +11,8 @@ from store_fixtures import (
     state_ref_tip,
 )
 
+pytestmark = pytest.mark.integration
+
 
 def test_status_refuses_when_the_log_walk_of_the_state_history_fails(
     clone: Path,

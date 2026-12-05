@@ -34,6 +34,8 @@ from aco import (
 from aco.protocol import ClaimError, ClaimState, ClaimUnavailableError
 from aco.session import RunContext
 
+pytestmark = pytest.mark.integration
+
 
 @pytest.fixture(autouse=True)
 def _tracked_board_config(monkeypatch: pytest.MonkeyPatch) -> None:

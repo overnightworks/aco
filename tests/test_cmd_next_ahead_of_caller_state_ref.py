@@ -12,6 +12,9 @@ from store_fixtures import item_record, path_without_gh, push_item_tree
 from aco import items
 from aco.body import render_block
 
+pytestmark = pytest.mark.integration
+
+
 OPEN_ID = items.format_item_id(10)
 CLOSED_ID = items.format_item_id(12)
 

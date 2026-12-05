@@ -24,7 +24,10 @@ from aco.cmd_mcp import ROLE_ENV
 
 TITLE = "Rotate the deploy key"
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+    pytest.mark.integration,
+]
 
 
 def _as(monkeypatch: pytest.MonkeyPatch, role: str | None) -> Callable[[], None]:

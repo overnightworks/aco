@@ -15,6 +15,9 @@ from store_fixtures import SeedItem
 
 from aco import body, forge, item_attempt, protocol
 
+pytestmark = pytest.mark.integration
+
+
 LABEL = item_attempt.ATTEMPT_LABEL
 NO_ATTEMPT = block_body(MINIMAL_BLOCK_TOML)
 ATTEMPT = hand_written(OPEN_TABLE)

@@ -15,7 +15,10 @@ from option_cards import ask_card, ruled_line, ruled_option_entry
 
 from aco import forge
 
-pytestmark = pytest.mark.usefixtures("config_file", "isolated_global_git_config")
+pytestmark = [
+    pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
+    pytest.mark.integration,
+]
 
 _QUESTION = "Soll es bleiben?"
 _PROBLEM = "Zebrastreifen fehlt."
