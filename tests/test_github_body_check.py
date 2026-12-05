@@ -150,6 +150,12 @@ _UNKNOWN_HISTORY = "GitHub returned a malformed batched edit history"
             "#79 body written, not verified (a revision in the edit history was deleted)",
             id="deleted-revision",
         ),
+        pytest.param(
+            [_revision("new", newer=True, deleted=True), _revision("old")],
+            "old",
+            "#79 body written, not verified (a revision in the edit history was deleted)",
+            id="deleted-newest-revision",
+        ),
     ],
 )
 def test_the_judgement_says_what_the_newest_two_revisions_show_of_the_write(
@@ -337,3 +343,45 @@ def test_a_pull_request_body_is_written_whatever_its_newest_revision_and_checked
     answer = _answered(gh)
 
     assert (answer, len(gh.patches)) == (sentence, 1)
+
+
+def test_an_issue_changed_since_aco_read_it_with_no_revision_is_not_written() -> None:
+    """The refusal names no editor when the item has no revision to take one from."""
+    gh = _GitHub(_written(), [], _item_before_write(None, body="changed by hand"))
+
+    with pytest.raises(forge.ForgeBodyChangedError) as refused:
+        gh.write()
+
+    assert (str(refused.value), gh.patches) == (
+        "#79 body not written: changed by an unknown editor at an unknown time after aco read it; "
+        "read it again and repeat the change",
+        [],
+    )
+
+
+@pytest.mark.parametrize(
+    "before_write",
+    [
+        pytest.param({"__typename": "Issue", "body": 5}, id="body-not-text"),
+        pytest.param({"__typename": "Discussion", "body": "old"}, id="neither-issue-nor-pr"),
+        pytest.param(
+            {**_item_before_write(None), "timelineItems": {"nodes": "none"}},
+            id="transfers-not-a-list",
+        ),
+        pytest.param(
+            {**_item_before_write(None), "timelineItems": {"nodes": [{"createdAt": 5}]}},
+            id="transfer-time-not-text",
+        ),
+        pytest.param(
+            {**_item_before_write(None), "timelineItems": {"nodes": [{"createdAt": "soon"}]}},
+            id="transfer-time-not-an-instant",
+        ),
+    ],
+)
+def test_a_malformed_read_before_the_write_writes_nothing(before_write: dict[str, object]) -> None:
+    gh = _GitHub(_written(), [], before_write)
+
+    with pytest.raises(forge.ForgeBodyUnreadError, match="malformed batched item body"):
+        gh.write()
+
+    assert gh.patches == []

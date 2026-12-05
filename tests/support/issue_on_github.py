@@ -36,7 +36,8 @@ class ItemOnGitHub:
     read before the write answers when the item changed after aco read it; `graphql_line_ending`
     is the line ending of that body and of the revision a first edit records (REST answers
     `\n`); `racing` is a revision saved between that read and the PATCH; `pre_write_failure`
-    fails that read."""
+    fails that read; `label_failure` fails the label write that follows a body with an
+    `attempt` table."""
 
     body: str
     revisions: list[Revision] = field(default_factory=list[Revision])
@@ -46,6 +47,7 @@ class ItemOnGitHub:
     graphql_line_ending: str = "\n"
     racing: Revision | None = None
     pre_write_failure: ClaimError | None = None
+    label_failure: ClaimError | None = None
     patches: list[str] = field(default_factory=list[str])
 
     def run(self, arguments: list[str], *, input_data: bytes | None = None) -> str:
@@ -54,6 +56,8 @@ class ItemOnGitHub:
             if "timelineItems" in query:
                 return self._answered_before_the_write()
             return json.dumps({"n0": {"userContentEdits": {"nodes": self._newest(2)}}})
+        if any(part.endswith("/labels") for part in arguments):
+            return self._labelled(json.loads(input_data or b"{}")["labels"])
         if input_data is not None:
             return self._patched(json.loads(input_data)["body"])
         return json.dumps(
@@ -88,6 +92,11 @@ class ItemOnGitHub:
                 }
             }
         )
+
+    def _labelled(self, labels: list[str]) -> str:
+        if self.label_failure is not None:
+            raise self.label_failure
+        return json.dumps([{"name": label} for label in labels])
 
     def _patched(self, body: str) -> str:
         if not self.revisions:

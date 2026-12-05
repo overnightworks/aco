@@ -7,13 +7,14 @@ import json
 from collections.abc import Callable
 
 import pytest
+from attempt_tables import OPEN_TABLE, hand_written
 from board_fixtures import MINIMAL_BLOCK_TOML, REPOSITORY, block_body
 from cli_fixtures import run_cli
 from github_fixtures import serve_forge
 from issue_on_github import ItemOnGitHub, Revision
 from item_base import edit_item
 
-from aco import forge, github
+from aco import forge, github, item_attempt, protocol
 
 ITEM = 72
 CLEAN = block_body(MINIMAL_BLOCK_TOML)
@@ -228,6 +229,56 @@ def test_restore_revision_refuses_what_it_cannot_restore_and_writes_nothing(
     envelope = {"ok": False, "reason": "precondition_failed", "message": sentence}
     assert (result.status, result.stderr, item.patches) == (2, f"ERROR: {sentence}\n", [])
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
+
+
+def test_restore_revision_of_an_edit_history_that_cannot_be_read_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: OUT-18 -- the forge's check before the write answers: `not_written`, exit 2,
+    nothing written."""
+    item = _served(
+        monkeypatch,
+        ItemOnGitHub(
+            REWRITTEN, [Revision(CLEAN)], pre_write_failure=forge.ForgeTransientError("timeout")
+        ),
+    )
+
+    result = run_cli([*RESTORE, "--json"], capsys)
+
+    envelope = {"ok": False, "reason": "not_written", "message": UNREAD}
+    assert (result.status, result.stdout, item.patches) == (2, json.dumps(envelope) + "\n", [])
+
+
+def test_restore_revision_names_the_label_it_could_not_set_after_writing_the_body(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: ITEM-85 -- a restored body with an `[attempt]` table whose label fails stands,
+    exit 2, `partial_write`."""
+    label = item_attempt.ATTEMPT_LABEL
+    attempt = hand_written(OPEN_TABLE)
+    item = _served(
+        monkeypatch,
+        ItemOnGitHub(
+            REWRITTEN,
+            [Revision(attempt)],
+            label_failure=protocol.ClaimError("label refused (simulated)"),
+        ),
+    )
+
+    result = run_cli([*RESTORE, "--json"], capsys)
+
+    sentence = (
+        f"#{ITEM} is written, but the label {label} was not set: label refused (simulated); "
+        f"set it with gh issue edit {ITEM} --add-label {label}"
+    )
+    envelope = {
+        "ok": False,
+        "reason": "partial_write",
+        "written": ITEM,
+        "failed": f"set the label {label} on #{ITEM}",
+        "message": sentence,
+    }
+    assert (result.status, result.stdout, item.body) == (2, json.dumps(envelope) + "\n", attempt)
 
 
 def test_restore_revision_of_a_body_already_equal_to_it_prints_unchanged(
