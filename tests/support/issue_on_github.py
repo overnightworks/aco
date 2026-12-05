@@ -33,15 +33,17 @@ class Revision:
 class ItemOnGitHub:
     """The item's `body` and its `revisions`, newest first. `transferred_at` is its last
     transfer; `typename` is `Issue` or `PullRequest`; `pre_write_body` is the body the GraphQL
-    read before the write answers when the item changed after aco read it; `racing` is a
-    revision saved between that read and the PATCH; `pre_write_failure` fails that read."""
+    read before the write answers when the item changed after aco read it; `graphql_line_ending`
+    is the line ending of that body and of the revision a first edit records (REST answers
+    `\n`); `racing` is a revision saved between that read and the PATCH; `pre_write_failure`
+    fails that read."""
 
     body: str
     revisions: list[Revision] = field(default_factory=list[Revision])
     transferred_at: str | None = None
     typename: str = "Issue"
     pre_write_body: str | None = None
-    pre_write_graphql_line_ending: str = "\n"
+    graphql_line_ending: str = "\n"
     racing: Revision | None = None
     pre_write_failure: ClaimError | None = None
     patches: list[str] = field(default_factory=list[str])
@@ -80,7 +82,7 @@ class ItemOnGitHub:
             {
                 "n0": {
                     "__typename": "Issue",
-                    "body": live.replace("\n", self.pre_write_graphql_line_ending),
+                    "body": live.replace("\n", self.graphql_line_ending),
                     "userContentEdits": {"nodes": self._newest(1)},
                     "timelineItems": {"nodes": transfers},
                 }
@@ -89,7 +91,8 @@ class ItemOnGitHub:
 
     def _patched(self, body: str) -> str:
         if not self.revisions:
-            self.revisions.append(Revision(self.body, editor=None))
+            replaced = self.body.replace("\n", self.graphql_line_ending)
+            self.revisions.append(Revision(replaced, editor=None))
         if self.racing is not None:
             self.revisions.insert(0, self.racing)
         self.patches.append(body)

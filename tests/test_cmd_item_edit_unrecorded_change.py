@@ -51,8 +51,12 @@ pytestmark = pytest.mark.usefixtures("github_world")
             id="a-deleted-newest-revision",
         ),
         pytest.param(
-            lambda: ItemOnGitHub(CLEAN, [Revision(CLEAN)], pre_write_graphql_line_ending="\r\n"),
+            lambda: ItemOnGitHub(CLEAN, [Revision(CLEAN)], graphql_line_ending="\r\n"),
             id="a-body-GraphQL-gives-with-other-line-endings",
+        ),
+        pytest.param(
+            lambda: ItemOnGitHub(CLEAN, graphql_line_ending="\r\n"),
+            id="an-issue-with-no-revision-GraphQL-gives-with-other-line-endings",
         ),
     ],
 )
