@@ -4,6 +4,7 @@ OUT-15, OUT-16, `docs/specs/item.spec.md`). Only the `gh` transport is a fake: o
 its body, edit history and last transfer."""
 
 import json
+from collections.abc import Callable
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, REPOSITORY, block_body
@@ -32,31 +33,36 @@ pytestmark = pytest.mark.usefixtures("github_world")
 
 
 @pytest.mark.parametrize(
-    "item",
+    "arranged",
     [
-        pytest.param(ItemOnGitHub(CLEAN), id="an-issue-with-no-revision"),
+        pytest.param(lambda: ItemOnGitHub(CLEAN), id="an-issue-with-no-revision"),
         pytest.param(
-            ItemOnGitHub(CLEAN, [Revision(CLEAN)]), id="a-live-body-equal-to-the-newest-revision"
+            lambda: ItemOnGitHub(CLEAN, [Revision(CLEAN)]),
+            id="a-live-body-equal-to-the-newest-revision",
         ),
         pytest.param(
-            ItemOnGitHub(CLEAN, [Revision(REWRITTEN)], transferred_at=AFTER_THE_NEWEST_REVISION),
+            lambda: ItemOnGitHub(
+                CLEAN, [Revision(REWRITTEN)], transferred_at=AFTER_THE_NEWEST_REVISION
+            ),
             id="an-issue-transferred-after-its-newest-revision",
         ),
         pytest.param(
-            ItemOnGitHub(CLEAN, [Revision(REWRITTEN, deleted=True)]),
+            lambda: ItemOnGitHub(CLEAN, [Revision(REWRITTEN, deleted=True)]),
             id="a-deleted-newest-revision",
         ),
         pytest.param(
-            ItemOnGitHub(CLEAN, [Revision(CLEAN)], pre_write_graphql_line_ending="\r\n"),
+            lambda: ItemOnGitHub(CLEAN, [Revision(CLEAN)], pre_write_graphql_line_ending="\r\n"),
             id="a-body-GraphQL-gives-with-other-line-endings",
         ),
     ],
 )
 def test_a_body_the_check_lets_through_is_written_once_and_ends_exit_zero(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], item: ItemOnGitHub
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    arranged: Callable[[], ItemOnGitHub],
 ) -> None:
     """Spec: OUT-19 -- the written cases end `EDITED`, with no `kept` answer."""
-    _served(monkeypatch, item)
+    item = _served(monkeypatch, arranged())
 
     result = run_cli(EDIT, capsys)
 
@@ -88,22 +94,22 @@ UNREAD = f"#{ITEM} body not written: its edit history could not be read (timeout
 
 
 @pytest.mark.parametrize(
-    ("item", "reason", "sentence"),
+    ("arranged", "reason", "sentence"),
     [
         pytest.param(
-            ItemOnGitHub(CLEAN, [Revision(REWRITTEN)], pre_write_body=REWRITTEN),
+            lambda: ItemOnGitHub(CLEAN, [Revision(REWRITTEN)], pre_write_body=REWRITTEN),
             {"reason": "changed", "recorded": True},
             RECORDED,
             id="a-body-changed-since-aco-read-it",
         ),
         pytest.param(
-            ItemOnGitHub(REWRITTEN, [Revision(CLEAN)]),
+            lambda: ItemOnGitHub(REWRITTEN, [Revision(CLEAN)]),
             {"reason": "changed", "recorded": False},
             UNRECORDED,
             id="a-live-body-differing-from-its-newest-revision",
         ),
         pytest.param(
-            ItemOnGitHub(CLEAN, pre_write_failure=forge.ForgeTransientError("timeout")),
+            lambda: ItemOnGitHub(CLEAN, pre_write_failure=forge.ForgeTransientError("timeout")),
             {"reason": "not_written"},
             UNREAD,
             id="an-edit-history-that-cannot-be-read",
@@ -114,14 +120,14 @@ UNREAD = f"#{ITEM} body not written: its edit history could not be read (timeout
 def test_a_body_the_check_refuses_prints_its_sentence_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    item: ItemOnGitHub,
+    arranged: Callable[[], ItemOnGitHub],
     reason: dict[str, object],
     sentence: str,
     as_json: bool,
 ) -> None:
     """Spec: OUT-15, OUT-16, OUT-17, OUT-18, ITEM-100 -- the check's sentence, exit 2,
     `changed` with `recorded` (or `not_written`) and `message` last; no PATCH is sent."""
-    _served(monkeypatch, item)
+    item = _served(monkeypatch, arranged())
 
     result = run_cli([*EDIT, *(["--json"] * as_json)], capsys)
 
@@ -180,18 +186,22 @@ def test_restore_revision_writes_the_newest_revision_as_the_whole_body(
 
 
 @pytest.mark.parametrize(
-    ("item", "sentence"),
+    ("arranged", "sentence"),
     [
         pytest.param(
-            ItemOnGitHub(REWRITTEN), f"#{ITEM} has no edit revision to restore", id="no-revision"
+            lambda: ItemOnGitHub(REWRITTEN),
+            f"#{ITEM} has no edit revision to restore",
+            id="no-revision",
         ),
         pytest.param(
-            ItemOnGitHub(REWRITTEN, [Revision(CLEAN, deleted=True)]),
+            lambda: ItemOnGitHub(REWRITTEN, [Revision(CLEAN, deleted=True)]),
             f"#{ITEM} has no edit revision to restore",
             id="a-deleted-newest-revision",
         ),
         pytest.param(
-            ItemOnGitHub(REWRITTEN, [Revision(CLEAN)], transferred_at=AFTER_THE_NEWEST_REVISION),
+            lambda: ItemOnGitHub(
+                REWRITTEN, [Revision(CLEAN)], transferred_at=AFTER_THE_NEWEST_REVISION
+            ),
             f"#{ITEM} was transferred after its newest revision; "
             "restoring it would re-point its references",
             id="transferred-after-its-newest-revision",
@@ -202,12 +212,12 @@ def test_restore_revision_writes_the_newest_revision_as_the_whole_body(
 def test_restore_revision_refuses_what_it_cannot_restore_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    item: ItemOnGitHub,
+    arranged: Callable[[], ItemOnGitHub],
     sentence: str,
     as_json: bool,
 ) -> None:
     """Spec: ITEM-96, ITEM-97 -- exit 2, `reason: "precondition_failed"`, nothing written."""
-    _served(monkeypatch, item)
+    item = _served(monkeypatch, arranged())
 
     result = run_cli([*RESTORE, *(["--json"] * as_json)], capsys)
 

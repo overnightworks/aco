@@ -306,10 +306,10 @@ def test_a_malformed_edit_history_is_not_verified(nodes: object) -> None:
     ],
 )
 def test_the_judgement_of_a_write_over_an_item_whose_newest_revision_was_deleted(
-    nodes: list[dict[str, object]], sentence: str | None
+    nodes: list[dict[str, object]], sentence: str
 ) -> None:
-    """Spec: OUT-19, OUT-10 -- an item whose newest revision was deleted has no body to compare
-    with, so only a live revision before the write is a change aco had not read."""
+    """Spec: OUT-10 -- with no earlier body to compare, the write is judged by its own
+    revisions alone: one someone overwrote is reported lost, an empty history is not verified."""
     judgement = github_body_check.judge_write(79, "new", None, _revisions(*nodes))
 
     assert (None if judgement is None else str(judgement)) == sentence
