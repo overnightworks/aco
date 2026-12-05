@@ -1,5 +1,7 @@
-"""The lane branch `aco start` builds tracks its own remote branch (START-31)."""
+"""`aco start` through the real CLI: the lane branch tracks its own remote branch (START-31), and a
+collision at the computed branch or path refuses (START-08..10, 13, 15)."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -116,3 +118,97 @@ def test_a_refusal_after_the_build_removes_the_lane_while_the_main_checkout_stan
     )
     assert not _lane_worktree(repo).exists()
     assert _BRANCH not in real_git(repo, "branch", "--list").stdout
+
+
+_REPAIR = "remove it, or pass --slug to choose a different worktree"
+
+
+def _branch_taken_elsewhere(repo: Path, tmp_path: Path) -> str:
+    real_git(repo, "branch", _BRANCH)
+    return f"branch '{_BRANCH}' already exists and is not this item's worktree; {_REPAIR}"
+
+
+def _worktree_on_another_branch(repo: Path, tmp_path: Path) -> str:
+    lane = _lane_worktree(repo)
+    lane.parent.mkdir(parents=True)
+    real_git(repo, "worktree", "add", "-q", str(lane), "-b", "codex/other-branch")
+    return f"worktree {lane} exists on branch 'codex/other-branch', not '{_BRANCH}'; {_REPAIR}"
+
+
+def _dirty_worktree(repo: Path, tmp_path: Path) -> str:
+    lane = _lane_worktree(repo)
+    lane.parent.mkdir(parents=True)
+    real_git(repo, "worktree", "add", "-q", str(lane), "-b", _BRANCH)
+    (lane / "scratch.txt").write_text("uncommitted\n")
+    return f"worktree {lane} is dirty: scratch.txt; commit or clean it before resuming"
+
+
+def _worktree_of_another_repository(repo: Path, tmp_path: Path) -> str:
+    foreign = tmp_path / "foreign"
+    foreign.mkdir()
+    real_git(foreign, "init", "-q", "-b", "main")
+    real_git(foreign, "config", "user.name", "Test")
+    real_git(foreign, "config", "user.email", "test@example.com")
+    real_git(foreign, "commit", "-q", "--allow-empty", "-m", "initial")
+    lane = _lane_worktree(repo)
+    lane.parent.mkdir(parents=True)
+    real_git(foreign, "worktree", "add", "-q", str(lane), "-b", _BRANCH)
+    return f"worktree {lane} belongs to a different repository; {_REPAIR}"
+
+
+def _directory_inside_a_foreign_root(repo: Path, tmp_path: Path) -> str:
+    lane = _lane_worktree(repo)
+    lane.mkdir(parents=True)
+    real_git(lane.parent, "init", "-q", "-b", "main")
+    return (
+        f"worktree {lane} is not a checkout root by itself (its own toplevel is "
+        f"{lane.parent}); {_REPAIR}"
+    )
+
+
+def _this_repositorys_own_main_checkout(repo: Path, tmp_path: Path) -> str:
+    lane = _lane_worktree(repo)
+    lane.parent.mkdir(parents=True)
+    lane.symlink_to(repo)
+    return f"worktree {lane} is a repository's own main checkout, not a linked worktree; {_REPAIR}"
+
+
+def _plain_directory(repo: Path, tmp_path: Path) -> str:
+    _lane_worktree(repo).mkdir(parents=True)
+    return "path exists and is not a worktree of this repository"
+
+
+def _plain_directory_with_content(repo: Path, tmp_path: Path) -> str:
+    _lane_worktree(repo).mkdir(parents=True)
+    (_lane_worktree(repo) / "keep.txt").write_text("not a worktree\n")
+    return "path exists and is not a worktree of this repository"
+
+
+@pytest.mark.parametrize(
+    "collide",
+    [
+        pytest.param(_branch_taken_elsewhere, id="branch-taken-elsewhere"),
+        pytest.param(_worktree_on_another_branch, id="worktree-on-another-branch"),
+        pytest.param(_dirty_worktree, id="dirty-worktree"),
+        pytest.param(_worktree_of_another_repository, id="worktree-of-another-repository"),
+        pytest.param(_directory_inside_a_foreign_root, id="directory-inside-a-foreign-root"),
+        pytest.param(_this_repositorys_own_main_checkout, id="this-repositorys-own-main-checkout"),
+        pytest.param(_plain_directory, id="empty-directory-at-the-path"),
+        pytest.param(_plain_directory_with_content, id="non-empty-directory-at-the-path"),
+    ],
+)
+def test_start_refuses_a_collision_at_the_computed_branch_or_path(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    collide: Callable[[Path, Path], str],
+) -> None:
+    """START-08, START-09, START-10, START-13, START-15: each collision refuses with its
+    sentence on stderr and exit 2, printing nothing on stdout."""
+    repo, _remote = _start_scenario(monkeypatch, tmp_path)
+    refusal = collide(repo, tmp_path)
+
+    status = _start()
+
+    captured = capsys.readouterr()
+    assert (status, captured.out, captured.err) == (2, "", f"ERROR: {refusal}\n")
