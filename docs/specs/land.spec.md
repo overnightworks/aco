@@ -202,7 +202,7 @@ Ruled by the operator.
 
 Ruled by the operator.
 
-The door is `quality merge`, which merges a pull request whose required `quality / verdict` is red after judging the gate itself (quality's `docs/runbooks/merge.md`). `<code>` is its exit status. LANDCMD-91 names the runbook until quality's restore-only mode (its Q1) exists to name instead.
+The door is `quality merge`, which merges a pull request whose required `quality / verdict` is red after judging the gate itself (quality's `docs/runbooks/merge.md`). `<code>` is its exit status.
 
 - LANDCMD-79: Where `<branch>`'s config has a `gate` key and every check completed, a pull request whose only unsuccessful checks are `quality / verdict`, alone or with `quality / sonar`, merges through the door.
 - LANDCMD-92: No flag chooses between the door and LANDCMD-12; LANDCMD-79's checks alone decide.
@@ -222,7 +222,7 @@ The door is `quality merge`, which merges a pull request whose required `quality
 - LANDCMD-98: After such a signal the door's lines print as usual and the exit status is `130`, also where a step after the merge fails (LANDCMD-86).
 - LANDCMD-100: Where a signal ended the door, `exited <code>` reads `was ended by signal <n>` in LANDCMD-84, LANDCMD-96, LANDCMD-86 and LANDCMD-97.
 - LANDCMD-90: A door still running after 1200 seconds gets the one SIGINT unless a signal already sent it, and its process group is killed 60 seconds after that.
-- LANDCMD-91: A killed door prints `quality merge was killed after <seconds> s; quality_gate may still be off on <owner>/<repo>; switch it on as quality's docs/runbooks/merge.md, Rollback, says`.
+- LANDCMD-91: A killed door prints `quality merge was killed after <seconds> s; quality_gate may still be off on <owner>/<repo>; run quality restore-gate <owner>/<repo>`.
 - LANDCMD-99: LANDCMD-91's line goes to stderr, before LANDCMD-85's read.
 - LANDCMD-88: The door composes its own message and method, so LANDCMD-13 and LANDCMD-36 hold and LANDCMD-29, LANDCMD-34 and LANDCMD-35 do not; LAND-62 and LAND-64 judge its merge commit.
 - LANDCMD-89: A rerun that finds the pull request merged runs no door (LANDCMD-18), whoever merged it.
@@ -865,7 +865,7 @@ Setup: bare-remote, fake `gh`, as E-LANDCMD-79, a `quality` that ignores SIGINT 
 
 ```console
 $ aco land 57 --head <sha>
-2> quality merge was killed after 1260 s; quality_gate may still be off on <owner>/<repo>; switch it on as quality's docs/runbooks/merge.md, Rollback, says
+2> quality merge was killed after 1260 s; quality_gate may still be off on <owner>/<repo>; run quality restore-gate <owner>/<repo>
 2> ERROR: pull request #57 was not merged: quality merge was ended by signal 9; do what its next: lines say, quality_gate first, then re-run aco land 57 --head <sha>, not quality merge
 exit 2
 ```
