@@ -324,7 +324,9 @@ def test_a_repeated_restore_of_the_revision_it_wrote_prints_unchanged(
     first = run_cli(RESTORE, capsys)
     second = run_cli(RESTORE, capsys)
 
-    assert (first.stdout, second.stdout, len(item.patches)) == (
+    assert (first.status, second.status, first.stdout, second.stdout, len(item.patches)) == (
+        0,
+        0,
         f"EDITED #{ITEM}\n",
         f"UNCHANGED #{ITEM}\n",
         1,
