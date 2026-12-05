@@ -62,7 +62,8 @@ def store_a_run(world: World, capsys: pytest.CaptureFixture[str], head: str) -> 
 def test_item_and_lane_claims_print_without_a_pull_request_line_or_a_trunk_line(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: NEXT-89, NEXT-90, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-98 -- E-NEXT-30."""
+    """Spec: NEXT-89, NEXT-90, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-98, NEXT-108 --
+    E-NEXT-30."""
     head = real_git(world.directory, "rev-parse", "HEAD").stdout.strip()
     lane_branch = real_git(world.directory, "branch", "--show-current").stdout.strip()
     store_a_run(world, capsys, head)
@@ -86,7 +87,8 @@ def test_item_and_lane_claims_print_without_a_pull_request_line_or_a_trunk_line(
     printed = world.run(capsys, "next", "--digest")
 
     assert printed.status == plain.status
-    assert printed.stdout == f"{in_claim_id_order}\n{plain.stdout}"
+    untyped = f"untyped: 1 open work item(s) name no caller kind: {world.item}\n"
+    assert printed.stdout == f"{in_claim_id_order}{untyped}\n{plain.stdout}"
     assert world.state_tip() == tip
 
 

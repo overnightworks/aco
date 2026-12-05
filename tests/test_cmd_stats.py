@@ -355,7 +355,6 @@ def test_json_adds_findings_and_leak_to_every_choice_and_the_build_and_fix_choic
 def test_json_names_a_stages_several_choices_as_a_mapping_read_without_order(
     recorded: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: STATS-21."""
     _status, stdout, _stderr = stats(capsys, "2026-11-01..2026-11-09", UNUSED_TAG, "--json")
 
     build_choices = json.loads(stdout)["a"]["stages"]["build"]["choices"]

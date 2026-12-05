@@ -1,6 +1,6 @@
 """What `aco next --digest` reads and prints before plain `next`: each live claim with its
-worktree, pull request and stored runs, the worktrees no claim names and a red trunk
-(`docs/specs/next.spec.md`, NEXT-89..NEXT-107)."""
+worktree, pull request and stored runs, the worktrees no claim names, the open items that
+name no caller kind and a red trunk (`docs/specs/next.spec.md`, NEXT-89..NEXT-110)."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -47,11 +47,12 @@ class ClaimDigest:
 class Digest:
     claims: tuple[ClaimDigest, ...]
     unclaimed: tuple[WorktreeEntry, ...]
+    untyped: tuple[int, ...]
     trunk: _Trunk
     pull_requests_listed: bool
 
     def is_empty(self) -> bool:
-        return not (self.claims or self.unclaimed or self.trunk)
+        return not (self.claims or self.unclaimed or self.untyped or self.trunk)
 
 
 def _this_session_agent() -> str | None:
@@ -83,9 +84,10 @@ def _read_trunk(context: session.RunContext) -> _Trunk:
 def read_digest(
     context: session.RunContext,
     pull_requests: Sequence[workboard.PullRequest],
+    board: workboard.Board,
 ) -> Digest:
-    """The digest of the claims `context.observation` holds and the open `pull_requests` the board
-    already read; a `git worktree list` that fails raises `ClaimError`."""
+    """The digest of the claims `context.observation` holds, the open `pull_requests` and the
+    `board` already read; a `git worktree list` that fails raises `ClaimError`."""
     live_claims = tuple(context.observation.claims.values())
     entries = store.worktree_entries(context.toplevel)
     session_agent = _this_session_agent()
@@ -104,7 +106,10 @@ def read_digest(
     )
     claimed_branches = {claim.branch for claim in live_claims}
     unclaimed = tuple(entry for entry in entries[1:] if entry.branch not in claimed_branches)
-    return Digest(claims, unclaimed, _read_trunk(context) if listed else None, listed)
+    untyped = tuple(
+        sorted(item.number for item in board.items if item.caller is None and not item.idea)
+    )
+    return Digest(claims, unclaimed, untyped, _read_trunk(context) if listed else None, listed)
 
 
 def _newest_phrase(newest: lane_runs.RunEntry) -> str:
@@ -170,6 +175,11 @@ def digest_lines(digest: Digest, storage: body.Storage) -> list[str]:
     for entry in digest.unclaimed:
         where = "detached" if entry.branch is None else f"on {protocol.terminal_text(entry.branch)}"
         lines.append(f"unclaimed worktree {protocol.terminal_text(str(entry.path))} {where}")
+    if digest.untyped:
+        named = ", ".join(workboard.item_label(number, storage) for number in digest.untyped)
+        lines.append(
+            f"untyped: {len(digest.untyped)} open work item(s) name no caller kind: {named}"
+        )
     if digest.trunk is not None:
         lines.append(cmd_land_checks.trunk_line(digest.trunk))
     return [*lines, ""]
@@ -217,4 +227,5 @@ def digest_json(digest: Digest) -> dict[str, object]:
             for entry in digest.unclaimed
         ],
         "trunk": _trunk_json(digest.trunk),
+        "untyped": list(digest.untyped),
     }
