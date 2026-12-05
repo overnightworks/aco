@@ -13,7 +13,7 @@ from typing import TypeGuard
 
 from .protocol import has_line_control
 
-_DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
+DAY_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 FILE_EXTENSIONS = (
     "py",
@@ -34,6 +34,7 @@ OPTION_TEXT_KEYS = ("name", "effect", "caption", "notice", "cost", "undo_how")
 # The key naming the role that asked: beside `asked_on` on an option line, a key of its own in a
 # step table.
 ASKED_BY = "asked_by"
+ASKED_BY_MINIMUM_LENGTH = 1
 ASKED_BY_MAXIMUM_LENGTH = 512
 PROBLEM_MAXIMUM_WORDS = 20
 STEP_MAXIMUM_WORDS = 15
@@ -98,7 +99,7 @@ def is_one_line(text: str) -> bool:
 
 def written_day(value: object) -> date | None:
     """The day `value` writes as `YYYY-MM-DD` in ASCII digits, `None` for any other text."""
-    if not isinstance(value, str) or _DAY_PATTERN.fullmatch(value) is None:
+    if not isinstance(value, str) or DAY_PATTERN.fullmatch(value) is None:
         return None
     try:
         return date.fromisoformat(value)
@@ -124,7 +125,7 @@ def asked_by_defect(value: object) -> str | None:
         isinstance(value, str)
         and is_one_line_text(value)
         and value == value.strip()
-        and len(value) <= ASKED_BY_MAXIMUM_LENGTH
+        and ASKED_BY_MINIMUM_LENGTH <= len(value) <= ASKED_BY_MAXIMUM_LENGTH
     ):
         return None
     return f"must be one unpadded non-empty line of at most {ASKED_BY_MAXIMUM_LENGTH} characters"

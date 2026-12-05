@@ -14,9 +14,20 @@ from types import MappingProxyType
 from typing import cast
 
 from . import expectation_grammar as grammar
-from .card_rules import ASKED_BY, asked_by_defect, written_day
+from .card_rules import (
+    ASKED_BY,
+    ASKED_BY_MAXIMUM_LENGTH,
+    ASKED_BY_MINIMUM_LENGTH,
+    DAY_PATTERN,
+    asked_by_defect,
+    written_day,
+)
 
 _CARD = "card"
+# One line without tab or line break, and no space at either end.
+_UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
+# JSON Schema patterns carry no flags and engines differ on whether `\d` means ASCII digits.
+_DAY_SCHEMA_PATTERN = "^" + DAY_PATTERN.pattern.replace(r"\d", "[0-9]") + "$"
 _CARD_NOT_AN_OBJECT = "card must be an object"
 _ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
 _ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
@@ -75,6 +86,31 @@ def card_schema() -> dict[str, object]:
             ),
             grammar.OPTIONS,
         ],
+        "additionalProperties": False,
+    }
+
+
+def ask_arguments_schema() -> dict[str, object]:
+    """The JSON schema of the `ask` arguments: what JSON Schema can state of them, `card` as
+    `card_schema()`. Whether a date exists, which characters a line may hold beyond line breaks
+    and padding, and an `item` written `1.0` (an integer to JSON Schema) stay with
+    `AskArguments.from_json`."""
+    properties: dict[str, object] = {
+        "repository": {"type": "string"},
+        "item": {"type": "integer"},
+        ASKED_BY: {
+            "type": "string",
+            "minLength": ASKED_BY_MINIMUM_LENGTH,
+            "maxLength": ASKED_BY_MAXIMUM_LENGTH,
+            "pattern": _UNPADDED_LINE_PATTERN,
+        },
+        grammar.ASKED_ON: {"type": "string", "pattern": _DAY_SCHEMA_PATTERN},
+        _CARD: card_schema(),
+    }
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
         "additionalProperties": False,
     }
 
