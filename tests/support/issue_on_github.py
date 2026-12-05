@@ -29,6 +29,26 @@ class Revision:
         }
 
 
+def item_body_answer(
+    typename: str,
+    body: str,
+    newest_revisions: list[dict[str, object]],
+    transferred_at: str | None = None,
+) -> dict[str, object]:
+    """GitHub's answer to the read before a body write (`github_graphql.ITEM_BODY_READ`): an
+    issue's `body`, newest revision nodes and last transfer, or the bare `__typename` of
+    anything else."""
+    if typename != "Issue":
+        return {"__typename": typename}
+    transfers = [] if transferred_at is None else [{"createdAt": transferred_at}]
+    return {
+        "__typename": typename,
+        "body": body,
+        "userContentEdits": {"nodes": newest_revisions},
+        "timelineItems": {"nodes": transfers},
+    }
+
+
 @dataclass
 class ItemOnGitHub:
     """The item's `body` and its `revisions`, newest first. `transferred_at` is its last
@@ -78,18 +98,15 @@ class ItemOnGitHub:
     def _answered_before_the_write(self) -> str:
         if self.pre_write_failure is not None:
             raise self.pre_write_failure
-        if self.typename != "Issue":
-            return json.dumps({"n0": {"__typename": self.typename}})
         live = self.body if self.pre_write_body is None else self.pre_write_body
-        transfers = [] if self.transferred_at is None else [{"createdAt": self.transferred_at}]
         return json.dumps(
             {
-                "n0": {
-                    "__typename": "Issue",
-                    "body": live.replace("\n", self.graphql_line_ending),
-                    "userContentEdits": {"nodes": self._newest(1)},
-                    "timelineItems": {"nodes": transfers},
-                }
+                "n0": item_body_answer(
+                    self.typename,
+                    live.replace("\n", self.graphql_line_ending),
+                    self._newest(1),
+                    self.transferred_at,
+                )
             }
         )
 

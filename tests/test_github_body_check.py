@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from issue_on_github import item_body_answer
 
 from aco import forge, github, github_body_check, github_graphql
 from aco.github import GitHubForge
@@ -29,26 +30,6 @@ def _revisions(*nodes: dict[str, object]) -> tuple[github_graphql.BodyRevision, 
     return github_graphql.EDIT_HISTORY_READ.parse_node({"userContentEdits": {"nodes": list(nodes)}})
 
 
-def _item_before_write(
-    newest: dict[str, object] | None,
-    *,
-    typename: str = "Issue",
-    body: str = "old",
-    transferred_at: str | None = None,
-) -> dict[str, object]:
-    """The read before a write as GitHub answers it: the item's `body`, newest revision and
-    last transfer when it is an issue."""
-    if typename != "Issue":
-        return {"__typename": typename}
-    transfers = [] if transferred_at is None else [{"createdAt": transferred_at}]
-    return {
-        "__typename": typename,
-        "body": body,
-        "userContentEdits": {"nodes": [] if newest is None else [newest]},
-        "timelineItems": {"nodes": transfers},
-    }
-
-
 class _GitHub:
     """A `gh` that answers the PATCH with `patch_answer` and the history read after it with
     `nodes`; either may be an error to raise instead. The read before the PATCH answers
@@ -62,7 +43,7 @@ class _GitHub:
     ) -> None:
         self.patch_answer = patch_answer
         self.nodes = nodes
-        self.before_write = before_write or _item_before_write(_revision("old"))
+        self.before_write = before_write or item_body_answer("Issue", "old", [_revision("old")])
         self.patches: list[tuple[list[str], bytes | None]] = []
         self.history_reads = 0
 
@@ -326,7 +307,7 @@ def test_a_pull_request_body_is_written_whatever_its_newest_revision_and_checked
 ) -> None:
     """Spec: OUT-10 -- no read before the write refuses a pull request body, whose live body
     differs from its newest revision; the check after the write is today's."""
-    gh = _GitHub(_written(), nodes, _item_before_write(None, typename="PullRequest"))
+    gh = _GitHub(_written(), nodes, item_body_answer("PullRequest", "old", []))
 
     answer = _answered(gh)
 
@@ -335,7 +316,7 @@ def test_a_pull_request_body_is_written_whatever_its_newest_revision_and_checked
 
 def test_an_issue_changed_since_aco_read_it_with_no_revision_is_not_written() -> None:
     """The refusal names no editor when the item has no revision to take one from."""
-    gh = _GitHub(_written(), [], _item_before_write(None, body="changed by hand"))
+    gh = _GitHub(_written(), [], item_body_answer("Issue", "changed by hand", []))
 
     with pytest.raises(forge.ForgeBodyChangedError) as refused:
         gh.write()
@@ -353,15 +334,21 @@ def test_an_issue_changed_since_aco_read_it_with_no_revision_is_not_written() ->
         pytest.param({"__typename": "Issue", "body": 5}, id="body-not-text"),
         pytest.param({"__typename": "Discussion", "body": "old"}, id="neither-issue-nor-pr"),
         pytest.param(
-            {**_item_before_write(None), "timelineItems": {"nodes": "none"}},
+            {**item_body_answer("Issue", "old", []), "timelineItems": {"nodes": "none"}},
             id="transfers-not-a-list",
         ),
         pytest.param(
-            {**_item_before_write(None), "timelineItems": {"nodes": [{"createdAt": 5}]}},
+            {
+                **item_body_answer("Issue", "old", []),
+                "timelineItems": {"nodes": [{"createdAt": 5}]},
+            },
             id="transfer-time-not-text",
         ),
         pytest.param(
-            {**_item_before_write(None), "timelineItems": {"nodes": [{"createdAt": "soon"}]}},
+            {
+                **item_body_answer("Issue", "old", []),
+                "timelineItems": {"nodes": [{"createdAt": "soon"}]},
+            },
             id="transfer-time-not-an-instant",
         ),
     ],
