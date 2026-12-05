@@ -104,7 +104,7 @@ def _refusal(field_sentence: str) -> str:
 def test_parse_claim_toml_rejects_a_text_field_that_is_empty_or_not_text(
     field: str, value: str
 ) -> None:
-    """Codec logic of the claim file text-field rule."""
+    """Spec: CLAIM-59."""
     content = _claim_toml_content(**{field: value})
 
     with pytest.raises(protocol.MalformedStateTreeError) as refusal:
@@ -150,7 +150,7 @@ def test_parse_claim_toml_rejects_a_malformed_scope_or_claim_id(
 def test_parse_claim_toml_rejects_a_commit_id_that_is_not_forty_lowercase_characters(
     field: str, commit_id: str
 ) -> None:
-    """Codec logic of the claim file commit id rule."""
+    """Spec: CLAIM-62."""
     content = _claim_toml_content(**{field: f'"{commit_id}"'})
 
     with pytest.raises(protocol.MalformedStateTreeError) as refusal:

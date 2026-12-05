@@ -2571,7 +2571,7 @@ def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
         pytest.param("base", '"not-a-sha"', "has a malformed commit id", id="commit-id-not-hex"),
     ],
 )
-def test_status_refuses_a_hand_edited_claim_file_with_a_malformed_text_field(
+def test_status_refuses_a_hand_edited_claim_file_whose_text_or_commit_id_field_is_malformed(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
