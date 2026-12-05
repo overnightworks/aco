@@ -44,6 +44,12 @@ def test_bootstrap_with_a_repo_prints_the_ref_commit_id_as_without_one(
     remote_state_commit = state_ref_tip(bare_remote)
     assert with_repo.expect_success() == f"{remote_state_commit}\n"
     assert without_repo.expect_success() == with_repo.stdout
+    assert real_git(bare_remote, "ls-tree", "--name-only", str(remote_state_commit)).stdout == (
+        "schema.toml\n"
+    )
+    assert real_git(bare_remote, "show", f"{remote_state_commit}:schema.toml").stdout == (
+        "version = 2\n"
+    )
 
 
 @pytest.mark.parametrize(

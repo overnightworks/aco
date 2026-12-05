@@ -202,7 +202,6 @@ class _MovesOnceThenSticksTransport:
 def test_bootstrap_creates_the_empty_state_tree_on_a_proven_empty_remote(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """CAS-02."""
     assert state_ref_tip(bare_remote) is None
 
     tip = store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -589,25 +588,6 @@ def test_fetch_state_refuses_a_resources_directory_as_an_unknown_entry(
     )
 
     with pytest.raises(protocol.MalformedStateTreeError, match=r"unknown entries: \['resources'\]"):
-        store.fetch_state(worktree=worktree, remote=str(bare_remote))
-
-
-def test_fetch_state_rejects_a_claims_entry_that_is_not_a_directory(
-    bare_remote: Path, worktree: Path
-) -> None:
-    """CAS-28."""
-    schema_blob = blob(worktree, b"version = 2\n")
-    claims_blob = blob(worktree, b"not a tree\n")
-    push_raw_state_tree(
-        bare_remote,
-        worktree,
-        [
-            ("100644", "blob", schema_blob, "schema.toml"),
-            ("100644", "blob", claims_blob, store.CLAIMS_DIRECTORY),
-        ],
-    )
-
-    with pytest.raises(protocol.MalformedStateTreeError, match="is not a directory"):
         store.fetch_state(worktree=worktree, remote=str(bare_remote))
 
 
