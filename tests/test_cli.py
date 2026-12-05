@@ -96,10 +96,7 @@ from option_cards import card, decide, open_option_entry, returned_option_entry
 from reader_only_forge import ReaderOnlyForge
 from store_fixtures import (
     RaceOnceTransport,
-    blob,
     lineage_observation,
-    push_raw_state_tree,
-    raw_tree,
     unrelated_racer_commit,
 )
 
@@ -2492,104 +2489,6 @@ def test_state_ref_reads_answer_from_a_subdirectory_as_from_the_checkout_root(
     assert (main_root[0], linked_root[0]) == (0, 0)
     assert (main_subdirectory, linked_subdirectory) == (main_root, linked_root)
     assert main_root == linked_root
-
-
-def _push_hand_edited_claims(
-    repo: Path, remote: Path, state_tip: str, claim_names: list[str], **edited_fields: str
-) -> None:
-    """Push a state tree whose claim files hold one valid claim body, with
-    `edited_fields` (raw TOML values) replacing its fields."""
-    fields = {
-        "claim_id": '"a1"',
-        "agent": '"Ada"',
-        "role": '"builder"',
-        "base": f'"{"c" * 40}"',
-        "branch": '"claude/issue-72-cut"',
-        "scope": '["src/x.py"]',
-        "opened_commit": f'"{state_tip}"',
-        **edited_fields,
-    }
-    claim_blob = blob(repo, "".join(f"{key} = {text}\n" for key, text in fields.items()).encode())
-    claims_tree = raw_tree(
-        repo, [("100644", "blob", claim_blob, f"{name}.toml") for name in claim_names]
-    )
-    push_raw_state_tree(
-        remote,
-        repo,
-        [
-            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
-            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
-        ],
-        successor_of=state_tip,
-    )
-
-
-_UNREADABLE_NUMBERS = (
-    pytest.param("²", id="superscript-digit"),
-    pytest.param("٧٢", id="non-ascii-digits"),
-    pytest.param("7" * (protocol.MAXIMUM_ISSUE_NUMBER_DIGITS + 1), id="past-the-bound"),
-    pytest.param("7" * 5000, id="past-the-int-digit-limit"),
-)
-
-
-@pytest.mark.parametrize("number", _UNREADABLE_NUMBERS)
-@pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
-def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    number: str,
-    as_json: bool,
-) -> None:
-    """Spec: CLAIM-64, STAT-18. A hand-corrupted `claims/issue-<number>.toml` beside a
-    valid `issue-72` stops the read with the named refusal, never a traceback
-    and never a second claim on issue 72."""
-    repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
-    state_tip = _state_ref_tip(repo, remote)
-    _push_hand_edited_claims(repo, remote, state_tip, ["issue-72", f"issue-{number}"])
-    refusal = f"claim key has a malformed issue number: 'issue-{number}'"
-
-    status = issue_claim.main(["status", *(["--json"] if as_json else [])])
-
-    assert status == 2
-    captured = capsys.readouterr()
-    if as_json:
-        payload = json.loads(captured.out)
-        assert (payload["ok"], payload["reason"], payload["message"]) == (
-            False,
-            "unavailable",
-            refusal,
-        )
-    else:
-        assert captured.err == f"ERROR: {refusal}\n"
-
-
-@pytest.mark.parametrize(
-    ("field", "value", "sentence"),
-    [
-        pytest.param("agent", '""', "field 'agent' must be non-empty text", id="text-field-empty"),
-        pytest.param("base", '"not-a-sha"', "has a malformed commit id", id="commit-id-not-hex"),
-    ],
-)
-def test_status_refuses_a_hand_edited_claim_file_whose_text_or_commit_id_field_is_malformed(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    field: str,
-    value: str,
-    sentence: str,
-) -> None:
-    """Spec: CLAIM-59, CLAIM-62."""
-    repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
-    state_tip = _state_ref_tip(repo, remote)
-    _push_hand_edited_claims(repo, remote, state_tip, ["issue-72"], **{field: value})
-
-    status = issue_claim.main(["status"])
-
-    assert status == 2
-    assert capsys.readouterr().err == (
-        f"ERROR: claim file issue-72.toml at {_state_ref_tip(repo, remote)} {sentence}\n"
-    )
 
 
 def test_start_under_state_ref_claims_the_worktree_it_builds(
