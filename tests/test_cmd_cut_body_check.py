@@ -27,7 +27,9 @@ def _serve_a_check_answering(
             },
             board_issues=(container,),
             update_item_body_error=answer,
-            update_item_body_lands_before_error=True,
+            update_item_body_lands_before_error=not isinstance(
+                answer, forge.ForgeBodyNotWrittenError
+            ),
         ),
     )
 
