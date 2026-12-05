@@ -1,0 +1,7 @@
+claim_id = "e5f1f0c51b6f477ca244a307f2420fa1"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "a21c44e830cfe657239b3a5b6582e4f29e10f2e5"
+branch = "claude/issue-1325-withdraw-names-a-heads-own-line"
+scope = ["docs/specs/withdraw.spec.md"]
+opened_commit = "fbbb36370c71ce5362d8a1783bb9f5bb1e71c027"
