@@ -40,19 +40,19 @@ def _cut_line(check_sentence: str) -> str:
 
 
 @pytest.mark.parametrize(
-    ("answer", "reason", "kept", "sentence"),
+    ("answer", "reason", "detail", "sentence"),
     [
         pytest.param(
             forge.ForgeBodyOverwrittenError(79, "2026-11-08T10:05:00Z", "ghost", kept=False),
             "overwritten",
-            False,
+            {"kept": False},
             "#79 body written, but overwritten in the meantime by ghost at 2026-11-08T10:05:00Z",
             id="overwritten",
         ),
         pytest.param(
             forge.ForgeBodyOverwrittenError(79, "2026-11-08T10:05:00Z", "ghost", kept=True),
             "overwritten",
-            True,
+            {"kept": True},
             "#79 body written over a change by ghost at 2026-11-08T10:05:00Z aco had not read; "
             "that change is only in the edit history",
             id="kept",
@@ -60,7 +60,7 @@ def _cut_line(check_sentence: str) -> str:
         pytest.param(
             forge.ForgeBodyOverwrittenError(79, "2026-11-08T10:05:00Z", None, kept=True),
             "overwritten",
-            True,
+            {"kept": True},
             "#79 body written over a change by an unknown editor at 2026-11-08T10:05:00Z "
             "aco had not read; that change is only in the edit history",
             id="kept-by-an-unknown-editor",
@@ -68,7 +68,7 @@ def _cut_line(check_sentence: str) -> str:
         pytest.param(
             forge.ForgeBodyOverwrittenError(79, "2026-11-08T10:05:00Z", None, kept=False),
             "overwritten",
-            False,
+            {"kept": False},
             "#79 body written, but overwritten in the meantime by an unknown editor "
             "at 2026-11-08T10:05:00Z",
             id="overwritten-by-an-unknown-editor",
@@ -76,9 +76,33 @@ def _cut_line(check_sentence: str) -> str:
         pytest.param(
             forge.ForgeBodyNotVerifiedError(79, "timeout"),
             "not_verified",
-            None,
+            {},
             "#79 body written, not verified (timeout)",
             id="not-verified",
+        ),
+        pytest.param(
+            forge.ForgeBodyChangedError(79, "2026-11-08T10:05:00Z", "ghost", recorded=True),
+            "changed",
+            {"recorded": True},
+            "#79 body not written: changed by ghost at 2026-11-08T10:05:00Z after aco read it; "
+            "read it again and repeat the change",
+            id="refused-changed-since-read",
+        ),
+        pytest.param(
+            forge.ForgeBodyChangedError(79, "2026-11-08T10:05:00Z", "ghost", recorded=False),
+            "changed",
+            {"recorded": False},
+            "#79 body not written: it differs from its newest revision by ghost at "
+            "2026-11-08T10:05:00Z without a revision of its own; restore that revision first: "
+            "aco item edit 79 --restore-revision",
+            id="refused-differing-from-its-newest-revision",
+        ),
+        pytest.param(
+            forge.ForgeBodyUnreadError(79, "timeout"),
+            "not_written",
+            {},
+            "#79 body not written: its edit history could not be read (timeout)",
+            id="refused-edit-history-unreadable",
         ),
     ],
 )
@@ -86,19 +110,17 @@ def _cut_line(check_sentence: str) -> str:
 def test_a_checked_row_removal_names_the_child_and_how_to_finish(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    answer: forge.ForgeBodyWrittenError,
+    answer: forge.ForgeBodyCheckError,
     reason: str,
-    kept: bool | None,
+    detail: dict[str, object],
     sentence: str,
     as_json: bool,
 ) -> None:
-    """Spec: CUT-42, CUT-43 -- stderr names the created child, the check's whole sentence
-    and the re-run that adopts it; `--json` carries the reason, `written` and, for
-    `overwritten`, `kept`."""
+    """Spec: CUT-42, CUT-43, OUT-15, OUT-17 -- stderr names the created child, the check's
+    whole sentence and the re-run that adopts it, never `partial_write`; `--json` carries the
+    reason, `written` and the answer's own keys (`kept`, `recorded`)."""
     _serve_a_check_answering(monkeypatch, answer)
-    envelope: dict[str, object] = {"ok": False, "reason": reason, "written": 900}
-    if kept is not None:
-        envelope["kept"] = kept
+    envelope: dict[str, object] = {"ok": False, "reason": reason, "written": 900, **detail}
     envelope["message"] = _cut_line(sentence)
 
     result = run_cli(
@@ -106,50 +128,4 @@ def test_a_checked_row_removal_names_the_child_and_how_to_finish(
     )
 
     assert (result.status, result.stderr) == (2, f"ERROR: {_cut_line(sentence)}\n")
-    assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
-
-
-@pytest.mark.parametrize(
-    ("answer", "detail"),
-    [
-        pytest.param(
-            forge.ForgeBodyChangedError(79, "2026-11-08T10:05:00Z", "ghost", recorded=True),
-            {"reason": "changed", "recorded": True},
-            id="changed-since-read",
-        ),
-        pytest.param(
-            forge.ForgeBodyChangedError(79, "2026-11-08T10:05:00Z", "ghost", recorded=False),
-            {"reason": "changed", "recorded": False},
-            id="differs-from-its-newest-revision",
-        ),
-        pytest.param(
-            forge.ForgeBodyUnreadError(79, "timeout"), {"reason": "not_written"}, id="unread"
-        ),
-    ],
-)
-@pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
-def test_a_row_removal_the_check_refuses_names_the_child_and_how_to_finish(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    answer: forge.ForgeBodyNotWrittenError,
-    detail: dict[str, object],
-    as_json: bool,
-) -> None:
-    """Spec: OUT-15, OUT-16, OUT-17, OUT-18 -- the child exists and the row stays: stderr names
-    the check's sentence and the re-run that adopts it, never `partial_write`."""
-    _serve_a_check_answering(monkeypatch, answer)
-    message = _cut_line(str(answer))
-    envelope = {
-        "ok": False,
-        "reason": detail["reason"],
-        "written": 900,
-        **detail,
-        "message": message,
-    }
-
-    result = run_cli(
-        ["cut", "79", "--title", "Slice A", "--not-a-twin", *(["--json"] * as_json)], capsys
-    )
-
-    assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")

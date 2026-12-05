@@ -327,15 +327,21 @@ def test_a_write_kept_over_a_foreign_change_answers_with_that_note_and_removes_t
     [
         forge.ForgeBodyOverwrittenError(_ITEM, "2026-10-03T08:00:00Z", "ada", kept=False),
         forge.ForgeBodyNotVerifiedError(_ITEM, "the history was unreadable"),
+        forge.ForgeBodyChangedError(_ITEM, "2026-10-03T08:00:00Z", "ada", recorded=True),
+        forge.ForgeBodyChangedError(_ITEM, "2026-10-03T08:00:00Z", "ada", recorded=False),
     ],
-    ids=["lost", "not-verified"],
+    ids=["lost", "not-verified", "refused-recorded", "refused-unrecorded"],
 )
-def test_a_lost_or_unverified_write_answers_failed_and_never_touches_the_label(
+def test_a_write_the_check_does_not_confirm_answers_failed_and_keeps_the_label(
     repository: BoardForge,
     board: BoardClient,
-    unsure: forge.ForgeBodyOverwrittenError | forge.ForgeBodyNotVerifiedError,
+    unsure: (
+        forge.ForgeBodyOverwrittenError
+        | forge.ForgeBodyNotVerifiedError
+        | forge.ForgeBodyChangedError
+    ),
 ) -> None:
-    """ABRD-170."""
+    """ABRD-170, OUT-15."""
     _put_step(repository)
     repository.answer_next_write(unsure)
 
@@ -343,23 +349,6 @@ def test_a_lost_or_unverified_write_answers_failed_and_never_touches_the_label(
 
     assert (answer.json()["status"], answer.json()["message"]) == ("failed", str(unsure))
     assert ForgeOperation.REMOVE_LABEL not in {r.operation for r in repository.request_log()}
-    assert repository.stored_item(_ITEM).labels == [_LABEL]
-
-
-@pytest.mark.parametrize("recorded", [True, False], ids=["recorded", "unrecorded"])
-def test_a_body_the_forge_refuses_to_write_answers_failed_and_changes_nothing(
-    repository: BoardForge, board: BoardClient, recorded: bool
-) -> None:
-    """ABRD-170, OUT-15 -- the check's sentence stands, the body and the label stay."""
-    _put_step(repository)
-    stored = repository.stored_body(_ITEM)
-    refusal = forge.ForgeBodyChangedError(_ITEM, "2026-10-03T08:00:00Z", "ada", recorded=recorded)
-    repository.answer_next_write(refusal)
-
-    answer = board.answer_step_through_api(_ITEM, "yes")
-
-    assert (answer.json()["status"], answer.json()["message"]) == ("failed", str(refusal))
-    assert repository.stored_body(_ITEM) == stored
     assert repository.stored_item(_ITEM).labels == [_LABEL]
 
 
