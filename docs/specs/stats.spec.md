@@ -73,6 +73,8 @@ Decided by the head.
 - STATS-40: `--json` adds `by_choice` to each `stages` entry: choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci, blocking, leak}` (STATS-26); `ci`'s is `null`, unordered.
 - STATS-41: `--json` adds to each block, after `stages`, `lanes_with_miss` and `lanes_with_miss_not_ci`, each `{total, n, unknown}` as STATS-26 shapes a total, `total` `null` if unknown.
 
+The order of a stage's `choices` in `--json` carries no meaning; only the text form is ordered (STATS-10).
+
 ## Figures by build and fix choice, findings and leak
 
 Decided by the head. Every finding stage judges what build and fix made, so a `build` or `fix` choice shows its lanes' totals and its two lane counts are STATS-39's; every choice shows its findings and leak.
@@ -82,8 +84,6 @@ Decided by the head. Every finding stage judges what build and fix made, so a `b
 - STATS-44: After STATS-34's lines a choice prints `    blocking_<stage> <choice>: total <t>, n <n>, unknown <u>` and `    leak_<stage> <choice>: ...`; `review`, `gate`, `test` use `lane_blocking_<stage>`.
 - STATS-45: A choice's `leak` is STATS-29's over the lanes stating it; in a `material` block it prints `—` and is `null` in `--json`, as STATS-32 says.
 - STATS-46: `--json` adds to each block, after `outcomes`, `by_choice` mapping `build` and `fix` to their choices, each an entry of STATS-40's keys; a stage no lane states maps to `{}`.
-
-The order of a stage's `choices` in `--json` carries no meaning; only the text form is ordered (STATS-10).
 
 ## Refusals
 
