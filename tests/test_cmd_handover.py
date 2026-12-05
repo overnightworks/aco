@@ -78,12 +78,16 @@ def recorded_handover(served: FakeForge) -> item_handover.ItemHandover | None:
 
 
 def test_a_handover_makes_the_acting_session_the_holder_and_records_it_on_the_item(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    bare_remote: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: CLAIM-51, HANDOVER-01, HANDOVER-02, HANDOVER-04."""
     standpoint = stand_in(standing=held_by_the_predecessor())
     served = serve_body(monkeypatch, complete_contract("Build it."))
     before = claimed_here(standpoint)
+    tip_before = state_ref_tip(bare_remote)
 
     result = run_cli(handover_arguments(), capsys)
 
@@ -97,6 +101,9 @@ def test_a_handover_makes_the_acting_session_the_holder_and_records_it_on_the_it
         before.branch,
         before.scope,
     )
+    assert after.opened_commit == before.opened_commit
+    tip_after = state_ref_tip(bare_remote)
+    assert real_git(bare_remote, "rev-parse", f"{tip_after}^").stdout.strip() == tip_before
     record = recorded_handover(served)
     assert record is not None
     assert (record.from_agent, record.to_agent, record.reason) == (PREDECESSOR, SUCCESSOR, REASON)

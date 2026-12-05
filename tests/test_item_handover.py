@@ -68,6 +68,11 @@ def _handover_with(key: str, value: str) -> str:
             id="on-not-a-date",
         ),
         pytest.param(
+            'handover = { from = "Ada", to = "Grace", reason = "R" }',
+            "body malformed: handover.on: handover.on must be a TOML local date",
+            id="on-missing",
+        ),
+        pytest.param(
             'handover = { from = "Ada", to = "Grace", reason = "R", on = 2026-11-15, by = 1 }',
             "body malformed: handover.by: unknown key handover.by",
             id="unknown-key",
