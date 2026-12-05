@@ -101,11 +101,17 @@ check_no_build_inputs() {
 }
 
 # Compares an archive's package files, relative to the directory holding aco/,
-# with the committed manifest and names every missing or extra file.
+# with the committed manifest and names every missing or extra file; the PEP 561
+# marker is named on its own, because a host's type checker reads aco as untyped
+# without it.
 check_package_manifest() {
     local archive="$1" listing="$2" package_prefix="$3" shipped
     shipped="$(grep -E "^${package_prefix}aco/" <<<"$listing" | grep -v '/$' \
         | sed -E "s|^${package_prefix}||" | sort || true)"
+    if ! grep -qx 'aco/py.typed' <<<"$shipped"; then
+        echo "ERROR: $archive does not ship aco/py.typed" >&2
+        exit 1
+    fi
     if ! diff -u --label committed --label "$archive" "$expected_package" - <<<"$shipped" >&2; then
         echo "ERROR: $archive package files differ from git ls-files src/aco (see diff above)" >&2
         exit 1
