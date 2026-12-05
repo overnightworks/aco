@@ -30,7 +30,7 @@
 "tests/test_cmd_reset.py" = 818
 "tests/test_github.py" = 2237
 "tests/test_state_board.py" = 5695
-"tests/test_store.py" = 3836
+"tests/test_store.py" = 3815
 
 [function_lines."src/aco/cli.py"]
 "_add_item_parser" = 66
