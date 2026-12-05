@@ -1,5 +1,4 @@
 """The `rule` command (`docs/specs/rule.spec.md`)."""
-# ruff: noqa: T201 - the rule command writes its result lines to stdout
 
 import argparse
 import os
@@ -18,6 +17,7 @@ from . import (
     expectations,
     protocol,
     report,
+    terminal,
     usage,
     workboard,
 )
@@ -299,7 +299,7 @@ def _emit_rule_result(
         return
     noun = "line" if len(rulings) == 1 else "lines"
     named = ", ".join(f"{index} {ruling}" for index, ruling in rulings)
-    print(
+    terminal.say(
         f"RULED {workboard.item_label(number, storage)} {noun} {named}; "
         f"{open_remaining} line(s) still open"
     )
@@ -331,7 +331,7 @@ def _emit_returned_result(
         )
         return
     noun = "line" if len(indexes) == 1 else "lines"
-    print(
+    terminal.say(
         f"RETURNED {workboard.item_label(number, storage)} {noun} "
         f"{', '.join(map(str, indexes))} to its head; {open_remaining} line(s) still open"
     )

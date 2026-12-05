@@ -29,7 +29,7 @@
 "tests/test_cmd_rescope_checkout.py" = 1085
 "tests/test_cmd_reset.py" = 818
 "tests/test_github.py" = 2236
-"tests/test_state_board.py" = 5694
+"tests/test_state_board.py" = 5688
 "tests/test_store.py" = 3814
 
 [function_lines."src/aco/cli.py"]

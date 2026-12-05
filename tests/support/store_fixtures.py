@@ -1,13 +1,15 @@
 """Git-state-ref tree builders and claim-intent values."""
 
+import hashlib
 import os
 import shutil
 import subprocess
 import tempfile
 import tomllib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict, Unpack
 from unittest.mock import patch
 
 import pytest
@@ -22,6 +24,7 @@ from cli_fixtures import (
 )
 
 from aco import body, items, lineage_stamp, process, protocol, store
+from aco.lane_record import LaneRecord
 
 TIP = protocol.ObjectId("a" * 40)
 CLAIM_BASE = protocol.ObjectId("c" * 40)
@@ -345,11 +348,29 @@ def push_claim_record(
     real_git(worktree, "push", "-q", str(remote), f"{commit}:{store.STATE_REF}")
 
 
+def fake_object_id(seed: str) -> protocol.ObjectId:
+    """A well-formed 40-character git object id, deterministic in `seed`: only its shape,
+    never its content-addressing, matters to a test that never pushes it through real git."""
+    return protocol.ObjectId(hashlib.sha1(seed.encode(), usedforsecurity=False).hexdigest())
+
+
+class RecordFields(TypedDict, total=False):
+    """The keywords of `item_record`, for a builder that forwards them."""
+
+    title: str
+    state: str
+    kind: str
+    parent: str | None
+    labels: tuple[str, ...]
+    blocked_by: tuple[str, ...]
+    closed_at: str | None
+
+
 def item_record(
     *,
-    title: str,
-    state: str,
-    kind: str,
+    title: str = "Karte",
+    state: str = "open",
+    kind: str = "task",
     parent: str | None = None,
     labels: tuple[str, ...] = (),
     blocked_by: tuple[str, ...] = (),
@@ -376,16 +397,15 @@ def state_ref_body(
     *,
     block_toml: str = MINIMAL_BLOCK_TOML,
     tables: dict[str, object] | None = None,
-    **record: object,
+    **record: Unpack[RecordFields],
 ) -> str:
     """A valid state-ref item body whose prose line is `prose`, whose `[record]` is `record` over
     an open task's defaults and whose block is `block_toml` followed by `extra_toml`, then
     `tables`, the block's tables that hold dates, which TOML text cannot carry."""
-    fields = {"title": "Karte", "state": "open", "kind": "task"} | record
     data = {
         **tomllib.loads(block_toml + extra_toml),
         **(tables or {}),
-        "record": item_record(**fields),  # type: ignore[arg-type]
+        "record": item_record(**record),
     }
     return block_body(body.render_block(data).removesuffix("\n"), before=f"{prose}\n\n")
 
@@ -551,6 +571,18 @@ def release_message(trailers: tuple[str, ...]) -> str:
     return "\n".join(["release lane", "", *trailers])
 
 
+def push_release_commits(
+    monkeypatch: pytest.MonkeyPatch,
+    worktree: Path,
+    remote: Path,
+    lanes: Iterable[tuple[int, LaneRecord]],
+) -> None:
+    """Append one release commit per `(committed_at, record)` of `lanes` to the state ref."""
+    for committed_at, lane in lanes:
+        message = release_message(lane.trailers())
+        push_release_commit(monkeypatch, worktree, remote, message, committed_at)
+
+
 def stats(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int | str | None, str, str]:
     result = run_cli(["stats", *arguments], capsys)
     return result.status, result.stdout, result.stderr
@@ -560,3 +592,8 @@ def expected_reset_bundle(export_dir: Path, clone: Path, tip: str) -> Path:
     return export_dir / (
         f"aco-state-{clone.name}-{FROZEN_CLI_NOW.date().isoformat()}-{tip[:12]}.bundle"
     )
+
+
+def total(value: int | None, n: int, unknown: int) -> dict[str, object]:
+    """A figure of `aco stats --json`: a total over `n` lanes, `unknown` lanes stating none."""
+    return {"total": value, "n": n, "unknown": unknown}

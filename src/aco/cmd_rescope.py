@@ -1,5 +1,4 @@
 """The `rescope` command (`docs/specs/rescope.spec.md`)."""
-# ruff: noqa: T201 - the rescope command writes its result lines to stdout
 
 import argparse
 import os
@@ -22,6 +21,7 @@ from . import (
     report,
     session,
     store,
+    terminal,
     workboard,
 )
 
@@ -409,7 +409,7 @@ def _rescope_write(parsed: argparse.Namespace, run_context: session.RunContext) 
         _rescope_json(rescoped)
         return
     subject = workboard.claim_subject(rescoped, selection.context.config.storage)
-    print(f"RESCOPED {subject}: {rescoped.claim_id}")
+    terminal.say(f"RESCOPED {subject}: {rescoped.claim_id}")
 
 
 def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
