@@ -1,0 +1,7 @@
+claim_id = "cefc932b37b24101a2beacf592a8c412"
+agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
+role = "builder"
+base = "fa80ef2d87c4268564ae13b2a2f4dc92ffa4bd48"
+branch = "claude/issue-1334-aco-releases-the-card-contract-for-board"
+scope = ["src/aco/__init__.py", "uv.lock"]
+opened_commit = "92f3eaa680f42520e204c2924fc966981f11fd61"
