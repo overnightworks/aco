@@ -760,7 +760,7 @@ exit 0
 
 Setup: bare-remote, fake `gh`, run from the main checkout, `ACO_AGENT` set to `Ada`, and:
 - issue `#10` open, complete, scope `README.md`, caller kind `incident`;
-- issue `#42` claimed by `Ada (builder)` on `claude/issue-42-work` (scope `src/a.py`), its linked worktree `<w42>` at `5d6e7f8…`, open pull request `#57` from that branch;
+- issue `#42` claimed by `Ada (builder)` on `claude/issue-42-work` (scope `src/a.py`; not an open board item), its linked worktree `<w42>` at `5d6e7f8…`, open pull request `#57` from that branch;
 - run `run-1` begun and added with `--end-tip 5d6e7f8… --ran build review`, its record stating risk `normal` and a review `approve` at `5d6e7f8…`;
 - a linked worktree `<w7>` on `claude/issue-7-old` with no claim;
 - check `quality / verdict` failed at the trunk tip `1a2b3c4…`.

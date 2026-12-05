@@ -412,6 +412,25 @@ def test_nothing_to_digest_prints_exactly_what_plain_next_prints(
     assert printed.status == plain.status == 0
 
 
+def test_an_untyped_item_alone_makes_a_digest_that_precedes_plain_next(
+    make_digest_world: Callable[..., DigestWorld],
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    github_clone: Path,
+) -> None:
+    """Spec: NEXT-100, NEXT-108 -- no claim, no worktree, a green trunk, one untyped item."""
+    world = make_digest_world(())
+    world.served.board_issues += (board_issue(30, "Untyped", typed_body("Ship.", None)),)
+    monkeypatch.chdir(github_clone)
+    real_git(github_clone, "worktree", "remove", "--force", str(world.world.directory))
+    plain = world.next(capsys)
+
+    printed = world.digest(capsys)
+
+    untyped_line = "untyped: 1 open work item(s) name no caller kind: #30"
+    assert printed.stdout == f"{untyped_line}\n\n{plain.stdout}"
+
+
 def test_a_landed_but_open_item_is_named_after_the_claim_block(
     digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
