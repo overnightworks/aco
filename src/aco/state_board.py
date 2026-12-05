@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol, cast, override
 
-from . import forge, items, presence, workboard
+from . import forge, items, workboard
 from .body import (
     BLOCK_FENCE_INFO,
     RECORD_KEY,
@@ -175,6 +175,7 @@ class LandingWrite:
     expected: ObjectId
     content: bytes
     record: items.ItemRecord
+    closed_at: str
 
 
 @dataclass(frozen=True)
@@ -859,6 +860,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             expected=current.oid,
             content=_readable_content(new_body),
             record=updated_record,
+            closed_at=now,
         )
 
     def close_item(self, number: int) -> str:
@@ -882,7 +884,7 @@ class StateRefBoard(forge.ItemBodyWriter):
         self._items[write.item_id] = _DecodedItem(
             record=write.record, body=write.content.decode("utf-8"), oid=new_oid
         )
-        return presence.present(write.record.closed_at)
+        return write.closed_at
 
     def prepare_landing(self, number: int) -> LandingWrite:
         """`number`'s own close write, staged but not applied:
