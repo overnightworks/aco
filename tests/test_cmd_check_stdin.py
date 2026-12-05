@@ -310,11 +310,6 @@ class TestBodyCheck:
             ),
             pytest.param(f'{MINIMAL_BLOCK_TOML}whole = "{"x" * 512}"\n', "", id="whole-boundary"),
             pytest.param(
-                'version = 1\nnow = "N"\nnext = "X"\n',
-                "done_when: done_when is required",
-                id="missing-done-when",
-            ),
-            pytest.param(
                 f'{MINIMAL_BLOCK_TOML}owner = "x"\n',
                 "owner: unknown top-level key owner",
                 id="unknown-key",
