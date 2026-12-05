@@ -18,7 +18,7 @@ append-only state ref. `docs/specs/output.spec.md` owns the `--json` envelope (O
 | a state ref that cannot be read | STATS-14 | STATS-14 |
 | a checkout without a usable configuration, or none | STATS-18, STATS-19 | STATS-18, STATS-19 |
 | `--help` | STATS-20 | — |
-| a stage's choices | STATS-10, STATS-27 | STATS-21 |
+| a stage's choices | STATS-10, STATS-27 | — |
 | a group with a control character | STATS-22 | STATS-22 |
 | no state ref, or none with a record | STATS-15 | STATS-15 |
 | a risk class and its stage figures | STATS-23..STATS-25 | STATS-26 |
@@ -67,10 +67,12 @@ Decided by the head.
 
 - STATS-11: Success is `{"ok": true, "reason": "compared", "a": <group>, "b": <group>}`; a group has `group`, `lanes`, `outcomes`, `figures` (`median` `null` if unknown, `n`, `unknown`), `stages` and `risks`.
 - STATS-26: `risks` lists the blocks as `{risk, lanes, outcomes, stages}`, `risk` `null` for `(none)`; `stages` maps a stage to `fix_rounds` and `misses`, each `{total, n, unknown}`, `total` `null` if unknown.
-- STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, its order meaningless as STATS-21's, and `leak` and `recuts` each as `{total, n, unknown}`, `total` `null` if unknown.
+- STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, its order carrying no meaning, as a stage's `choices` do, and `leak` and `recuts` each as `{total, n, unknown}`, `total` `null` if unknown.
 - STATS-27: A stage a lane states as `none` counts under `none` for that stage, `build` included, as `fix: none 1` does; `none` is no model and no count names one for it.
-- STATS-40: `--json` adds `by_choice` to a block's `stages` entries, each choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci}`, totals as STATS-26, order as STATS-21; `ci`'s is `null`.
+- STATS-40: `--json` adds `by_choice` to a block's `stages` entries, each choice to `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci}`, totals as STATS-26, order carrying no meaning; `ci`'s is `null`.
 - STATS-41: `--json` adds to each block, after `stages`, `lanes_with_miss` and `lanes_with_miss_not_ci`, each `{total, n, unknown}` as STATS-26 shapes a total, `total` `null` if unknown.
+
+The order of a stage's `choices` in `--json` carries no meaning; only the text form is ordered (STATS-10).
 
 ## Refusals
 
@@ -84,7 +86,7 @@ Decided by the head.
 - STATS-18: The shared configuration read refuses before any lane is read: no tracked `.aco/board.toml` with PIN-32's sentence, a malformed `production_paths` with PIN-55's or PIN-56's; exit `2`, `unavailable`.
 - STATS-19: Run outside a git checkout, stats refuses with `<no-checkout sentence>` of `docs/specs/check.spec.md`, which names the configuration it reads, never a body contract; exit `2`, `unavailable`.
 - STATS-20: `aco stats --help` says that a day is a UTC calendar day and gives STATS-03's tag grammar.
-- STATS-21: The order of a stage's `choices` in `--json` carries no meaning; only the text form is ordered (STATS-10).
+- STATS-21 (retired).
 - STATS-22: A refusal prints a group argument as Python's `repr` writes it (`'yesterday'`), so a newline in it prints escaped and the `ERROR:` line stays one line.
 
 `reason`, by which refusal fired:

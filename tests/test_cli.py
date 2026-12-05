@@ -3735,7 +3735,7 @@ def test_start_refuses_a_container(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
-    """CLM-11: a target that is a container refuses, exit 2."""
+    """A target that is a container refuses, exit 2."""
     container = Issue(
         72,
         "Container work",
