@@ -1,0 +1,8 @@
+claim_id = "43018414a9d44d098e997bc72229a7ff"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "1f9c03b9c5973a7c1c7894051bdb9e14a4d558f3"
+branch = "claude/issue-1358-one-output-owner-writes-aco-s-terminal-o"
+scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "quality/baseline.toml", "src/aco/__main__.py", "src/aco/board/cli.py", "src/aco/board_read.py", "src/aco/board_wait.py", "src/aco/cli.py", "src/aco/cmd_brief.py", "src/aco/cmd_check.py", "src/aco/cmd_claim.py", "src/aco/cmd_item.py", "src/aco/cmd_land.py", "src/aco/cmd_land_door.py", "src/aco/cmd_land_queue.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_release.py", "src/aco/cmd_reset.py", "src/aco/cmd_status.py", "src/aco/cmd_wait.py", "src/aco/decide.py", "src/aco/github_calls.py", "src/aco/github_responses.py", "src/aco/installed_code.py", "src/aco/mcp_relay.py", "src/aco/report.py", "src/aco/terminal.py", "tests/test_cli_installed_check.py", "tests/test_installed_code.py"]
+opened_commit = "d16fd03af02e90e0ca6b20ad6cb240493abb23b8"
+whole_reason = "One output owner replaces twenty owner markers at once; a split would leave two writers of the same streams."
