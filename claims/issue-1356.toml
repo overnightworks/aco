@@ -1,0 +1,8 @@
+claim_id = "6fcb421e6dc348648a377c19e4541864"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "1f9c03b9c5973a7c1c7894051bdb9e14a4d558f3"
+branch = "claude/issue-1356-stats-splits-by-stage-model"
+scope = ["docs/specs/stats.spec.md", "quality/baseline.toml", "src/aco/cmd_stats.py", "src/aco/lane_measure.py", "tests/support/store_fixtures.py", "tests/test_cmd_stats.py", "tests/test_cmd_stats_misses.py", "tests/test_lane_measure.py"]
+opened_commit = "00abf3ae39f5aa5b6f57b6c225fbeb1eabe0d7ec"
+whole_reason = "One figure set, its spec and its pinned examples change together."
