@@ -234,7 +234,7 @@ def test_restore_revision_refuses_what_it_cannot_restore_and_writes_nothing(
 def test_restore_revision_of_an_edit_history_that_cannot_be_read_writes_nothing(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: OUT-18 -- the forge's check before the write answers: `not_written`, exit 2,
+    """Spec: OUT-17 -- the forge's check before the write answers: `not_written`, exit 2,
     nothing written."""
     item = _served(
         monkeypatch,
