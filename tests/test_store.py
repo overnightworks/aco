@@ -2293,7 +2293,7 @@ def test_commit_transition_reads_the_ref_afresh_once_after_a_rejected_push(
     arrange: Callable[..., store.PushTransport | None],
     expected_claims: set[str],
 ) -> None:
-    """CAS-13, CAS-14, CAS-58: a push rejected against the
+    """CAS-13, CAS-14: a push rejected against the
     observation it was handed reads the ref afresh exactly once -- one
     `ls-remote`, one `fetch` -- then re-applies onto what it read, or, when
     its answer was lost after the remote took it, finds its own
