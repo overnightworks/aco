@@ -1,0 +1,7 @@
+claim_id = "b5cd0f86b534453e9dff98bef6a4959c"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "efa058f281aee6abed2b15b9cb5d04d7708d508c"
+branch = "claude/issue-1375-vulture-whitelist-no-called-method"
+scope = ["scripts/vulture_whitelist.py"]
+opened_commit = "295032fb2a84d482eed0b315b227681021773840"
