@@ -476,7 +476,7 @@ def test_a_review_choice_counts_the_lanes_whose_only_miss_is_at_test() -> None:
         routing=stating({RoutingStage.REVIEW: "x/high"}),
     )
 
-    review = measure(NOVEMBER, [lane]).risks[0].by_choice[FindingStage.REVIEW]["x/high"]
+    review = measure(NOVEMBER, [lane]).risks[0].by_choice[RoutingStage.REVIEW]["x/high"]
 
     assert totals_of(review.lanes_with_miss, review.lanes_with_miss_not_ci) == [
         (1, 1, 0),
@@ -494,8 +494,8 @@ def test_a_gate_choice_does_not_count_the_gates_own_miss_against_itself() -> Non
 
     by_choice = measure(NOVEMBER, [lane]).risks[0].by_choice
 
-    gate = by_choice[FindingStage.GATE]["y/high"]
-    review = by_choice[FindingStage.REVIEW]["x/high"]
+    gate = by_choice[RoutingStage.GATE]["y/high"]
+    review = by_choice[RoutingStage.REVIEW]["x/high"]
     assert totals_of(gate.misses, gate.lanes_with_miss, gate.lanes_with_miss_not_ci) == [
         (1, 1, 0),
         (0, 1, 0),
@@ -518,7 +518,7 @@ def test_a_test_choice_has_no_lane_count_whether_or_not_its_lane_states_misses()
         lane_of_risk("normal", routing=stating({RoutingStage.TEST: "x/high"})),
     ]
 
-    test = measure(NOVEMBER, lanes).risks[0].by_choice[FindingStage.TEST]["x/high"]
+    test = measure(NOVEMBER, lanes).risks[0].by_choice[RoutingStage.TEST]["x/high"]
 
     assert (test.lanes, test.lanes_with_miss, test.lanes_with_miss_not_ci) == (2, None, None)
 
@@ -535,5 +535,46 @@ def test_a_lane_that_states_no_review_choice_counts_in_the_stage_totals_and_in_n
     block = measure(NOVEMBER, [lane]).risks[0]
 
     assert totals_of(block.stages[FindingStage.REVIEW].fix_rounds) == [(3, 1, 0)]
-    assert block.by_choice[FindingStage.REVIEW] == {}
-    assert FindingStage.CI not in block.by_choice
+    assert block.by_choice[RoutingStage.REVIEW] == {}
+    assert RoutingStage.LAND not in block.by_choice
+
+
+def lane_built_by(
+    choice: str, fix_rounds: int, blocking: int, misses: tuple[int, int, int, int] | None
+) -> RecordedLane:
+    """A `normal` lane whose build and fix state `choice`, with its routing totals and misses at
+    `review`, `gate`, `ci`, `test` (none stated for `None`)."""
+    stages = (FindingStage.REVIEW, FindingStage.GATE, FindingStage.CI, FindingStage.TEST)
+    return lane_of_risk(
+        "normal",
+        {} if misses is None else misses_at(dict(zip(stages, misses, strict=True))),
+        routing=RoutingLine(
+            stages={RoutingStage.BUILD: choice, RoutingStage.FIX: choice},
+            fix_rounds=fix_rounds,
+            blocking=blocking,
+            experiment=None,
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("misses", "expected"),
+    [
+        pytest.param(
+            (0, 0, 0, 1), [(1, 1, 0), (1, 1, 0)], id="a-test-miss-counts-with-and-without-ci"
+        ),
+        pytest.param((0, 0, 1, 0), [(1, 1, 0), (0, 1, 0)], id="a-ci-miss-counts-only-with-ci"),
+        pytest.param(
+            (2, 0, 0, 0), [(0, 1, 0), (0, 1, 0)], id="a-review-miss-counts-for-no-fix-choice"
+        ),
+    ],
+)
+def test_a_fix_choice_counts_a_lane_with_a_miss_at_any_stage_after_the_review(
+    misses: tuple[int, int, int, int], expected: list[tuple[int | None, int, int]]
+) -> None:
+    """Spec: STATS-43."""
+    lane = lane_built_by("x/high", 0, 0, misses)
+
+    fix = measure(NOVEMBER, [lane]).risks[0].by_choice[RoutingStage.FIX]["x/high"]
+
+    assert totals_of(fix.lanes_with_miss, fix.lanes_with_miss_not_ci) == expected
