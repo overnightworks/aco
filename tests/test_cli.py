@@ -2562,6 +2562,76 @@ def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
         assert captured.err == f"ERROR: {refusal}\n"
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "sentence"),
+    [
+        *(
+            pytest.param(
+                field,
+                value,
+                f"field '{field}' must be non-empty text",
+                id=f"{field}-{kind}",
+            )
+            for field in ("agent", "role", "base", "branch", "opened_commit")
+            for kind, value in (("empty", '""'), ("not-text", "5"))
+        ),
+        *(
+            pytest.param(field, f'"{commit_id}"', "has a malformed commit id", id=f"{field}-{kind}")
+            for field in ("base", "opened_commit")
+            for kind, commit_id in (("not-hex", "not-a-sha"), ("uppercase", "A" * 40))
+        ),
+    ],
+)
+def test_status_refuses_a_hand_edited_claim_file_with_a_malformed_text_field(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    field: str,
+    value: str,
+    sentence: str,
+) -> None:
+    """Spec: CLAIM-59, CLAIM-62."""
+    repo, remote, _seeded_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
+    state_tip = _state_ref_tip(repo, remote)
+    fields = {
+        "claim_id": '"a1"',
+        "agent": '"Ada"',
+        "role": '"builder"',
+        "base": f'"{"c" * 40}"',
+        "branch": '"claude/issue-72-cut"',
+        "scope": '["src/x.py"]',
+        "opened_commit": f'"{state_tip}"',
+        field: value,
+    }
+    claims_tree = raw_tree(
+        repo,
+        [
+            (
+                "100644",
+                "blob",
+                blob(repo, "".join(f"{key} = {text}\n" for key, text in fields.items()).encode()),
+                "issue-72.toml",
+            )
+        ],
+    )
+    push_raw_state_tree(
+        remote,
+        repo,
+        [
+            ("100644", "blob", blob(repo, b"version = 2\n"), "schema.toml"),
+            ("040000", "tree", claims_tree, store.CLAIMS_DIRECTORY),
+        ],
+        successor_of=state_tip,
+    )
+
+    status = issue_claim.main(["status"])
+
+    assert status == 2
+    assert capsys.readouterr().err == (
+        f"ERROR: claim file issue-72.toml at {_state_ref_tip(repo, remote)} {sentence}\n"
+    )
+
+
 def test_start_under_state_ref_claims_the_worktree_it_builds(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:

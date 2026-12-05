@@ -96,6 +96,7 @@ def test_a_rescope_keeps_the_claim_id_the_base_and_the_age_of_the_first_claim(
     assert claim_line.endswith(
         f"base={before.base} branch={before.branch} claim={before.claim_id} 3h 0m old"
     )
+    assert claimed_here(standpoint).scope == (NEW_FILE, "src/widget.py")
 
 
 @dataclass(frozen=True)
