@@ -101,14 +101,6 @@
 [clones]
 
 [spec_citations]
-uncited = [
-    "CAS-18",
-    "LAND-89",
-    "LANREC-47",
-    "MCP-64",
-    "MCP-85",
-    "MCP-86",
-]
 
 [test_twins]
 "tests/board/test_aco_source.py" = { helpers = 2 }

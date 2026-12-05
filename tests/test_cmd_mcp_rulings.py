@@ -16,6 +16,7 @@ from option_cards import (
     ROLLBACK_TEXT,
     open_option_entry,
     returned_option_entry,
+    ruled_line,
     ruled_option_entry,
 )
 
@@ -237,6 +238,36 @@ def test_a_result_past_the_hundred_hits_is_no_error_and_its_total_is_the_forges_
         8,
         121,
     )
+
+
+def _a_line_in_another_word_form() -> str:
+    return board_forge.item_body(ruled_line("Sicherung"))
+
+
+def _a_body_that_no_longer_parses() -> str:
+    return board_forge.item_body(ruled_line("Backup")).replace("[[expectation]]", "[[expectation")
+
+
+@pytest.mark.parametrize(
+    "arrange",
+    [
+        pytest.param(_a_line_in_another_word_form, id="word-form-as-written"),
+        pytest.param(_a_body_that_no_longer_parses, id="unparsable-body"),
+    ],
+)
+def test_a_line_in_another_word_form_or_in_a_body_that_no_longer_parses_is_not_found(
+    arrange: Callable[[], str],
+    here: board_forge.BoardForge,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spec: MCP-64."""
+    here.put_item(2, arrange())
+    here.put_item(3, board_forge.item_body(ruled_line("Backup")))
+    board_forge.search_index().include(here)
+
+    result = _read(monkeypatch, "Backup")
+
+    assert _found(result) == [("board-forge/here", 3, 1)]
 
 
 def _open_line(here: board_forge.BoardForge, _root: Path) -> board_forge.BoardForge:
