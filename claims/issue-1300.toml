@@ -1,8 +1,0 @@
-claim_id = "e02fa8a7df824f5e8acb3d03a6b26764"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "fa245b846fdf25349d3988212d379385c07a3974"
-branch = "claude/issue-1300-aco-pins-quality-v0-33-0"
-scope = [".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml", "quality/baseline.toml"]
-opened_commit = "5bcc95ac01489d94eae49c4852ee236ac4522e19"
-whole_reason = "The pin and the findings it turns red move together, or quality check stays red."
