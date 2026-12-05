@@ -20,9 +20,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Protocol, cast, override
 
-from . import forge, items, workboard
+from . import forge, items, presence, workboard
 from .body import (
     BLOCK_FENCE_INFO,
     RECORD_KEY,
@@ -295,7 +295,7 @@ def _delivered_content_fields(
     return title, labels, blocked_by
 
 
-class StateRefBoard:
+class StateRefBoard(forge.ItemBodyWriter):
     """The `state-ref` storage pin's `BoardSource`/`ForgeReader`/`ForgeWriter` adapter."""
 
     lists_pull_requests = False
@@ -760,7 +760,8 @@ class StateRefBoard:
         )
         return items.item_number(item_id)
 
-    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:  # NOSONAR(S1172)
+    @override
+    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
         """`body`, written back to `number`'s item file: `title`, `labels`, `blocked_by` come
         from `body`'s own `[record]` when it carries one (`_delivered_content_fields`), every
         other record field stays the stored one, and `updated_at` moves to now. The CAS write
@@ -881,8 +882,7 @@ class StateRefBoard:
         self._items[write.item_id] = _DecodedItem(
             record=write.record, body=write.content.decode("utf-8"), oid=new_oid
         )
-        assert write.record.closed_at is not None  # noqa: S101 - `_closing_write` just set it
-        return write.record.closed_at
+        return presence.present(write.record.closed_at)
 
     def prepare_landing(self, number: int) -> LandingWrite:
         """`number`'s own close write, staged but not applied:

@@ -82,7 +82,7 @@ class QueueForge(FakeForge):
                 message,
                 workboard.MergeMethod.SQUASH,
             )
-        self.landings[number] = replace(landing, merged=True, merge_commit=sha)
+        self.landings[number] = replace(landing, merge_commit=sha)
         return forge.MergedPullRequest(sha)
 
     def enqueue_pull_request(self, number: int, *, expected_head: str) -> None:

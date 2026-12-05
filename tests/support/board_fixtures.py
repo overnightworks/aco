@@ -6,11 +6,10 @@ Consumers import this module directly: pytest's rootless collection puts
 tests/ on sys.path, so import board_fixtures resolves here.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import StrEnum
-from functools import partial
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -27,7 +26,7 @@ from aco.body import (
     replace_block,
 )
 from aco.protocol import ClaimRequest
-from aco.session import RunContext
+from aco.session import ForgeBuilder, ForgeReach, RunContext, utc_today
 
 # Display controls a slice title refuses beside the Cc set --
 # the bidi override and isolate and the zero-width space -- with the code
@@ -52,11 +51,17 @@ class NoBoardProbe:
         raise AssertionError(f"this test probes no board, yet {target!r} was probed")
 
 
-searchless = partial(RunContext, ruling_search=_NoRulingSearch(), board_probe=NoBoardProbe())
-
-
-"""A `RunContext` whose test never searches rulings and never probes the board: either fails
-the test."""
+def searchless(
+    repo: forge.RepositoryId | None,
+    *,
+    build_forge: ForgeBuilder,
+    directory: Path | None = None,
+    today: Callable[[], date] = utc_today,
+) -> RunContext:
+    """A `RunContext` whose test never searches rulings and never probes the board: either fails
+    the test."""
+    reach = ForgeReach(build_forge, _NoRulingSearch(), NoBoardProbe())
+    return RunContext(repo, reach, directory=directory, today=today)
 
 
 def forge_never_built(_context: RunContext) -> forge.ForgeReader:

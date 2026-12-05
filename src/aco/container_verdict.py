@@ -4,7 +4,7 @@ hint and the landing check read."""
 from dataclasses import dataclass
 
 from .body import ParsedBody, unprintable_slice_line_key
-from .item_attempt import OUTCOME_MISSING, AttemptStage, missing_outcome
+from .item_attempt import OUTCOME_MISSING, AttemptStage, outcome_missing_sentence
 from .item_wait import waits_on_operator
 
 
@@ -47,9 +47,7 @@ _OPTION_LINE_HOLD = ContainerHold(
     "although it still holds an open option line or an operator wait; "
     "rule the line or answer the step first",
 )
-_RUNNING_SENTENCE = missing_outcome(AttemptStage.RUNNING, "it")
-assert _RUNNING_SENTENCE is not None  # noqa: S101 - a running stage always yields the sentence
-_MISSING_OUTCOME_HOLD = ContainerHold(OUTCOME_MISSING, f"although {_RUNNING_SENTENCE}")
+_MISSING_OUTCOME_HOLD = ContainerHold(OUTCOME_MISSING, f"although {outcome_missing_sentence('it')}")
 
 
 @dataclass(frozen=True)

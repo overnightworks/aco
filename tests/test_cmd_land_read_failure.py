@@ -149,7 +149,7 @@ def test_a_failed_read_refuses_naming_what_was_read(
     """Spec: LANDCMD-46, LANDCMD-47, LANDCMD-48, LANDCMD-49 -- the refusal names what was read
     and advises a re-run; the failed read ran once, and nothing was written."""
     if failure.rerun:
-        merged = replace(lane.forge.landings[12], merged=True, merge_commit=MERGE_COMMIT_SHA)
+        merged = replace(lane.forge.landings[12], merge_commit=MERGE_COMMIT_SHA)
         lane.forge.landings[12] = merged
     calls = fail_on_call(monkeypatch, lane.forge, failure)
     prefix = "pull request #12 was not merged: reading "

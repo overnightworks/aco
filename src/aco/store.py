@@ -31,7 +31,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Protocol
 
-from . import lineage_stamp, process
+from . import lineage_stamp, presence, process
 from .protocol import (
     CLAIM_ID_PATTERN,
     EMPTY_STATE,
@@ -467,9 +467,7 @@ def _direct_children(entries: dict[str, _ListedEntry], directory: str) -> dict[s
 
 
 def _extract_archive_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
-    handle = archive.extractfile(member)
-    assert handle is not None  # noqa: S101 - `member.isfile()` guarantees an extractable stream
-    return handle.read()
+    return presence.present(archive.extractfile(member)).read()
 
 
 def _read_state_archive(
@@ -1126,8 +1124,8 @@ def _write_incremental_state_tree(
     Unlike `_write_bootstrap_tree`, which has no prior commit to diff
     against on a ref's very first write.
     """
-    assert observed.tip is not None  # noqa: S101 - commit_transition already refused a missing ref
-    existing = _list_tree(worktree, observed.tip, tip=observed.tip, context="state")
+    tip = presence.present(observed.tip)
+    existing = _list_tree(worktree, tip, tip=tip, context="state")
     top_entries: list[_TreeEntry] = [_carried_entry(existing, SCHEMA_TOML_FILENAME)]
     subtrees = {
         **_keyed_subtrees(worktree, existing, observed, new_state),

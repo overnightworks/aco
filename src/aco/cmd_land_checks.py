@@ -90,11 +90,9 @@ def checks_refusal(number: int, checks: tuple[forge.CheckRun, ...]) -> str | Non
         )
     failed = failed_check(checks)
     if failed is not None:
-        conclusion = failed.conclusion
-        assert conclusion is not None  # noqa: S101 - `failed_check` only returns a completed check.
         return report.bounded_refusal(
             f"pull request #{number} has non-successful checks: "
-            f"{workboard.truncated_display_name(failed.name)} ({conclusion}); "
+            f"{workboard.truncated_display_name(failed.name)} ({failed.conclusion}); "
             "land only after every check succeeds"
         )
     return None

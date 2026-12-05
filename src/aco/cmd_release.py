@@ -191,7 +191,7 @@ def _verify_merged_release(
     `Work-Item:` line a release depended on.
     """
     detail = client.landing(merged.pull_request)
-    if not detail.merged:
+    if detail.merge_commit is None:
         raise protocol.ClaimUnavailableError(f"pull request #{detail.number} is not merged")
     default_branch = context.default_branch
     if detail.target_branch != default_branch:
@@ -199,7 +199,6 @@ def _verify_merged_release(
             f"pull request #{detail.number} merged into {detail.target_branch!r}, "
             f"not the default branch {default_branch!r}"
         )
-    assert detail.merge_commit is not None  # noqa: S101 - `detail.merged` is true; github.py guarantees this.
     landings = checkout.trunk_landings(
         context.fetched_default_branch_ref(),
         board_read.TRUNK_LANDING_DEPTH,

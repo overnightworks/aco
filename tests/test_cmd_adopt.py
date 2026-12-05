@@ -61,7 +61,7 @@ def _fail_on_claim_state_read(monkeypatch: pytest.MonkeyPatch) -> None:
         ),
         pytest.param(
             lambda world: (
-                world.serve(lambda landing: replace(landing, merged=True, merge_commit=world.head)),
+                world.serve(lambda landing: replace(landing, merge_commit=world.head)),
                 world.forge.closed_issues.add(ADOPTED_PULL_REQUEST),
             ),
             f"pull request #{ADOPTED_PULL_REQUEST} is not open; it cannot be adopted",

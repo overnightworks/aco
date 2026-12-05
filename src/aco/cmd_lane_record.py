@@ -377,8 +377,6 @@ def _begin(parsed: argparse.Namespace, context: RunContext) -> int:
     )
     if merged.changed:
         opened.write(merged.runs, run=parsed.run)
-    entry = merged.runs.entry(parsed.run)
-    assert entry is not None  # noqa: S101 - a begin stores the run or finds it stored
     if parsed.json:
         reason = _RunsReason.BEGUN if merged.changed else _RunsReason.ALREADY_BEGUN
         report.emit_json(
@@ -386,8 +384,8 @@ def _begin(parsed: argparse.Namespace, context: RunContext) -> int:
             reason,
             item=parsed.item,
             branch=opened.claim.branch,
-            run=entry.run,
-            follows=entry.follows,
+            run=merged.entry.run,
+            follows=merged.entry.follows,
         )
     else:
         verb = "BEGAN" if merged.changed else "ALREADY BEGUN"

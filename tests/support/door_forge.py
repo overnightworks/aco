@@ -45,4 +45,4 @@ class DoorForge(FakeForge):
                 f"{landing.title} (#{number})\n\n{message}",
                 workboard.MergeMethod.SQUASH,
             )
-        self.landings[number] = replace(landing, merged=True, merge_commit=sha)
+        self.landings[number] = replace(landing, merge_commit=sha)
