@@ -222,6 +222,18 @@ class _WholeBodyEdit:
     oid: protocol.ObjectId | None = None
 
 
+def _written_whole_body(
+    context: RunContext, number: int, new_body: str, *, replacing: str
+) -> _WholeBodyEdit:
+    """Writes `new_body` over `replacing`, the body read under the item's lock, as the whole
+    body of GitHub item `number`, then labels it as an attempt: `UNCHANGED` when
+    the body already was `new_body` and nothing was written."""
+    written = decide.write_item_body(context.forge_writer, number, new_body, replacing=replacing)
+    label_as_an_attempt(context, number, new_body)
+    outcome = ItemReason.EDITED if written else ItemReason.UNCHANGED
+    return _WholeBodyEdit(outcome, decide.body_hash(new_body))
+
+
 def _replace_whole_body(
     context: RunContext,
     number: int,
@@ -265,10 +277,7 @@ def _replace_whole_body(
         decide.require_current(
             base, decide.body_hash(current), item_id=item_id, item_argument=item_argument
         )
-        written = decide.write_item_body(client, number, new_body, replacing=current)
-        label_as_an_attempt(context, number, new_body)
-        outcome = ItemReason.EDITED if written else ItemReason.UNCHANGED
-        return _WholeBodyEdit(outcome, decide.body_hash(new_body))
+        return _written_whole_body(context, number, new_body, replacing=current)
 
 
 def _cmd_item_edit_restore(parsed: argparse.Namespace, context: RunContext) -> int:
@@ -315,12 +324,7 @@ def _restore_newest_revision(context: RunContext, number: int) -> _WholeBodyEdit
                 f"{item_id} was transferred after its newest revision; "
                 "restoring it would re-point its references"
             )
-        written = decide.write_item_body(
-            client, number, newest.text, replacing=reference.body or ""
-        )
-        label_as_an_attempt(context, number, newest.text)
-        outcome = ItemReason.EDITED if written else ItemReason.UNCHANGED
-        return _WholeBodyEdit(outcome, decide.body_hash(newest.text))
+        return _written_whole_body(context, number, newest.text, replacing=reference.body or "")
 
 
 @dataclass(frozen=True)
