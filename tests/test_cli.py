@@ -9387,9 +9387,7 @@ def test_release_abandoned_prints_only_released_and_never_touches_the_forge_or_b
     """Spec: REL-18, REL-21. An abandoned release never touches the forge: only `RELEASED`."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
 
-    exit_code = issue_claim.main(["--repo", REPOSITORY, "release", "72", "--abandoned", "stopped"])
-
-    assert exit_code == 0
+    assert issue_claim.main(["--repo", REPOSITORY, "release", "72", "--abandoned", "stopped"]) == 0
     assert capsys.readouterr().out == f"RELEASED issue #{WORK_ITEM_ISSUE}: landing\n"
     assert not client.landing_reads
     assert not client.issue_reference_lookups
