@@ -1,7 +1,7 @@
 """`aco next --digest` through the CLI on real git under `github`: each live claim with its
-worktree, pull request and stored runs, the worktrees no claim names and a red trunk, then
-what plain `aco next` prints (`docs/specs/next.spec.md`, NEXT-89..NEXT-107). The forge is the only
-fake."""
+worktree, pull request and stored runs, the worktrees no claim names, the untyped items and a
+red trunk, then what plain `aco next` prints (`docs/specs/next.spec.md`, NEXT-89..NEXT-110). The
+forge is the only fake."""
 
 import json
 from collections.abc import Callable
@@ -163,8 +163,8 @@ def claim_line(branch: str = LANE_BRANCH, *, this_session: bool = True) -> str:
 def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
     digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: NEXT-89, NEXT-90, NEXT-91, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-96, NEXT-97 --
-    E-NEXT-28."""
+    """Spec: NEXT-89, NEXT-108, NEXT-90, NEXT-91, NEXT-92, NEXT-93, NEXT-94, NEXT-95, NEXT-96,
+    NEXT-97 -- E-NEXT-28."""
     served = digest_world.served
     served.board_open_pull_requests = (
         workboard.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
