@@ -8,6 +8,8 @@ from cli_fixtures import run_cli, set_git_identity
 from item_base import shown_body_hash
 from store_fixtures import SeedItem, state_ref_body
 
+pytestmark = pytest.mark.integration
+
 ITEM_ID = "aco-000001"
 
 

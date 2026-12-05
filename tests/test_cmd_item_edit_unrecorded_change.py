@@ -30,7 +30,7 @@ def _served(monkeypatch: pytest.MonkeyPatch, item: ItemOnGitHub) -> ItemOnGitHub
     return item
 
 
-pytestmark = pytest.mark.usefixtures("github_world")
+pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
 
 @pytest.mark.parametrize(
