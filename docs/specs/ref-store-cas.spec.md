@@ -124,7 +124,7 @@ Decided by the head.
 - CAS-18: `status`'s two store reads (a fetch, then every claim's age) make one `ls-remote`, `fetch`, `ls-tree`, `archive`, `log` call and three `rev-parse` calls, ten live claims or three hundred alike.
 - CAS-53: A command reads the ref at most once per checkout (except CAS-54, CAS-55, RESC-33 under the lock, CAS-58 after a rejection), never to judge its write; board, checks and first write read that snapshot.
 - CAS-58: A later write of the same command applies to the state the write before it wrote; a write reads the ref afresh only after a rejected push, one `ls-remote` and one `fetch` each.
-- CAS-54: `land` observes the ref only by peeks before its merge, never fetching, and afresh once after the merge to release -- the one command CAS-53 exempts; no count of the peeks before the merge is promised.
+- CAS-54: `land` observes the ref only by peeks before its merge, never fetching, and afresh once after the merge to release -- the one command CAS-53 exempts; no peek count before the merge is promised.
 - CAS-55: `start` observes it afresh in the main checkout after fetching the trunk, so its claim's checks read the item as it stands then (START-22); never again to judge its push (START-25).
 
 ## An item write's own compare-and-swap
