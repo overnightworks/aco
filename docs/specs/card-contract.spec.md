@@ -31,11 +31,11 @@ Decided by the head.
 Decided by the head.
 
 - CARD-09: `ask` arguments are exactly `repository`, `item`, `asked_by`, `asked_on` and `card`; another key is `unknown key <key>`, sorted, and a missing one `<key> is required`.
-- CARD-10: A wrong value prints `repository must be a string`, `item must be an integer` (a boolean too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
+- CARD-10: A wrong value prints `repository must be a string`, `item must be a positive integer` (a boolean, 0 or a negative number too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
 - CARD-11: An `asked_by` that is no role as BODY-141 rules prints `asked_by must be one unpadded non-empty line of at most 512 characters` (see E-CARD-02).
 - CARD-18: `ask_arguments_schema()` is an object schema with exactly the required properties `repository`, `item`, `asked_by`, `asked_on` and `card`, and no additional property.
 - CARD-19: The `card` property of `ask_arguments_schema()` is `card_schema()`.
-- CARD-20: The schema states what it can of CARD-10 and CARD-11: `repository` a string, `item` an integer, `asked_by` one unpadded line of 1 to 512 characters, `asked_on` an anchored `YYYY-MM-DD` string.
+- CARD-20: The schema states what it can of CARD-10 and CARD-11: `repository` a string, `item` a positive integer (`minimum` 1), `asked_by` one unpadded line of 1 to 512 characters, `asked_on` an anchored `YYYY-MM-DD` string.
 - CARD-21: `AskArguments.from_json` judges what the schema cannot state: a date that exists, what characters a line holds, an item written `1.0`, and a line break after a date or an `asked_by`.
 - CARD-12: A refused read raises `CardContractError` naming every defect: unknown keys, then `repository`, `item`, `asked_by`, `asked_on` and `card` in that order; nothing is returned.
 - CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level; writing them as JSON gives a deep copy.
@@ -74,7 +74,7 @@ Setup: E-BODY-10's card with `ruling = "A"` added, sent as `{"repository": "owne
 
 ```text
 AskArguments.from_json(...)
-CardContractError: item must be an integer; asked_by must be one unpadded non-empty line of at most 512 characters; unknown key card.ruling
+CardContractError: item must be a positive integer; asked_by must be one unpadded non-empty line of at most 512 characters; unknown key card.ruling
 ```
 
 ### E-CARD-03 — a card the grammar refuses

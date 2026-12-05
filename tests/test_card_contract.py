@@ -130,7 +130,8 @@ def scalar_schema(key: str) -> dict[str, Any]:
 def schema_fits(schema: dict[str, Any], value: object) -> bool:
     """Whether `value` fits the scalar `schema` as a JSON Schema validator reads it."""
     if schema["type"] == "integer":
-        return type(value) is int or (type(value) is float and value.is_integer())
+        whole = type(value) is int or (type(value) is float and value.is_integer())
+        return whole and cast(float, value) >= schema.get("minimum", float("-inf"))
     if type(value) is not str:
         return False
     return (
@@ -146,6 +147,8 @@ def schema_fits(schema: dict[str, Any], value: object) -> bool:
         pytest.param("repository", 7, id="repository-a-number"),
         pytest.param("item", "7", id="item-a-string"),
         pytest.param("item", True, id="item-a-boolean"),
+        pytest.param("item", 0, id="item-zero"),
+        pytest.param("item", -1, id="item-negative"),
         pytest.param("asked_by", "", id="asked-by-empty"),
         pytest.param("asked_by", "x" * 513, id="asked-by-too-long"),
         pytest.param("asked_by", " head", id="asked-by-padded-in-front"),
