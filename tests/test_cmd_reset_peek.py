@@ -15,7 +15,7 @@ def test_reset_names_the_remotes_current_tip_and_moves_neither_anchor_nor_stamp(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: CAS-49 -- `reset`'s read of the remote tip, a later one than this worktree observed."""
+    """`reset`'s read of the remote tip, a later one than this worktree observed."""
     observed_tip = store.bootstrap(worktree=clone, remote="origin")
     store.fetch_state(worktree=clone, remote="origin")
     tree = real_git(clone, "rev-parse", f"{observed_tip}^{{tree}}").stdout.strip()

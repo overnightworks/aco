@@ -314,10 +314,10 @@ def test_fetch_state_anchors_the_tip_without_creating_the_shared_state_ref(
     assert not fetch_head.exists()
 
 
-def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage_stamp(
+def test_a_peek_moves_neither_anchor_nor_stamp_a_fetch_both_and_a_landed_write_only_the_stamp(
     bare_remote: Path, worktree: Path
 ) -> None:
-    """`store.peek_state`: the tip comes from `ls_remote_state`'s own
+    """CAS-49: `store.peek_state`: the tip comes from `ls_remote_state`'s own
     answer and reads whatever tip is on the remote right now -- even one
     another writer landed after this worktree's own last observation --
     without ever anchoring it or stamping its own lineage, unlike
@@ -336,6 +336,23 @@ def test_peek_state_reads_the_current_tip_without_touching_the_anchor_or_lineage
     assert state.tip == second_tip
     assert real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip() == anchor_before
     assert lineage_stamp.read(store.stamp_directory(worktree)) == stamp_before
+
+    store.fetch_state(worktree=worktree, remote=str(bare_remote))
+    fetched_anchor = real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip()
+    assert (fetched_anchor, lineage_stamp.read(store.stamp_directory(worktree))) == (
+        second_tip,
+        second_tip,
+    )
+
+    written = store.commit_transition(
+        observed=fresh_observation(worktree, bare_remote),
+        subject=store.TransitionSubject("a landed write"),
+        intent=claim_intent(),
+    )
+
+    assert written.tip not in (None, second_tip)
+    assert lineage_stamp.read(store.stamp_directory(worktree)) == written.tip
+    assert real_git(worktree, "rev-parse", store.FETCH_ANCHOR_REF).stdout.strip() == second_tip
 
 
 def test_peek_state_ignores_a_foreign_fetch_that_wins_the_fetch_head_race(

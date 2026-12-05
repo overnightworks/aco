@@ -18,7 +18,7 @@ def test_land_peeks_the_ref_in_its_preflight_and_observes_it_afresh_only_after_i
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: CAS-49, CAS-54 -- the preflight's peek, before the merge, moves neither anchor nor
+    """Spec: CAS-54 -- the preflight's peek, before the merge, moves neither anchor nor
     stamp; the one fresh observation follows the merge."""
     landed = landed_world(github_clone, bare_remote, monkeypatch)
     landing = landed.landing
