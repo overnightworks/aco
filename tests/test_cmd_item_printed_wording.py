@@ -87,6 +87,11 @@ ROWS = {
         refused("'nope' is not an origin; use forge#n or host/owner/repo#n, e.g. gitlab#42"),
     ),
     "ITEM-36": Row(("item", "new", "--title", "  "), refused("--title must be a non-empty string")),
+    "ITEM-36-state-ref": Row(
+        ("item", "new", "--title", "  "),
+        refused("--title must be a non-empty string"),
+        world=World.STATE_REF,
+    ),
     "ITEM-05-absolute": Row(
         (*NEW, "--scope", "/etc/passwd"),
         refused("claim scope must be repository-relative: '/etc/passwd'"),
@@ -167,7 +172,7 @@ ROWS = {
         status=0,
         stdin=STORED,
     ),
-    "ITEM-22": Row(
+    "size-edit": Row(
         (*EDIT_TASK, *TWICE), stdout=f"EDITED #{TASK_ITEM} size=S\n", status=0, writes=True
     ),
     "ITEM-24": Row(
@@ -346,7 +351,7 @@ def test_the_command_prints_the_sentence_of_each_row(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: ITEM-05, ITEM-06, ITEM-10, ITEM-22, ITEM-29, ITEM-31, ITEM-34, ITEM-36,
+    """Spec: ITEM-05, ITEM-06, ITEM-10, ITEM-29, ITEM-34,
     ITEM-41, ITEM-59, ITEM-81, ITEM-89 -- each row prints or refuses with its sentence;
     the case id names the row."""
     written = request.getfixturevalue(row.world)
@@ -364,6 +369,34 @@ def test_the_command_prints_the_sentence_of_each_row(
 
     assert (result.status, result.stdout, result.stderr) == (row.status, row.stdout, row.stderr)
     assert (written() != before) == row.writes
+
+
+class UnreadableStdin:
+    """A stdin any access to fails, so a command that reads it cannot pass unnoticed."""
+
+    def __getattr__(self, name: str) -> object:
+        raise AssertionError(f"stdin was read: {name}")
+
+
+@pytest.mark.parametrize(
+    "row",
+    [pytest.param(ROWS[name], id=name) for name in ("ITEM-31", "ITEM-36", "ITEM-36-state-ref")],
+    indirect=True,
+)
+def test_an_item_new_refused_for_its_flags_exits_before_stdin_is_read(
+    row: Row,
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: ITEM-31, ITEM-36 -- `item new` refuses a `--origin` under `storage = "github"`
+    and an empty `--title` under either storage with exit `2`, before stdin is read."""
+    request.getfixturevalue(row.world)
+    monkeypatch.setattr("sys.stdin", UnreadableStdin())
+
+    result = run_cli(list(row.arguments), capsys)
+
+    assert (result.status, result.stdout, result.stderr) == (row.status, row.stdout, row.stderr)
 
 
 @pytest.mark.parametrize(

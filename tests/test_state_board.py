@@ -4334,7 +4334,7 @@ class TestCliStateRefForge:
 
         assert edited.status == 0
         payload = json.loads(edited.stdout)
-        assert payload["item"] == CHILD_A_ID
+        assert (payload["ok"], payload["reason"], payload["item"]) == (True, "edited", CHILD_A_ID)
         assert payload["number"] == CHILD_A_NUMBER
         remote_url = f"file://{bare_remote}"
         state = store.fetch_state(worktree=worktree, remote=remote_url)
