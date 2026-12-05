@@ -1,0 +1,7 @@
+claim_id = "2b2c58060fb04c62b2b04b9e6141f827"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "afbe6f8b385dc571013b6115d17910dcf3265f3a"
+branch = "dependabot/github_actions/astral-sh/setup-uv-10.4.1"
+scope = [".github/workflows/ci.yml", ".github/workflows/release.yml"]
+opened_commit = "57ded7b3a8ce2b0d556c3a0b2b06ec5006b413de"
