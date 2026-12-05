@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
+from cli_fixtures import run_cli
 
 from aco import body, item_handover, protocol
 
@@ -28,6 +29,13 @@ def test_a_block_without_a_handover_reads_none() -> None:
     assert item_handover.parse_handover(located.data) is None
 
 
+def _handover_with(key: str, value: str) -> str:
+    fields = {"from": '"Ada"', "to": '"Grace"', "reason": '"R"', key: value}
+    return (
+        "handover = { " + ", ".join(f"{k} = {v}" for k, v in fields.items()) + ", on = 2026-11-15 }"
+    )
+
+
 @pytest.mark.parametrize(
     ("handover_line", "printed"),
     [
@@ -41,20 +49,15 @@ def test_a_block_without_a_handover_reads_none() -> None:
             "body malformed: handover.from: handover.from must be a non-empty one-line string",
             id="missing-from",
         ),
-        pytest.param(
-            'handover = { from = 7, to = "Grace", reason = "R", on = 2026-11-15 }',
-            "body malformed: handover.from: handover.from must be a non-empty one-line string",
-            id="from-not-a-string",
-        ),
-        pytest.param(
-            'handover = { from = "Ada", to = " ", reason = "R", on = 2026-11-15 }',
-            "body malformed: handover.to: handover.to must be a non-empty one-line string",
-            id="blank-to",
-        ),
-        pytest.param(
-            'handover = { from = "Ada", to = "Grace", reason = "a\\nb", on = 2026-11-15 }',
-            "body malformed: handover.reason: handover.reason must be a non-empty one-line string",
-            id="reason-over-two-lines",
+        *(
+            pytest.param(
+                _handover_with(key, value),
+                f"body malformed: handover.{key}: "
+                f"handover.{key} must be a non-empty one-line string",
+                id=f"{key}-{shape}",
+            )
+            for key in ("from", "to", "reason")
+            for shape, value in (("blank", '" "'), ("not-a-string", "7"), ("multi-line", '"a\\nb"'))
         ),
         pytest.param(
             'handover = { from = "Ada", to = "Grace", reason = "R", on = "today" }',
@@ -68,12 +71,16 @@ def test_a_block_without_a_handover_reads_none() -> None:
         ),
     ],
 )
-def test_a_block_refuses_a_malformed_handover(handover_line: str, printed: str) -> None:
+@pytest.mark.usefixtures("clone")
+def test_a_block_refuses_a_malformed_handover(
+    capsys: pytest.CaptureFixture[str], handover_line: str, printed: str
+) -> None:
     """Spec: BODY-114, BODY-115, BODY-116, BODY-117"""
-    parsed = body.parse_body(block_body(MINIMAL_BLOCK_TOML + handover_line + "\n"))
+    result = run_cli(
+        ["check", "-"], capsys, stdin=block_body(MINIMAL_BLOCK_TOML + handover_line + "\n")
+    )
 
-    assert parsed.read_state is body.BodyReadState.MALFORMED
-    assert [body.body_defect_text(defect) for defect in parsed.contract.defects] == [printed]
+    assert (result.status, result.stdout, result.stderr) == (2, "", printed + "\n")
 
 
 def test_a_block_with_a_handover_renders_it_back_unchanged() -> None:

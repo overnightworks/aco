@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from cli_fixtures import run_cli
 
 from aco import body, item_wait
 
@@ -68,20 +69,14 @@ def test_a_block_reads_its_one_wait(wait_line: str, expected: item_wait.ItemWait
             "body malformed: wait: wait must name exactly one of operator, until, trigger",
             id="two-kinds",
         ),
-        pytest.param(
-            'wait = { operator = " ", since = 2026-11-01 }',
-            "body malformed: wait.operator: wait.operator must be a non-empty string",
-            id="blank-operator",
-        ),
-        pytest.param(
-            "wait = { operator = 3, since = 2026-11-01 }",
-            "body malformed: wait.operator: wait.operator must be a non-empty string",
-            id="operator-not-a-string",
-        ),
-        pytest.param(
-            "wait = { trigger = 3, since = 2026-11-01 }",
-            "body malformed: wait.trigger: wait.trigger must be a non-empty string",
-            id="trigger-not-a-string",
+        *(
+            pytest.param(
+                f"wait = {{ {key} = {value}, since = 2026-11-01 }}",
+                f"body malformed: wait.{key}: wait.{key} must be a non-empty string",
+                id=f"{key}-{shape}",
+            )
+            for key in ("operator", "trigger")
+            for shape, value in (("blank", '" "'), ("not-a-string", "3"))
         ),
         pytest.param(
             'wait = { until = "2026-12-01", since = 2026-11-01 }',
@@ -105,9 +100,14 @@ def test_a_block_reads_its_one_wait(wait_line: str, expected: item_wait.ItemWait
         ),
     ],
 )
-def test_a_malformed_wait_is_a_body_defect(wait_line: str, printed: str) -> None:
+@pytest.mark.usefixtures("clone")
+def test_a_malformed_wait_is_a_body_defect(
+    capsys: pytest.CaptureFixture[str], wait_line: str, printed: str
+) -> None:
     """Spec: BODY-21, BODY-22, BODY-23, BODY-24, BODY-112, BODY-113"""
-    assert _printed_defects(wait_line) == [printed]
+    result = run_cli(["check", "-"], capsys, stdin=block_body(MINIMAL_BLOCK_TOML + wait_line))
+
+    assert (result.status, result.stdout, result.stderr) == (2, "", printed + "\n")
 
 
 def test_the_removed_freeze_key_is_an_unknown_top_level_key() -> None:
