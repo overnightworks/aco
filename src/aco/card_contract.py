@@ -26,6 +26,8 @@ from .card_rules import (
 _CARD = "card"
 # One line without tab or line break, and no space at either end.
 _UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
+# JSON Schema patterns carry no flags and engines differ on whether `\d` means ASCII digits.
+_DAY_SCHEMA_PATTERN = "^" + DAY_PATTERN.pattern.replace(r"\d", "[0-9]") + "$"
 _CARD_NOT_AN_OBJECT = "card must be an object"
 _ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
 _ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
@@ -102,7 +104,7 @@ def ask_arguments_schema() -> dict[str, object]:
             "maxLength": ASKED_BY_MAXIMUM_LENGTH,
             "pattern": _UNPADDED_LINE_PATTERN,
         },
-        grammar.ASKED_ON: {"type": "string", "pattern": f"^{DAY_PATTERN.pattern}$"},
+        grammar.ASKED_ON: {"type": "string", "pattern": _DAY_SCHEMA_PATTERN},
         _CARD: card_schema(),
     }
     return {
