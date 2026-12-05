@@ -70,14 +70,14 @@ Decided by the head.
 - STATS-26: `risks` lists the blocks as `{risk, lanes, outcomes, stages}`, `risk` `null` for `(none)`; `stages` maps a stage to `fix_rounds` and `misses`, each `{total, n, unknown}`, `total` `null` if unknown.
 - STATS-31: `--json` adds to each `risks` block `sample` as `{choices, unknown}`, its order meaningless as STATS-21's, and `leak` and `recuts` each as `{total, n, unknown}`, `total` `null` if unknown.
 - STATS-27: A stage a lane states as `none` counts under `none` for that stage, `build` included, as `fix: none 1` does; `none` is no model and no count names one for it.
-- STATS-40: `--json` adds `by_choice` to a block's `stages` entries, per choice `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci, blocking, leak}` (STATS-26 totals); `ci`'s is `null`.
+- STATS-40: `--json` adds `by_choice` to `stages`, per choice `{lanes, fix_rounds, misses, lanes_with_miss, lanes_with_miss_not_ci, blocking, leak}`, totals as STATS-26, order as STATS-21; `ci`'s `null`.
 - STATS-41: `--json` adds to each block, after `stages`, `lanes_with_miss` and `lanes_with_miss_not_ci`, each `{total, n, unknown}` as STATS-26 shapes a total, `total` `null` if unknown.
 
 ## Figures by build and fix choice, findings and leak
 
 Decided by the head. Every finding stage judges what build and fix made, so a `build` or `fix` choice shows its lanes' totals and its two lane counts are STATS-39's; every choice shows its findings and leak.
 
-- STATS-42: A block's first lines are `    lanes_build: <choice> <count>, ..., unknown <u>` and per choice STATS-34's and STATS-44's lines, then `fix` the same (see E-STATS-07).
+- STATS-42: After its `risk` line it prints `    lanes_build: <choice> <count>, ..., unknown <u>`, then per choice in that order STATS-34's four lines and STATS-44's two, then `fix`, before `fix_rounds_review`.
 - STATS-43: A `build` or `fix` choice counts the block's lanes stating it, `none` too; `fix_rounds`, `blocking` sum `lane_fix_rounds`, `lane_blocking`, `misses` those at `gate`, `ci`, `test`; counts as STATS-39.
 - STATS-44: After STATS-34's lines a choice prints `    blocking_<stage> <choice>: total <t>, n <n>, unknown <u>` and `    leak_<stage> <choice>: ...`; `review`, `gate`, `test` use `lane_blocking_<stage>`.
 - STATS-45: A choice's `leak` is STATS-29's over the lanes stating it; in a `material` block it prints `—` and is `null` in `--json`, as STATS-32 says.

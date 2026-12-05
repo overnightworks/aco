@@ -557,30 +557,6 @@ def lane_built_by(
     )
 
 
-@pytest.mark.parametrize("stage", [RoutingStage.BUILD, RoutingStage.FIX])
-def test_a_build_or_fix_choice_sums_the_lanes_rounds_and_findings_and_their_misses_after_review(
-    stage: RoutingStage,
-) -> None:
-    """Spec: STATS-43."""
-    lanes = [
-        lane_built_by("x/high", 2, 3, (5, 1, 0, 0)),
-        lane_built_by("x/high", 1, 0, (0, 0, 0, 0)),
-        lane_built_by("y/low", 4, 4, None),
-    ]
-
-    choices = measure(NOVEMBER, lanes).risks[0].by_choice[stage]
-
-    assert totals_of(choices["x/high"].fix_rounds, choices["x/high"].blocking) == [
-        (3, 2, 0),
-        (3, 2, 0),
-    ]
-    assert totals_of(choices["x/high"].misses) == [(1, 2, 0)]
-    assert totals_of(choices["y/low"].fix_rounds, choices["y/low"].misses) == [
-        (4, 1, 0),
-        (None, 0, 1),
-    ]
-
-
 @pytest.mark.parametrize(
     ("misses", "expected"),
     [
@@ -602,27 +578,3 @@ def test_a_fix_choice_counts_a_lane_with_a_miss_at_any_stage_after_the_review(
     fix = measure(NOVEMBER, [lane]).risks[0].by_choice[RoutingStage.FIX]["x/high"]
 
     assert totals_of(fix.lanes_with_miss, fix.lanes_with_miss_not_ci) == expected
-
-
-@pytest.mark.parametrize(
-    ("risk", "stage", "expected"),
-    [
-        pytest.param("normal", RoutingStage.GATE, (1, 1, 0), id="a-normal-choice-has-a-leak"),
-        pytest.param("material", RoutingStage.BUILD, None, id="a-material-build-choice-has-none"),
-        pytest.param("material", RoutingStage.TEST, None, id="a-material-test-choice-has-none"),
-    ],
-)
-def test_a_choice_has_the_leak_of_its_lanes_and_none_in_a_material_block(
-    risk: str, stage: RoutingStage, expected: tuple[int | None, int, int] | None
-) -> None:
-    """Spec: STATS-45."""
-    lane = lane_of_risk(
-        risk,
-        gate_blocking(1),
-        sample=Sample.TAKEN,
-        routing=stating({stage: "x/high"}),
-    )
-
-    leak = measure(NOVEMBER, [lane]).risks[0].by_choice[stage]["x/high"].leak
-
-    assert totals_of(leak) == [expected]

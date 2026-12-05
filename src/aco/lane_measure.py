@@ -326,21 +326,21 @@ def _choice_of(lanes: Sequence[LaneRecord], rule: ChoiceRule, *, material: bool)
 
 
 def _risk_block(risk: str | None, records: Sequence[LaneRecord]) -> RiskBlock:
+    material = risk == RiskClass.MATERIAL
     return RiskBlock(
         risk=risk,
         lanes=len(records),
         outcomes=_outcomes(records),
         stages={stage: _stage_figures(records, stage) for stage in FindingStage},
         by_choice={
-            routed: _choice_figures(records, routed, material=risk == RiskClass.MATERIAL)
-            for routed in CHOICE_RULES
+            routed: _choice_figures(records, routed, material=material) for routed in CHOICE_RULES
         },
         lanes_with_miss=_lanes_with_miss(records, _MISS_STAGES),
         lanes_with_miss_not_ci=_lanes_with_miss(records, _without_ci(_MISS_STAGES)),
         sample=_choices(
             [record.sample for record in records if record.sample is not None], records
         ),
-        leak=None if risk == RiskClass.MATERIAL else _leak(records),
+        leak=None if material else _leak(records),
         recuts=_stage_total([_recut_value(record) for record in records]),
     )
 
