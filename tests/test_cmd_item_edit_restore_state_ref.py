@@ -25,3 +25,18 @@ def test_restore_revision_refuses_under_state_ref_and_leaves_the_body(
     envelope = {"ok": False, "reason": "precondition_failed", "message": sentence}
     assert (result.status, json.loads(result.stdout)) == (2, envelope)
     assert shown_body_hash(ITEM_ID, capsys) == before
+
+
+def test_restore_revision_under_state_ref_refuses_before_reading_the_named_item(
+    seed_item: SeedItem, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: ITEM-99 -- the refusal comes before any read: an item that does not exist
+    gets the storage sentence, not the missing-item one."""
+    set_git_identity(monkeypatch)
+    seed_item(state_ref_body("Stored.").encode())
+
+    result = run_cli(["item", "edit", "aco-000099", "--restore-revision", "--json"], capsys)
+
+    sentence = "--restore-revision reads GitHub's edit history; this board's storage is state-ref"
+    envelope = {"ok": False, "reason": "precondition_failed", "message": sentence}
+    assert (result.status, json.loads(result.stdout)) == (2, envelope)
