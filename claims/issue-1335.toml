@@ -1,8 +1,0 @@
-claim_id = "eaaaed4277ab497babbeaa5fea01d7d0"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "5bb41a30efc8687cf5274bc5b276c779b07d4c30"
-branch = "claude/issue-1335-card-contract-exports-the-ask-arguments"
-scope = ["docs/specs/card-contract.spec.md", "quality/baseline.toml", "src/aco/card_contract.py", "tests/test_card_contract.py"]
-opened_commit = "6bf06a7560eaada208b83a533a45669340e3a6ea"
-whole_reason = "The new function, its spec sentence and its test are one change."
