@@ -36,7 +36,7 @@ Decided by the head.
 - CARD-18: `ask_arguments_schema()` is an object schema with exactly the required properties `repository`, `item`, `asked_by`, `asked_on` and `card`, and no additional property.
 - CARD-19: The `card` property of `ask_arguments_schema()` is `card_schema()`.
 - CARD-20: The schema states what it can of CARD-10 and CARD-11: `repository` a string, `item` an integer, `asked_by` one unpadded line of 1 to 512 characters, `asked_on` an anchored `YYYY-MM-DD` string.
-- CARD-21: `AskArguments.from_json` judges what the schema cannot state: a date that exists, which characters a line may hold and an `item` written `1.0`, which JSON Schema counts as an integer, and a date followed by a line break, which Python's `$` lets through.
+- CARD-21: `AskArguments.from_json` judges what the schema cannot state: a date that exists, what characters a line holds, an item written `1.0` (an integer to JSON Schema) and a line break after a date or an `asked_by`, which Python's `$` lets through.
 - CARD-12: A refused read raises `CardContractError` naming every defect: unknown keys, then `repository`, `item`, `asked_by`, `asked_on` and `card` in that order; nothing is returned.
 - CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level; writing them as JSON gives a deep copy.
 - CARD-14: The answer is `card_hash` and `written`, true when the card was new; reading it refuses an unknown key, a `card_hash` that is no content hash and a `written` that is no boolean.

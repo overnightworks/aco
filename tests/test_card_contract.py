@@ -147,11 +147,9 @@ def schema_fits(schema: dict[str, Any], value: object) -> bool:
         pytest.param("asked_by", "x" * 513, id="asked-by-too-long"),
         pytest.param("asked_by", " head", id="asked-by-padded-in-front"),
         pytest.param("asked_by", "head ", id="asked-by-padded-behind"),
-        pytest.param("asked_by", "head\n", id="asked-by-with-a-trailing-newline"),
         pytest.param("asked_by", "he\nad", id="asked-by-with-a-newline"),
         pytest.param("asked_by", "he\tad", id="asked-by-with-a-tab"),
         pytest.param("asked_on", "2026-12-1", id="day-without-padding"),
-        pytest.param("asked_on", "2026-12-01\n", id="day-with-a-newline"),
         pytest.param("asked_on", "x2026-12-01y", id="day-inside-other-text"),
         pytest.param("asked_on", "x2026-12-01", id="day-with-a-prefix"),
         pytest.param("asked_on", 20261201, id="day-a-number"),
@@ -198,6 +196,24 @@ def test_the_arguments_refuse_what_the_ask_arguments_schema_cannot_state(
     arguments = {**valid_arguments().to_json(), key: value}
 
     assert schema_fits(scalar_schema(key), value) is True
+    with pytest.raises(CardContractError):
+        AskArguments.from_json(arguments)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        pytest.param("asked_on", "2026-12-01\n", id="day-with-a-trailing-line-break"),
+        pytest.param("asked_by", "head\n", id="asked-by-with-a-trailing-line-break"),
+    ],
+)
+def test_the_arguments_refuse_the_trailing_line_break_that_pythons_dollar_lets_through(
+    key: str, value: str
+) -> None:
+    """Spec: CARD-21"""
+    arguments = {**valid_arguments().to_json(), key: value}
+
+    assert re.search(scalar_schema(key)["pattern"], value) is not None
     with pytest.raises(CardContractError):
         AskArguments.from_json(arguments)
 
