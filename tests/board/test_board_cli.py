@@ -135,7 +135,7 @@ def test_serve_without_port_binds_the_configured_board_port(
     assert _printed_port(printed) == port
 
 
-def test_serve_prints_the_url_that_board_url_prints(
+def test_serve_prints_the_url_the_board_link_producer_builds(
     root: Path, config_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """ABRD-187."""

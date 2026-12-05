@@ -3,6 +3,7 @@
 The figures come from real git history in a temporary repository; releases run through the
 real CLI against the real state ref, with the forge as the only fake."""
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -32,10 +33,13 @@ from store_fixtures import claim_intent, lane_trailers, release_commit_message
 
 from aco import body, protocol, store, workboard
 from aco.lane_record import (
+    UNKNOWN_FIGURES,
+    FindingStage,
     LaneOutcome,
     LaneRecord,
     ProductionSize,
     ReleasedLane,
+    StageCounts,
     compute_record,
     parse_record,
     released_issue,
@@ -755,3 +759,25 @@ def test_an_abandoned_lane_has_no_uncovered_count(history: LaneHistory) -> None:
     figures = compute_for(history, protocol.AbandonedRelease("stopped"), merge_commit=None)
 
     assert uncovered_trailer(figures) == []
+
+
+@pytest.mark.parametrize(
+    ("unknown_stage", "expected_total"),
+    [
+        pytest.param(None, 8, id="every-per-stage-figure-known-sums"),
+        pytest.param(FindingStage.GATE, None, id="one-unknown-figure-makes-the-total-unknown"),
+    ],
+)
+def test_a_total_is_unknown_where_a_per_stage_figure_is(
+    unknown_stage: FindingStage | None, expected_total: int | None
+) -> None:
+    """Spec: LANREC-95."""
+    counts = {
+        stage: StageCounts(None, None) if stage is unknown_stage else StageCounts(2, 2)
+        for stage in FindingStage
+    }
+    figures = dataclasses.replace(UNKNOWN_FIGURES, counts=counts)
+
+    line = figures.routing_line()
+
+    assert (line.fix_rounds, line.blocking) == (expected_total, expected_total)

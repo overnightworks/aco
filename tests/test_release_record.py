@@ -75,7 +75,7 @@ def release(
 def test_a_run_begun_after_an_added_one_leaves_the_build_stage_of_the_added_one(
     repository: Path,
 ) -> None:
-    """Spec: LANREC-94, LANREC-95 -- a lost run leaves every per-stage figure unknown."""
+    """Spec: LANREC-94."""
     entries = (added("run-1", "build", "review", marker="x"), begun("run-2"))
     stored = runs_blob(repository, entries)
 
