@@ -1,0 +1,8 @@
+claim_id = "19c00785df3c41819e0cf4cc18c61d47"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "ff6ba7a911c120a92a5a8bc26fb080799464537b"
+branch = "claude/issue-1372-suppressions-slice-1372"
+scope = ["pyproject.toml", "quality/baseline.toml", "src/aco/board/aco_source.py", "src/aco/cmd_land.py", "src/aco/cmd_land_checks.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_mcp.py", "src/aco/cmd_release.py", "src/aco/container_verdict.py", "src/aco/decide.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_body_check.py", "src/aco/github_pull_requests.py", "src/aco/item_attempt.py", "src/aco/item_step.py", "src/aco/lane_runs.py", "src/aco/presence.py", "src/aco/process.py", "src/aco/session.py", "src/aco/state_board.py", "src/aco/store.py", "tests"]
+opened_commit = "e36235e210646678a105ee1c21f591b885ec25ed"
+whole_reason = "One typed-state pass of the approved plan: the present narrowing, the asserts it replaces and the long signatures it shortens share their callers and test constructors."
