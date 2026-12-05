@@ -293,14 +293,16 @@ def test_a_malformed_edit_history_is_not_verified(nodes: object) -> None:
 @pytest.mark.parametrize(
     ("nodes", "sentence"),
     [
-        pytest.param([_revision("new", newer=True)], None, id="the-write-is-the-only-revision"),
         pytest.param(
             [_revision("new", newer=True), _revision("old", deleted=True)],
             None,
             id="a-deleted-revision-before-it-counts-as-none",
         ),
         pytest.param(
-            [_revision("new", newer=True), _revision("old")], None, id="any-revision-before-it"
+            [_revision("new", newer=True), _revision("hand edit", editor="ghost")],
+            "#79 body written over a change by ghost at 2026-11-08T10:00:00Z aco had not read; "
+            "that change is only in the edit history",
+            id="a-live-revision-before-it-is-a-change-aco-had-not-read",
         ),
         pytest.param(
             [_revision("hand edit", editor="ghost", newer=True), _revision("new")],
@@ -314,11 +316,11 @@ def test_a_malformed_edit_history_is_not_verified(nodes: object) -> None:
         ),
     ],
 )
-def test_the_judgement_of_a_write_over_an_item_without_a_usable_revision(
+def test_the_judgement_of_a_write_over_an_item_whose_newest_revision_was_deleted(
     nodes: list[dict[str, object]], sentence: str | None
 ) -> None:
-    """Spec: OUT-19 -- an item with no revision or a deleted newest one is judged by the write
-    alone."""
+    """Spec: OUT-19, OUT-10 -- an item whose newest revision was deleted has no body to compare
+    with, so only a live revision before the write is a change aco had not read."""
     judgement = github_body_check.judge_write(79, "new", None, _revisions(*nodes))
 
     assert (None if judgement is None else str(judgement)) == sentence

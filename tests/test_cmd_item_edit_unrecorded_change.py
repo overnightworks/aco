@@ -130,13 +130,21 @@ def test_a_body_the_check_refuses_prints_its_sentence_and_writes_nothing(
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
 
 
+@pytest.mark.parametrize(
+    "arranged",
+    [
+        pytest.param([Revision(CLEAN)], id="an-issue-with-a-revision"),
+        pytest.param([], id="an-issue-with-no-revision"),
+        pytest.param([Revision(REWRITTEN, deleted=True)], id="a-deleted-newest-revision"),
+    ],
+)
 def test_a_change_saved_between_the_check_and_the_patch_is_kept_and_named(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], arranged: list[Revision]
 ) -> None:
     """Spec: OUT-10 -- the write stands, and the sentence names the editor of the change it
     went over."""
     racing = Revision("hand edit", editor="ada", edited_at="2026-12-05T12:00:00Z")
-    item = _served(monkeypatch, ItemOnGitHub(CLEAN, [Revision(CLEAN)], racing=racing))
+    item = _served(monkeypatch, ItemOnGitHub(CLEAN, arranged, racing=racing))
 
     result = run_cli(EDIT, capsys)
 

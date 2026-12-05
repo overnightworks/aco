@@ -99,6 +99,12 @@ def _judged_by_the_write(
     return forge.ForgeBodyNotVerifiedError(number, _NOT_SHOWN)
 
 
+def _written_over_a_change(earlier: github_graphql.BodyRevision, before: str | None) -> bool:
+    """Whether `earlier`, the revision before the write, is a change aco had not read: one
+    that differs from `before`, or any live one when the newest revision read was deleted."""
+    return not earlier.deleted and (before is None or earlier.text != before)
+
+
 def judge_write(
     number: int,
     written: str,
@@ -106,9 +112,9 @@ def judge_write(
     revisions: tuple[github_graphql.BodyRevision, ...],
 ) -> forge.ForgeBodyWrittenError | None:
     """What the newest two `revisions` (newest first) show of the write that answered
-    `written` over an item whose newest revision held `before`, none when it had no usable
-    revision: `None` when it is the newest and replaced `before`; otherwise the answer to
-    raise."""
+    `written` over an item whose newest revision held `before`, none when that revision was
+    deleted (the body aco read stands for an item with no revision): `None` when the write is
+    the newest and replaced `before`; otherwise the answer to raise."""
     if not revisions:
         return forge.ForgeBodyNotVerifiedError(number, _FEWER_THAN_TWO)
     newest = revisions[0]
@@ -120,10 +126,8 @@ def judge_write(
             return forge.ForgeBodyNotVerifiedError(number, _FEWER_THAN_TWO)
         if earlier.deleted:
             return forge.ForgeBodyNotVerifiedError(number, _DELETED)
-        if newest.text == written and earlier.text != before:
-            return forge.ForgeBodyOverwrittenError(
-                number, earlier.edited_at, earlier.editor, kept=True
-            )
+    if newest.text == written and earlier is not None and _written_over_a_change(earlier, before):
+        return forge.ForgeBodyOverwrittenError(number, earlier.edited_at, earlier.editor, kept=True)
     return _judged_by_the_write(number, written, newest, earlier)
 
 
@@ -144,9 +148,10 @@ def _written_body(answer: str) -> str:
 
 
 def _before_the_write(read: github_graphql.ItemBodyRead, replacing: str) -> str | None:
-    """The text the item's newest revision held before the write: `replacing` for a pull
-    request, none for an issue with no usable revision."""
-    if not read.is_issue:
+    """The text the item held before the write: its newest revision's, `replacing` for a pull
+    request or an issue with no revision (GitHub records the body it replaces as the first
+    revision), none when the newest revision was deleted."""
+    if not read.is_issue or read.newest is None:
         return replacing
     newest = _usable_newest(read)
     return None if newest is None else newest.text

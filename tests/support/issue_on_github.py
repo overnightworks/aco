@@ -1,6 +1,7 @@
 """One GitHub item behind the `gh` transport `GitHubForge` takes: the REST read of its body, its
 edit history and last transfer as the GraphQL reads answer them, and the PATCH that saves a body
-and records it as the newest revision. A test arranges the item and reads what was sent."""
+and records it as the newest revision, after the body it replaces on a first edit. A test
+arranges the item and reads what was sent."""
 
 import json
 from dataclasses import dataclass, field
@@ -87,6 +88,8 @@ class ItemOnGitHub:
         )
 
     def _patched(self, body: str) -> str:
+        if not self.revisions:
+            self.revisions.append(Revision(self.body, editor=None))
         if self.racing is not None:
             self.revisions.insert(0, self.racing)
         self.patches.append(body)
