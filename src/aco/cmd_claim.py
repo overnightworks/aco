@@ -1,8 +1,6 @@
 """The `claim` command (`docs/specs/claim.spec.md`)."""
-# ruff: noqa: T201 - the claim command writes its result lines to stdout
 
 import argparse
-import sys
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
@@ -22,6 +20,7 @@ from . import (
     report,
     session,
     store,
+    terminal,
     workboard,
 )
 
@@ -390,7 +389,7 @@ def refuse_claim(as_json: bool, issue: int | None, checks: tuple[_SliceCheck, ..
         )
         return
     for check in checks:
-        print(check.render(), file=sys.stderr)
+        terminal.warn(check.render())
 
 
 def _claim_intent_from_request(
@@ -916,7 +915,7 @@ def checked_lane_claim(
 
 def print_claim_checks(plan: _ClaimPlan, *, as_json: bool) -> None:
     for check in plan.checks:
-        print(check.render(), file=sys.stderr if as_json else sys.stdout)
+        terminal.note(check.render(), as_json=as_json)
 
 
 def committed_claim(
@@ -945,9 +944,9 @@ def print_claimed(
     """`CLAIMED`, the cost line, and before them the warnings of an overlap
     that could not read a branch or the trunk."""
     for warning in overlap.warnings:
-        print(warning)
-    print(f"CLAIMED {workboard.claim_subject(claimed, storage)}: {claimed.claim_id}")
-    print(
+        terminal.say(warning)
+    terminal.say(f"CLAIMED {workboard.claim_subject(claimed, storage)}: {claimed.claim_id}")
+    terminal.say(
         claim_overlap.claim_cost_line(
             versioning.versioned_files, versioning.versioned_files_total, overlap, storage
         )
@@ -965,7 +964,7 @@ def report_claim(
     overlap = claim_overlap.claim_overlap(claimed, live, context)
     if as_json:
         for warning in overlap.warnings:
-            print(warning, file=sys.stderr)
+            terminal.warn(warning)
         return _claim_json(
             claimed, versioning=plan.versioning, touches=overlap.touches, checks=plan.checks
         )
@@ -992,8 +991,8 @@ class LaneBuild:
 
 
 def print_lane_worktree(target: LaneWorktree) -> None:
-    print(f"worktree: {target.path}")
-    print(f"branch: {target.branch}")
+    terminal.say(f"worktree: {target.path}")
+    terminal.say(f"branch: {target.branch}")
 
 
 def _remove_refused_worktree(target: LaneWorktree, *, command: str) -> None:
@@ -1004,22 +1003,19 @@ def _remove_refused_worktree(target: LaneWorktree, *, command: str) -> None:
     try:
         outcome = checkout.remove_linked_worktree(target.path, branch=target.branch)
     except protocol.ClaimError as error:
-        print(
+        terminal.warn(
             f"worktree {target.path} and branch '{target.branch}' this {command} created "
             f"kept: git failure: {error}",
-            file=sys.stderr,
         )
         return
     if outcome.branch.fate is checkout.BranchFate.REMOVED:
-        print(
+        terminal.warn(
             f"removed worktree {target.path} and branch '{target.branch}' this {command} created",
-            file=sys.stderr,
         )
         return
-    print(
+    terminal.warn(
         f"removed worktree {target.path} this {command} created; "
         f"branch '{target.branch}' {outcome.branch.fate}: {outcome.branch.reason}",
-        file=sys.stderr,
     )
 
 
@@ -1050,10 +1046,9 @@ def report_uncertain_worktree_claim(
     sent: the claim may have landed, so the worktree it may name stays, and
     the next invocation resumes whichever it finds (START-25)."""
     status = report.refuse(ClaimReason.UNAVAILABLE, error, as_json=False)
-    print(
+    terminal.warn(
         f"the claim's push was sent, its outcome unknown; worktree {target.path} and "
         f"branch '{target.branch}' kept; run {command} again to resume it",
-        file=sys.stderr,
     )
     return status
 

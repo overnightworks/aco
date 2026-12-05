@@ -1,5 +1,4 @@
 """The `status` command (`docs/specs/status.spec.md`)."""
-# ruff: noqa: T201 - the status command writes its result lines to stdout
 
 import argparse
 from collections.abc import Mapping
@@ -16,6 +15,7 @@ from . import (
     claim_overlap,
     protocol,
     report,
+    terminal,
     workboard,
 )
 from .session import (
@@ -93,25 +93,25 @@ def _print_claim_status_lines(
     observed_at: datetime,
 ) -> None:
     state = "CONFLICT" if claim.claim_id in context.index.conflict_ids else "CLAIMED"
-    print(
+    terminal.say(
         f"{state} {workboard.claim_subject(claim, context.storage)}: "
         f"{claim_json.claim_holder(claim)} "
         f"base={claim.base} branch={protocol.terminal_text(claim.branch)} claim={claim.claim_id}"
         f"{workboard.claim_age_suffix(opened_at, observed_at)}"
     )
     for path in claim.scope:
-        print(f"  {path}")
+        terminal.say(f"  {path}")
     if claim.whole_reason is not None:
-        print(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
+        terminal.say(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
     if (detail := context.held.unread.get(claim.claim_id)) is not None:
-        print(f"  {claim_overlap.unread_branch_warning(claim, detail, context.storage)}")
+        terminal.say(f"  {claim_overlap.unread_branch_warning(claim, detail, context.storage)}")
     note = _overlap_note(
         claims_by_id,
         claim_conflicts.overlap_peer_ids(context.index, context.held.widen(claim)),
         context.storage,
     )
     if note is not None:
-        print(f"  {note}")
+        terminal.say(f"  {note}")
 
 
 def _print_related_claims(
@@ -149,10 +149,10 @@ def _status(
         exit_code = _print_related_claims(read.claims, related, context, ages, observed_at)
         shared = lane_shared_line(read.lane_shared)
         if shared is not None:
-            print(shared)
+            terminal.say(shared)
         return exit_code
     subject = "repository" if issue is None else f"issue {workboard.item_label(issue, storage)}"
-    print(f"UNCLAIMED {subject}")
+    terminal.say(f"UNCLAIMED {subject}")
     return 0
 
 

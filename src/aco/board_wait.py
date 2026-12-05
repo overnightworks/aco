@@ -7,7 +7,6 @@ the hour and the earliest `until` date; a moved signal rereads that item alone. 
 board read means is `board_read.observed_board` and `workboard.next_action`'s alone."""
 
 import os
-import sys
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
@@ -24,6 +23,7 @@ from . import (
     protocol,
     repositories,
     store,
+    terminal,
     workboard,
 )
 from .session import RunContext
@@ -295,8 +295,7 @@ class FailureRun:
 
 
 def _say_still_waiting(failure: forge.ForgeTransientError) -> None:
-    sys.stderr.write(f"WARNING: the board could not be read, still waiting: {failure}\n")
-    sys.stderr.flush()
+    terminal.warn(f"WARNING: the board could not be read, still waiting: {failure}")
 
 
 class _BoardWatch:
