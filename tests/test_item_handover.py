@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
+from cli_fixtures import run_cli
 
 from aco import body, item_handover, protocol
 
@@ -70,12 +71,16 @@ def _handover_with(key: str, value: str) -> str:
         ),
     ],
 )
-def test_a_block_refuses_a_malformed_handover(handover_line: str, printed: str) -> None:
+@pytest.mark.usefixtures("clone")
+def test_a_block_refuses_a_malformed_handover(
+    capsys: pytest.CaptureFixture[str], handover_line: str, printed: str
+) -> None:
     """Spec: BODY-114, BODY-115, BODY-116, BODY-117"""
-    parsed = body.parse_body(block_body(MINIMAL_BLOCK_TOML + handover_line + "\n"))
+    result = run_cli(
+        ["check", "-"], capsys, stdin=block_body(MINIMAL_BLOCK_TOML + handover_line + "\n")
+    )
 
-    assert parsed.read_state is body.BodyReadState.MALFORMED
-    assert [body.body_defect_text(defect) for defect in parsed.contract.defects] == [printed]
+    assert (result.status, result.stdout, result.stderr) == (2, "", printed + "\n")
 
 
 def test_a_block_with_a_handover_renders_it_back_unchanged() -> None:
