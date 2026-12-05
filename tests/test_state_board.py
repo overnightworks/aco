@@ -1228,11 +1228,10 @@ def _projected(
     claims: tuple[protocol.ScopedClaim, ...] = (),
 ) -> workboard.Board:
     """`projected_board` fed entirely from `client`'s own read methods --
-    the one assembly both parametrized cases below share, mirroring what
-    `board_read.build_board` does at the CLI layer without that layer's filesystem and
-    network concerns. `open_pull_requests_supported` comes from `client.lists_pull_requests`,
-    the same read `board_read.build_board` makes, never from the storage pin `config.storage`
-    also carries."""
+    the one assembly both parametrized cases below share, mirroring
+    `board_read.build_board` without the CLI layer's filesystem and network
+    concerns. `open_pull_requests_supported` comes from `client.lists_pull_requests`
+    as in `board_read.build_board`, never from the `config.storage` pin."""
     issues = client.list_open_board_issues()
     children = {
         issue.number: forge.item_relations(client, issue.number).children
@@ -1263,22 +1262,15 @@ _EXPECTED_BOARD = _projected(_github_fake(), storage=Storage.GITHUB)
 EXPECTED_BOARD_PAYLOAD = board_payload(_EXPECTED_BOARD)
 EXPECTED_NEXT_ACTION = workboard.next_action(_EXPECTED_BOARD)
 EXPECTED_RULINGS_LINES = _rulings_lines(_github_fake(), storage=Storage.GITHUB)
-# `rulings`' own header line names the item under the pin:
-# `aco-xxxxxx` under state-ref, `#n` unchanged under github -- the same
-# shared scenario re-rendered under each storage, so the only sanctioned
-# difference is that one id-shaped prefix, never a second hand-built
-# expectation.
+# `rulings`' header line names the item `aco-xxxxxx` under state-ref and `#n`
+# under github: the same scenario re-rendered, never a second expectation.
 EXPECTED_RULINGS_LINES_BY_STORAGE = {
     Storage.GITHUB: EXPECTED_RULINGS_LINES,
     Storage.STATE_REF: _rulings_lines(_github_fake(), storage=Storage.STATE_REF),
 }
-# `state-ref` projects the identical scenario, never `_EXPECTED_BOARD` itself `replace`d:
-# `item.actionable_reason` is baked in at build time from `config.storage`, exactly like
-# every other field a real `state-ref` pin changes, so reusing the `Storage.GITHUB`-built board
-# for a different storage's own payload would silently keep its stale `#n`
-# blocker text. A fresh `_projected` call under `Storage.STATE_REF` bakes
-# that text correctly; the two payloads otherwise agree apart from the
-# id-shaped pins, since this scenario carries no merged pull request at all.
+# `item.actionable_reason` is baked in at build time from `config.storage`, so
+# the state-ref payload is a fresh `_projected` build, never the GitHub board
+# `replace`d: reuse would keep its stale `#n` blocker text.
 EXPECTED_STATE_REF_BOARD_PAYLOAD = board_payload(
     _projected(_github_fake(), storage=Storage.STATE_REF)
 )
@@ -1287,13 +1279,9 @@ EXPECTED_BOARD_PAYLOAD_BY_STORAGE = {
     Storage.STATE_REF: EXPECTED_STATE_REF_BOARD_PAYLOAD,
 }
 
-# The same scenario plus `LIVE_CLAIM`, GitHub-side, as the shared expectation
-# for `test_a_live_claim_is_in_flight_identically_on_both_adapters` below:
-# GitHub reaches `Stage.IN_FLIGHT` via `LIVE_CLAIM_OPEN_PULL_REQUEST`'s
-# matching branch, never via the state-ref-only no-pull-request-listing fallback.
-# `state-ref`'s own expectation is a fresh build under `Storage.STATE_REF`
-# (same reasoning as `EXPECTED_STATE_REF_BOARD_PAYLOAD` above), so the only
-# sanctioned difference stays the id-shaped pins.
+# The same scenario plus `LIVE_CLAIM`: GitHub reaches `Stage.IN_FLIGHT` via
+# `LIVE_CLAIM_OPEN_PULL_REQUEST`'s matching branch, never via the state-ref-only
+# no-pull-request-listing fallback; state-ref is a fresh build, as above.
 _EXPECTED_BOARD_WITH_LIVE_CLAIM = _projected(
     _github_fake(open_pull_requests=(LIVE_CLAIM_OPEN_PULL_REQUEST,)),
     storage=Storage.GITHUB,
@@ -1315,10 +1303,8 @@ class TestStateRefInFlightWithoutPullRequests:
     def test_a_live_claim_with_no_pull_requests_is_in_flight(
         self, state_ref_board: StateRefBoard
     ) -> None:
-        """`state-ref` cannot list pull requests at all (Grok final gate
-        blocking 2): its own honest in-flight signal for a live claim is the
-        claim itself, never a PR-head match `open_branches` can never carry
-        under this storage backend."""
+        """`state-ref` cannot list pull requests: its in-flight signal for a
+        live claim is the claim itself, never a PR-head match."""
         built = _projected(state_ref_board, storage=Storage.STATE_REF, claims=(LIVE_CLAIM,))
 
         item = next(item for item in built.items if item.number == CHILD_A_NUMBER)
@@ -1326,11 +1312,9 @@ class TestStateRefInFlightWithoutPullRequests:
 
 
 class TestTwoAdapterParity:
-    """One scenario, driven through both adapters: the
-    GitHub fake's own `board`/`next`/`rulings` rows, computed once above as
-    the expected value, and each adapter's own rows, computed here -- a
-    genuine defect in either adapter shows up as a mismatch against that
-    one shared expectation, never two fixtures compared only to each other.
+    """One scenario, driven through both adapters: the GitHub fake's
+    `board`/`next`/`rulings` rows, computed once above, are the shared
+    expectation each adapter's own rows are compared with.
     """
 
     @pytest.mark.parametrize(
