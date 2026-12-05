@@ -886,7 +886,7 @@ class TestMalformedItem:
     def test_a_repair_whose_record_does_not_resolve_refuses_before_any_write(
         self, record: dict[str, object], refusal: str
     ) -> None:
-        """ITEM-40: A repair writes its `[record]` whole, so a relation
+        """A repair writes its `[record]` whole, so a relation
         that would leave the item unreadable, or a close that skips `item
         close`'s claim guard, refuses; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
@@ -899,7 +899,7 @@ class TestMalformedItem:
         assert str(refused.value) == refusal
 
     def test_an_edit_adding_a_malformed_blocker_refuses_naming_its_repair(self) -> None:
-        """ITEM-40: A blocker naming a malformed item refuses its
+        """A blocker naming a malformed item refuses its
         repair before any write; `_UnusedItemWriter` fails any write."""
         adapter = _state_ref_board(_item_files_with_a_malformed_item(_blank_title_item()))
         edit = _state_ref_body(
