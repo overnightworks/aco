@@ -9391,7 +9391,9 @@ def test_release_abandoned_prints_only_released_and_never_touches_the_forge_or_b
 
     assert exit_code == 0
     assert capsys.readouterr().out == f"RELEASED issue #{WORK_ITEM_ISSUE}: landing\n"
-    assert not (client.landing_reads or client.issue_reference_lookups or client.board_builds)
+    assert not client.landing_reads
+    assert not client.issue_reference_lookups
+    assert client.board_builds == 0
 
 
 @pytest.mark.parametrize(
