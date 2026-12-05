@@ -573,3 +573,29 @@ def test_a_record_another_process_moved_aside_meanwhile_is_not_moved_again(
         call()
 
     assert not (state_directory / github_calls.ROTATED_FILE).exists()
+
+
+def test_a_record_another_process_renamed_away_meanwhile_does_not_stop_recording(
+    monkeypatch: pytest.MonkeyPatch, state_directory: Path
+) -> None:
+    """Spec: CALLS-08 -- a rotation that finds the record already renamed away by another
+    process is no failure, so this process keeps recording."""
+    state_directory.mkdir(parents=True)
+    record = state_directory / github_calls.RECORD_FILE
+    record.touch()
+    os.truncate(record, github_calls.ROTATION_BYTES)
+    held = file_lock.held
+
+    @contextlib.contextmanager
+    def held_after_another_process_renamed_the_record(path: Path) -> Iterator[None]:
+        with held(path):
+            record.replace(state_directory / github_calls.ROTATED_FILE)
+            yield
+
+    monkeypatch.setattr(file_lock, "held", held_after_another_process_renamed_the_record)
+
+    with github_calls.recording(state_directory, "item"):
+        call()
+        call()
+
+    assert len(lines_of(state_directory)) == 1
