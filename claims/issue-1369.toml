@@ -1,0 +1,8 @@
+claim_id = "3f996222b0fb46e4b03cf3ee5745604b"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "7efd3f4a3fc280c8a98e6725760eca8faae02321"
+branch = "claude/issue-1369-core-imports-no-adapter"
+scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "quality/baseline.toml", "tests"]
+opened_commit = "cd73f85813a700504db8998c0b862e01b9f00ddb"
+whole_reason = "One contract, its markers on every adapter-bound test module and its baseline change together."
