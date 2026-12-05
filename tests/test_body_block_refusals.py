@@ -34,14 +34,6 @@ def _with_block(tail: str) -> str:
             [malformed("version", "version is required and must be 1")],
             id="version-missing",
         ),
-        *(
-            pytest.param(
-                block_body(f"version = {value}\n" + MINIMAL_BLOCK_TOML.split("\n", 1)[1]),
-                [malformed("version", "version must be exactly 1")],
-                id=f"version-{name}-is-not-exactly-one",
-            )
-            for name, value in (("two", "2"), ("string", '"1"'), ("boolean", "true"))
-        ),
         pytest.param(
             block_body("version = 1\n"),
             [
@@ -50,6 +42,11 @@ def _with_block(tail: str) -> str:
                 malformed("done_when", "done_when is required"),
             ],
             id="every-key-missing",
+        ),
+        pytest.param(
+            block_body('version = 1\nnow = "N"\nnext = "X"\n'),
+            [malformed("done_when", "done_when is required")],
+            id="only-done-when-missing",
         ),
         *(
             pytest.param(
@@ -181,20 +178,13 @@ def test_check_refuses_a_version_that_is_not_the_integer_one(
 
 
 @pytest.mark.usefixtures("clone")
-def test_check_accepts_a_block_without_size(capsys: pytest.CaptureFixture[str]) -> None:
-    """Spec: BODY-57"""
-    result = run_cli(["check", "-"], capsys, stdin=_with_block(""))
-
-    assert (result.status, result.stdout, result.stderr) == (0, "body ok\n", "")
-
-
-@pytest.mark.usefixtures("clone")
-def test_check_accepts_a_block_scope_and_a_slice_row_scope(
+def test_a_block_without_size_is_valid_and_estimates_nothing(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: BODY-53"""
-    tail = 'scope = ["README.md", "docs"]\n[[slice]]\nindex = 1\ntitle = "A"\nscope = ["docs"]\n'
+    """Spec: BODY-57"""
+    raw_body = _with_block("")
 
-    result = run_cli(["check", "-"], capsys, stdin=_with_block(tail))
+    result = run_cli(["check", "-"], capsys, stdin=raw_body)
 
     assert (result.status, result.stdout, result.stderr) == (0, "body ok\n", "")
+    assert body.parse_body(raw_body, storage=body.Storage.GITHUB).size is None

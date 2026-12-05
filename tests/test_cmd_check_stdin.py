@@ -284,6 +284,12 @@ class TestBodyCheck:
             ),
             pytest.param(MINIMAL_BLOCK_TOML + 'size = "M"\n', "", id="size-M"),
             pytest.param(
+                MINIMAL_BLOCK_TOML + 'scope = ["README.md", "docs"]\n[[slice]]\nindex = 1\n'
+                'title = "A"\nscope = ["docs"]\n',
+                "",
+                id="scope-and-slice-row-scope",
+            ),
+            pytest.param(
                 MINIMAL_BLOCK_TOML + 'size = "XL"\n', "size: size must be S, M, or L", id="size-XL"
             ),
             *(
@@ -346,7 +352,7 @@ class TestBodyCheck:
         toml_text: str,
         reason: str,
     ) -> None:
-        """Spec: CHECK-17, CHECK-18, BODY-58, BODY-59, BODY-61, BODY-62, BODY-63,
+        """Spec: CHECK-17, CHECK-18, BODY-53, BODY-58, BODY-59, BODY-61, BODY-62, BODY-63,
         BODY-65, BODY-66, BODY-67."""
         result = run_cli(["check", "-"], capsys, stdin=block_body(toml_text))
         if reason:
