@@ -1,8 +1,0 @@
-claim_id = "7a200e0218774a1d85ebc9ec8dc6e2e1"
-agent = "Claude e7256db2-9820-4144-8a7f-534598c88696"
-role = "builder"
-base = "5bb41a30efc8687cf5274bc5b276c779b07d4c30"
-branch = "claude/issue-1333-aco-s-core-declares-no-runtime-dependenc"
-scope = ["README.md", "docs/ARCHITECTURE.md", "docs/specs/card-contract.spec.md", "docs/specs/land.spec.md", "pyproject.toml", "quality/baseline.toml", "scripts/package_smoke.sh", "src/aco/cmd_land.py", "tests/test_cmd_land_after_merge.py", "uv.lock"]
-opened_commit = "1dec07a8bb43de78491071c56270f374854b8c3b"
-whole_reason = "The dependency declaration, the lock, the serve import and the package smoke change together, or the install breaks."
