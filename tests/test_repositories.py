@@ -90,6 +90,7 @@ def test_a_checkout_tracking_the_board_configuration_is_found_under_its_forge_na
 def test_a_checkout_not_tracking_the_board_configuration_is_not_found(
     tmp_path: Path, arrange: Callable[[Path], None]
 ) -> None:
+    """ABRD-111."""
     kept = board_checkout(tmp_path / "kept")
     arrange(tmp_path / "other")
 
@@ -106,6 +107,30 @@ def test_a_linked_worktree_is_not_found_beside_its_checkout(tmp_path: Path) -> N
     discovery = repositories.discover(tmp_path)
 
     assert _directories(discovery) == [main.directory]
+
+
+def test_a_submodule_is_not_found_beside_the_checkout_that_holds_it(tmp_path: Path) -> None:
+    """ABRD-111."""
+    source = board_checkout(tmp_path / "source")
+    root = tmp_path / "root"
+    root.mkdir()
+    real_git(root, "init", "--quiet")
+    kept = board_checkout(root / "kept")
+    real_git(
+        root,
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "add",
+        "--quiet",
+        str(source.directory),
+        "held",
+    )
+
+    discovery = repositories.discover(root)
+
+    assert _directories(discovery) == [kept.directory]
+    assert discovery.unavailable == ()
 
 
 def test_a_symlinked_directory_and_a_clone_inside_a_checkout_are_not_found(tmp_path: Path) -> None:

@@ -469,7 +469,7 @@ def test_a_step_answers_the_link_that_opens_it_on_the_board(
     line: str,
     item: int,
 ) -> None:
-    """Spec: MCP-79"""
+    """Spec: MCP-79, ABRD-187"""
     here.put_item(1, complete_contract("S1 Prepare the vault."), title="Key")
 
     [marked] = serve_mcp(monkeypatch, line)
