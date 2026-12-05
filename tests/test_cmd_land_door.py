@@ -45,7 +45,7 @@ HEAD = "<head>"
 MERGE = "<merge>"
 KILL_LINE = (
     f"quality merge was killed after 1 s; quality_gate may still be off on {REPOSITORY}; "
-    "switch it on as quality's docs/runbooks/merge.md, Rollback, says\n"
+    f"run quality restore-gate {REPOSITORY}\n"
 )
 REAL_GIT = shutil.which("git") or "git"
 CAP = (0.8, 0.2)
