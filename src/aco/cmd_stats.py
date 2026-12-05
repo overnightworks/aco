@@ -8,6 +8,7 @@ from enum import StrEnum
 from . import lane_measure, lane_record, protocol, report, store, usage
 from .lane_measure import ChoiceFigures, Figure, RiskBlock, SideStats, StageChoices, StageTotal
 from .lane_record import FindingStage, LaneOutcome
+from .routing_line import RoutingStage
 from .session import RunContext
 
 _DESCRIPTION = (
@@ -22,6 +23,16 @@ _NO_RISK = "(none)"
 _STAGE_INDENT = "  "
 _RISK_INDENT = "    "
 _NO_FIGURE = "—"
+_LANE_JUDGED = tuple(
+    stage for stage, rule in lane_measure.CHOICE_RULES.items() if rule.finder is None
+)
+"""The routed stages whose choice every finding stage judges: `build` and `fix`."""
+_ROUTED_FINDERS = {
+    rule.finder: stage
+    for stage, rule in lane_measure.CHOICE_RULES.items()
+    if rule.finder is not None
+}
+"""The routed stage whose choice a finding stage runs on."""
 
 
 class _StatsReason(StrEnum):
@@ -61,19 +72,22 @@ def _choice_json(figures: ChoiceFigures) -> dict[str, object]:
         "misses": _total_json(figures.misses),
         "lanes_with_miss": _optional_total_json(figures.lanes_with_miss),
         "lanes_with_miss_not_ci": _optional_total_json(figures.lanes_with_miss_not_ci),
+        "blocking": _total_json(figures.blocking),
+        "leak": _optional_total_json(figures.leak),
     }
+
+
+def _choices_json(block: RiskBlock, routed: RoutingStage) -> dict[str, object]:
+    return {choice: _choice_json(chosen) for choice, chosen in block.by_choice[routed].items()}
 
 
 def _stage_figures_json(block: RiskBlock, stage: FindingStage) -> dict[str, object]:
     figures = block.stages[stage]
+    routed = _ROUTED_FINDERS.get(stage)
     return {
         "fix_rounds": _total_json(figures.fix_rounds),
         "misses": _total_json(figures.misses),
-        "by_choice": (
-            {choice: _choice_json(chosen) for choice, chosen in block.by_choice[stage].items()}
-            if stage in block.by_choice
-            else None
-        ),
+        "by_choice": None if routed is None else _choices_json(block, routed),
     }
 
 
@@ -82,6 +96,7 @@ def _risk_json(block: RiskBlock) -> dict[str, object]:
         "risk": block.risk,
         "lanes": block.lanes,
         "outcomes": _outcomes_json(block.outcomes),
+        "by_choice": {stage.value: _choices_json(block, stage) for stage in _LANE_JUDGED},
         "stages": {stage.value: _stage_figures_json(block, stage) for stage in block.stages},
         "lanes_with_miss": _total_json(block.lanes_with_miss),
         "lanes_with_miss_not_ci": _total_json(block.lanes_with_miss_not_ci),
@@ -129,7 +144,7 @@ def _total_text(name: str, total: StageTotal | None) -> str:
     return f"{_RISK_INDENT}{name}: total {shown}, n {total.n}, unknown {total.unknown}"
 
 
-def _choices_text(block: RiskBlock, stage: FindingStage) -> list[str]:
+def _choices_text(block: RiskBlock, stage: RoutingStage) -> list[str]:
     chosen = block.by_choice[stage]
     lanes = StageChoices(
         {choice: figures.lanes for choice, figures in chosen.items()},
@@ -143,6 +158,8 @@ def _choices_text(block: RiskBlock, stage: FindingStage) -> list[str]:
             ("misses", figures.misses),
             ("lanes_with_miss", figures.lanes_with_miss),
             ("lanes_with_miss_not_ci", figures.lanes_with_miss_not_ci),
+            ("blocking", figures.blocking),
+            ("leak", figures.leak),
         ):
             lines.append(_total_text(f"{name}_{stage.value} {choice}", total))
     return lines
@@ -153,6 +170,8 @@ def _risk_text(block: RiskBlock) -> list[str]:
         f"{_STAGE_INDENT}risk {_NO_RISK if block.risk is None else block.risk}: "
         f"{_lanes_text(block.lanes, block.outcomes)}"
     ]
+    for routed in _LANE_JUDGED:
+        lines.extend(_choices_text(block, routed))
     for stage, figures in block.stages.items():
         lines.extend(
             (
@@ -160,8 +179,8 @@ def _risk_text(block: RiskBlock) -> list[str]:
                 _total_text(f"misses_{stage.value}", figures.misses),
             )
         )
-        if stage in block.by_choice:
-            lines.extend(_choices_text(block, stage))
+        if stage in _ROUTED_FINDERS:
+            lines.extend(_choices_text(block, _ROUTED_FINDERS[stage]))
     lines.extend(
         (
             _total_text("lanes_with_miss", block.lanes_with_miss),
