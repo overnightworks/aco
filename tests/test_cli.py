@@ -9455,14 +9455,14 @@ def test_release_abandoned_records_why_the_lane_stopped(
 def test_release_abandoned_prints_no_freed_or_next_lines(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: REL-18, REL-21. An abandoned release never resolves the forge, so it has
-    nothing to report a landing freed: `RELEASED` stands alone."""
-    merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
+    """Spec: REL-18, REL-21. An abandoned release never touches the forge: only `RELEASED`."""
+    client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
 
     exit_code = issue_claim.main(["--repo", REPOSITORY, "release", "72", "--abandoned", "stopped"])
 
     assert exit_code == 0
     assert capsys.readouterr().out == f"RELEASED issue #{WORK_ITEM_ISSUE}: landing\n"
+    assert not (client.landing_reads or client.issue_reference_lookups or client.board_builds)
 
 
 @pytest.mark.parametrize(

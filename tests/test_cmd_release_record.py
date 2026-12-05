@@ -16,7 +16,7 @@ from lane_record_fixtures import (
     lane_record_object,
     write_lane_record_file,
 )
-from store_fixtures import lane_trailers, state_ref_tip
+from store_fixtures import lane_trailers, release_commit_message, state_ref_tip
 
 LANE_RECORD_TRAILERS_WITHOUT_MISSES = tuple(
     line for line in LANE_RECORD_TRAILERS if not line.startswith("lane_misses_")
@@ -85,6 +85,7 @@ def test_an_abandoned_release_with_a_record_file_leaves_the_files_figures_not_th
     assert (result.status, result.stderr) == (0, "")
     assert lines[0] == "lane_outcome: abandoned"
     assert lines[2:] == expected_trailers
+    assert "a red check" not in release_commit_message(bare_remote)
 
 
 @pytest.mark.parametrize(
