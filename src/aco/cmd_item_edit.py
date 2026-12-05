@@ -1,6 +1,6 @@
 """`aco item edit` (`docs/specs/item.spec.md`): the whole-body replacement against `--base`, the
-narrow writes of the block fields in `BLOCK_FIELDS` and of `--now-append`, and the narrow
-`--kind` write."""
+narrow writes of the block fields in `BLOCK_FIELDS` and of `--now-append`, the narrow
+`--kind` write and `--restore-revision`."""
 # ruff: noqa: T201 - the item command writes its result lines to stdout
 
 import argparse
@@ -9,6 +9,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from . import (
     board_read,
@@ -82,11 +83,14 @@ BLOCK_FIELDS = (
 # none is open.
 _ITEM_EDIT_KINDS = (body.ItemKind.TASK.value, body.ItemKind.CONTAINER.value)
 _NOW_APPEND_FLAG = "--now-append"
+_RESTORE_FLAG = "--restore-revision"
+_RESTORE_COMMAND = f"item edit {_RESTORE_FLAG}"
 
 
 def add_edit_flags(edit: argparse.ArgumentParser) -> None:
     """The flags of `item edit` that exclude one another: each narrow write's flag (the
-    block fields, `--kind`, `--now-append`) and `--base`, the whole-body replacement's."""
+    block fields, `--kind`, `--now-append`), `--restore-revision` and `--base`, the
+    whole-body replacement's."""
     one_field = edit.add_mutually_exclusive_group()
     refuses_stdin = "reads no stdin; a piped or redirected body is refused"
     for flag, noun, choices, metavar in (
@@ -99,6 +103,11 @@ def add_edit_flags(edit: argparse.ArgumentParser) -> None:
         _NOW_APPEND_FLAG,
         metavar="TEXT",
         help=f"append one sentence to this item's now (any storage); {refuses_stdin}",
+    )
+    one_field.add_argument(
+        _RESTORE_FLAG,
+        action="store_true",
+        help=f"write the item's newest edit revision as its whole body (github); {refuses_stdin}",
     )
     one_field.add_argument(
         "--base",
@@ -138,6 +147,8 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
         return _cmd_item_edit_now_append(parsed, context)
     if parsed.kind is not None:
         return _cmd_item_edit_kind(parsed, context)
+    if parsed.restore_revision:
+        return _cmd_item_edit_restore(parsed, context)
     return _cmd_item_edit_body(parsed, context)
 
 
@@ -164,7 +175,7 @@ def _cmd_item_edit_body(parsed: argparse.Namespace, context: RunContext) -> int:
         return refuse_item_body_invalid(error.defects, as_json=as_json)
     except decide.StaleBodyError as error:
         return report.refuse(ItemReason.STALE, error, as_json=as_json)
-    except forge.ForgeBodyWrittenError as error:
+    except forge.ForgeBodyCheckError as error:
         return report.refuse_checked_write(error, as_json=as_json)
     except PartialWriteError as error:
         return refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
@@ -259,6 +270,58 @@ def _replace_whole_body(
         return _WholeBodyEdit(outcome, decide.body_hash(new_body))
 
 
+def _cmd_item_edit_restore(parsed: argparse.Namespace, context: RunContext) -> int:
+    """`aco item edit ITEM --restore-revision`: the item's newest edit revision written as
+    its whole body. Reads no stdin. Every refusal is `precondition_failed` except a write
+    the forge's check answers."""
+    as_json = parsed.json
+    try:
+        number = parsed.item
+        storage = context.config.storage
+        if storage is body.Storage.STATE_REF:
+            raise protocol.ClaimUnavailableError(
+                f"{_RESTORE_FLAG} reads GitHub's edit history; this board's storage is state-ref"
+            )
+        _refuse_a_body_on_stdin(_RESTORE_COMMAND)
+        restored = _restore_newest_revision(context, number)
+        _print_item_edit_result(
+            workboard.item_label(number, storage), number, restored, as_json=as_json
+        )
+        return 0
+    except forge.ForgeBodyCheckError as error:
+        return report.refuse_checked_write(error, as_json=as_json)
+    except PartialWriteError as error:
+        return refuse_partial_write(error, ItemReason.PARTIAL_WRITE, as_json=as_json)
+    except protocol.ClaimError as error:
+        return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
+
+
+def _restore_newest_revision(context: RunContext, number: int) -> _WholeBodyEdit:
+    """Writes item `number`'s newest edit revision as its body, under the item's lock, the
+    body read afresh as the text the write replaces. Refuses, writing nothing, an item with
+    no usable revision and one transferred after it: GitHub rewrote its references then,
+    and the revision predates that."""
+    storage = context.config.storage
+    item_id = workboard.item_label(number, storage)
+    with decide.item_lock(context, number, environment=os.environ, home=Path.home()):
+        client = context.forge_writer
+        reference = board_read.item_or_refuse(client, number, command="item edit", storage=storage)
+        newest = cast(forge.BodyRevisionReader, client).newest_body_revision(number)
+        if newest.text is None:
+            raise protocol.ClaimUnavailableError(f"{item_id} has no edit revision to restore")
+        if newest.transferred_after:
+            raise protocol.ClaimUnavailableError(
+                f"{item_id} was transferred after its newest revision; "
+                "restoring it would re-point its references"
+            )
+        written = decide.write_item_body(
+            client, number, newest.text, replacing=reference.body or ""
+        )
+        label_as_an_attempt(context, number, newest.text)
+        outcome = ItemReason.EDITED if written else ItemReason.UNCHANGED
+        return _WholeBodyEdit(outcome, decide.body_hash(newest.text))
+
+
 @dataclass(frozen=True)
 class _NarrowWrite:
     """One narrow `item edit` flag: `value` is the checked argument, read before the item
@@ -337,7 +400,7 @@ def _cmd_item_edit_narrow(
             number, {narrow.key: printed}, fresh.storage, outcome, as_json=as_json
         )
         return 0
-    except forge.ForgeBodyWrittenError as error:
+    except forge.ForgeBodyCheckError as error:
         return report.refuse_checked_write(error, as_json=as_json)
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)

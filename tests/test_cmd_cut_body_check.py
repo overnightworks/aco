@@ -15,7 +15,7 @@ pytestmark = pytest.mark.usefixtures("github_world")
 
 
 def _serve_a_check_answering(
-    monkeypatch: pytest.MonkeyPatch, answer: forge.ForgeBodyWrittenError
+    monkeypatch: pytest.MonkeyPatch, answer: forge.ForgeBodyCheckError
 ) -> FakeForge:
     one_row = MINIMAL_BLOCK_TOML + '[[slice]]\nindex = 1\ntitle = "Slice A"\ndone_when = "D"\n'
     container = container_issue(79, one_row)
@@ -106,4 +106,50 @@ def test_a_checked_row_removal_names_the_child_and_how_to_finish(
     )
 
     assert (result.status, result.stderr) == (2, f"ERROR: {_cut_line(sentence)}\n")
+    assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")
+
+
+@pytest.mark.parametrize(
+    ("answer", "detail"),
+    [
+        pytest.param(
+            forge.ForgeBodyChangedError(79, "2026-11-08T10:05:00Z", "ghost", recorded=True),
+            {"reason": "changed", "recorded": True},
+            id="changed-since-read",
+        ),
+        pytest.param(
+            forge.ForgeBodyChangedError(79, "2026-11-08T10:05:00Z", "ghost", recorded=False),
+            {"reason": "changed", "recorded": False},
+            id="differs-from-its-newest-revision",
+        ),
+        pytest.param(
+            forge.ForgeBodyUnreadError(79, "timeout"), {"reason": "not_written"}, id="unread"
+        ),
+    ],
+)
+@pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
+def test_a_row_removal_the_check_refuses_names_the_child_and_how_to_finish(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answer: forge.ForgeBodyNotWrittenError,
+    detail: dict[str, object],
+    as_json: bool,
+) -> None:
+    """Spec: OUT-15, OUT-16, OUT-17, OUT-18 -- the child exists and the row stays: stderr names
+    the check's sentence and the re-run that adopts it, never `partial_write`."""
+    _serve_a_check_answering(monkeypatch, answer)
+    message = _cut_line(str(answer))
+    envelope = {
+        "ok": False,
+        "reason": detail["reason"],
+        "written": 900,
+        **detail,
+        "message": message,
+    }
+
+    result = run_cli(
+        ["cut", "79", "--title", "Slice A", "--not-a-twin", *(["--json"] * as_json)], capsys
+    )
+
+    assert (result.status, result.stderr) == (2, f"ERROR: {message}\n")
     assert result.stdout == (json.dumps(envelope) + "\n" if as_json else "")

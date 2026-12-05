@@ -418,12 +418,12 @@ def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
     `precondition_failed`; every other `protocol.ClaimError` -- an
     unresolved checkout, a missing state ref, a corrupted claim record --
     falls to `unavailable`, matching `ask`/`rule`/`brief`'s own catch-all.
-    The forge's check of the body write (`forge.ForgeBodyWrittenError`) is
+    The forge's check of the body write (`forge.ForgeBodyCheckError`) is
     answered through `report.refuse_checked_write` before the claim moves."""
     as_json = parsed.json
     try:
         _rescope_write(parsed, context)
-    except forge.ForgeBodyWrittenError as error:
+    except forge.ForgeBodyCheckError as error:
         return report.refuse_checked_write(error, as_json=as_json)
     except _RescopeInvalidUsageError as error:
         return report.refuse(_RescopeReason.INVALID_USAGE, error, as_json=as_json)

@@ -29,18 +29,47 @@ def _revisions(*nodes: dict[str, object]) -> tuple[github_graphql.BodyRevision, 
     return github_graphql.EDIT_HISTORY_READ.parse_node({"userContentEdits": {"nodes": list(nodes)}})
 
 
-class _GitHub:
-    """A `gh` that answers the PATCH with `patch_answer` and the history read with `nodes`;
-    either may be an error to raise instead."""
+def _item_before_write(
+    newest: dict[str, object] | None,
+    *,
+    typename: str = "Issue",
+    body: str = "old",
+    transferred_at: str | None = None,
+) -> dict[str, object]:
+    """The read before a write as GitHub answers it: the item's `body`, newest revision and
+    last transfer when it is an issue."""
+    if typename != "Issue":
+        return {"__typename": typename}
+    transfers = [] if transferred_at is None else [{"createdAt": transferred_at}]
+    return {
+        "__typename": typename,
+        "body": body,
+        "userContentEdits": {"nodes": [] if newest is None else [newest]},
+        "timelineItems": {"nodes": transfers},
+    }
 
-    def __init__(self, patch_answer: str | ClaimError, nodes: object) -> None:
+
+class _GitHub:
+    """A `gh` that answers the PATCH with `patch_answer` and the history read after it with
+    `nodes`; either may be an error to raise instead. The read before the PATCH answers
+    `before_write`: by default an issue whose body and newest revision are `old`."""
+
+    def __init__(
+        self,
+        patch_answer: str | ClaimError,
+        nodes: object,
+        before_write: dict[str, object] | None = None,
+    ) -> None:
         self.patch_answer = patch_answer
         self.nodes = nodes
+        self.before_write = before_write or _item_before_write(_revision("old"))
         self.patches: list[tuple[list[str], bytes | None]] = []
         self.history_reads = 0
 
     def run(self, arguments: list[str], *, input_data: bytes | None = None) -> str:
         if "graphql" in arguments:
+            if any("timelineItems" in argument for argument in arguments):
+                return json.dumps({"n0": self.before_write})
             self.history_reads += 1
             if isinstance(self.nodes, ClaimError):
                 raise self.nodes
@@ -259,3 +288,61 @@ def test_a_malformed_edit_history_is_not_verified(nodes: object) -> None:
     assert answer == (
         "#79 body written, not verified (GitHub returned a malformed batched edit history)"
     )
+
+
+@pytest.mark.parametrize(
+    ("nodes", "sentence"),
+    [
+        pytest.param([_revision("new", newer=True)], None, id="the-write-is-the-only-revision"),
+        pytest.param(
+            [_revision("new", newer=True), _revision("old", deleted=True)],
+            None,
+            id="a-deleted-revision-before-it-counts-as-none",
+        ),
+        pytest.param(
+            [_revision("new", newer=True), _revision("old")], None, id="any-revision-before-it"
+        ),
+        pytest.param(
+            [_revision("hand edit", editor="ghost", newer=True), _revision("new")],
+            "#79 body written, but overwritten in the meantime by ghost at 2026-11-08T10:05:00Z",
+            id="overwritten-is-lost",
+        ),
+        pytest.param(
+            [],
+            "#79 body written, not verified (the edit history holds fewer than two revisions)",
+            id="no-revision",
+        ),
+    ],
+)
+def test_the_judgement_of_a_write_over_an_item_without_a_usable_revision(
+    nodes: list[dict[str, object]], sentence: str | None
+) -> None:
+    """Spec: OUT-19 -- an item with no revision or a deleted newest one is judged by the write
+    alone."""
+    judgement = github_body_check.judge_write(79, "new", None, _revisions(*nodes))
+
+    assert (None if judgement is None else str(judgement)) == sentence
+
+
+@pytest.mark.parametrize(
+    ("nodes", "sentence"),
+    [
+        pytest.param([_revision("new", newer=True), _revision("old")], None, id="written-cleanly"),
+        pytest.param(
+            [_revision("new", newer=True), _revision("hand edit", editor="ghost")],
+            "#79 body written over a change by ghost at 2026-11-08T10:00:00Z aco had not read; "
+            "that change is only in the edit history",
+            id="written-over-a-change-is-kept",
+        ),
+    ],
+)
+def test_a_pull_request_body_is_written_whatever_its_newest_revision_and_checked_after(
+    nodes: list[dict[str, object]], sentence: str | None
+) -> None:
+    """Spec: OUT-10 -- no read before the write refuses a pull request body, whose live body
+    differs from its newest revision; the check after the write is today's."""
+    gh = _GitHub(_written(), nodes, _item_before_write(None, typename="PullRequest"))
+
+    answer = _answered(gh)
+
+    assert (answer, len(gh.patches)) == (sentence, 1)

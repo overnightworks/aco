@@ -74,14 +74,13 @@ _CUT_BODY_CHECKED = (
 
 
 class _CheckedWriteError(protocol.ClaimError):
-    """The forge's check after the row-removal write found `answer`: the child
-    exists and the write landed, so a re-run adopts the child
-    (`_CUT_BODY_CHECKED`) and this is no `partial_write`. `run` answers it
-    through `report.refuse_checked_write`, carrying `written`."""
+    """The forge's check of the row-removal write found `answer`: the child exists, so a
+    re-run adopts the child (`_CUT_BODY_CHECKED`) and this is no `partial_write`. `run`
+    answers it through `report.refuse_checked_write`, carrying `written`."""
 
     def __init__(
         self,
-        answer: forge.ForgeBodyWrittenError,
+        answer: forge.ForgeBodyCheckError,
         *,
         child: int,
         removal: _SliceRowRemoval,
@@ -111,15 +110,15 @@ def _link_created_child(
     raises the same `forge.ForgePartialChildCreationError` a failed relation
     write inside `create_child` itself would -- one type, so `run`
     renders one recovery message for either, `step` naming what an
-    identical re-run finishes. The forge's check of the write that landed
-    (`forge.ForgeBodyWrittenError`) is no failure to finish: it raises
+    identical re-run finishes. The forge's check of the write
+    (`forge.ForgeBodyCheckError`) is no failure to finish: it raises
     `_CheckedWriteError`.
     """
     try:
         decide.write_item_body(
             client, removal.container, removal.new_body, replacing=removal.replacing
         )
-    except forge.ForgeBodyWrittenError as error:
+    except forge.ForgeBodyCheckError as error:
         raise _CheckedWriteError(error, child=child, removal=removal, storage=storage) from error
     except protocol.ClaimError as error:
         raise forge.ForgePartialChildCreationError(

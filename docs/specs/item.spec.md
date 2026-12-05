@@ -5,7 +5,7 @@ item lifecycle, plus `item new`
 under `storage = "github"`, which opens the GitHub issue itself.
 This file owns each command's own flags (`--title`, `--kind`, `--parent`,
 `--origin`, `--scope`, `--size`, `--whole`, `--caller`, `--now`, `--next`, `--done-when`,
-`--not-a-twin`, and `item edit`'s `--now-append`), the body `item new` builds from
+`--not-a-twin`, and `item edit`'s `--now-append` and `--restore-revision`), the body `item new` builds from
 them, its printed and `--json` shapes, `item edit`'s record-merge rule and the `--base` hash a
 whole-body `item edit` names (ITEM-70..ITEM-76); `docs/specs/cut.spec.md`
 owns the twin search `item new` shares with `cut` (CUT-29..CUT-31). `docs/specs/body-block.spec.md` also owns the stored
@@ -89,6 +89,9 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | the item itself malformed | — | ITEM-38, ITEM-77 | ITEM-39..ITEM-41 | ITEM-38 |
 | another item naming a blocker `items/` lacks | — | — | — | ITEM-55 |
 | `--size`, `--whole`, `--caller` or `--now-append` on `github`, the body check answers the write | — | — | ITEM-66 | — |
+| a GitHub issue body the check refuses before the write (OUT-15, OUT-17) | — | — | ITEM-100 | — |
+| `--restore-revision` on `github`: restored, already equal, no revision, transferred after it | — | — | ITEM-95..ITEM-98 | — |
+| `--restore-revision` under `state-ref` | — | — | ITEM-99 | — |
 | a refusal reached with `--json` | ITEM-17, ITEM-18 | ITEM-17, ITEM-18 | ITEM-17, ITEM-18 | ITEM-17, ITEM-18 |
 
 ## `item new`
@@ -170,6 +173,7 @@ Decided by the head.
 - ITEM-72: The compare runs under the item's lock (RULE-40) on a fresh read; a changed body, or under state-ref a store write meanwhile (CAS-20), refuses `stale`, exit `2`, nothing written (see E-ITEM-19).
 - ITEM-74: The body passes the shape check (ITEM-27; state-ref ITEM-39, ITEM-43, ITEM-44, ITEM-52) before the lock and refuses `body_invalid` (ITEM-25) whatever the base; ITEM-79 excepts one defect.
 - ITEM-76: Under `storage = "github"` a write the body check answers (OUT-10) refuses with its sentence, exit `2`, `--json` OUT-11's `reason` and `kept` instead of ITEM-17's; the body is written.
+- ITEM-100: Under `storage = "github"` a write OUT-15 or OUT-17 refuses prints that sentence, exit `2`, `--json` OUT-16's or OUT-17's `reason` and key; no writer sets the body.
 - ITEM-79: Under `storage = "github"` a piped body with no aco block, and no other defect, is replaced like any body (ITEM-71, ITEM-72) when the item read under the lock carries the board's idea label.
 - ITEM-80: Without that label the same body refuses `body_invalid` as ITEM-25 says, exit `2`, nothing written; a body that carries an aco block is checked as ITEM-74 says, labelled or not.
 - ITEM-21: `item edit --size S|M|L` patches only the top-level `size`, reads no stdin, works under both storages; state-ref also bumps `record.updated_at`.
@@ -263,6 +267,11 @@ Decided by the head.
 | ITEM-92 | A TEXT that is empty, padded with a blank, holding a line break, TAB or display control, or over 512 characters | `--now-append must be one bounded non-empty line` | exit `2`, before any read |
 | ITEM-93 | Under `github`, a body without a valid aco block (none, or no `now`) | `#<n> <body defect sentence>; item edit --now-append needs a valid aco block` | exit `2`, nothing written; state-ref: ITEM-38 |
 | ITEM-94 | A `now` that already is TEXT or ends with one space and TEXT | `UNCHANGED #<n> now=<now>` | `--json`: `reason: "unchanged"`, ITEM-91's keys; exit `0`, and writes nothing |
+| ITEM-95 | `item edit --restore-revision` writes the newest edit revision as the whole body, as OUT-15 says | `EDITED #<n>` | `--json`: ITEM-15's keys; a body on stdin refuses (ITEM-49) (see E-ITEM-21) |
+| ITEM-96 | `--restore-revision` on an issue with no edit revision, or whose newest one was deleted | `#<n> has no edit revision to restore` | exit `2`, `reason: "precondition_failed"`, nothing written |
+| ITEM-97 | `--restore-revision` after a transfer past the newest revision | `#<n> was transferred after its newest revision; restoring it would re-point its references` | exit `2`, `precondition_failed` |
+| ITEM-98 | `--restore-revision` on a live body already equal to the newest revision | `UNCHANGED #<n>` | `--json`: `reason: "unchanged"`, ITEM-15's keys; exit `0`, writes nothing |
+| ITEM-99 | `--restore-revision` under `storage = "state-ref"` | `--restore-revision reads GitHub's edit history; this board's storage is state-ref` | exit `2`, `precondition_failed`, before any read |
 | ITEM-41 | That `[record]` naming `state = "closed"` | `a repair records state = "open"; close <id> afterwards with aco item close <id>` | before any write |
 
 In the third column, `<...>` and `#N` stand for the value the command names; every other spec and test cites a row by its ID.
@@ -678,3 +687,21 @@ exit 2
 ```
 
 Forge requests of the call: create `#<n>`, add the label `attempt` to `#<n>`. The same message follows a whole-body `aco item edit <n> --base <hash> < body.md`, and repeating that call, once the cause is gone, sets the label.
+
+### E-ITEM-21 — a body GitHub rewrote without a revision is restored from its newest revision
+
+Setup: bare-remote, `storage = "github"`, fake `gh`, `#<n>` open whose live body differs from its newest revision (a body GitHub rewrote at a transfer), never transferred since
+
+```console
+$ aco item edit <n> --caller operator
+2> ERROR: #<n> body not written: it differs from its newest revision by ghost at 2026-12-05T09:00:00Z without a revision of its own; restore that revision first: aco item edit <n> --restore-revision
+exit 2
+$ aco item edit <n> --restore-revision
+EDITED #<n>
+$ aco item edit <n> --restore-revision
+UNCHANGED #<n>
+$ aco item edit <n> --caller operator
+EDITED #<n> caller=operator
+```
+
+The refused run sends no write. An issue transferred after its newest revision refuses `--restore-revision` with ITEM-97's sentence, and its edit with `--caller` is written as OUT-15 says.
