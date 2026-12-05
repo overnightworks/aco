@@ -13,13 +13,21 @@ def pending_check_names(checks: tuple[forge.CheckRun, ...]) -> tuple[str, ...]:
     )
 
 
+@dataclass(frozen=True)
+class FailedCheck:
+    """A check that finished without a tolerated conclusion."""
+
+    name: str
+    conclusion: str
+
+
 def failed_check(
     checks: tuple[forge.CheckRun, ...],
     tolerated: frozenset[str] = forge.CHECK_CONCLUSIONS_PASSING,
-) -> forge.CheckRun | None:
+) -> FailedCheck | None:
     return next(
         (
-            check
+            FailedCheck(check.name, check.conclusion)
             for check in checks
             if check.conclusion is not None and check.conclusion not in tolerated
         ),
@@ -27,7 +35,7 @@ def failed_check(
     )
 
 
-def failed_trunk_check(checks: tuple[forge.CheckRun, ...]) -> forge.CheckRun | None:
+def failed_trunk_check(checks: tuple[forge.CheckRun, ...]) -> FailedCheck | None:
     """The first failed check of the trunk: a skipped or neutral one is not a failure."""
     return failed_check(checks, forge.CHECK_CONCLUSIONS_NOT_FAILED)
 
@@ -37,7 +45,7 @@ class TrunkRed:
     """The first failed check of the trunk at `sha`."""
 
     sha: str
-    check: forge.CheckRun
+    check: FailedCheck
 
 
 @dataclass(frozen=True)
@@ -65,7 +73,7 @@ def trunk_line(reading: TrunkRed | TrunkUnreadable) -> str:
     if isinstance(reading, TrunkUnreadable):
         return f"trunk: unreadable at {reading.sha[:7]}: {protocol.terminal_text(reading.error)}"
     name = protocol.terminal_text(reading.check.name)
-    conclusion = protocol.terminal_text(str(reading.check.conclusion))
+    conclusion = protocol.terminal_text(reading.check.conclusion)
     return f"trunk: red at {reading.sha[:7]}: {name} ({conclusion})"
 
 
