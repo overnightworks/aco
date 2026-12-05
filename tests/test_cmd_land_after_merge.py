@@ -400,7 +400,8 @@ class TestLandAfterMerge:
                     PackageFile.OWN,
                     "RELEASED issue #72: landing\nfreed: none\nnext: none\nworktree: removed\n"
                     "merged: {merged}\n"
-                    "reinstall: uv tool install --force --from . overnightworks-aco\n",
+                    "reinstall: "
+                    "uv tool install --force --python 3.14 --from '.[serve]' overnightworks-aco\n",
                 ),
                 id="this-package",
             ),

@@ -11,7 +11,7 @@
 | a card that is no object, or with an unknown or state key | — | CARD-05, CARD-06 | CARD-08 | CARD-12 | — |
 | arguments that fit or do not | CARD-17, CARD-18, CARD-19 | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13, CARD-20 | — |
 | an answer | — | — | — | CARD-14, CARD-15 | — |
-| the module is imported | — | — | — | — | CARD-01, CARD-16 |
+| the module is imported | — | — | — | — | CARD-01, CARD-16, CARD-17 |
 
 ## The card
 
@@ -47,6 +47,7 @@ Decided by the head.
 Decided by the head.
 
 - CARD-16: Importing `aco.card_contract` adds only standard-library modules, aco's card grammar and the pure modules it imports: never a forge, store, process, command or third-party module.
+- CARD-17: aco's `[project]` table declares no runtime dependency, so a wheel installed without the `serve` extra imports `aco.card_contract` with only `overnightworks-aco` installed.
 
 ## Never
 

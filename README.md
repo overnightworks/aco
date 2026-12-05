@@ -14,8 +14,8 @@ not: [`docs/VISION.md`](docs/VISION.md).
 ## Install
 
 ```bash
-uv tool install git+https://github.com/overnightworks/aco.git
-# or: pipx install git+https://github.com/overnightworks/aco.git
+uv tool install 'overnightworks-aco[serve] @ git+https://github.com/overnightworks/aco.git'
+# or: pipx install 'overnightworks-aco[serve] @ git+https://github.com/overnightworks/aco.git'
 uv tool upgrade overnightworks-aco
 uv tool uninstall overnightworks-aco
 ```
