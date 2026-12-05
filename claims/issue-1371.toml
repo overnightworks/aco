@@ -1,0 +1,8 @@
+claim_id = "616a26b6cb404962bf8122fcd8ccd481"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "ff6ba7a911c120a92a5a8bc26fb080799464537b"
+branch = "claude/issue-1371-suppressions-slice-1371"
+scope = ["quality/baseline.toml", "src/aco/board_link.py", "src/aco/cmd_adopt.py", "src/aco/cmd_board.py", "src/aco/cmd_bootstrap.py", "src/aco/cmd_cut.py", "src/aco/cmd_fleet_plans.py", "src/aco/cmd_handover.py", "src/aco/cmd_item_edit.py", "src/aco/cmd_next.py", "src/aco/cmd_outcome.py", "src/aco/cmd_recording.py", "src/aco/cmd_rescope.py", "src/aco/cmd_rule.py", "src/aco/cmd_rulings.py", "src/aco/cmd_stats.py", "src/aco/cmd_withdraw.py", "tests"]
+opened_commit = "8c979e2fb61969095b313d79f909b36c4bb586f4"
+whole_reason = "The fifteen printers, two markers in src and the test-file markers are one mechanical pass of the approved plan; tests is a directory because the markers sit in a dozen test files."
