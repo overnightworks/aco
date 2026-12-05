@@ -565,3 +565,31 @@ def test_start_refuses_a_container_whether_or_not_it_is_out_of_order(
     assert (status, captured.out) == (2, "")
     assert "ERROR: #5 is a container; claim a child" in captured.err
     assert claimed_issues(standpoint) == []
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        pytest.param((), id="without-out-of-order"),
+        pytest.param(("--out-of-order", OUT_OF_ORDER_REASON), id="with-out-of-order"),
+    ],
+)
+def test_claim_refuses_a_container_whether_or_not_it_is_out_of_order(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
+) -> None:
+    """Spec: CLM-11."""
+    standpoint = stand_in(branch=lane_branch(5))
+    container, children = container_with_children(
+        5, closed=0, open_children=(6,), body=complete_contract("Cut the child.")
+    )
+    serve_board(monkeypatch, (container, claimable(6, "Only child"))).children[5] = children
+
+    status = claim(*flags, scope=CLAIMED_SCOPE, issue=5)
+
+    captured = capsys.readouterr()
+    assert (status, captured.out) == (2, "")
+    assert "ERROR: #5 is a container; claim a child" in captured.err
+    assert claimed_issues(standpoint) == []

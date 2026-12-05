@@ -1,5 +1,5 @@
 """`aco status` over hand-edited claim files on a real `refs/aco/state`: a malformed claim key,
-text field or commit id stops the read with the named refusal (CLAIM-59, CLAIM-62, CLAIM-64,
+text field or commit id stops the read with the named refusal (CLAIM-59..CLAIM-62, CLAIM-64,
 STAT-18)."""
 
 import json
@@ -95,14 +95,33 @@ def test_status_refuses_a_state_ref_claim_key_whose_issue_number_is_unreadable(
         assert captured.err == f"ERROR: {refusal}\n"
 
 
-@pytest.mark.parametrize(
-    ("field", "value", "sentence"),
-    [
-        pytest.param("agent", '""', "field 'agent' must be non-empty text", id="text-field-empty"),
-        pytest.param("base", '"not-a-sha"', "has a malformed commit id", id="commit-id-not-hex"),
-    ],
+_NON_EMPTY_TEXT = "must be non-empty text"
+_MALFORMED_COMMIT_ID = "has a malformed commit id"
+_SCOPE_REFUSAL = "field 'scope' must be a non-empty list of text"
+_HAND_EDITED_CLAIM_FIELDS = (
+    *(
+        pytest.param(field, value, f"field '{field}' {_NON_EMPTY_TEXT}", id=f"{field}-{kind}")
+        for field in ("agent", "role", "branch")
+        for kind, value in (("empty", '""'), ("not-text", "5"))
+    ),
+    *(
+        pytest.param(field, value, f"field '{field}' {_NON_EMPTY_TEXT}", id=f"{field}-{kind}")
+        for field in ("base", "opened_commit")
+        for kind, value in (("empty", '""'), ("not-text", "5"))
+    ),
+    pytest.param("scope", "[]", _SCOPE_REFUSAL, id="scope-empty"),
+    pytest.param("scope", "[1]", _SCOPE_REFUSAL, id="scope-holds-a-non-text-entry"),
+    pytest.param("claim_id", '"not valid!"', "has an invalid claim id", id="claim-id-invalid"),
+    *(
+        pytest.param(field, f'"{commit_id}"', _MALFORMED_COMMIT_ID, id=f"{field}-{kind}")
+        for field in ("base", "opened_commit")
+        for kind, commit_id in (("not-hex", "not-a-sha"), ("uppercase", "A" * 40))
+    ),
 )
-def test_status_refuses_a_hand_edited_claim_file_whose_text_or_commit_id_field_is_malformed(
+
+
+@pytest.mark.parametrize(("field", "value", "sentence"), _HAND_EDITED_CLAIM_FIELDS)
+def test_status_refuses_a_hand_edited_claim_file_whose_field_is_malformed(
     capsys: pytest.CaptureFixture[str],
     seed_item: SeedItem,
     bare_remote: Path,
@@ -111,7 +130,7 @@ def test_status_refuses_a_hand_edited_claim_file_whose_text_or_commit_id_field_i
     value: str,
     sentence: str,
 ) -> None:
-    """Spec: CLAIM-59, CLAIM-62."""
+    """Spec: CLAIM-59, CLAIM-60, CLAIM-61, CLAIM-62."""
     seed_item(state_ref_body("Item.").encode())
     state_tip = _push_hand_edited_claims(worktree, bare_remote, ["issue-72"], **{field: value})
 
