@@ -355,6 +355,7 @@ source_modules = [
     "aco.lineage_stamp",
     "aco.mcp_server",
     "aco.mcp_tools",
+    "aco.presence",
     "aco.protocol",
     "aco.recordings",
     "aco.recurring_audit",
