@@ -4,7 +4,9 @@ downgrade, the items that do not rank, and the replay that skips the check.
 The forge is the only fake."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from board_fixtures import (
@@ -546,27 +548,37 @@ def test_cli_claim_replay_does_not_bypass_out_of_order_for_another_agent(
         pytest.param(("--out-of-order", OUT_OF_ORDER_REASON), id="with-out-of-order"),
     ],
 )
-@pytest.mark.parametrize("entry_point", ["start", "claim"])
+@pytest.mark.parametrize(
+    ("standing", "run_entry_point"),
+    [
+        pytest.param(
+            {"at_main": True},
+            lambda monkeypatch, flags: start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=5),
+            id="start",
+        ),
+        pytest.param(
+            {"branch": lane_branch(5)},
+            lambda _monkeypatch, flags: claim(*flags, scope=CLAIMED_SCOPE, issue=5),
+            id="claim",
+        ),
+    ],
+)
 def test_a_container_is_refused_whether_or_not_it_is_out_of_order(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    entry_point: str,
+    standing: dict[str, Any],
+    run_entry_point: Callable[[pytest.MonkeyPatch, tuple[str, ...]], int],
     flags: tuple[str, ...],
 ) -> None:
     """Spec: CLM-11."""
-    standpoint = (
-        stand_in(at_main=True) if entry_point == "start" else stand_in(branch=lane_branch(5))
-    )
+    standpoint = stand_in(**standing)
     container, children = container_with_children(
         5, closed=0, open_children=(6,), body=complete_contract("Cut the child.")
     )
     serve_board(monkeypatch, (container, claimable(6, "Only child"))).children[5] = children
 
-    if entry_point == "start":
-        status = start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=5)
-    else:
-        status = claim(*flags, scope=CLAIMED_SCOPE, issue=5)
+    status = run_entry_point(monkeypatch, flags)
 
     captured = capsys.readouterr()
     assert (status, captured.out) == (2, "")
