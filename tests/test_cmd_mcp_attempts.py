@@ -63,9 +63,11 @@ def _attempt_row(number: int, title: str, **changes: object) -> dict[str, object
 
 def _github_board() -> _CountingForge:
     running = board_issue(12, "Running", hand_written(OPEN_TABLE), labels=_LABELLED)
-    ended = board_issue(11, "Ended", hand_written(ENDED_TABLE), labels=_LABELLED)
-    by_hand = board_issue(10, "By hand", hand_written(OPEN_TABLE), labels=_LABELLED)
-    broken = board_issue(9, "Broken", hand_written({"tried": "A top role."}), labels=_LABELLED)
+    ended = board_issue(11, "Ended", hand_written(ENDED_TABLE), labels=_LABELLED, is_open=False)
+    by_hand = board_issue(10, "By hand", hand_written(OPEN_TABLE), labels=_LABELLED, is_open=False)
+    broken = board_issue(
+        9, "Broken", hand_written({"tried": "A top role."}), labels=_LABELLED, is_open=False
+    )
     return _CountingForge(
         repository=github.repository_id("example/a"),
         board_issues=(running,),

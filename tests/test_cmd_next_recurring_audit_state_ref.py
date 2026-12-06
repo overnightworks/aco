@@ -112,7 +112,7 @@ def test_the_newest_labelled_item_open_or_closed_is_the_anchor_and_costs_no_requ
         commits_after_anchor=3,
         item_files=lambda sha: dict(
             [
-                item_file(OLDER_ID, created="2026-09-01T00:00:00Z", anchor=OLD_SHA),
+                item_file(OLDER_ID, created="2026-09-01T00:00:00Z", anchor=OLD_SHA, state="closed"),
                 item_file(NEWEST_ID, created="2026-09-20T00:00:00Z", anchor=sha, state="closed"),
                 item_file(
                     UNLABELLED_ID, created="2026-09-25T00:00:00Z", anchor=OLD_SHA, labelled=False
@@ -169,4 +169,37 @@ def test_no_labelled_item_is_no_anchor(
 
     assert printed.stdout.startswith(
         f"audit_due {NAME}: no item labelled {LABEL} holds an audited through line\nNext: {RUN}\n\n"
+    )
+
+
+@pytest.mark.parametrize("state", ["open", "closed"])
+def test_an_open_labelled_item_holds_a_due_audit_back_until_it_closes(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    bare_remote: Path,
+    worktree: Path,
+    state: str,
+) -> None:
+    """Spec: NEXT-111."""
+    stand_up(
+        monkeypatch,
+        tmp_path,
+        bare_remote,
+        worktree,
+        commits_after_anchor=3,
+        item_files=lambda sha: dict(
+            [item_file(NEWEST_ID, created="2026-09-20T00:00:00Z", anchor=sha, state=state)]
+        ),
+    )
+
+    printed = run_cli(["next"], capsys)
+    payload = json.loads(run_cli(["next", "--json"], capsys).stdout)
+
+    assert (
+        f"audit_due {NAME}:" in printed.stdout,
+        [entry["name"] for entry in payload["audits"]],
+    ) == (
+        state == "closed",
+        [NAME] if state == "closed" else [],
     )

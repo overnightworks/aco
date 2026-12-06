@@ -610,7 +610,8 @@ class ForgeReader(BoardSource, Protocol):
 
     def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
         """The newest issues carrying `label`, open or closed, newest first, never a
-        pull request; one page of them, the newest hundred under `github`."""
+        pull request; one page of them, the newest hundred under `github`. Each carries its
+        open state (`is_open`), which `recurring_audit`'s verdict reads."""
         ...
 
 

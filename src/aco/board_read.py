@@ -494,11 +494,14 @@ def _audit_finding(
     context: RunContext, entry: recurring_audit.RecurringAudit, trunk: _AuditTrunk
 ) -> recurring_audit.Finding | None:
     try:
-        anchor = recurring_audit.anchor_in(context.forge.newest_labelled_issues(entry.label))
-        landings = trunk.holding(anchor) if anchor is not None else ()
+        return recurring_audit.verdict(
+            entry,
+            context.forge.newest_labelled_issues(entry.label),
+            trunk.holding,
+            context.today(),
+        )
     except protocol.ClaimError as error:
         return recurring_audit.unavailable(entry, str(error))
-    return recurring_audit.verdict(entry, anchor, landings, context.today())
 
 
 def recurring_audit_reading(

@@ -145,8 +145,7 @@ class Issue:
     children_closed: int | None = None
     children_total: int | None = None
     blocked_by_count: int = 0
-    # Open items in any repository that name this one as a blocker: the one count
-    # `unblocks_count` and the blocker bucket read, filled by each store.
+    # Open items in any repository that name this one as a blocker, filled by each store.
     open_dependents: int = 0
     # Whether a writer of the repository wrote it; a store that does not say counts as no member's.
     author_is_member: bool = False
@@ -154,6 +153,7 @@ class Issue:
     # parsing `body`, and the item's other fields are only what could still be read.
     unreadable: ContractDefect | None = None
     parent: IssueReference | None = None
+    is_open: bool = True
 
     @property
     def has_open_child(self) -> bool:

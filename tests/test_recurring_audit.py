@@ -27,6 +27,7 @@ class FakeLanding:
 class FakeIssue:
     number: int
     body: str
+    is_open: bool = False
 
 
 def trunk_with_anchor(*, landings_after: int, anchor_age_days: int) -> tuple[FakeLanding, ...]:
@@ -66,13 +67,13 @@ def test_verdict_follows_the_tables_rows(scenario: Scenario) -> None:
     trunk = trunk_with_anchor(
         landings_after=scenario.landings_after, anchor_age_days=scenario.anchor_age_days
     )
-    anchor = (
-        None
+    line = (
+        "no line here"
         if scenario.anchor_text is None
-        else recurring_audit.Anchor(issue=4, named=scenario.anchor_text)
+        else f"audited through {scenario.anchor_text}"
     )
 
-    found = recurring_audit.verdict(ENTRY, anchor, trunk, TODAY)
+    found = recurring_audit.verdict(ENTRY, (FakeIssue(4, line),), lambda _anchor: trunk, TODAY)
 
     actual = None if found is None else (found.reason, found.landings_since, found.days_since)
     expected = (
@@ -81,6 +82,51 @@ def test_verdict_follows_the_tables_rows(scenario: Scenario) -> None:
         else (scenario.reason, scenario.landings_since, scenario.days_since)
     )
     assert actual == expected
+
+
+def refused_trunk(_anchor: recurring_audit.Anchor) -> tuple[FakeLanding, ...]:
+    raise AssertionError("the trunk is not read for an audit that is not judged")
+
+
+@pytest.mark.parametrize(
+    "bodies",
+    [
+        pytest.param((f"audited through {ANCHOR_SHA}",), id="a due anchor"),
+        pytest.param(("nothing audited yet",), id="no anchor"),
+        pytest.param(("audited through " + "b" * 40,), id="an anchor off the trunk"),
+    ],
+)
+def test_an_open_labelled_issue_makes_the_audit_not_due_before_the_anchor_is_judged(
+    bodies: tuple[str, ...],
+) -> None:
+    """Spec: NEXT-111."""
+    closed = tuple(FakeIssue(number, body) for number, body in enumerate(bodies, start=2))
+    open_one = FakeIssue(1, "findings", is_open=True)
+
+    found = recurring_audit.verdict(ENTRY, (open_one, *closed), refused_trunk, TODAY)
+
+    assert found is None
+
+
+def test_an_open_issue_behind_a_newer_closed_one_makes_the_audit_not_due() -> None:
+    """Spec: NEXT-111."""
+    newer_closed = FakeIssue(2, f"audited through {ANCHOR_SHA}")
+    older_open = FakeIssue(1, "findings", is_open=True)
+
+    found = recurring_audit.verdict(ENTRY, (newer_closed, older_open), refused_trunk, TODAY)
+
+    assert found is None
+
+
+def test_closed_labelled_issues_leave_the_anchor_to_decide() -> None:
+    """Spec: NEXT-111."""
+    trunk = trunk_with_anchor(landings_after=3, anchor_age_days=0)
+    issue = FakeIssue(1, f"audited through {ANCHOR_SHA}")
+
+    found = recurring_audit.verdict(ENTRY, (issue,), lambda _anchor: trunk, TODAY)
+
+    assert found is not None
+    assert found.reason is Reason.LANDINGS
 
 
 @pytest.mark.parametrize(

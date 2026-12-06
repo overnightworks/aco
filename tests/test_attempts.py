@@ -53,7 +53,9 @@ def test_an_open_attempt_that_runs_has_its_table_and_null_ending_keys() -> None:
 
 def test_a_closed_ended_attempt_has_its_ending_with_the_day_as_text() -> None:
     """Spec: MCP-151"""
-    rows = _rows(closed_issues=(board_issue(11, "Top role", _ENDED_BODY, labels=_LABELLED),))
+    rows = _rows(
+        closed_issues=(board_issue(11, "Top role", _ENDED_BODY, labels=_LABELLED, is_open=False),)
+    )
 
     assert rows[0]["state"] == "closed"
     assert {key: rows[0][key] for key in ("outcome", "ended_on", "why", "evidence")} == {
@@ -67,7 +69,9 @@ def test_a_closed_ended_attempt_has_its_ending_with_the_day_as_text() -> None:
 
 def test_a_closed_item_whose_attempt_runs_has_no_outcome() -> None:
     """Spec: MCP-152"""
-    rows = _rows(closed_issues=(board_issue(10, "By hand", _RUNNING_BODY, labels=_LABELLED),))
+    rows = _rows(
+        closed_issues=(board_issue(10, "By hand", _RUNNING_BODY, labels=_LABELLED, is_open=False),)
+    )
 
     assert (rows[0]["state"], rows[0]["outcome"]) == ("closed", None)
 
@@ -110,7 +114,7 @@ def test_an_open_item_with_the_table_and_no_label_is_listed() -> None:
 def test_every_open_attempt_and_the_thirty_newest_closed_ones_are_listed_newest_first() -> None:
     """Spec: MCP-153"""
     closed = tuple(
-        board_issue(number, f"Closed {number}", _ENDED_BODY, labels=_LABELLED)
+        board_issue(number, f"Closed {number}", _ENDED_BODY, labels=_LABELLED, is_open=False)
         for number in range(1, 33)
     )
     running = board_issue(100, "Open", _RUNNING_BODY, labels=_LABELLED)

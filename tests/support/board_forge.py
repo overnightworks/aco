@@ -373,6 +373,7 @@ class BoardForge:
             children_closed=_closed_count(item),
             children_total=None if item.children is None else len(item.children),
             parent=self._parent_reference(item.parent),
+            is_open=number not in self._state().closed,
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:

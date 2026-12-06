@@ -1,7 +1,7 @@
 """The recurring audits a repository declares in `.aco/board.toml`: the entry,
 its anchor line and the pure due rule (`docs/specs/next.spec.md`)."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import StrEnum
@@ -56,6 +56,9 @@ class LabelledIssue(Protocol):
 
     @property
     def body(self) -> str: ...
+
+    @property
+    def is_open(self) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -199,14 +202,24 @@ def _due_reason(entry: RecurringAudit, landings_since: int, days_since: int) -> 
 
 
 def verdict(
-    entry: RecurringAudit, anchor: Anchor | None, trunk: Sequence[Landing], today: date
+    entry: RecurringAudit,
+    issues: Sequence[LabelledIssue],
+    trunk_holding: Callable[[Anchor], Sequence[Landing]],
+    today: date,
 ) -> Finding | None:
-    """`entry`'s due finding, `None` when not due. `trunk` is the first-parent
-    landings, oldest first; the days count from the anchor commit's committer date."""
+    """`entry`'s due finding, `None` when not due. `issues` are the entry's labelled
+    issues, newest first; while one is open its findings are being remediated and
+    nothing is due, so `trunk_holding` is not asked. It gives the first-parent
+    landings, oldest first, for the anchor; the days count from the anchor commit's
+    committer date."""
+    if any(issue.is_open for issue in issues):
+        return None
+    anchor = anchor_in(issues)
     if anchor is None:
         return Finding(entry, Reason.NO_ANCHOR)
     if not anchor.is_commit:
         return Finding(entry, Reason.ANCHOR_MALFORMED, anchor)
+    trunk = trunk_holding(anchor)
     position = _position(anchor, trunk)
     if position is None:
         return Finding(entry, Reason.ANCHOR_OFF_TRUNK, anchor)

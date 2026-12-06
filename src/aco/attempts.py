@@ -86,6 +86,7 @@ def _closed_issue(reader: forge.ForgeReader, found: forge.ClosedIssue) -> workbo
         "",
         "",
         author_is_member=reference.author_is_member,
+        is_open=False,
     )
 
 

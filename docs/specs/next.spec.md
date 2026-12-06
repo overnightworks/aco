@@ -84,6 +84,7 @@ other printable space are text.
 | the configuration declares no audit | no line | NEXT-63 |
 | an audit is due by landings, by days, with no anchor, a malformed anchor | NEXT-62, NEXT-64 | NEXT-63 |
 | an audit is not due | no line | NEXT-65 |
+| an audit's label is carried by an open issue | no line | NEXT-111 |
 | an anchor names a commit only the fetched trunk holds, or no trunk holds | NEXT-66 | NEXT-66 |
 | the fetch or the listing fails | NEXT-67 | NEXT-67 |
 | an audit is due, no actionable item | NEXT-68 | NEXT-68 |
@@ -248,6 +249,7 @@ Decided by the head.
 - NEXT-63: `--json` always carries `audits` after `ahead_of_caller_unavailable`: `{name, reason, anchor, sha, landings_since, days_since, run, error}` per due or unavailable entry, `[]` else; `run` is unescaped.
 - NEXT-64: `reason` and `<sentence>` follow the table below; `<anchor>` names the issue as NEXT-35 does, `<sha7>` is the commit's first seven characters; `anchor` is its number or id, `sha` the commit or `null`.
 - NEXT-65: An audit not due prints nothing and carries no entry. Each entry costs one listing of its label's newest issues, none without an entry, none under `state-ref`; landings come from local git.
+- NEXT-111: An audit whose label an open issue (`state-ref`: item) carries is not due, whatever its anchor says, and reads no trunk; its anchor counts again once none is open.
 - NEXT-66: An anchor commit the local trunk lacks fetches the canonical remote once and reads the trunk again; one still absent is `anchor_off_trunk`, one now found is counted by the rule below.
 - NEXT-67: A failed fetch or listing prints `audit <name>: unavailable (<sentence>)`, no `Next:` line; `--json` has `reason` `unavailable`, `error` the sentence; work item and exit status stay (see E-NEXT-19).
 - NEXT-68: A due or unavailable audit never changes the exit status or the top-level `reason`: with no actionable item `next` still exits `3` and `reason` is `nothing_actionable`.

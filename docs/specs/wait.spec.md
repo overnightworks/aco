@@ -124,6 +124,12 @@ Ruled by the operator.
 | WAIT-06 (`--repo` under `storage = state-ref`), WAIT-21, the parser's own refusals | `invalid_usage` |
 | WAIT-10 and WAIT-20 (a forge failure at the start other than a rate limit or that is not transient, a signal that cannot be read) | `unavailable` |
 
+## Audit notice
+
+Decided by the head.
+
+- WAIT-31: An audit made due by its distributor's close ends the wait at the next landing or day change, while `aco next` names it at once (see WAIT-24).
+
 ## Never
 
 - `aco wait` never writes: it reads the item or the board, the signals' modification times and the forge's answers, nothing else.

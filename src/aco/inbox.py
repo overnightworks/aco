@@ -199,13 +199,10 @@ def listed_members(
     open_issues: Iterable[workboard.Issue], closed_issues: Iterable[workboard.Issue]
 ) -> tuple[ListedIssue, ...]:
     """The members' readable items among `open_issues` and `closed_issues`, by ascending
-    number. The forge's issue carries no state: an item of `open_issues` is open, one only
-    `closed_issues` names is closed."""
-    opened = tuple(open_issues)
-    open_numbers = {issue.number for issue in opened}
-    listed = {issue.number: issue for issue in (*closed_issues, *opened)}
+    number; an issue of both lists is the one of `open_issues`."""
+    listed = {issue.number: issue for issue in (*closed_issues, *open_issues)}
     return tuple(
-        ListedIssue(issue, issue.number in open_numbers)
+        ListedIssue(issue, issue.is_open)
         for issue in sorted(_readable_members(listed.values()), key=lambda issue: issue.number)
     )
 

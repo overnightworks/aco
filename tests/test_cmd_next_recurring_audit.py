@@ -166,6 +166,26 @@ def test_an_audit_that_is_not_due_prints_nothing_and_carries_no_entry(
     assert (printed.stdout, payload["audits"]) == (TOP_WORK_LINES, [])
 
 
+@pytest.mark.parametrize("is_open", [True, False], ids=["open distributor", "closed distributor"])
+def test_an_open_labelled_distributor_holds_a_due_audit_back_until_it_closes(
+    world: World, capsys: pytest.CaptureFixture[str], *, is_open: bool
+) -> None:
+    """Spec: NEXT-111."""
+    world.configure(entry_toml())
+    sha = world.anchor_at(days_ago=0, commits_after=3)
+    world.label_issue(f"audited through {sha}", is_open=is_open)
+
+    printed, _result, payload = next_both(capsys)
+
+    assert (
+        f"audit_due {NAME}:" in printed.stdout,
+        [entry["name"] for entry in payload["audits"]],
+    ) == (
+        not is_open,
+        [] if is_open else [NAME],
+    )
+
+
 def test_an_anchor_only_the_fetched_trunk_holds_is_counted_after_the_one_fetch(
     world: World, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
