@@ -161,6 +161,7 @@ class ForgePartialChildCreationError(ForgePartialCreationError):
 
 
 _UNKNOWN_EDITOR = "an unknown editor"
+_UNKNOWN_TIME = "an unknown time"
 _FOREIGN_TEXT_LIMIT = 80
 
 
@@ -173,9 +174,53 @@ def _shown(foreign_text: str) -> str:
     return printable[: _FOREIGN_TEXT_LIMIT - 1] + "…"
 
 
-class ForgeBodyWrittenError(ForgeError):
+class ForgeBodyCheckError(ForgeError):
+    """The forge's check of a body write answers something other than a clean write:
+    `ForgeBodyWrittenError` after the write, `ForgeBodyNotWrittenError` before it."""
+
+
+class ForgeBodyWrittenError(ForgeBodyCheckError):
     """The forge wrote the item's body, and the check after the write found
     this: the answer names what the edit history shows of the write."""
+
+
+class ForgeBodyNotWrittenError(ForgeBodyCheckError):
+    """The forge's check before the write stopped it: nothing was written."""
+
+    def __init__(self, number: int, message: str) -> None:
+        self.number = number
+        super().__init__(f"#{number} body not written: {message}")
+
+
+class ForgeBodyChangedError(ForgeBodyNotWrittenError):
+    """The body is not the one aco read, or differs from its newest edit revision with no
+    transfer after it. `recorded` is true when the change is a revision aco had not read,
+    false when GitHub changed the body without recording one; `edited_at` and `editor`
+    belong to the newest revision, as GitHub gives them."""
+
+    def __init__(
+        self, number: int, edited_at: str | None, editor: str | None, *, recorded: bool
+    ) -> None:
+        self.edited_at = edited_at if edited_at is not None else _UNKNOWN_TIME
+        self.editor = editor if editor is not None else _UNKNOWN_EDITOR
+        self.recorded = recorded
+        foreign = f"{_shown(self.editor)} at {_shown(self.edited_at)}"
+        if recorded:
+            message = f"changed by {foreign} after aco read it; read it again and repeat the change"
+        else:
+            message = (
+                f"it differs from its newest revision by {foreign} without a revision of its own; "
+                f"restore that revision first: aco item edit {number} --restore-revision"
+            )
+        super().__init__(number, message)
+
+
+class ForgeBodyUnreadError(ForgeBodyNotWrittenError):
+    """The edit history, read before the write, could not be read; `cause` says why."""
+
+    def __init__(self, number: int, cause: str) -> None:
+        self.cause = cause
+        super().__init__(number, f"its edit history could not be read ({_shown(cause)})")
 
 
 class ForgeBodyOverwrittenError(ForgeBodyWrittenError):
@@ -603,6 +648,25 @@ class ForgeWriter(ForgeReader, ItemBodyWriter, Protocol):
         turning the Task it is about to give a first child into a Container,
         and `item edit --kind`; raises when the forge did not
         take the type."""
+        ...
+
+
+@dataclass(frozen=True)
+class NewestRevision:
+    """What an item's edit history gives `item edit --restore-revision`: the `text` of its
+    newest revision, none when it has none or that one was deleted, and whether the item was
+    transferred after it."""
+
+    text: str | None
+    transferred_after: bool
+
+
+class BodyRevisionReader(Protocol):
+    """The port of a forge that keeps an edit history; `ForgeWriter` stays without it, since
+    `state-ref` keeps none."""
+
+    def newest_body_revision(self, number: int) -> NewestRevision:
+        """Reads item `number`'s newest edit revision."""
         ...
 
 

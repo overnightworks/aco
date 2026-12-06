@@ -453,14 +453,7 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         "item", type=workboard.parse_item_reference, help=f"the item to show, {ITEM_REF_HELP}"
     )
     report.add_json_flag(show)
-    edit = item_commands.add_parser(
-        "edit", help="replace one item's whole body from stdin against --base, or set one field"
-    )
-    edit.add_argument(
-        "item", type=workboard.parse_item_reference, help=f"the item to edit, {ITEM_REF_HELP}"
-    )
-    cmd_item_edit.add_edit_flags(edit)
-    report.add_json_flag(edit)
+    _add_item_edit_parser(item_commands)
     close = item_commands.add_parser(
         "close", help="close a state-ref item; the file stays, next and board let it go"
     )
@@ -468,6 +461,21 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         "item", type=workboard.parse_item_reference, help=f"the item to close, {ITEM_REF_HELP}"
     )
     report.add_json_flag(close)
+
+
+def _add_item_edit_parser(item_commands: usage.Subcommands) -> None:
+    edit = item_commands.add_parser(
+        "edit",
+        help=(
+            "replace one item's whole body from stdin against --base, set one field, "
+            "or restore its newest edit revision"
+        ),
+    )
+    edit.add_argument(
+        "item", type=workboard.parse_item_reference, help=f"the item to edit, {ITEM_REF_HELP}"
+    )
+    cmd_item_edit.add_edit_flags(edit)
+    report.add_json_flag(edit)
 
 
 def _add_subcommands(parser: usage.UsageErrorParser, dest: str) -> usage.Subcommands:

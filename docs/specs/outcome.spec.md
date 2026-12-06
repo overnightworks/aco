@@ -67,7 +67,7 @@ Decided by the head.
 | OUTCOME-02, OUTCOME-03, OUTCOME-04, OUTCOME-11 (`--repo` under `state-ref`), OUTCOME-16, OUTCOME-17, OUTCOME-19, the parser's own refusals | `invalid_usage` |
 | OUTCOME-09 (the label) | `partial_write` |
 | OUTCOME-11 (a forge failure, the item's lock) | `unavailable` |
-| OUTCOME-11 (the body check answers the write) | `overwritten` (with `kept`) or `not_verified`, as OUT-11 |
+| OUTCOME-11 (the body check answers the write) | `overwritten` (with `kept`), `not_verified`, `changed` (with `recorded`) or `not_written`, as OUT-11, OUT-16 and OUT-17 |
 
 ## Never
 

@@ -27,7 +27,7 @@ from . import (
     workboard,
 )
 from .body import ItemKind
-from .github_body_check import BodyEdit, write_body_checked
+from .github_body_check import BodyEdit, read_newest_revision, write_body_checked
 from .protocol import REPOSITORY_PATTERN, ClaimError
 
 # The candidate items' reopen reads are independent fetches. This bounds how many `gh` subprocesses
@@ -914,6 +914,9 @@ class GitHubForge:
         edit = BodyEdit(self.repository, number, body, replacing)
         write_body_checked(self._run, self._graphql_block, edit)
 
+    def newest_body_revision(self, number: int) -> forge.NewestRevision:
+        return read_newest_revision(self._graphql_block, number)
+
     def set_item_kind(self, number: int, kind: ItemKind) -> None:
         """Set `number`'s organization issue type to `kind`'s by name, the
         same REST field `create_issue` writes. GitHub drops that field
@@ -940,11 +943,8 @@ class GitHubForge:
             )
 
     def _has_landing_comment(self, number: int, comment: str) -> bool:
-        """Whether `number` already carries `close_landed_item`'s own
-        deterministic comment: a repeat run after a comment
-        that landed but a close that did not (a crash or a transient
-        failure between the two `_run` calls below) must read this before
-        posting the same comment a second time."""
+        """Whether `number` already carries `close_landed_item`'s own comment: a repeat run
+        after a comment that landed and a close that did not must not post it twice."""
         values = self._listing(
             f"repos/{self.repository}/issues/{number}/comments?per_page=100",
             ".[] | {body}",
@@ -959,10 +959,9 @@ class GitHubForge:
 
     def close_landed_item(self, number: int, *, pull_request: int) -> None:
         """Closes `number` itself: `release --merged <pr>` accepts a still-open item.
-        Not part of the `ForgeWriter` port, since `storage = "state-ref"` closes its
-        item through `state_board.StateRefBoard.prepare_landing`'s
-        `protocol.LandingIntent`. The comment lands first, so a failure between the
-        two calls never leaves a closed issue with no record of why, and a rerun
+        Not part of the `ForgeWriter` port, since `storage = "state-ref"` closes its item
+        through `state_board.StateRefBoard.prepare_landing`'s `protocol.LandingIntent`. The
+        comment lands first, so a closed issue never lacks the record of why, and a rerun
         that finds its own comment skips straight to the close."""
         comment = landing_comment(pull_request)
         if not self._has_landing_comment(number, comment):
