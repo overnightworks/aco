@@ -1,8 +1,0 @@
-claim_id = "e687075f01f44dfbaa61d88fbfe55718"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "79278aff1d1bce3aade9d5ed2608f0e637656a16"
-branch = "claude/issue-1404-the-mcp-writing-tools-check-item-through"
-scope = ["docs/specs/mcp.spec.md", "quality/baseline.toml", "src/aco/card_contract.py", "src/aco/mcp_server.py", "tests"]
-opened_commit = "f85cf01fbdb96828b25f4735b2088503106f68f8"
-whole_reason = "One shared check, its two callers' spec sentences and their tests across the test tree."
