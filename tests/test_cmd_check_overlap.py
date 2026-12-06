@@ -46,7 +46,7 @@ def peer(*scope: str) -> tuple[protocol.ClaimIntent, ...]:
 
 
 def accepted(*notes: str, world: PullRequestWorld) -> PullRequestCase:
-    return declares(WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 3, world, (12,), notes=notes)
+    return declares(WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 4, world, (12,), notes=notes)
 
 
 OVERLAP_NOTES = {
