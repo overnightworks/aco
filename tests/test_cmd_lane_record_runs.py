@@ -208,6 +208,19 @@ def test_another_entry_under_an_added_run_id_refuses_and_writes_nothing(
     assert world.state_tip() == tip
 
 
+def test_another_entry_under_an_added_run_id_reports_its_own_json_reason(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-56, LANREC-115."""
+    world.run(capsys, *begin_arguments(world))
+    world.run(capsys, *add_arguments(world))
+
+    refused = world.run(capsys, *add_arguments(world, end_tip=OTHER_TIP, flags=("--json",)))
+
+    assert refused.status == 2
+    assert_json_refusal_object(refused.stderr, refused.stdout, reason="entry_conflict")
+
+
 def test_an_add_of_a_run_that_was_not_begun_refuses_naming_the_begin_command(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -560,10 +573,10 @@ def test_json_refusals_name_their_reason(
     assert_json_refusal_object(unreadable.stderr, unreadable.stdout, reason="precondition_failed")
 
 
-def test_stored_runs_that_changed_since_the_command_read_them_refuse_as_a_transient_refusal(
+def test_stored_runs_that_changed_since_the_command_read_them_refuse_with_the_runs_changed_reason(
     world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: LANREC-59, LANREC-89."""
+    """Spec: LANREC-59, LANREC-115."""
     world.run(capsys, *begin_arguments(world, FIRST_RUN))
     competing = lane_runs.RunsFile((lane_runs.RunEntry("run-x", None, True),))
     race_before_the_push(
@@ -573,7 +586,7 @@ def test_stored_runs_that_changed_since_the_command_read_them_refuse_as_a_transi
     refused = world.run(capsys, *begin_arguments(world, SECOND_RUN, "--json"))
 
     assert refused.status == 2
-    assert_json_refusal_object(refused.stderr, refused.stdout, reason="unavailable")
+    assert_json_refusal_object(refused.stderr, refused.stdout, reason="runs_changed")
     assert refused.stderr == f"ERROR: {stale_runs_sentence(world.label)}\n"
     stored = world.stored_runs()
     assert stored is not None
