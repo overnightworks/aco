@@ -125,6 +125,31 @@ def step_arguments(**changes: object) -> dict[str, object]:
     }
 
 
+def card_arguments(**changes: object) -> dict[str, object]:
+    return {"repository": "owner/repo", "item": 7, "text": "Frage", "options": [], **changes}
+
+
+def record_arguments(**changes: object) -> dict[str, object]:
+    return {
+        "repository": "owner/repo",
+        "item": 7,
+        "line": 2,
+        "card_hash": "abc",
+        "option": "A",
+        **changes,
+    }
+
+
+def answer_step_arguments(**changes: object) -> dict[str, object]:
+    return {
+        "repository": "owner/repo",
+        "item": 7,
+        "step": "Set it.",
+        "result": "Erfolgreich",
+        **changes,
+    }
+
+
 def said_twice_arguments(**changes: object) -> dict[str, object]:
     return {
         "repository": "owner/repo",

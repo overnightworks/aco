@@ -4,27 +4,24 @@ bounds their input schemas state (`docs/specs/mcp.spec.md`, `docs/specs/card-con
 from typing import Any
 
 import pytest
-from mcp_echoes import rpc_request, serve, step_arguments, tool_call
+from mcp_echoes import (
+    answer_step_arguments,
+    card_arguments,
+    record_arguments,
+    rpc_request,
+    serve,
+    step_arguments,
+    tool_call,
+)
 
 from aco import card_contract
 
 _WRITING_TOOLS = ("ask", "record_answer", "step", "answer_step")
 _BASE_ARGUMENTS: dict[str, dict[str, object]] = {
-    "ask": {"repository": "owner/repo", "item": 7, "text": "Frage", "options": []},
-    "record_answer": {
-        "repository": "owner/repo",
-        "item": 7,
-        "line": 2,
-        "card_hash": "abc",
-        "option": "A",
-    },
+    "ask": card_arguments(),
+    "record_answer": record_arguments(),
     "step": step_arguments(),
-    "answer_step": {
-        "repository": "owner/repo",
-        "item": 7,
-        "step": "Set it.",
-        "result": "Erfolgreich",
-    },
+    "answer_step": answer_step_arguments(),
 }
 _LONG_OWNER = "o" * (card_contract.OWNER_MAXIMUM_LENGTH + 1)
 _LONG_NAME = "n" * (card_contract.NAME_MAXIMUM_LENGTH + 1)
