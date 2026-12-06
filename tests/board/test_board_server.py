@@ -38,8 +38,6 @@ from aco.board.server import LOOPBACK_HOST, read_before_deadline
 
 pytestmark = pytest.mark.integration
 
-pytest_plugins = ["pytester"]
-
 
 _OPEN_CARD = item_body(open_option_entry())
 
