@@ -1,8 +1,0 @@
-claim_id = "175e97c7d01541f7bbbf347fbfb928e0"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "85155c176fb05db3e6b0d98c7e9ca84158f413e1"
-branch = "claude/issue-1395-card-item-minimum"
-scope = ["docs/specs/card-contract.spec.md", "quality/baseline.toml", "src/aco/card_contract.py", "tests"]
-opened_commit = "7c28315e6c54863bc35ea9d1d5c16ffc97119728"
-whole_reason = "One check, its schema and spec sentences, with their tests across the test tree."
