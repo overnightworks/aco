@@ -37,6 +37,7 @@ sentence.
 | target unreachable while deriving scope | — | CLM-24 | — |
 | higher-priority actionable item is free | CLM-08 | CLM-08 | — |
 | an item ahead only by its container or number | CLM-39, CLM-40 | CLM-39, CLM-40 | — |
+| `--out-of-order REASON` given, nothing downgraded | CLM-41, CLM-42 | CLM-41, CLM-42 | — |
 | `--scope` value holds `*` or `?` | CLM-38 | CLM-38 | CLM-38 |
 | `--out-of-order REASON` given | CLM-09 | CLM-09 | — |
 | that item's title holds a display control | CLM-34 | CLM-34 | — |
@@ -105,6 +106,10 @@ Decided by the head.
 - CLM-13: A target whose body is complete but empty on its projection keys refuses `#<n> body incomplete: <fields>`, exit `2`.
 - CLM-14: A slice-shaped title with no recorded parent prints `WARNING: looks like slice <n> of #<parent> but is no sub-issue of #<parent>; the parent inherits nothing` (PIN-30), claims, exit `0`.
 - CLM-28: Under `storage = "state-ref"` a slice-shaped title whose `#<parent>` lies past `aco-ffffff` names no item, so CLM-14 warns nothing.
+- CLM-39: CLM-08 counts an item higher-ranked only where NEXT-85..87's order puts it first before the container; an item first only by its container or number is not higher-ranked.
+- CLM-40: An item first only by its container or number neither refuses nor warns: the claim prints no `WARNING`, and `--out-of-order` has nothing to downgrade (see E-CLM-12).
+- CLM-41: A fresh item claim given `--out-of-order` that downgraded neither CLM-08 nor CLM-10 prints `hint: --out-of-order was not needed for #<n>: nothing free ranks above it and nothing blocks it; aco refuses a start that needs one` before `CLAIMED`, exit `0`.
+- CLM-42: CLM-41's hint comes after the checks; under `--json` it goes to stderr only and adds nothing to `checks`; a replay (CLM-15) prints none (see E-CLM-12).
 
 ## Replay and JSON
 
@@ -119,8 +124,6 @@ Ruled by the operator.
 - CLM-22: Neither `--whole` nor the target's own body `whole` present, the width gate's refusal ends `; pass --whole REASON or set whole in the body`, exit `2` (see E-CLM-05).
 - CLM-23: A higher-ranked item naming neither `scope` nor a `[[slice]]` row is skipped by CLM-08's own walk (`docs/specs/next.spec.md` NEXT-23); claiming past it costs no `--out-of-order`.
 - CLM-35: A higher-ranked item waiting on the operator (`docs/specs/next.spec.md` NEXT-39) is skipped by CLM-08's own walk too: claiming past it warns of nothing.
-- CLM-39: CLM-08 counts an item higher-ranked only where NEXT-85..87's order puts it first before the container; an item first only by its container or number is not higher-ranked.
-- CLM-40: An item first only by its container or number neither refuses nor warns: the claim prints no `WARNING`, and `--out-of-order` has nothing to downgrade (see E-CLM-12).
 - CLM-36: A `--whole` outside BODY-61's bound refuses `whole reason must be one bounded non-empty line`, exit `2`, before any write.
 - CLM-37: An explicit wide scope, or a replayed wide one, naming no `--whole` refuses a malformed target body by its first defect as CLAIM-68, `body_invalid`; `state-ref` refuses PIN-15, `unavailable`.
 - CLM-24: Deriving scope for a target missing or a pull request refuses by name before any slice-rule check runs, `reason: "target_invalid"` under `--json` (see E-CLM-07).
@@ -305,6 +308,16 @@ Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-11`, issues `#
 
 ```console
 $ aco claim 11 --scope src/later.py
+CLAIMED issue #11: <claim-id>
+1 of 6 versioned files (17%); overlaps no other open claims
+exit 0
+```
+
+Given `--out-of-order` it has nothing to downgrade and says so (CLM-41):
+
+```console
+$ aco claim 11 --scope src/later.py --out-of-order "Urgent customer incident."
+hint: --out-of-order was not needed for #11: nothing free ranks above it and nothing blocks it; aco refuses a start that needs one
 CLAIMED issue #11: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
