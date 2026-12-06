@@ -64,13 +64,22 @@ def _string(description: str) -> dict[str, object]:
     return {"type": "string", "description": description}
 
 
+def _item_property(description: str) -> dict[str, object]:
+    return {
+        "type": "integer",
+        "minimum": card_contract.MINIMUM_ITEM,
+        "maximum": card_contract.MAXIMUM_ITEM,
+        "description": description,
+    }
+
+
 def _ask_schema() -> dict[str, object]:
     card = card_contract.card_schema()
     return {
         "type": "object",
         "properties": {
             "repository": _string(REPOSITORY_DESCRIPTION),
-            "item": {"type": "integer", "description": "the number of an open item"},
+            "item": _item_property("the number of an open item"),
             **cast(dict[str, object], card["properties"]),
         },
         "required": [*ENVELOPE_KEYS, *cast(list[str], card["required"])],
@@ -83,7 +92,7 @@ def _record_answer_schema() -> dict[str, object]:
         "type": "object",
         "properties": {
             "repository": _string(REPOSITORY_DESCRIPTION),
-            "item": {"type": "integer", "description": "the number of the item"},
+            "item": _item_property("the number of the item"),
             "line": {"type": "integer", "minimum": 1, "description": "the line's index"},
             "card_hash": _string("the line's card_hash"),
             OPTION: {
@@ -104,7 +113,7 @@ def _step_schema() -> dict[str, object]:
         "properties": {
             REPOSITORY: _string(REPOSITORY_DESCRIPTION),
             STEP: _string("what the operator must do"),
-            ITEM: {"type": "integer", "description": "the number of an open item; or give title"},
+            ITEM: _item_property("the number of an open item; or give title"),
             TITLE: _string("the title of a new item; give this or item"),
             **{key: _string(purpose) for key, purpose in STEP_CARD_PURPOSES.items()},
         },
@@ -118,7 +127,7 @@ def _answer_step_schema() -> dict[str, object]:
         "type": "object",
         "properties": {
             REPOSITORY: _string(REPOSITORY_DESCRIPTION),
-            ITEM: {"type": "integer", "description": "the number of the item"},
+            ITEM: _item_property("the number of the item"),
             STEP: _string("the step line read_inbox showed for that item"),
             RESULT: {
                 "type": "string",

@@ -388,8 +388,7 @@ def _envelope_defects(arguments: Mapping[str, object], allowed: tuple[str, ...])
     """The defects both writing tools share: an unknown key, a `repository` that
     is no string, an `item` the card contract refuses."""
     defects = [f"unknown argument: {key}" for key in arguments if key not in allowed]
-    if not isinstance(arguments.get("repository"), str):
-        defects.append("repository must be a string")
+    defects.extend(card_contract.repository_defects(arguments.get("repository")))
     defects.extend(card_contract.item_defects(arguments.get("item")))
     return defects
 
@@ -407,9 +406,13 @@ def _read_rulings_defects(arguments: Mapping[str, object]) -> list[str]:
 
 
 def _ask_defects(arguments: Mapping[str, object]) -> list[str]:
-    """Every defect of the envelope of `ask`'s arguments. The card's values are
-    the grammar's to judge."""
-    return _envelope_defects(arguments, (*ENVELOPE_KEYS, *expectation_grammar.CARD_KEYS))
+    """Every defect of the envelope of `ask`'s arguments and a NUL character in the card.
+    The card's other values are the grammar's to judge."""
+    card = {key: value for key, value in arguments.items() if key not in ENVELOPE_KEYS}
+    return [
+        *_envelope_defects(arguments, (*ENVELOPE_KEYS, *expectation_grammar.CARD_KEYS)),
+        *card_contract.card_nul_defects(card),
+    ]
 
 
 def _record_answer_defects(arguments: Mapping[str, object]) -> list[str]:
@@ -441,7 +444,8 @@ def _step_defects(arguments: Mapping[str, object]) -> list[str]:
     repository exists is the writer's to judge."""
     defects = [f"unknown argument: {key}" for key in arguments if key not in STEP_KEYS]
     given = [key for key in (ITEM, TITLE) if key in arguments]
-    named = (REPOSITORY, STEP, *(key for key in given if key == TITLE))
+    named = (STEP, *(key for key in given if key == TITLE))
+    defects.extend(card_contract.repository_defects(arguments.get(REPOSITORY)))
     defects.extend(
         f"{key} must be a string" for key in named if not isinstance(arguments.get(key), str)
     )

@@ -11,6 +11,7 @@ from mcp_echoes import (
     ATTEMPTS,
     INBOX,
     STARTABLE,
+    card_arguments,
     echoing_answer_step,
     echoing_ask,
     echoing_read_rulings,
@@ -18,6 +19,7 @@ from mcp_echoes import (
     echoing_said_twice,
     echoing_step,
     reaches_nothing,
+    record_arguments,
     rpc_request,
     serve,
     step_arguments,
@@ -328,14 +330,10 @@ def test_a_read_call_returns_its_answer_as_structured_content_and_as_text(
     assert result["content"][0]["type"] == "text"
 
 
-def _card_arguments(**changes: object) -> dict[str, object]:
-    return {"repository": "owner/repo", "item": 7, "text": "Frage", "options": [], **changes}
-
-
 def test_an_ask_call_hands_the_card_without_its_envelope_to_the_writer_and_answers_its_json() -> (
     None
 ):
-    result = serve(tool_call(_card_arguments(), name="ask"))["result"]
+    result = serve(tool_call(card_arguments(), name="ask"))["result"]
 
     expected = {
         "repository": "owner/repo",
@@ -348,19 +346,8 @@ def test_an_ask_call_hands_the_card_without_its_envelope_to_the_writer_and_answe
     assert json.loads(result["content"][0]["text"]) == expected
 
 
-def _record_arguments(**changes: object) -> dict[str, object]:
-    return {
-        "repository": "owner/repo",
-        "item": 7,
-        "line": 2,
-        "card_hash": "abc",
-        "option": "A",
-        **changes,
-    }
-
-
 def test_a_record_answer_call_hands_the_letter_to_the_writer_and_answers_its_json() -> None:
-    result = serve(tool_call(_record_arguments(), name="record_answer"))["result"]
+    result = serve(tool_call(record_arguments(), name="record_answer"))["result"]
 
     expected = {
         "repository": "owner/repo",
@@ -377,7 +364,7 @@ def test_a_record_answer_call_hands_the_letter_to_the_writer_and_answers_its_jso
 
 def test_a_record_answer_call_hands_the_operators_words_to_the_writer_verbatim() -> None:
     words = "  lieber morgen \u2028 \n"
-    arguments = without(_record_arguments(other=words), "option")
+    arguments = without(record_arguments(other=words), "option")
 
     result = serve(tool_call(arguments, name="record_answer"))["result"]
 
@@ -421,65 +408,63 @@ def _raising(error: Exception) -> Callable[..., NoReturn]:
 
 _ARGUMENT_DEFECTS = {
     "ask": [
-        pytest.param(_card_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
+        pytest.param(card_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
         pytest.param(
-            _card_arguments(asked_on="2026-11-08"), "unknown argument: asked_on", id="state"
+            card_arguments(asked_on="2026-11-08"), "unknown argument: asked_on", id="state"
         ),
         pytest.param(
-            _card_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
+            card_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
         ),
         pytest.param(
-            _card_arguments(item=True), "item must be a positive integer", id="item-boolean"
+            card_arguments(item=True), "item must be a positive integer", id="item-boolean"
         ),
-        pytest.param(_card_arguments(item=0), "item must be a positive integer", id="item-zero"),
+        pytest.param(card_arguments(item=0), "item must be a positive integer", id="item-zero"),
         pytest.param(
-            _card_arguments(item=-1), "item must be a positive integer", id="item-negative"
+            card_arguments(item=-1), "item must be a positive integer", id="item-negative"
         ),
-        pytest.param(
-            _card_arguments(item="7"), "item must be a positive integer", id="item-string"
-        ),
-        pytest.param(_card_arguments(item=7.5), "item must be a positive integer", id="item-float"),
-        pytest.param(_card_arguments(repository=3), "repository must be a string", id="repository"),
+        pytest.param(card_arguments(item="7"), "item must be a positive integer", id="item-string"),
+        pytest.param(card_arguments(item=7.5), "item must be a positive integer", id="item-float"),
+        pytest.param(card_arguments(repository=3), "repository must be a string", id="repository"),
         pytest.param({"text": "Frage"}, "repository must be a string", id="no-repository"),
     ],
     "record_answer": [
-        pytest.param(_record_arguments(via="chat"), "unknown argument: via", id="via"),
-        pytest.param(_record_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
-        pytest.param(_record_arguments(repository=3), "repository must be a string", id="repo"),
+        pytest.param(record_arguments(via="chat"), "unknown argument: via", id="via"),
+        pytest.param(record_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
+        pytest.param(record_arguments(repository=3), "repository must be a string", id="repo"),
         pytest.param(
-            _record_arguments(item=True), "item must be a positive integer", id="item-boolean"
+            record_arguments(item=True), "item must be a positive integer", id="item-boolean"
         ),
-        pytest.param(_record_arguments(item=0), "item must be a positive integer", id="item-zero"),
+        pytest.param(record_arguments(item=0), "item must be a positive integer", id="item-zero"),
         pytest.param(
-            _record_arguments(item=-1), "item must be a positive integer", id="item-negative"
-        ),
-        pytest.param(
-            _record_arguments(item="7"), "item must be a positive integer", id="item-string"
-        ),
-        pytest.param(_record_arguments(line=True), "line must be an integer", id="line-boolean"),
-        pytest.param(_record_arguments(line=2.5), "line must be an integer", id="line-float"),
-        pytest.param(_record_arguments(line=None), "line must be an integer", id="line-null"),
-        pytest.param(_record_arguments(card_hash=5), "card_hash must be a string", id="hash-int"),
-        pytest.param(
-            without(_record_arguments(), "card_hash"), "card_hash must be a string", id="no-hash"
+            record_arguments(item=-1), "item must be a positive integer", id="item-negative"
         ),
         pytest.param(
-            _record_arguments(other="own"), "give exactly one of option and other", id="both"
+            record_arguments(item="7"), "item must be a positive integer", id="item-string"
+        ),
+        pytest.param(record_arguments(line=True), "line must be an integer", id="line-boolean"),
+        pytest.param(record_arguments(line=2.5), "line must be an integer", id="line-float"),
+        pytest.param(record_arguments(line=None), "line must be an integer", id="line-null"),
+        pytest.param(record_arguments(card_hash=5), "card_hash must be a string", id="hash-int"),
+        pytest.param(
+            without(record_arguments(), "card_hash"), "card_hash must be a string", id="no-hash"
         ),
         pytest.param(
-            without(_record_arguments(), "option"),
+            record_arguments(other="own"), "give exactly one of option and other", id="both"
+        ),
+        pytest.param(
+            without(record_arguments(), "option"),
             "give exactly one of option and other",
             id="none",
         ),
-        pytest.param(_record_arguments(option=1), "option must be a string", id="option-int"),
+        pytest.param(record_arguments(option=1), "option must be a string", id="option-int"),
         pytest.param(
-            without(_record_arguments(other=4), "option"), "other must be a string", id="other-int"
+            without(record_arguments(other=4), "option"), "other must be a string", id="other-int"
         ),
         pytest.param(
-            without(_record_arguments(other=""), "option"), "other must not be blank", id="empty"
+            without(record_arguments(other=""), "option"), "other must not be blank", id="empty"
         ),
         pytest.param(
-            without(_record_arguments(other=" \t\n"), "option"),
+            without(record_arguments(other=" \t\n"), "option"),
             "other must not be blank",
             id="whitespace",
         ),
@@ -529,7 +514,7 @@ _ARGUMENT_DEFECTS = {
 _ENVELOPE_DEFECTS = [
     pytest.param(
         "ask",
-        _card_arguments(repository=3, item="x", extra=1),
+        card_arguments(repository=3, item="x", extra=1),
         ["unknown argument: extra", "repository must be", "item must be"],
         id="ask",
     ),
@@ -564,8 +549,8 @@ _ENVELOPE_DEFECTS = [
 ]
 
 _WRITING_CALLS = [
-    ("ask", _card_arguments(), "item 7 is closed"),
-    ("record_answer", _record_arguments(), "line 2 is already ruled"),
+    ("ask", card_arguments(), "item 7 is closed"),
+    ("record_answer", record_arguments(), "line 2 is already ruled"),
     ("step", step_arguments(), "item 7 is closed"),
 ]
 

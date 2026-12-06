@@ -12,6 +12,9 @@ from aco.card_contract import AskAnswer, AskArguments, CardContractError
 
 ASKED_BY_SENTENCE = "asked_by must be one unpadded non-empty line of at most 512 characters"
 ASKED_ON_SENTENCE = "asked_on must be a date written YYYY-MM-DD"
+REPOSITORY_SENTENCE = (
+    "repository must be owner/name within GitHub's limits (owner 39, name 100 characters)"
+)
 HASH_SENTENCE = "card_hash must be sha256: followed by 64 lowercase hex digits"
 
 
@@ -91,6 +94,23 @@ def test_arguments_are_exactly_the_five_keys(value: object, defects: tuple[str, 
         pytest.param({"item": 7.0}, "item must be a positive integer", id="item-a-float"),
         pytest.param({"item": 0}, "item must be a positive integer", id="item-zero"),
         pytest.param({"item": -1}, "item must be a positive integer", id="item-negative"),
+        pytest.param({"item": 2**31}, "item must be at most 2147483647", id="item-above-bound"),
+        pytest.param({"repository": "owner"}, REPOSITORY_SENTENCE, id="repository-no-slash"),
+        pytest.param({"repository": "/repo"}, REPOSITORY_SENTENCE, id="repository-no-owner"),
+        pytest.param({"repository": "owner/"}, REPOSITORY_SENTENCE, id="repository-no-name"),
+        pytest.param({"repository": "a/b/c"}, REPOSITORY_SENTENCE, id="repository-two-slashes"),
+        pytest.param(
+            {"repository": f"{'o' * 40}/repo"}, REPOSITORY_SENTENCE, id="owner-of-40-characters"
+        ),
+        pytest.param(
+            {"repository": f"owner/{'n' * 101}"}, REPOSITORY_SENTENCE, id="name-of-101-characters"
+        ),
+        pytest.param(
+            {"repository": "owner/re\x00po"},
+            "repository must not contain a NUL character",
+            id="repository-with-nul",
+        ),
+        pytest.param({"asked_by": "he\x00ad"}, ASKED_BY_SENTENCE, id="role-with-nul"),
         pytest.param({"asked_on": "2026-12-1"}, ASKED_ON_SENTENCE, id="day-without-padding"),
         pytest.param({"asked_on": "20261201"}, ASKED_ON_SENTENCE, id="day-without-dashes"),
         pytest.param({"asked_on": "2026-W48-2"}, ASKED_ON_SENTENCE, id="day-as-a-week"),
@@ -113,8 +133,22 @@ def test_arguments_are_exactly_the_five_keys(value: object, defects: tuple[str, 
 def test_a_wrong_value_is_refused_with_its_sentence(
     changes: dict[str, object], sentence: str
 ) -> None:
-    """Spec: CARD-10, CARD-11"""
+    """Spec: CARD-10, CARD-11, CARD-22, CARD-23, CARD-25"""
     assert refused(AskArguments.from_json, arguments_json(**changes)) == (sentence,)
+
+
+@pytest.mark.parametrize(
+    ("repository", "item"),
+    [
+        pytest.param(f"{'o' * 39}/{'n' * 100}", 1, id="longest-repository"),
+        pytest.param("o/n", 2**31 - 1, id="highest-item"),
+    ],
+)
+def test_arguments_at_the_limits_of_a_host_are_read(repository: str, item: int) -> None:
+    """Spec: CARD-22, CARD-25"""
+    arguments = AskArguments.from_json(arguments_json(repository=repository, item=item))
+
+    assert (arguments.repository, arguments.item) == (repository, item)
 
 
 def test_every_defect_is_named_at_once_unknown_keys_first_then_each_key_in_order() -> None:

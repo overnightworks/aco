@@ -216,6 +216,55 @@ def test_a_stalled_request_does_not_hold_up_shutdown(repository: BoardForge) -> 
         assert not stopping.is_alive()
 
 
+_TEST_LEAVING_A_STALLED_REQUEST = """
+import socket
+
+from aco_board_fixtures import serving_many
+
+stalled_clients = []
+
+
+def test_leaves_a_handler_waiting_for_its_client():
+    with serving_many({}, request_deadline_seconds=1) as board:
+        client = socket.create_connection((board.host, board.port))
+        stalled_clients.append(client)
+        client.sendall(b"GET /?t=")
+        board.send_raw(b"GET /elsewhere HTTP/1.1\\r\\nHost: x\\r\\n\\r\\n")
+"""
+
+
+def test_a_handler_that_outlives_the_bounded_join_fails_its_test_naming_the_thread() -> None:
+    release = threading.Event()
+    handler = threading.Thread(
+        target=release.wait, name="Thread-1 (process_request_thread)", daemon=True
+    )
+    handler.start()
+    try:
+        with pytest.raises(AssertionError, match=r"Thread-1 \(process_request_thread\)"):
+            wait_for_request_handlers(timeout_seconds=0.05)
+    finally:
+        release.set()
+        handler.join()
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestAssertRewriteWarning")
+def test_a_handler_still_waiting_when_its_test_ends_is_ended_with_its_test(
+    pytester: pytest.Pytester,
+) -> None:
+    pytester.syspathinsert(Path(__file__).parent.parent / "support")
+    pytester.makeconftest('pytest_plugins = ["aco_board_fixtures"]')
+    pytester.makepyfile(_TEST_LEAVING_A_STALLED_REQUEST)
+
+    pytester.runpytest_inprocess("-p", "no:randomly").assert_outcomes(passed=1)
+
+    # `socketserver.ThreadingMixIn` names every handler thread after its target.
+    assert not [
+        thread
+        for thread in threading.enumerate()
+        if thread.name.endswith("(process_request_thread)")
+    ]
+
+
 def test_a_browser_leaving_during_a_held_ruling_still_rules_and_frees_the_turn(
     repository: BoardForge,
     board: BoardClient,
