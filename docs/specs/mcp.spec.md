@@ -23,7 +23,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
 | `ping` | — | MCP-07 | — |
-| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146, MCP-157, MCP-165 | — |
+| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146, MCP-157, MCP-165, MCP-168 | — |
 | `server/discover` or any other method | — | MCP-09 | — |
 | an unknown tool or arguments that are no object | — | MCP-10 | — |
 | an open option line | — | — | MCP-11 |
@@ -92,6 +92,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a new item whose issue type the forge did not set | — | — | MCP-54 |
 | an unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field | — | — | MCP-55 |
 | an item below 1 at a writing tool | — | — | MCP-166 |
+| an item above 2147483647, a repository that is no `owner/name` within GitHub's limits or a NUL character at a writing tool | — | — | MCP-167, MCP-169 |
 | a `record_said_twice` with a complete record | — | — | MCP-132, MCP-133, MCP-135, MCP-136, E-MCP-29 |
 | a `record_said_twice` with or without a `said_on` | — | — | MCP-134 |
 | a `record_said_twice` with an argument that does not fit | — | — | MCP-137 |
@@ -303,6 +304,9 @@ Ruled by the operator.
 Decided by the head.
 
 - MCP-166: `ask`, `record_answer`, `step` and `answer_step` check `item` by the card contract: one below 1 or no integer is a tool error naming `item must be a positive integer`; nothing is written.
+- MCP-167: The same four tools refuse an `item` or `repository` that CARD-22 or CARD-25 refuses, or a `repository` with a NUL character, as a tool error naming the contract's sentence; nothing is written.
+- MCP-168: The `item` of the input schemas of `ask`, `record_answer`, `step` and `answer_step` states `minimum` 1 and `maximum` 2147483647, the constants of the card contract.
+- MCP-169: `ask` checks the card's strings for a NUL character (CARD-23); one is a tool error naming `card.<key> must not contain a NUL character`; nothing is written.
 
 ## Reading what can start
 
