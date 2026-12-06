@@ -1,0 +1,8 @@
+claim_id = "25c08e45c92348e79b9e9201c2acfdc3"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "e7e7f730f3a1f3f22c8384a7fc4bf1508c88309d"
+branch = "claude/issue-1407-a-board-server-a-test-starts-no-longer-l"
+scope = ["quality/baseline.toml", "src/aco/board/cli.py", "src/aco/board/server.py", "tests"]
+opened_commit = "745754021261a7fdb4b6af3e6d087b6d58c207f3"
+whole_reason = "A test-support server lifecycle fix across the tests that start one."
