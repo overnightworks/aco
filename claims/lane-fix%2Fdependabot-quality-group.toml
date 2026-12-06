@@ -1,0 +1,7 @@
+claim_id = "9f354cba3ea140ae82877e0c2ca044a1"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "1f12c5ec789b2bf56a0ed726260752f7fd30e373"
+branch = "fix/dependabot-quality-group"
+scope = [".github/dependabot.yml"]
+opened_commit = "a5814995903d0075e0e6a707cd9e671689f477ce"
