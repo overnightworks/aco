@@ -234,6 +234,20 @@ def test_leaves_a_handler_waiting_for_its_client():
 
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestAssertRewriteWarning")
+def test_a_handler_that_outlives_the_bounded_join_fails_its_test_naming_the_thread() -> None:
+    release = threading.Event()
+    handler = threading.Thread(
+        target=release.wait, name="Thread-1 (process_request_thread)", daemon=True
+    )
+    handler.start()
+    try:
+        with pytest.raises(AssertionError, match=r"Thread-1 \(process_request_thread\)"):
+            wait_for_request_handlers(timeout_seconds=0.05)
+    finally:
+        release.set()
+        handler.join()
+
+
 def test_a_handler_still_waiting_when_its_test_ends_is_ended_with_its_test(
     pytester: pytest.Pytester,
 ) -> None:
