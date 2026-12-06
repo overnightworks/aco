@@ -1,8 +1,0 @@
-claim_id = "e82651490a374297ac7c24e5cebdc6ca"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "446c6afeff7cab449a8fd8c3a8a2c909046aa044"
-branch = "claude/issue-1401-forge-accessor"
-scope = ["quality/baseline.toml", "src/aco", "tests"]
-opened_commit = "35a9d7beae6ad3c7278c9e256e86febaa7fe0571"
-whole_reason = "One accessor and its nine callers across the commands, with their tests."
