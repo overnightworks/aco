@@ -106,6 +106,25 @@ def test_an_audit_that_is_not_due_or_unavailable_does_not_end_the_wait(
     assert (printed, payload["audits"], len(ticks.pauses)) == (ACTION, [], POLLS_PER_HOUR)
 
 
+def test_an_open_labelled_distributor_keeps_a_due_audit_from_ending_the_wait(
+    audit_world: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: WAIT-23, NEXT-111."""
+    audit_world.own.board_issues = ()
+    audit_world.configure(entry_toml())
+    audit_world.label_issue("nothing audited yet", is_open=True)
+    ticks = install(monkeypatch, lambda: 0)
+    ticks.afterwards[FIRST_PAUSE_AFTER_THE_READ] = lambda: setattr(
+        audit_world.own,
+        "board_issues",
+        (board_issue(11, "Top work", complete_contract("Claim #11.")),),
+    )
+
+    printed, payload = run_both(capsys)
+
+    assert (printed, payload["audits"], len(ticks.pauses)) == (ACTION, [], POLLS_PER_HOUR)
+
+
 def test_without_an_entry_nothing_is_listed_and_the_output_gains_only_an_empty_audits_key(
     audit_world: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

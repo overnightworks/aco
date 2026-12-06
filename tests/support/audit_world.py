@@ -68,8 +68,9 @@ class World:
         self.land(days_ago=0, count=commits_after)
         return self.anchor_sha
 
-    def label_issue(self, body: str) -> None:
-        issue = board_issue(ANCHOR_NUMBER, "Audit findings", body, labels=(LABEL,))
+    def label_issue(self, body: str, *, is_open: bool = False) -> None:
+        """The entry's one labelled issue, a closed distributor unless `is_open`."""
+        issue = board_issue(ANCHOR_NUMBER, "Audit findings", body, labels=(LABEL,), is_open=is_open)
         self.own.labelled_issues = {LABEL: (issue,)}
 
     def break_fetch(self) -> None:

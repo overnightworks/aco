@@ -80,12 +80,16 @@ def _valid_children_progress(closed: object, total: object) -> bool:
     return _is_count(closed) and _is_count(total) and int(closed) <= int(total)
 
 
+def _is_labels(value: object) -> TypeIs[list[str]]:
+    return isinstance(value, list) and all(isinstance(label, str) for label in value)
+
+
 # The fields `board_issue` reads. No `select` for pull requests: a page must
 # report its true raw item count so a short page still signals "no more
 # pages" even when some of its items are pull requests, which `board_issues`
 # filters out instead.
-BOARD_ISSUE_JQ = (
-    '.[] | {number,title,labels:(.labels | map(.name)),body:(.body // ""),'
+_BOARD_ISSUE_FIELDS = (
+    '{number,title,labels:(.labels | map(.name)),body:(.body // ""),'
     "createdAt:.created_at,updatedAt:.updated_at,"
     'isPullRequest:has("pull_request"),'
     "kind:(.type.name // null),"
@@ -95,8 +99,11 @@ BOARD_ISSUE_JQ = (
     "childrenTotal:(.sub_issues_summary.total // null),"
     "blockedByCount:(.issue_dependencies_summary.total_blocked_by // 0),"
     # `blocking` counts open dependents of any repository; `total_blocking` counts closed ones too.
-    "openDependents:(.issue_dependencies_summary.blocking // 0)}"
+    "openDependents:(.issue_dependencies_summary.blocking // 0)"
 )
+BOARD_ISSUE_JQ = f".[] | {_BOARD_ISSUE_FIELDS}}}"
+# A listing of both states says which each issue is in; the open listing's rows are all open.
+LABELLED_ISSUE_JQ = f'.[] | {_BOARD_ISSUE_FIELDS},isOpen:(.state == "open")}}'
 
 
 def board_issues(values: Iterable[object]) -> tuple[workboard.Issue, ...]:
@@ -122,11 +129,12 @@ def board_issue(value: object) -> workboard.Issue:
     children_total = value.get("childrenTotal")
     blocked_by_count = value.get("blockedByCount")
     open_dependents = value.get("openDependents")
+    is_open = value.get("isOpen", True)
     if (
         not _is_count(number, minimum=1)
+        or not isinstance(is_open, bool)
         or not isinstance(title, str)
-        or not isinstance(labels, list)
-        or not all(isinstance(label, str) for label in labels)
+        or not _is_labels(labels)
         or not isinstance(body, str)
         or not _is_timestamp(created_at)
         or not _is_timestamp(updated_at)
@@ -150,6 +158,7 @@ def board_issue(value: object) -> workboard.Issue:
         open_dependents,
         author_is_member=is_member(value.get("authorAssociation")),
         parent=parent_reference(value.get("parent")),
+        is_open=is_open,
     )
 
 

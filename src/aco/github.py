@@ -765,7 +765,7 @@ class GitHubForge:
 
     def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
         path = self._issues_path(state="all", label=label)
-        raw = self._run(["api", path, "--jq", github_issue_payload.BOARD_ISSUE_JQ])
+        raw = self._run(["api", path, "--jq", github_issue_payload.LABELLED_ISSUE_JQ])
         return github_issue_payload.board_issues(github_paging.json_values(raw, "board issue"))
 
     def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:

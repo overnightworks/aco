@@ -82,8 +82,7 @@ class ItemWriter(Protocol):
         content: bytes,
         store_expected: Mapping[str, ObjectId] | None,
     ) -> ObjectId:
-        """`write_item`'s own CAS for `item close`, refused on
-        every attempt while item `number` still carries a live claim."""
+        """`write_item`'s CAS for `item close`, refused while item `number` carries a live claim."""
         ...
 
 
@@ -450,6 +449,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             parent=None
             if record.parent_number is None
             else workboard.IssueReference(self.repository.path, record.parent_number),
+            is_open=record.state is RecordState.OPEN,
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:

@@ -120,9 +120,8 @@ TOUCHES_WITHOUT_CLOSING_LINE_PATTERN = re.compile(
     r"(?im)^(?:Refs?|References?|Part of|Teil von)\b[:\s].*$"
 )
 CLAIM_OLD_AFTER = timedelta(hours=1)
-# The three slice-title forms: a parenthetical after the real title
-# (`(#962 Scheibe 4)`, `(#962 slice 4)`) or a leading German phrase
-# (`Scheibe 4 von #962`).
+# The three slice-title forms: a parenthetical after the real title (`(#962 Scheibe 4)`,
+# `(#962 slice 4)`) or a leading German phrase (`Scheibe 4 von #962`).
 _SLICE_TITLE_PARENTHETICAL_PATTERN = re.compile(
     rf"\(#(?P<parent>{ISSUE_NUMBER})[ \t]+(?:Scheibe|slice)[ \t]+(?P<slice>{ISSUE_NUMBER})\)",
     re.IGNORECASE | re.ASCII,
@@ -154,6 +153,7 @@ class Issue:
     # parsing `body`, and the item's other fields are only what could still be read.
     unreadable: ContractDefect | None = None
     parent: IssueReference | None = None
+    is_open: bool = True
 
     @property
     def has_open_child(self) -> bool:
