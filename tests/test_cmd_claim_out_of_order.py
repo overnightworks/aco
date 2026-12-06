@@ -34,6 +34,13 @@ HIGHER_PRIORITY = "ERROR: higher-priority actionable item #11"
 OUT_OF_ORDER_REASON = "Urgent customer incident."
 
 
+def needless_hint(issue: int) -> str:
+    return (
+        f"hint: --out-of-order was not needed for #{issue}: nothing free ranks above it "
+        "and nothing blocks it; aco refuses a start that needs one"
+    )
+
+
 @pytest.fixture
 def stand_in(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
@@ -356,6 +363,44 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
 
 
 @pytest.mark.parametrize(
+    ("reason", "hinted"),
+    [
+        pytest.param(None, False, id="without-a-reason-prints-no-hint"),
+        pytest.param(OUT_OF_ORDER_REASON, True, id="with-a-reason-prints-the-hint"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("issues", "children", "claimed"),
+    [
+        pytest.param(alike_items_numbered_ten_and_eleven(), {}, 11, id="ahead-only-by-number"),
+        pytest.param(
+            *standalone_item_behind_an_open_container(),
+            8,
+            id="ahead-only-by-container",
+        ),
+    ],
+)
+def test_claim_hints_that_the_reason_was_needless_only_when_a_reason_was_given(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    issues: tuple[workboard.Issue, ...],
+    children: dict[int, workboard.ChildList],
+    claimed: int,
+    reason: str | None,
+    hinted: bool,
+) -> None:
+    """Spec: CLM-41."""
+    stand_in(at_main=True)
+    serve_board(monkeypatch, issues).children.update(children)
+    flags = () if reason is None else ("--out-of-order", reason)
+
+    start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=claimed)
+
+    assert (needless_hint(claimed) in capsys.readouterr().out.splitlines()) is hinted
+
+
+@pytest.mark.parametrize(
     ("issues", "score"),
     [
         pytest.param(
@@ -424,6 +469,83 @@ def test_claim_does_not_require_out_of_order_for_the_top_ranked_item(
     assert status == 0
     assert "WARNING: higher-priority actionable item" not in capsys.readouterr().out
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
+
+
+def test_claim_hints_that_out_of_order_was_not_needed_for_the_top_ranked_item(
+    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: CLM-41."""
+    stand_in(at_main=True)
+    serve_board(monkeypatch, (claimable(10, "Top work"), top_item("Lower work", open_dependents=0)))
+
+    status = start(
+        monkeypatch, "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10
+    )
+
+    assert status == 0
+    assert needless_hint(10) in capsys.readouterr().out.splitlines()
+
+
+def test_claim_json_hints_on_stderr_and_keeps_stdout_one_document(
+    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: CLM-42."""
+    stand_in(branch=lane_branch(10))
+    serve_board(monkeypatch, (claimable(10, "Top work"),))
+
+    status = claim("--json", "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10)
+
+    captured = capsys.readouterr()
+    assert status == 0
+    assert needless_hint(10) in captured.err.splitlines()
+    assert json.loads(captured.out)["checks"] == []
+
+
+@pytest.mark.parametrize(
+    ("issues", "dependencies", "claimed"),
+    [
+        pytest.param(
+            issues_behind_a_top_item(),
+            dependency_of_the_dependent(),
+            10,
+            id="downgraded-higher-priority",
+        ),
+        pytest.param(
+            (
+                board_issue(
+                    10,
+                    "Work",
+                    complete_contract("Claim #10.", scope=list(CLAIMED_SCOPE)),
+                    blocked_by_count=1,
+                ),
+                board_issue(9, "Blocker 9", complete_contract("Claim #9.")),
+            ),
+            {10: (block_dependency(9),)},
+            10,
+            id="downgraded-blocked",
+        ),
+    ],
+)
+def test_claim_does_not_hint_when_out_of_order_downgraded_a_check(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    issues: tuple[workboard.Issue, ...],
+    dependencies: dict[int, tuple[workboard.IssueDependency, ...]],
+    claimed: int,
+) -> None:
+    """Spec: CLM-41, CLM-09."""
+    stand_in(at_main=True)
+    serve_board(monkeypatch, issues, dependencies=dependencies)
+
+    status = start(
+        monkeypatch, "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=claimed
+    )
+
+    captured = capsys.readouterr()
+    assert status == 0
+    assert "WARNING" in captured.out
+    assert "hint:" not in captured.out + captured.err
 
 
 def test_claim_does_not_require_out_of_order_past_a_higher_ranked_labelled_idea(
@@ -584,3 +706,25 @@ def test_a_container_is_refused_whether_or_not_it_is_out_of_order(
     assert (status, captured.out) == (2, "")
     assert "ERROR: #5 is a container; claim a child" in captured.err
     assert claimed_issues(standpoint) == []
+
+
+def test_cli_claim_replay_given_out_of_order_prints_no_hint(
+    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: CLM-42, CLM-15."""
+    claim_while_free_then_rank_a_top_item_above(monkeypatch, stand_in)
+    capsys.readouterr()
+
+    status = claim(
+        "--claim-id",
+        "live-claim",
+        "--out-of-order",
+        OUT_OF_ORDER_REASON,
+        scope=CLAIMED_SCOPE,
+        issue=10,
+        agent="Ada",
+    )
+
+    captured = capsys.readouterr()
+    assert status == 0
+    assert "hint:" not in captured.out + captured.err
