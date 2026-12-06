@@ -448,11 +448,11 @@ def begin(runs: RunsFile, *, run: str, start_tip: str | None, follows: bool, lab
     return Begun(runs, False, existing)
 
 
-def start_tip_to_rejudge(runs: RunsFile, run: str) -> str | None:
-    """The start tip of the entry begun right after `run` while it is stored as not following,
-    which an add of `run` judges again; `None` when there is no such entry or it has none."""
+def start_tip_after(runs: RunsFile, run: str) -> str | None:
+    """The start tip of the entry begun right after `run`; `None` when there is no such entry or
+    it has none."""
     later = _entry_after(runs, run)
-    return None if later is None or later.follows else later.start_tip
+    return None if later is None else later.start_tip
 
 
 def _entry_after(runs: RunsFile, run: str) -> RunEntry | None:
@@ -463,36 +463,32 @@ def _entry_after(runs: RunsFile, run: str) -> RunEntry | None:
     return None
 
 
-def _rejudged(later: RunEntry, earlier: RunEntry, *, descends: bool) -> RunEntry:
-    """`later` judged against `earlier` again while it is stored as not following."""
-    if later.follows:
-        return later
-    return replace(later, follows=follows(earlier, later.start_tip, descends=descends))
-
-
 def add(
     runs: RunsFile, *, run: str, added: RunAdded, label: str, next_descends: bool = False
 ) -> Merged:
     """`runs` with `added` stored on the begun `run`, and the entry begun right after it judged
-    again by `follows` when it is stored as not following (`next_descends`: whether the added end
-    tip is that entry's start tip or an ancestor of it, which git answers). The same entry again
-    changes nothing; another entry under an added run, and a run not begun, refuse."""
+    again by `follows` (`next_descends`: whether the added end tip is that entry's start tip or
+    an ancestor of it, which git answers); that entry cannot follow yet, as its predecessor was
+    not added when it began. The same entry again changes nothing; another entry under an added
+    run, and a run not begun, refuse."""
     existing = runs.entry(run)
     if existing is None:
         raise RunsRefusedError(
             f"run {run} of {label} was not begun; run aco lane-record begin first"
         )
     if existing.added is None:
+        stored_existing = replace(existing, added=added)
         later = _entry_after(runs, run)
-        stored = tuple(
-            replace(entry, added=added)
-            if entry is existing
-            else _rejudged(entry, replace(existing, added=added), descends=next_descends)
-            if entry is later
-            else entry
-            for entry in runs.runs
-        )
-        return Merged(RunsFile(stored), changed=True)
+        stored = []
+        for entry in runs.runs:
+            if entry is existing:
+                stored.append(stored_existing)
+            elif entry is later:
+                judged = follows(stored_existing, entry.start_tip, descends=next_descends)
+                stored.append(replace(entry, follows=judged))
+            else:
+                stored.append(entry)
+        return Merged(RunsFile(tuple(stored)), changed=True)
     if existing.added != added:
         raise RunEntryConflictError(f"run {run} of {label} has another entry stored already")
     return Merged(runs, changed=False)

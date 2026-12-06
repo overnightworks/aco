@@ -575,6 +575,19 @@ def test_a_lost_run_added_late_with_an_end_tip_the_next_run_does_not_descend_fro
     assert shown_completeness(world, capsys) is False
 
 
+def test_a_lost_run_added_late_leaves_an_entry_with_an_unreadable_start_tip_unfollowing(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-117, LANREC-65."""
+    lost_end = commit_on(world.directory, "lost.txt")
+
+    add_a_lost_run_late(world, capsys, late_end_tip=lost_end, second_start_tip="f" * 40)
+
+    stored = world.stored_runs()
+    assert stored is not None
+    assert [entry.follows for entry in stored.runs] == [True, False]
+
+
 def test_a_run_begun_and_never_added_still_counts_as_lost(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:

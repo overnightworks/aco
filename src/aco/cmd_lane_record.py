@@ -407,7 +407,7 @@ def _add(parsed: argparse.Namespace, context: RunContext) -> int:
     lane_runs.require_ran_stages_run(record, parsed.ran)
     opened = _open_runs(parsed, context, lane_runs.RunsAction.ADD, agent)
     added = lane_runs.RunAdded(parsed.end_tip, parsed.ran, record)
-    later_start = lane_runs.start_tip_to_rejudge(opened.runs, parsed.run)
+    later_start = lane_runs.start_tip_after(opened.runs, parsed.run)
     merged = lane_runs.add(
         opened.runs,
         run=parsed.run,

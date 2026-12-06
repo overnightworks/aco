@@ -288,13 +288,16 @@ def test_a_begin_with_a_start_tip_after_one_without_is_refused() -> None:
 
 
 def test_an_add_stores_the_record_on_the_begun_entry() -> None:
-    before = runs_of(a_run("run-1", start_tip=FIRST_TIP), a_run("run-2"))
+    before = runs_of(a_run("run-1", start_tip=FIRST_TIP), a_run("run-2", follows=False))
     added = an_added_run()
 
     merged = lane_runs.add(before, run="run-1", added=added, label=LABEL)
 
     assert merged.changed is True
-    assert merged.runs.runs == (a_run("run-1", start_tip=FIRST_TIP, added=added), a_run("run-2"))
+    assert merged.runs.runs == (
+        a_run("run-1", start_tip=FIRST_TIP, added=added),
+        a_run("run-2", follows=False),
+    )
 
 
 def test_ran_stages_that_the_record_fills_are_accepted() -> None:
