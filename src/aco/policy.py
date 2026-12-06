@@ -340,11 +340,10 @@ def closing_reference_defect(body: str, repository: str) -> workboard.Classifica
 
 @dataclass(frozen=True)
 class LandingCheckContext:
-    """What every landing-classification helper needs beyond the pull
-    request's own detail and the store's live claims: which forge to read, how it serves an
-    item's reference and which repository owns the check -- grouped so the cluster of helpers
-    below stays under the five-argument limit as claims moved from a
-    `client`-read ledger walk to a separately threaded store snapshot."""
+    """What every landing-classification helper needs beyond the pull request's own detail and the
+    store's live claims: which forge to read, how to read an item and which repository owns the
+    check -- grouped so the cluster of helpers below stays under the five-argument limit as claims
+    moved from a `client`-read ledger walk to a separately threaded store snapshot."""
 
     run: RunContext
     repository: str
@@ -353,12 +352,8 @@ class LandingCheckContext:
 
     def holding(self, number: int, reference: forge.ItemReference) -> LandingCheckContext:
         """This context, serving the reference a caller already read for item `number`."""
-        held = {number: reference}
-        return LandingCheckContext(
-            run=self.run,
-            repository=self.repository,
-            storage=self.storage,
-            item_reference=lambda at: held.get(at) or self.item_reference(at),
+        return replace(
+            self, item_reference=lambda at: reference if at == number else self.item_reference(at)
         )
 
     @property
