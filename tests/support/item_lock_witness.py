@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from github_fixtures import FakeForge
 
-from aco import forge, protocol, store, workboard
+from aco import forge, forge_records, protocol, store
 
 WAIT_SECONDS = 10
 
@@ -40,7 +40,7 @@ class LockWitnessForge(FakeForge):
         lock_directory: Path,
         *,
         issue_references: Mapping[int, forge.ItemReference],
-        board_issues: Iterable[workboard.Issue] = (),
+        board_issues: Iterable[forge_records.Issue] = (),
         pause_first_call: bool = False,
     ) -> None:
         super().__init__(issue_references=dict(issue_references), board_issues=tuple(board_issues))
@@ -62,7 +62,7 @@ class LockWitnessForge(FakeForge):
         self.lock_held_at_reads.append(self._witness())
         return reference
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         self.lock_held_at_listings.append(self._witness())
         return tuple(
             replace(issue, body=self.item_bodies[issue.number])

@@ -12,7 +12,7 @@ from fake_gh import FakeGh, Resource
 from github_pages import head_block, relation_connection, relation_node, relations_answer
 from rate_limit_fixtures import GRAPHQL_REFUSAL
 
-from aco import forge, github, github_graphql, workboard
+from aco import forge, forge_records, github, github_graphql
 
 pytestmark = pytest.mark.imports_adapter
 
@@ -79,22 +79,22 @@ def test_the_blockers_and_children_of_an_issue_are_read_as_the_board_holds_them(
 
     assert relations == forge.ItemRelations(
         (
-            workboard.IssueDependency(
-                workboard.IssueReference(REPOSITORY, 7), workboard.BlockerState.OPEN
+            forge_records.IssueDependency(
+                forge_records.IssueReference(REPOSITORY, 7), forge_records.BlockerState.OPEN
             ),
-            workboard.IssueDependency(
-                workboard.IssueReference(OTHER, 8), workboard.BlockerState.OPEN
+            forge_records.IssueDependency(
+                forge_records.IssueReference(OTHER, 8), forge_records.BlockerState.OPEN
             ),
-            workboard.IssueDependency(
-                workboard.IssueReference(REPOSITORY, 9),
-                workboard.BlockerState.CLOSED,
+            forge_records.IssueDependency(
+                forge_records.IssueReference(REPOSITORY, 9),
+                forge_records.BlockerState.CLOSED,
                 datetime(2026, 9, 5, tzinfo=UTC),
             ),
         ),
         (
-            workboard.ChildItem(10, workboard.ChildState.OPEN, "Local"),
-            workboard.ForeignChild(
-                workboard.IssueReference(OTHER, 11), workboard.ChildState.CLOSED
+            forge_records.ChildItem(10, forge_records.ChildState.OPEN, "Local"),
+            forge_records.ForeignChild(
+                forge_records.IssueReference(OTHER, 11), forge_records.ChildState.CLOSED
             ),
         ),
     )

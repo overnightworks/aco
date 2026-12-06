@@ -10,6 +10,7 @@ from . import (
     cmd_item_edit,
     decide,
     forge,
+    forge_records,
     inbox,
     items,
     protocol,
@@ -197,7 +198,7 @@ def _create_github_item(
 
 
 def _retype_task_parent(
-    client: forge.ForgeWriter, parent: workboard.Issue | None, storage: body.Storage
+    client: forge.ForgeWriter, parent: forge_records.Issue | None, storage: body.Storage
 ) -> None:
     """Retype an open Task `--parent` to Container before it gets its first
     child, under either storage, and say so on stderr, leaving
@@ -291,7 +292,7 @@ def _cmd_item_close(parsed: argparse.Namespace, context: RunContext) -> int:
     into a hint. Prints one line, `CLOSED aco-xxxxxx` (`--json`:
     `{"item", "number", "closed_at", "parent_closable"}`), then `release
     --merged`'s own `freed:` line -- open items whose only open local
-    blocker was this one (`workboard.freed_item_numbers`) --
+    blocker was this one (`forge_records.freed_item_numbers`) --
     and, when this close was its parent's last open child, `release
     --merged`'s own parent hint. Every refusal reports through
     the shared envelope as `precondition_failed`."""
@@ -349,8 +350,8 @@ def _item_close_freed(client: forge.ForgeReader, number: int) -> tuple[int, ...]
     appears among its own candidates."""
     issues = client.list_open_board_issues()
     dependencies = board_read.fetch_validated_dependencies(client, issues)
-    landed = workboard.IssueReference(client.repository.path, number)
-    return workboard.freed_item_numbers(dependencies, landed)
+    landed = forge_records.IssueReference(client.repository.path, number)
+    return forge_records.freed_item_numbers(dependencies, landed)
 
 
 @dataclass(frozen=True)

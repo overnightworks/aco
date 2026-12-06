@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 from . import (
     forge,
+    forge_records,
     github_actions,
     github_calls,
     github_failure,
@@ -702,7 +703,7 @@ class GitHubForge:
                 return
             raise
 
-    def _parent_reference(self, value: dict[str, object]) -> workboard.IssueReference:
+    def _parent_reference(self, value: dict[str, object]) -> forge_records.IssueReference:
         number = value.get("number")
         repository_url = value.get("repository")
         repository = (
@@ -717,9 +718,9 @@ class GitHubForge:
         ):
             raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
         self._require_current_name(repository)
-        return workboard.IssueReference(repository, number)
+        return forge_records.IssueReference(repository, number)
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None:
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         """The issue GitHub records as `number`'s parent, or None when it has none."""
         try:
             raw = self._run(
@@ -745,7 +746,7 @@ class GitHubForge:
         if not isinstance(body, str) or (kind_raw is not None and not isinstance(kind_raw, str)):
             raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
         parent = self._parent_reference(value)
-        return workboard.ParentIssue(parent, body, github_issue_payload.issue_kind(kind_raw))
+        return forge_records.ParentIssue(parent, body, github_issue_payload.issue_kind(kind_raw))
 
     def default_branch(self) -> str:
         branch = self._run(["api", f"repos/{self.repository}", "--jq", ".default_branch"])
@@ -757,18 +758,18 @@ class GitHubForge:
         newest = f"&labels={quote(label, safe='')}&sort=created&direction=desc" if label else ""
         return f"repos/{self.repository}/issues?state={state}{newest}&per_page={ISSUES_PER_PAGE}"
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         values = self._listing(
             self._issues_path(state="open"), github_issue_payload.BOARD_ISSUE_JQ, "board issue"
         )
         return github_issue_payload.board_issues(values)
 
-    def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
+    def newest_labelled_issues(self, label: str) -> tuple[forge_records.Issue, ...]:
         path = self._issues_path(state="all", label=label)
         raw = self._run(["api", path, "--jq", github_issue_payload.LABELLED_ISSUE_JQ])
         return github_issue_payload.board_issues(github_paging.json_values(raw, "board issue"))
 
-    def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
+    def list_open_board_pull_requests(self) -> tuple[forge_records.PullRequest, ...]:
         rows = self._listing(
             github_pull_requests.open_pulls_path(self.repository, ISSUES_PER_PAGE),
             github_pull_requests.ONE_ROW_PER_LINE,
@@ -778,7 +779,7 @@ class GitHubForge:
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
-    ) -> tuple[workboard.PullRequest, ...]:
+    ) -> tuple[forge_records.PullRequest, ...]:
         floor = since.astimezone(UTC).strftime(protocol.RFC3339_TIMESTAMP_FORMAT)
         rows = self._listing(
             github_pull_requests.closed_issues_path(self.repository, floor, ISSUES_PER_PAGE),

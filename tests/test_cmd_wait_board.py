@@ -35,7 +35,7 @@ from store_fixtures import (
 )
 from wait_fixtures import ITEM, OTHER_ITEM, card_issue, free_item, install, open_reference
 
-from aco import board_wait, cmd_wait, forge, protocol, session, store, workboard
+from aco import board_wait, cmd_wait, forge, forge_records, protocol, session, store
 from aco.body import BLOCK_FENCE_INFO, render_block
 
 FOREIGN = "other/repo"
@@ -54,7 +54,7 @@ class UnreadableBoardForge(FakeForge):
 
     board_failure: forge.ForgeError | None = None
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         if self.board_failure is not None:
             raise self.board_failure
         return super().list_open_board_issues()
@@ -67,7 +67,7 @@ class RulingDuringTheReadForge(FakeForge):
 
     during_the_read: Callable[[], None] | None = None
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         snapshot = super().list_open_board_issues()
         happening, self.during_the_read = self.during_the_read, None
         if happening is not None:
@@ -92,7 +92,7 @@ class BlockerSightingProbe(FakeBoardProbe):
 
 def blocked_board(*, closed: bool) -> UnreadableBoardForge:
     """Item 50, blocked by an issue of another repository, closed or not."""
-    state = workboard.BlockerState.CLOSED if closed else workboard.BlockerState.OPEN
+    state = forge_records.BlockerState.CLOSED if closed else forge_records.BlockerState.OPEN
     closed_at = FROZEN_CLI_NOW if closed else None
     issue, dependencies = blocked_issue(
         BLOCKED,

@@ -129,6 +129,7 @@ layers = [
     "board_priority",
     "container_verdict | board_caller",
     "recurring_audit",
+    "forge_records",
     "items | expectations",
     "body",
     "item_tables",
@@ -248,6 +249,7 @@ forbidden_modules = [
     "aco.state_board",
     "aco.forge",
     "aco.workboard",
+    "aco.forge_records",
     "aco.items",
     "aco.checkout",
 ]
@@ -327,6 +329,7 @@ source_modules = [
     "aco.expectations",
     "aco.file_lock",
     "aco.forge",
+    "aco.forge_records",
     "aco.github_actions",
     "aco.github_body_check",
     "aco.github_body_write",

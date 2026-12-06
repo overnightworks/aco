@@ -16,7 +16,7 @@ from board_fixtures import (
 from cli_fixtures import freeze_cli_now, run_cli, track_board_config
 from github_fixtures import FakeForge, assert_github_world, serve_forge
 
-from aco import workboard
+from aco import forge_records, workboard
 from aco.body import ContractDefect, ItemKind, Storage
 from aco.workboard import BoardConfig, CloseContainerAction, ContainerProgress
 
@@ -27,7 +27,9 @@ CONTAINER = 243
 NOW = datetime(2026, 8, 21, tzinfo=UTC)
 
 
-def _stale_summary(container: workboard.Issue, *, closed: int, total: int) -> workboard.Issue:
+def _stale_summary(
+    container: forge_records.Issue, *, closed: int, total: int
+) -> forge_records.Issue:
     return replace(container, children_closed=closed, children_total=total)
 
 
@@ -101,7 +103,7 @@ def test_next_names_a_container_closable_whose_summary_lags_its_closed_children(
     )
 
 
-FOREIGN_CHILD = workboard.IssueReference("other/repo", 954)
+FOREIGN_CHILD = forge_records.IssueReference("other/repo", 954)
 
 
 def _foreign_figures(
@@ -160,13 +162,13 @@ def test_an_open_child_in_another_repository_keeps_its_container_from_closing() 
     ("foreign_open", "offered"), [((FOREIGN_CHILD,), False), ((), True)], ids=["open", "none"]
 )
 def test_a_landed_container_is_offered_for_closing_only_while_no_foreign_child_is_open(
-    foreign_open: tuple[workboard.IssueReference, ...], offered: bool
+    foreign_open: tuple[forge_records.IssueReference, ...], offered: bool
 ) -> None:
     """Spec: BOARD-60"""
     listed, children = container_with_children(
         CONTAINER, closed=1, foreign_open=foreign_open, body=complete_contract("keiner")
     )
-    declaring_merge = workboard.PullRequest(
+    declaring_merge = forge_records.PullRequest(
         1, "Lands it", f"Work-Item: #{CONTAINER}", "branch", "2026-08-20T00:00:00Z"
     )
 
@@ -188,21 +190,21 @@ def test_a_landed_container_is_offered_for_closing_only_while_no_foreign_child_i
 
 @pytest.mark.parametrize(
     ("foreign_state", "closable"),
-    [(workboard.ChildState.OPEN, None), (workboard.ChildState.CLOSED, CONTAINER)],
+    [(forge_records.ChildState.OPEN, None), (forge_records.ChildState.CLOSED, CONTAINER)],
     ids=["open", "closed"],
 )
 def test_a_container_is_named_closable_only_while_no_child_in_another_repository_is_open(
-    foreign_state: workboard.ChildState, closable: int | None
+    foreign_state: forge_records.ChildState, closable: int | None
 ) -> None:
     """Spec: BOARD-60"""
-    parent = workboard.ParentIssue(
-        workboard.IssueReference(REPOSITORY, CONTAINER),
+    parent = forge_records.ParentIssue(
+        forge_records.IssueReference(REPOSITORY, CONTAINER),
         complete_contract("keiner"),
         ItemKind.CONTAINER,
     )
     children = (
-        workboard.ChildItem(244, workboard.ChildState.CLOSED, "Child"),
-        workboard.ForeignChild(FOREIGN_CHILD, foreign_state),
+        forge_records.ChildItem(244, forge_records.ChildState.CLOSED, "Child"),
+        forge_records.ForeignChild(FOREIGN_CHILD, foreign_state),
     )
 
     assert workboard.closable_container_number(parent, children, Storage.GITHUB) == closable

@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime
 from typing import cast
 
-from . import body, forge, inbox, item_attempt, session, workboard
+from . import body, forge, forge_records, inbox, item_attempt, session
 
 CLOSED_BOUND = 30
 """How many closed attempts a repository's answer lists, the newest."""
@@ -58,7 +58,7 @@ def attempt_rows(
             table = item_attempt.attempt_table(data)
             if table is not None:
                 rows.append(_row(item, table, [], repository=repository, storage=storage))
-        elif workboard.has_label(item.issue.labels, item_attempt.ATTEMPT_LABEL):
+        elif forge_records.has_label(item.issue.labels, item_attempt.ATTEMPT_LABEL):
             parsed = body.parse_body(item.issue.body, storage=storage)
             defects = [body.body_defect_text(defect) for defect in parsed.contract.defects]
             rows.append(_row(item, {}, defects, repository=repository, storage=storage))
@@ -76,9 +76,9 @@ def attempts_json(rows: list[dict[str, object]]) -> dict[str, object]:
     return {"attempts": listed, "more": len(closed) - len(kept_closed)}
 
 
-def _closed_issue(reader: forge.ForgeReader, found: forge.ClosedIssue) -> workboard.Issue:
+def _closed_issue(reader: forge.ForgeReader, found: forge.ClosedIssue) -> forge_records.Issue:
     reference = reader.item_reference(found.number)
-    return workboard.Issue(
+    return forge_records.Issue(
         found.number,
         found.title,
         (),

@@ -14,11 +14,11 @@ from board_fixtures import (
 )
 from option_cards import open_option_entry, returned_option_entry
 
-from aco import container_verdict, workboard
+from aco import container_verdict, forge_records, workboard
 from aco.body import BodyReadState, ItemKind, Storage, parse_body
 
-CHILDREN = (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),)
-PARENT = workboard.IssueReference("owner/repo", 5)
+CHILDREN = (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),)
+PARENT = forge_records.IssueReference("owner/repo", 5)
 
 
 def describe(verdict: container_verdict.ChildlessContainerVerdict) -> tuple[object, ...]:
@@ -128,7 +128,7 @@ def test_a_childless_container_is_decided_by_its_first_hold(
     """Spec: NEXT-07, NEXT-73, NEXT-74, NEXT-76, LAND-92, LAND-93, LAND-96, LAND-97"""
     raw = complete_contract("keiner", **block_entries)
     parsed = parse_body(raw, storage=Storage.GITHUB)
-    parent = workboard.ParentIssue(PARENT, raw, ItemKind.CONTAINER)
+    parent = forge_records.ParentIssue(PARENT, raw, ItemKind.CONTAINER)
 
     assert parsed.read_state is BodyReadState.VALID
     assert (

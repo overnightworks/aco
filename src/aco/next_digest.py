@@ -11,6 +11,7 @@ from . import (
     checkout,
     claim_json,
     cmd_land_checks,
+    forge_records,
     github,
     lane_record,
     lane_runs,
@@ -83,7 +84,7 @@ def _read_trunk(context: session.RunContext) -> _Trunk:
 
 def read_digest(
     context: session.RunContext,
-    pull_requests: Sequence[workboard.PullRequest],
+    pull_requests: Sequence[forge_records.PullRequest],
     board: workboard.Board,
 ) -> Digest:
     """The digest of the claims `context.observation` holds, the open `pull_requests` and the

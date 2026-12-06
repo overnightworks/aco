@@ -16,7 +16,7 @@ from board_json import board_json
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 
-from aco import workboard
+from aco import forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -43,7 +43,7 @@ def _task(
     member: bool = True,
     blocked_by_count: int = 0,
     open_dependents: int = 0,
-) -> workboard.Issue:
+) -> forge_records.Issue:
     return board_issue(
         number,
         f"Task {number}",
@@ -63,12 +63,12 @@ def _container(
     labels: tuple[str, ...] = (),
     member: bool = True,
     malformed: bool = False,
-) -> tuple[workboard.Issue, workboard.ChildList]:
+) -> tuple[forge_records.Issue, forge_records.ChildList]:
     container, children = typed_container(number, open_children, kind, malformed=malformed)
     return replace(container, labels=labels, author_is_member=member), children
 
 
-def _blocked_by(number: int, blocker: int) -> dict[int, tuple[workboard.IssueDependency, ...]]:
+def _blocked_by(number: int, blocker: int) -> dict[int, tuple[forge_records.IssueDependency, ...]]:
     return {number: (block_dependency(blocker),)}
 
 

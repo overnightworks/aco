@@ -9,7 +9,7 @@ walks the pages and the adapter hands the parsed rows back, so no read here cost
 from collections.abc import Callable, Iterable
 from datetime import datetime
 
-from . import forge, github_issue_payload, protocol, workboard
+from . import forge, forge_records, github_issue_payload, protocol
 
 MALFORMED_PULL_REQUEST = "GitHub returned a malformed pull request"
 _MALFORMED_BOARD_PULL_REQUEST = "GitHub returned a malformed board pull request"
@@ -81,17 +81,17 @@ def _number_title_body(row: dict[str, object], message: str) -> tuple[int, str, 
     return number, title, text
 
 
-def open_pull_request(value: object) -> workboard.PullRequest:
+def open_pull_request(value: object) -> forge_records.PullRequest:
     row = _object(value, _MALFORMED_BOARD_PULL_REQUEST)
     number, title, body = _number_title_body(row, _MALFORMED_BOARD_PULL_REQUEST)
     head = row.get("head")
     branch = head.get("ref") if isinstance(head, dict) else None
     if not isinstance(branch, str):
         raise _malformed(_MALFORMED_BOARD_PULL_REQUEST)
-    return workboard.PullRequest(number, title, body, branch)
+    return forge_records.PullRequest(number, title, body, branch)
 
 
-def open_pull_requests(rows: Iterable[object]) -> tuple[workboard.PullRequest, ...]:
+def open_pull_requests(rows: Iterable[object]) -> tuple[forge_records.PullRequest, ...]:
     return tuple(map(open_pull_request, rows))
 
 
@@ -112,7 +112,7 @@ def _merge_time_of_issue_row(row: dict[str, object]) -> str | None:
     )
 
 
-def _merged_pull_request(value: object, floor: str) -> workboard.PullRequest | None:
+def _merged_pull_request(value: object, floor: str) -> forge_records.PullRequest | None:
     row = _object(value, _MALFORMED_BOARD_PULL_REQUEST)
     number, title, body = _number_title_body(row, _MALFORMED_BOARD_PULL_REQUEST)
     merged_at = _merge_time_of_issue_row(row)
@@ -120,12 +120,14 @@ def _merged_pull_request(value: object, floor: str) -> workboard.PullRequest | N
     # reads the branch of an open pull request only.
     if merged_at is None or merged_at < floor:
         return None
-    return workboard.PullRequest(number, title, body, "", merged_at)
+    return forge_records.PullRequest(number, title, body, "", merged_at)
 
 
-def merged_pull_requests(rows: Iterable[object], floor: str) -> tuple[workboard.PullRequest, ...]:
+def merged_pull_requests(
+    rows: Iterable[object], floor: str
+) -> tuple[forge_records.PullRequest, ...]:
     """The pull requests among closed-issue `rows` merged at or after `floor`, each number once."""
-    merged: dict[int, workboard.PullRequest] = {}
+    merged: dict[int, forge_records.PullRequest] = {}
     for value in rows:
         pull_request = _merged_pull_request(value, floor)
         if pull_request is not None:

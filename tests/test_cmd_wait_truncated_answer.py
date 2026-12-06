@@ -9,7 +9,7 @@ from fake_gh import CUT_SHORT, FakeGh, Resource
 from github_fixtures import FakeForge, serve_forge
 from wait_fixtures import ITEM, OTHER_ITEM, free_item, install, open_reference, waiting_card
 
-from aco import board_wait, cmd_wait, workboard
+from aco import board_wait, cmd_wait, forge_records
 
 FOREIGN = "other/repo"
 FOREIGN_BLOCKER = 3
@@ -107,7 +107,7 @@ def test_a_blocker_answered_with_a_cut_body_is_one_warning_and_the_wait_goes_on(
                 block_dependency(
                     FOREIGN_BLOCKER,
                     repository=FOREIGN,
-                    state=workboard.BlockerState.CLOSED,
+                    state=forge_records.BlockerState.CLOSED,
                     closed_at=FROZEN_CLI_NOW,
                 ),
             )

@@ -14,6 +14,7 @@ from . import (
     claim_json,
     claim_overlap,
     forge,
+    forge_records,
     items,
     policy,
     protocol,
@@ -212,7 +213,7 @@ class _SliceCheck:
 
 def _issue_reference_state(
     client: forge.ForgeReader,
-    open_by_number: dict[int, workboard.Issue],
+    open_by_number: dict[int, forge_records.Issue],
     number: int,
 ) -> tuple[forge.ItemState, str | None, str | None]:
     open_issue = open_by_number.get(number)
@@ -275,7 +276,9 @@ def _parent_checks(
     if workboard.names_no_item(parent_item, storage):
         return None
     parent = client.parent_issue(issue)
-    if parent is not None and parent.reference == workboard.IssueReference(repository, parent_item):
+    if parent is not None and parent.reference == forge_records.IssueReference(
+        repository, parent_item
+    ):
         return None
     parent_label = workboard.item_label(parent_item, storage)
     return _SliceCheck(
@@ -334,7 +337,7 @@ class _BoardReferenceLookup:
 
     client: forge.ForgeReader
     repository: str
-    open_by_number: dict[int, workboard.Issue]
+    open_by_number: dict[int, forge_records.Issue]
 
 
 def _slice_rule_checks(
@@ -476,7 +479,7 @@ class _ClaimBodyInvalidError(protocol.ClaimError):
 
 def _item_target_body(
     client: forge.ForgeReader,
-    open_by_number: Mapping[int, workboard.Issue],
+    open_by_number: Mapping[int, forge_records.Issue],
     number: int,
     storage: body.Storage,
 ) -> str:
@@ -503,7 +506,7 @@ def _item_target_body(
 
 def _read_item_body(
     client: forge.ForgeReader,
-    open_by_number: Mapping[int, workboard.Issue],
+    open_by_number: Mapping[int, forge_records.Issue],
     number: int,
     *,
     storage: body.Storage,
@@ -521,7 +524,7 @@ def _read_item_body(
 
 def _item_scope(
     client: forge.ForgeReader,
-    open_by_number: Mapping[int, workboard.Issue],
+    open_by_number: Mapping[int, forge_records.Issue],
     number: int,
     *,
     storage: body.Storage,
@@ -531,7 +534,7 @@ def _item_scope(
 
 def _item_whole(
     client: forge.ForgeReader,
-    open_by_number: Mapping[int, workboard.Issue],
+    open_by_number: Mapping[int, forge_records.Issue],
     number: int,
     *,
     storage: body.Storage,
@@ -543,7 +546,7 @@ def _whole_from_item_body(
     context: session.RunContext,
     identity: protocol.ClaimIdentity,
     *,
-    open_by_number: Mapping[int, workboard.Issue] | None,
+    open_by_number: Mapping[int, forge_records.Issue] | None,
 ) -> Callable[[], str | None] | None:
     """Read only the target when a wide claim has no explicit reason.
 
@@ -569,7 +572,7 @@ def _resolved_issue_scope(
     observed: protocol.ClaimState,
     context: session.RunContext,
     storage: body.Storage,
-) -> tuple[tuple[str, ...], dict[int, workboard.Issue] | None]:
+) -> tuple[tuple[str, ...], dict[int, forge_records.Issue] | None]:
     """The scope of an issue-mode claim that omitted `--scope`,
     paired with the open-board listing that resolving it cost -- `None` when
     it cost nothing, so `run` never fetches that board a second time for its
@@ -600,7 +603,7 @@ def _resolved_issue_scope(
 
 
 def _reject_scope_mismatch(
-    open_by_number: Mapping[int, workboard.Issue],
+    open_by_number: Mapping[int, forge_records.Issue],
     target_issue: int,
     scope: tuple[str, ...],
     storage: body.Storage,
@@ -674,7 +677,7 @@ class _ClaimTargetContext:
 
     storage: body.Storage
     worktree: Path
-    open_by_number: dict[int, workboard.Issue] | None
+    open_by_number: dict[int, forge_records.Issue] | None
 
 
 def _claim_target_checks(
@@ -823,7 +826,7 @@ def checked_claim(
     session's own checkout is not the one claimed in; else that checkout."""
     if isinstance(requested.identity, protocol.LaneIdentity) and not requested.scope:
         raise protocol.ClaimUnavailableError(LANE_CLAIM_SCOPE_REQUIRED)
-    open_by_number: dict[int, workboard.Issue] | None = None
+    open_by_number: dict[int, forge_records.Issue] | None = None
     if requested.scope or not isinstance(requested.identity, protocol.IssueIdentity):
         # Scope already final: the local shape checks run first, so a comma
         # or width refusal never touches the store or the toplevel -- unless

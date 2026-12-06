@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from aco import forge, github_probe, protocol, workboard
+from aco import forge, forge_records, github_probe, protocol, workboard
 from aco.body import (
     BLOCK_FENCE_INFO,
     ItemKind,
@@ -122,9 +122,9 @@ def request(
 
 
 def projected_board(
-    issues: tuple[workboard.Issue, ...],
-    open_pull_requests: tuple[workboard.PullRequest, ...],
-    recent_merged_pull_requests: tuple[workboard.PullRequest, ...],
+    issues: tuple[forge_records.Issue, ...],
+    open_pull_requests: tuple[forge_records.PullRequest, ...],
+    recent_merged_pull_requests: tuple[forge_records.PullRequest, ...],
     claims: tuple[protocol.ScopedClaim, ...],
     config: workboard.BoardConfig,
     *,
@@ -133,8 +133,8 @@ def projected_board(
     today: date | None = None,
     trunk_landings: tuple[datetime, ...] = (),
     trunk_landing_items: tuple[workboard.TrunkLandingItem, ...] = (),
-    children: Mapping[int, workboard.ChildList] = MappingProxyType({}),
-    dependencies: Mapping[int, tuple[workboard.IssueDependency, ...]] = MappingProxyType({}),
+    children: Mapping[int, forge_records.ChildList] = MappingProxyType({}),
+    dependencies: Mapping[int, tuple[forge_records.IssueDependency, ...]] = MappingProxyType({}),
     open_pull_requests_supported: bool = True,
 ) -> workboard.Board:
     """`workboard.build_board` for scenarios that do not turn on which repository is projected."""
@@ -221,10 +221,10 @@ def board_issue(
     author_is_member: bool = True,
     children_closed: int | None = None,
     children_total: int | None = None,
-    parent: workboard.IssueReference | None = None,
+    parent: forge_records.IssueReference | None = None,
     is_open: bool = True,
-) -> workboard.Issue:
-    return workboard.Issue(
+) -> forge_records.Issue:
+    return forge_records.Issue(
         number,
         title,
         labels,
@@ -246,19 +246,21 @@ def block_dependency(
     number: int,
     *,
     repository: str = REPOSITORY,
-    state: workboard.BlockerState = workboard.BlockerState.OPEN,
+    state: forge_records.BlockerState = forge_records.BlockerState.OPEN,
     closed_at: datetime | None = None,
-) -> workboard.IssueDependency:
-    return workboard.IssueDependency(workboard.IssueReference(repository, number), state, closed_at)
+) -> forge_records.IssueDependency:
+    return forge_records.IssueDependency(
+        forge_records.IssueReference(repository, number), state, closed_at
+    )
 
 
 def blocked_issue(
     number: int,
     title: str,
-    *dependencies: workboard.IssueDependency,
+    *dependencies: forge_records.IssueDependency,
     next_step: str | None = None,
     labels: tuple[str, ...] = (),
-) -> tuple[workboard.Issue, dict[int, tuple[workboard.IssueDependency, ...]]]:
+) -> tuple[forge_records.Issue, dict[int, tuple[forge_records.IssueDependency, ...]]]:
     """One item and the `blocked_by` dependencies GitHub records for it, with
     the listing count the forge would report for exactly those."""
     issue = board_issue(
@@ -284,8 +286,8 @@ def block_body(
     return f"{before}{fence}{BLOCK_FENCE_INFO}\n{toml_text}\n{fence}\n{after}"
 
 
-def container_issue(number: int, toml_text: str) -> workboard.Issue:
-    return workboard.Issue(
+def container_issue(number: int, toml_text: str) -> forge_records.Issue:
+    return forge_records.Issue(
         number,
         "Epic",
         (),
@@ -305,27 +307,29 @@ def container_with_children(
     open_children: tuple[int, ...] = (),
     title: str = "Container",
     body: str = "",
-    foreign_open: tuple[workboard.IssueReference, ...] = (),
-) -> tuple[workboard.Issue, workboard.ChildList]:
+    foreign_open: tuple[forge_records.IssueReference, ...] = (),
+) -> tuple[forge_records.Issue, forge_records.ChildList]:
     """A container whose child-count summary matches its sub-issue list: the
     `open_children` numbers listed open, the `foreign_open` references listed
     open from another repository, then `closed` closed children numbered
     from 1000."""
     listed = (
         *(
-            workboard.ChildItem(child, workboard.ChildState.OPEN, f"Child {child}")
+            forge_records.ChildItem(child, forge_records.ChildState.OPEN, f"Child {child}")
             for child in open_children
         ),
         *(
-            workboard.ForeignChild(reference, workboard.ChildState.OPEN)
+            forge_records.ForeignChild(reference, forge_records.ChildState.OPEN)
             for reference in foreign_open
         ),
         *(
-            workboard.ChildItem(1000 + index, workboard.ChildState.CLOSED, f"Child {1000 + index}")
+            forge_records.ChildItem(
+                1000 + index, forge_records.ChildState.CLOSED, f"Child {1000 + index}"
+            )
             for index in range(closed)
         ),
     )
-    container = workboard.Issue(
+    container = forge_records.Issue(
         number,
         title,
         (),
@@ -445,7 +449,7 @@ def typed_body(contract_next: str, kind: str | None, *, malformed: bool = False)
 
 def typed_container(
     number: int, open_children: tuple[int, ...], kind: str | None, *, malformed: bool = False
-) -> tuple[workboard.Issue, workboard.ChildList]:
+) -> tuple[forge_records.Issue, forge_records.ChildList]:
     """A container of `open_children` with `typed_body`'s block."""
     return container_with_children(
         number,

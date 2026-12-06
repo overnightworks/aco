@@ -8,7 +8,7 @@ a connection that says otherwise, or whose count differs from the nodes it holds
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 
-from . import forge, github_graphql, protocol, workboard
+from . import forge, forge_records, github_graphql, protocol
 
 SUBJECT = "relations"
 PAGE_SIZE = 100
@@ -48,7 +48,7 @@ def _nodes(connection: object) -> list[dict[str, object]]:
     return nodes
 
 
-def _reference_and_state(node: dict[str, object]) -> tuple[workboard.IssueReference, str]:
+def _reference_and_state(node: dict[str, object]) -> tuple[forge_records.IssueReference, str]:
     number, state, repository = node.get("number"), node.get("state"), node.get("repository")
     path = repository.get("nameWithOwner") if isinstance(repository, dict) else None
     if (
@@ -61,7 +61,7 @@ def _reference_and_state(node: dict[str, object]) -> tuple[workboard.IssueRefere
         or protocol.REPOSITORY_PATTERN.fullmatch(path) is None
     ):
         raise _malformed()
-    return workboard.IssueReference(path, number), _STATES[state]
+    return forge_records.IssueReference(path, number), _STATES[state]
 
 
 def _closed_at(value: object) -> datetime | None:
@@ -72,24 +72,24 @@ def _closed_at(value: object) -> datetime | None:
     return datetime.fromisoformat(value).astimezone(UTC)
 
 
-def _blocker(node: dict[str, object]) -> workboard.IssueDependency:
+def _blocker(node: dict[str, object]) -> forge_records.IssueDependency:
     reference, state = _reference_and_state(node)
-    blocker_state, closed_at = workboard.BlockerState(state), _closed_at(node.get("closedAt"))
-    if blocker_state is workboard.BlockerState.CLOSED and closed_at is None:
+    blocker_state, closed_at = forge_records.BlockerState(state), _closed_at(node.get("closedAt"))
+    if blocker_state is forge_records.BlockerState.CLOSED and closed_at is None:
         raise _malformed()
-    return workboard.IssueDependency(reference, blocker_state, closed_at)
+    return forge_records.IssueDependency(reference, blocker_state, closed_at)
 
 
 def _child(
     node: dict[str, object], repository: str
-) -> workboard.ChildItem | workboard.ForeignChild:
+) -> forge_records.ChildItem | forge_records.ForeignChild:
     reference, state = _reference_and_state(node)
     title = node.get("title")
     if not isinstance(title, str):
         raise _malformed()
     if reference.repository != repository:
-        return workboard.ForeignChild(reference, workboard.ChildState(state))
-    return workboard.ChildItem(reference.number, workboard.ChildState(state), title)
+        return forge_records.ForeignChild(reference, forge_records.ChildState(state))
+    return forge_records.ChildItem(reference.number, forge_records.ChildState(state), title)
 
 
 def _relations_of(repository: str) -> Callable[[object], forge.ItemRelations | None]:
@@ -117,7 +117,7 @@ def _named_repositories(relations: Iterable[forge.ItemRelations]) -> set[str]:
         named.update(
             child.reference.repository
             for child in item.children
-            if isinstance(child, workboard.ForeignChild)
+            if isinstance(child, forge_records.ForeignChild)
         )
     return named
 

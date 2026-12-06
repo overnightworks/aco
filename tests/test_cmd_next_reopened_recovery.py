@@ -10,7 +10,7 @@ from board_fixtures import board_issue, complete_contract
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
 
-from aco import workboard
+from aco import forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -25,8 +25,8 @@ def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
     freeze_cli_now(monkeypatch)
 
 
-def declaring_merge(number: int, merged_at: datetime) -> workboard.PullRequest:
-    return workboard.PullRequest(
+def declaring_merge(number: int, merged_at: datetime) -> forge_records.PullRequest:
+    return forge_records.PullRequest(
         number,
         "Lands it",
         f"Work-Item: #{ITEM}\n\nCloses #{ITEM}",
@@ -38,7 +38,7 @@ def declaring_merge(number: int, merged_at: datetime) -> workboard.PullRequest:
 def serve_item(
     monkeypatch: pytest.MonkeyPatch,
     *,
-    merges: tuple[workboard.PullRequest, ...],
+    merges: tuple[forge_records.PullRequest, ...],
     reopened: dict[int, datetime] | None = None,
 ) -> FakeForge:
     issue = board_issue(ITEM, "Landed but open", complete_contract("Close it."))

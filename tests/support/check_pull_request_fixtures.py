@@ -19,7 +19,7 @@ from github_fixtures import (
 )
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import body, forge, protocol, workboard
+from aco import body, forge, forge_records, protocol, workboard
 
 ITEM_CLAIM = claim_intent(
     identity=protocol.IssueIdentity(72), branch=LANDING_BRANCH, scope=("README.md",)
@@ -246,29 +246,33 @@ def rendered(rows: dict[str, PullRequestCase]) -> list[object]:
     ]
 
 
-def parent_of_work_item(parent: ParentWorld | None) -> dict[int, workboard.ParentIssue]:
+def parent_of_work_item(parent: ParentWorld | None) -> dict[int, forge_records.ParentIssue]:
     if parent is None:
         return {}
-    reference = workboard.IssueReference(parent.repository, PARENT_ISSUE)
-    return {WORK_ITEM_ISSUE: workboard.ParentIssue(reference, parent.text, parent.kind)}
+    reference = forge_records.IssueReference(parent.repository, PARENT_ISSUE)
+    return {WORK_ITEM_ISSUE: forge_records.ParentIssue(reference, parent.text, parent.kind)}
 
 
-def children_of_parent(parent: ParentWorld | None) -> dict[int, workboard.ChildList]:
+def children_of_parent(parent: ParentWorld | None) -> dict[int, forge_records.ChildList]:
     if parent is None:
         return {}
     open_numbers = (WORK_ITEM_ISSUE, *range(73, 73 + parent.other_open_children))
     closed_numbers = range(90, 90 + parent.closed_children)
     return {
         PARENT_ISSUE: (
-            *(workboard.ChildItem(n, workboard.ChildState.OPEN, "Child") for n in open_numbers),
             *(
-                workboard.ForeignChild(
-                    workboard.IssueReference("other/repo", number), workboard.ChildState.OPEN
+                forge_records.ChildItem(n, forge_records.ChildState.OPEN, "Child")
+                for n in open_numbers
+            ),
+            *(
+                forge_records.ForeignChild(
+                    forge_records.IssueReference("other/repo", number),
+                    forge_records.ChildState.OPEN,
                 )
                 for number in range(954, 954 + parent.foreign_open_children)
             ),
             *(
-                workboard.ChildItem(number, workboard.ChildState.CLOSED, "Child")
+                forge_records.ChildItem(number, forge_records.ChildState.CLOSED, "Child")
                 for number in closed_numbers
             ),
         )
@@ -281,10 +285,12 @@ def assert_parent_arranged(forge_world: FakeForge, parent: ParentWorld | None) -
         return
     assert set(forge_world.parents) == {WORK_ITEM_ISSUE}
     listed = forge_world.children.get(PARENT_ISSUE, ())
-    children = workboard.local_children(listed)
-    open_numbers = [child.number for child in children if child.state is workboard.ChildState.OPEN]
+    children = forge_records.local_children(listed)
+    open_numbers = [
+        child.number for child in children if child.state is forge_records.ChildState.OPEN
+    ]
     closed_numbers = [
-        child.number for child in children if child.state is workboard.ChildState.CLOSED
+        child.number for child in children if child.state is forge_records.ChildState.CLOSED
     ]
     assert WORK_ITEM_ISSUE in open_numbers
     assert len(open_numbers) - 1 == parent.other_open_children

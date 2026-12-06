@@ -17,7 +17,7 @@ from cli_fixtures import FROZEN_CLI_NOW, run_cli
 from github_fixtures import FakeForge, serve_forge
 from wait_fixtures import ITEM, OTHER_ITEM, free_item, install, open_reference, waiting_card
 
-from aco import board_wait, cmd_wait, forge, workboard
+from aco import board_wait, cmd_wait, forge, forge_records
 
 FOREIGN = "other/repo"
 FOREIGN_BLOCKER = forge.ProbeTarget(FOREIGN, 3)
@@ -38,7 +38,7 @@ class ListingForge(FakeForge):
 
     listing_failure: forge.ForgeError | None = None
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         if self.listing_failure is not None:
             raise self.listing_failure
         return super().list_open_board_issues()
@@ -75,7 +75,7 @@ def test_a_blocker_of_the_same_repository_that_closes_wakes_its_dependent_within
 
     def close_the_blocker() -> None:
         closed = block_dependency(
-            ITEM, state=workboard.BlockerState.CLOSED, closed_at=FROZEN_CLI_NOW
+            ITEM, state=forge_records.BlockerState.CLOSED, closed_at=FROZEN_CLI_NOW
         )
         client.board_issues = (dependent,)
         client.board_dependencies = {OTHER_ITEM: (closed,)}
@@ -144,7 +144,7 @@ def close_foreign_blocker(client: FakeForge) -> None:
             block_dependency(
                 3,
                 repository=FOREIGN,
-                state=workboard.BlockerState.CLOSED,
+                state=forge_records.BlockerState.CLOSED,
                 closed_at=FROZEN_CLI_NOW,
             ),
         )

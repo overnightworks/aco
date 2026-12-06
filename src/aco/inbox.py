@@ -29,6 +29,7 @@ from . import (
     checkout,
     expectations,
     forge,
+    forge_records,
     item_said_twice,
     item_step,
     item_wait,
@@ -46,13 +47,15 @@ from . import (
 from .progress import Progress, ProgressUnavailable
 
 
-def rows(issues: Iterable[workboard.Issue], *, storage: body.Storage) -> tuple[rulings.Row, ...]:
+def rows(
+    issues: Iterable[forge_records.Issue], *, storage: body.Storage
+) -> tuple[rulings.Row, ...]:
     """`rulings.rows` over the members' items among `issues`."""
     members = (issue for issue in issues if issue.author_is_member)
     return rulings.rows(members, storage=storage)
 
 
-def _readable_members(issues: Iterable[workboard.Issue]) -> Iterator[workboard.Issue]:
+def _readable_members(issues: Iterable[forge_records.Issue]) -> Iterator[forge_records.Issue]:
     """The items among `issues` a member wrote that the store could read."""
     return (issue for issue in issues if issue.author_is_member and issue.unreadable is None)
 
@@ -112,7 +115,7 @@ def item_url(repository: forge.RepositoryId, number: int, *, storage: body.Stora
 
 
 def steps(
-    issues: Iterable[workboard.Issue], *, repository: forge.RepositoryId, storage: body.Storage
+    issues: Iterable[forge_records.Issue], *, repository: forge.RepositoryId, storage: body.Storage
 ) -> tuple[Step, ...]:
     """The members' readable items among `issues` whose `wait` names the
     operator and whose `step` table holds a `paste`, newest `since` first, then by descending
@@ -140,7 +143,7 @@ _DAY_LENGTH = len("YYYY-MM-DD")
 
 
 def plans(
-    issues: Iterable[workboard.Issue], *, repository: forge.RepositoryId, storage: body.Storage
+    issues: Iterable[forge_records.Issue], *, repository: forge.RepositoryId, storage: body.Storage
 ) -> tuple[Plan, ...]:
     """The members' readable items among `issues` that carry the `fleet-plan`
     label, by ascending number."""
@@ -152,7 +155,7 @@ def plans(
             issue.updated_at[:_DAY_LENGTH],
         )
         for issue in _readable_members(issues)
-        if workboard.has_label(issue.labels, workboard.FLEET_PLAN_LABEL)
+        if forge_records.has_label(issue.labels, workboard.FLEET_PLAN_LABEL)
     ]
     return tuple(sorted(found, key=lambda plan: plan.number))
 
@@ -169,7 +172,7 @@ class SaidTwiceRecord:
 
 
 def valid_block_data(
-    issue: workboard.Issue, *, storage: body.Storage
+    issue: forge_records.Issue, *, storage: body.Storage
 ) -> Mapping[str, object] | None:
     """The block data of `issue`, `None` unless its body reads as valid."""
     if body.parse_body(issue.body, storage=storage).read_state is not body.BodyReadState.VALID:
@@ -178,7 +181,7 @@ def valid_block_data(
 
 
 def _said_twice_table_of(
-    issue: workboard.Issue, *, storage: body.Storage
+    issue: forge_records.Issue, *, storage: body.Storage
 ) -> Mapping[str, object] | None:
     """The `said_twice` table of `issue`, `None` unless its body reads as valid and holds one."""
     data = valid_block_data(issue, storage=storage)
@@ -191,12 +194,12 @@ def _said_twice_table_of(
 class ListedIssue:
     """A member's readable item of a repository's board, open or closed."""
 
-    issue: workboard.Issue
+    issue: forge_records.Issue
     is_open: bool
 
 
 def listed_members(
-    open_issues: Iterable[workboard.Issue], closed_issues: Iterable[workboard.Issue]
+    open_issues: Iterable[forge_records.Issue], closed_issues: Iterable[forge_records.Issue]
 ) -> tuple[ListedIssue, ...]:
     """The members' readable items among `open_issues` and `closed_issues`, by ascending
     number; an issue of both lists is the one of `open_issues`."""
@@ -237,7 +240,7 @@ class Reading:
 
 
 def read_issues(
-    issues: Iterable[workboard.Issue],
+    issues: Iterable[forge_records.Issue],
     *,
     repository: forge.RepositoryId,
     storage: body.Storage,
@@ -278,7 +281,7 @@ def read_context(context: session.RunContext, *, with_progress: bool = False) ->
 
 def _progress(
     context: session.RunContext,
-    listed: tuple[workboard.Issue, ...],
+    listed: tuple[forge_records.Issue, ...],
     operator_steps: tuple[Step, ...],
 ) -> Progress | ProgressUnavailable:
     """The progress view of `listed`, whose landed items the trunk's trailers

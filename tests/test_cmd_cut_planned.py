@@ -14,7 +14,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import item_record, path_without_gh, push_item_tree
 
-from aco import body, forge, items, store, workboard
+from aco import body, forge, forge_records, items, store, workboard
 
 pytestmark = pytest.mark.integration
 
@@ -32,7 +32,7 @@ def _rows(count: int) -> str:
 
 
 def _forge(
-    block_toml: str, children: tuple[workboard.ChildItem | workboard.ForeignChild, ...]
+    block_toml: str, children: tuple[forge_records.ChildItem | forge_records.ForeignChild, ...]
 ) -> FakeForge:
     return FakeForge(
         board_issues=(container_issue(CONTAINER, block_toml),),
@@ -95,7 +95,7 @@ def test_the_first_cut_stamps_the_children_plus_the_rows(
     [
         pytest.param(
             3,
-            (workboard.ChildItem(OLD_CHILD, workboard.ChildState.CLOSED, "Done earlier"),),
+            (forge_records.ChildItem(OLD_CHILD, forge_records.ChildState.CLOSED, "Done earlier"),),
             id="stamp_with_a_closed_child",
         ),
         pytest.param(9, (), id="stamp_without_a_child"),
@@ -105,7 +105,7 @@ def test_a_later_cut_keeps_the_stamp(
     served: ServedCut,
     capsys: pytest.CaptureFixture[str],
     stamp: int,
-    children: tuple[workboard.ChildItem, ...],
+    children: tuple[forge_records.ChildItem, ...],
 ) -> None:
     """Spec: CUT-46"""
     toml = MINIMAL_BLOCK_TOML + f"planned_at_first_cut = {stamp}\n" + _rows(2)
@@ -120,16 +120,17 @@ def test_a_later_cut_keeps_the_stamp(
     "existing",
     [
         pytest.param(
-            workboard.ChildItem(OLD_CHILD, workboard.ChildState.CLOSED, "Done earlier"),
+            forge_records.ChildItem(OLD_CHILD, forge_records.ChildState.CLOSED, "Done earlier"),
             id="closed-child",
         ),
         pytest.param(
-            workboard.ChildItem(OLD_CHILD + 1, workboard.ChildState.OPEN, "Open earlier"),
+            forge_records.ChildItem(OLD_CHILD + 1, forge_records.ChildState.OPEN, "Open earlier"),
             id="open-child",
         ),
         pytest.param(
-            workboard.ForeignChild(
-                workboard.IssueReference("other/repo", FOREIGN_CHILD), workboard.ChildState.OPEN
+            forge_records.ForeignChild(
+                forge_records.IssueReference("other/repo", FOREIGN_CHILD),
+                forge_records.ChildState.OPEN,
             ),
             id="foreign-child",
         ),
@@ -138,7 +139,7 @@ def test_a_later_cut_keeps_the_stamp(
 def test_a_container_with_another_child_gets_no_stamp(
     served: ServedCut,
     capsys: pytest.CaptureFixture[str],
-    existing: workboard.ChildItem | workboard.ForeignChild,
+    existing: forge_records.ChildItem | forge_records.ForeignChild,
 ) -> None:
     """Spec: CUT-46"""
     fake = served.serve(_forge(MINIMAL_BLOCK_TOML + _rows(2), (existing,)))
@@ -193,7 +194,7 @@ def test_an_adopted_orphan_is_not_counted_twice(
     parent_line = body.parent_line(workboard.item_label(CONTAINER, workboard.Storage.GITHUB))
     fake.board_issues = (
         *fake.board_issues,
-        workboard.Issue(
+        forge_records.Issue(
             orphan,
             "Slice 1",
             (),

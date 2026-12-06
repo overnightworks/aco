@@ -23,7 +23,7 @@ from discovery_fixtures import FORGE_DOWN, DownForge, Fleet, unreadable_checkout
 from github_fixtures import FakeForge
 from mcp_lines import call_line, serve_mcp
 
-from aco import workboard
+from aco import forge_records, workboard
 from aco.body import ItemKind
 
 pytestmark = [
@@ -63,7 +63,7 @@ def _uncut_container(
     wait: dict[str, date] | dict[str, Any] | None = None,
     slice_title: str = "First slice",
     labels: tuple[str, ...] = (),
-) -> workboard.Issue:
+) -> forge_records.Issue:
     entries = slice_entries(slice_title)
     contract = (
         complete_contract("Cut it.", slice=entries)
@@ -108,7 +108,9 @@ def _held_container_forges() -> dict[str, FakeForge]:
         ),
         "open-child": FakeForge(
             board_issues=(free, replace(_uncut_container(11, "Held"), children_total=1)),
-            children={11: (workboard.ChildItem(14, workboard.ChildState.OPEN, "Open child"),)},
+            children={
+                11: (forge_records.ChildItem(14, forge_records.ChildState.OPEN, "Open child"),)
+            },
         ),
     }
 

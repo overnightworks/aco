@@ -13,7 +13,7 @@ containers.
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
-from . import body, forge, lane_measure, protocol, workboard
+from . import body, forge, forge_records, lane_measure, protocol
 
 _PERCENT = 100
 
@@ -112,7 +112,7 @@ class ProgressUnavailable:
     reason: str
 
 
-def _counted_containers(issues: Iterable[workboard.Issue]) -> tuple[workboard.Issue, ...]:
+def _counted_containers(issues: Iterable[forge_records.Issue]) -> tuple[forge_records.Issue, ...]:
     """The members' readable open containers among `issues` that the forge
     reports counts for, by ascending number; the counts only say that it does."""
     found = [
@@ -126,7 +126,7 @@ def _counted_containers(issues: Iterable[workboard.Issue]) -> tuple[workboard.Is
     return tuple(sorted(found, key=lambda issue: issue.number))
 
 
-def _declared_size(issue: workboard.Issue | None, storage: body.Storage) -> body.Size | None:
+def _declared_size(issue: forge_records.Issue | None, storage: body.Storage) -> body.Size | None:
     """The size class a readable open item declares; a nested container is one lane of no
     class, as is an item the listing does not hold."""
     if issue is None or issue.unreadable is not None or issue.kind is body.ItemKind.CONTAINER:
@@ -135,17 +135,17 @@ def _declared_size(issue: workboard.Issue | None, storage: body.Storage) -> body
 
 
 def _container(
-    issue: workboard.Issue,
-    children: workboard.ChildList,
+    issue: forge_records.Issue,
+    children: forge_records.ChildList,
     *,
     marks: Marks,
     storage: body.Storage,
-    open_items: Mapping[int, workboard.Issue],
+    open_items: Mapping[int, forge_records.Issue],
 ) -> Container:
     """`issue` counted from its sub-issue list alone, the way the board counts it."""
-    local = workboard.local_children(children)
-    closed = [child for child in children if child.state is workboard.ChildState.CLOSED]
-    open_local = [child for child in local if child.state is workboard.ChildState.OPEN]
+    local = forge_records.local_children(children)
+    closed = [child for child in children if child.state is forge_records.ChildState.CLOSED]
+    open_local = [child for child in local if child.state is forge_records.ChildState.OPEN]
     waiting = [child for child in open_local if child.number in marks.operator_steps]
     uncut = len(body.parse_body(issue.body, storage=storage).slices)
     open_total = len(children) - len(closed)
@@ -163,7 +163,7 @@ def _container(
         sum(
             1
             for child in local
-            if child.state is workboard.ChildState.CLOSED and child.number in marks.landed
+            if child.state is forge_records.ChildState.CLOSED and child.number in marks.landed
         ),
         open_total,
         len(waiting),
@@ -174,7 +174,7 @@ def _container(
 
 
 def _closed_children(
-    local: tuple[workboard.ChildItem, ...],
+    local: tuple[forge_records.ChildItem, ...],
     actuals: Mapping[int, lane_measure.ItemActuals] | None,
 ) -> tuple[ClosedChild, ...]:
     """The closed `local` children by number; with unreadable lane records every figure is
@@ -186,12 +186,12 @@ def _closed_children(
             lane_measure.ItemActuals(None, None) if actuals is None else actuals.get(child.number),
         )
         for child in sorted(local, key=lambda child: child.number)
-        if child.state is workboard.ChildState.CLOSED
+        if child.state is forge_records.ChildState.CLOSED
     )
 
 
 def of(
-    issues: Iterable[workboard.Issue],
+    issues: Iterable[forge_records.Issue],
     *,
     storage: body.Storage,
     marks: Marks,

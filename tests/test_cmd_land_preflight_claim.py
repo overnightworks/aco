@@ -30,7 +30,7 @@ from landing_refusals import RefusalLength, refusal_observations
 from lane_run_entries import publish_claims_with_runs
 from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
-from aco import body, forge, protocol, store, workboard
+from aco import body, forge, forge_records, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -79,7 +79,7 @@ class ClaimCase:
     file_reads: tuple[tuple[str, str], ...] = ((".aco/board.toml", MERGE_COMMIT_SHA),)
     check_claims: bool = False
     claims_present: bool = False
-    parent: workboard.ParentIssue | None = None
+    parent: forge_records.ParentIssue | None = None
     length: RefusalLength = RefusalLength.UNCHECKED
 
 
@@ -655,8 +655,8 @@ class TestLandItemAndClaim:
                     pull_request=landing_pull_request(
                         body="Work-Item: #72\n\nCloses #72\nCloses #79"
                     ),
-                    parent=workboard.ParentIssue(
-                        workboard.IssueReference(REPOSITORY, 79),
+                    parent=forge_records.ParentIssue(
+                        forge_records.IssueReference(REPOSITORY, 79),
                         complete_contract("keiner", slice=slice_entries("Scheibe 1")),
                         body.ItemKind.CONTAINER,
                     ),

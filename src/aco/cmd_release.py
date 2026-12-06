@@ -13,6 +13,7 @@ from . import (
     checkout,
     claim_json,
     forge,
+    forge_records,
     github,
     item_attempt,
     item_handover,
@@ -92,7 +93,7 @@ class _ReleaseLanding:
 def _release_landing(
     context: RunContext,
     new_state: protocol.ClaimState,
-    landed: workboard.IssueReference | None,
+    landed: forge_records.IssueReference | None,
     storage: body.Storage,
     trunk_ref: str,
 ) -> _ReleaseLanding:
@@ -105,10 +106,12 @@ def _release_landing(
     issues = tuple(
         issue
         for issue in client.list_open_board_issues()
-        if landed != workboard.IssueReference(client.repository.path, issue.number)
+        if landed != forge_records.IssueReference(client.repository.path, issue.number)
     )
     relations = board_read.fetch_relations(client, issues)
-    freed = () if landed is None else workboard.freed_item_numbers(relations.dependencies, landed)
+    freed = (
+        () if landed is None else forge_records.freed_item_numbers(relations.dependencies, landed)
+    )
     projected = board_read.build_board(
         context,
         tuple(new_state.claims.values()),
@@ -661,7 +664,7 @@ def _landing_report(
     hiccup here, or a state-ref store the board read refuses,
     can only ever downgrade the report, never undo or fail that release."""
     landed = (
-        workboard.IssueReference(context.forge.repository.path, identity.issue)
+        forge_records.IssueReference(context.forge.repository.path, identity.issue)
         if isinstance(identity, protocol.IssueIdentity)
         else None
     )

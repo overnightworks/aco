@@ -26,7 +26,7 @@ from option_cards import (
     ruled_card,
 )
 
-from aco import body, github, store, workboard
+from aco import body, forge_records, github, store
 
 pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
@@ -136,7 +136,7 @@ ROLE_CARD = {**open_option_entry("Open decision 0."), "asked_by": "chief"}
 def test_rulings_lists_items_and_lines(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     expected: str,
 ) -> None:
     """Spec: RUL-01, RUL-02, RUL-04, RUL-07, RUL-11, RUL-29 -- exact rows; Never 2: progress."""
@@ -261,7 +261,7 @@ def test_rulings_lists_items_and_lines(
 def test_rulings_json(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     expected: dict[str, object],
     raw: str | None,
 ) -> None:
@@ -280,7 +280,7 @@ RULED_YES_NO = '[[expectation]]\ntext = "Alt"\nruling = "yes"\nruled_on = 2026-1
 CARD_DAY = "asked_on = 2026-08-20"
 
 
-def _item_of(number: int, *lines: str) -> workboard.Issue:
+def _item_of(number: int, *lines: str) -> forge_records.Issue:
     return board_issue(number, f"Item {number}", card_body("".join(lines)))
 
 
@@ -370,7 +370,7 @@ def _returned_card(day: str) -> str:
 def test_rulings_orders_items(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     as_json: bool,
     numbers: list[int],
 ) -> None:
@@ -460,7 +460,7 @@ def test_rulings_reads_one_listing_page_and_no_claim_state(
 def test_rulings_preserves_json_content(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     fields: tuple[str, ...],
     expected: tuple[object, ...],
 ) -> None:

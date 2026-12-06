@@ -4,7 +4,7 @@ vocabulary and the refusals and reads more than one subcommand makes."""
 from enum import StrEnum
 from typing import cast
 
-from . import body, forge, item_attempt, protocol, report, state_board, workboard
+from . import body, forge, forge_records, item_attempt, protocol, report, state_board
 from .session import RunContext
 
 
@@ -70,7 +70,7 @@ def refuse_an_unreadable_relative(
     unrelated malformed item never blocks the write. `parent_number` refuses
     a parent `items/` lacks (PIN-16) here too, before the write rather than
     after it."""
-    children = workboard.local_children(forge.item_relations(client, number).children)
+    children = forge_records.local_children(forge.item_relations(client, number).children)
     relatives = {child.number for child in children}
     parent = client.parent_number(number) if with_parent else None
     if parent is not None:

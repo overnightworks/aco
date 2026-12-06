@@ -18,7 +18,7 @@ from github_fixtures import FakeForge, serve_forge
 from option_card_world import returned_today
 from option_cards import card, item_body, open_option_entry, returned_option_entry
 
-from aco import workboard
+from aco import forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -27,12 +27,12 @@ FREE_ITEM = 8
 WAITING_LINE = "waiting on operator: #7"
 
 
-def serve_board(monkeypatch: pytest.MonkeyPatch, *issues: workboard.Issue) -> None:
+def serve_board(monkeypatch: pytest.MonkeyPatch, *issues: forge_records.Issue) -> None:
     freeze_cli_now(monkeypatch)
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
 
 
-def free_item() -> workboard.Issue:
+def free_item() -> forge_records.Issue:
     return board_issue(FREE_ITEM, "Frei", complete_contract(f"Claim #{FREE_ITEM}."))
 
 

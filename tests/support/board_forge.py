@@ -25,7 +25,15 @@ from typing import Any, NoReturn, cast
 from board_fixtures import MINIMAL_BLOCK_TOML, NoBoardProbe, block_body, board_issue
 from cli_fixtures import real_git, sealed_git_environment
 
-from aco import body, expectation_grammar, forge, repositories, session, store, workboard
+from aco import (
+    body,
+    expectation_grammar,
+    forge,
+    forge_records,
+    repositories,
+    session,
+    store,
+)
 from aco.body import ItemKind
 from aco.lane_record import LaneRecord
 
@@ -348,10 +356,12 @@ class BoardForge:
     def lists_pull_requests(self) -> bool:
         return False
 
-    def _parent_reference(self, parent: int | None) -> workboard.IssueReference | None:
-        return None if parent is None else workboard.IssueReference(str(self.repository), parent)
+    def _parent_reference(self, parent: int | None) -> forge_records.IssueReference | None:
+        return (
+            None if parent is None else forge_records.IssueReference(str(self.repository), parent)
+        )
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         self._log(ForgeRequest(ForgeOperation.LIST_OPEN_ISSUES))
         state = self._state()
         if state.listing_failure is not None:
@@ -362,7 +372,7 @@ class BoardForge:
             if number not in state.closed
         )
 
-    def _board_issue(self, number: int, item: StoredItem) -> workboard.Issue:
+    def _board_issue(self, number: int, item: StoredItem) -> forge_records.Issue:
         return board_issue(
             number,
             item.title,
@@ -410,12 +420,12 @@ class BoardForge:
         if answer is not None:
             raise answer
 
-    def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
+    def list_open_board_pull_requests(self) -> tuple[forge_records.PullRequest, ...]:
         _unsupported("list_open_board_pull_requests")
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
-    ) -> tuple[workboard.PullRequest, ...]:
+    ) -> tuple[forge_records.PullRequest, ...]:
         _unsupported("list_recent_merged_board_pull_requests")
 
     def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
@@ -428,9 +438,11 @@ class BoardForge:
         return {
             number: forge.ItemRelations(
                 children=tuple(
-                    workboard.ChildItem(
+                    forge_records.ChildItem(
                         child.number,
-                        workboard.ChildState.CLOSED if child.closed else workboard.ChildState.OPEN,
+                        forge_records.ChildState.CLOSED
+                        if child.closed
+                        else forge_records.ChildState.OPEN,
                         child.title or f"Child {child.number}",
                     )
                     for child in state.items[number].children or ()
@@ -451,7 +463,7 @@ class BoardForge:
     def pull_request_changes(self, detail: forge.Landing) -> forge.PullRequestChanges:
         _unsupported("pull_request_changes")
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None:
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         _unsupported("parent_issue")
 
     def default_branch(self) -> str:
@@ -463,7 +475,7 @@ class BoardForge:
     def list_recently_closed_issues(self, since: datetime) -> tuple[forge.ClosedIssue, ...]:
         _unsupported("list_recently_closed_issues")
 
-    def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
+    def newest_labelled_issues(self, label: str) -> tuple[forge_records.Issue, ...]:
         """The items carrying `label`, open or closed, newest first."""
         return tuple(
             self._board_issue(number, item)
