@@ -1,8 +1,0 @@
-claim_id = "130aa8c2d3344bfdbf2ef237f0bc8935"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "e7e7f730f3a1f3f22c8384a7fc4bf1508c88309d"
-branch = "claude/issue-1363-a-head-learns-when-a-start-needs-no-out"
-scope = ["docs/specs/claim.spec.md", "quality/baseline.toml", "src/aco/cmd_claim.py", "tests/test_cmd_claim_out_of_order.py"]
-opened_commit = "669615fb1a8e3243ee5845593c33007e2c5cc413"
-whole_reason = "One hint, its spec row and its tests; the baseline follows a ceiling that may fall."
