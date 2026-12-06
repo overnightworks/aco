@@ -1,0 +1,7 @@
+claim_id = "16cea6922534466c8de2b404401d4b03"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "dd61e17abaf9712eb1a6f80f2e44b1ca12d40006"
+branch = "claude/issue-1435-the-board-record-owns-its-document-form"
+scope = ["quality/baseline.toml", "src/aco/cmd_board.py", "src/aco/workboard.py"]
+opened_commit = "8ac684c9c382f88a5ceae38b5288dacf08afb151"
