@@ -1,6 +1,7 @@
-"""The wait on a board and the recurring audits (`docs/specs/wait.spec.md`, WAIT-23, WAIT-24): the
-end a due audit brings, and the key (newest trunk landing, today) under which the anchor is listed
-again, with the time, the trunk and the forge as the existing wait tests control them."""
+"""The wait on a board and the recurring audits (`docs/specs/wait.spec.md`, WAIT-23, WAIT-24,
+WAIT-31): the end a due audit brings, and the key (newest trunk landing, today) under which the
+anchor is listed again, with the time, the trunk and the forge as the existing wait tests control
+them."""
 
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -104,6 +105,29 @@ def test_the_anchor_is_listed_again_after_a_landing(
     world.label_issue(f"audited through {world.anchor_at(days_ago=0, commits_after=0)}")
     ticks = install(monkeypatch, lambda: 0)
     ticks.afterwards[FIRST_PAUSE_AFTER_THE_READ] = lambda: world.land(days_ago=0, count=3)
+
+    result = run_cli(["wait"], capsys)
+
+    assert (result.stdout, len(ticks.pauses), world.own.labelled_listings) == (
+        f"AUDIT {NAME}\n",
+        POLLS_PER_HOUR,
+        [LABEL, LABEL],
+    )
+
+
+def test_a_distributors_close_ends_the_wait_at_the_next_landing(
+    world: World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: WAIT-31."""
+    world.configure(entry_toml())
+    world.label_issue("nothing audited yet", is_open=True)
+    ticks = install(monkeypatch, lambda: 0)
+
+    def close_the_distributor_and_land() -> None:
+        world.label_issue("nothing audited yet")
+        world.land(days_ago=0)
+
+    ticks.afterwards[FIRST_PAUSE_AFTER_THE_READ] = close_the_distributor_and_land
 
     result = run_cli(["wait"], capsys)
 
