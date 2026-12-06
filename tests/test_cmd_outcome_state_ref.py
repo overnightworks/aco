@@ -7,18 +7,15 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from attempt_tables import (
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, missing_outcome_sentence, stored_attempt
+from attempt_world import (
     ENDED_AT_TODAY,
-    ENDED_TABLE,
     ENDING_FLAGS,
-    OPEN_TABLE,
     TODAY,
     TOMORROW,
     YESTERDAY,
     end_attempt,
-    missing_outcome_sentence,
     state_ref_attempt_file,
-    stored_attempt,
 )
 from cli_fixtures import freeze_cli_now, run_cli, set_git_identity
 from store_fixtures import SeedItem, stored_item_file

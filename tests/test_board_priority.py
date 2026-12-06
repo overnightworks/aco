@@ -12,9 +12,6 @@ from aco.board_caller import EffectiveCaller
 from aco.body import ItemKind, ParsedBody, parse_body
 from aco.item_caller import CallerKind
 
-pytestmark = pytest.mark.imports_adapter
-
-
 Outcome = tuple[str, str | None]
 NORMAL: Outcome = ("normal", None)
 CRITICAL: Outcome = ("critical", None)

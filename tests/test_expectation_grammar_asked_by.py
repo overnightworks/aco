@@ -4,6 +4,7 @@ hash, read by `rulings`, and kept when `rule` rewrites the body."""
 
 import pytest
 from cli_fixtures import run_cli
+from option_card_world import check_defects, rulings_line_json, serve_item
 from option_cards import (
     RETURNED_NOTE,
     RETURNED_ON,
@@ -11,14 +12,11 @@ from option_cards import (
     card,
     card_body,
     card_head,
-    check_defects,
     decide,
     item_body,
     malformed,
     returned_card,
     ruled_card,
-    rulings_line_json,
-    serve_item,
     with_role,
 )
 

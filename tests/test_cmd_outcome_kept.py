@@ -6,13 +6,8 @@ import json
 from functools import partial
 
 import pytest
-from attempt_tables import (
-    ENDING_FLAGS,
-    TODAY,
-    attempt_beside_lines,
-    end_attempt,
-    stored_attempt,
-)
+from attempt_tables import attempt_beside_lines, stored_attempt
+from attempt_world import ENDING_FLAGS, TODAY, end_attempt
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import serve_forge
 from label_witness import LabelWitnessForge

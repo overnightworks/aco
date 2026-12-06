@@ -7,9 +7,6 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 
 from aco import body, item_caller
 
-pytestmark = pytest.mark.imports_adapter
-
-
 KIND_SENTENCE = "caller.kind must be operator, person, incident, ruling, or agent"
 
 

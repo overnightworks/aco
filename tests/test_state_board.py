@@ -26,7 +26,6 @@ from board_fixtures import (
     MINIMAL_BLOCK_TOML,
     block_body,
     projected_board,
-    searchless,
     unfilled_block_body,
     write_repository_config,
 )
@@ -53,6 +52,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, landing_pull_request
 from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
+from run_contexts import searchless
 from store_fixtures import (
     LANE_BRANCH,
     UnusedItemWriter,

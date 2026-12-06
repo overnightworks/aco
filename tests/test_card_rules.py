@@ -6,6 +6,7 @@ import re
 import tomllib
 
 import pytest
+from option_card_world import check_defects
 from option_cards import (
     GOLDEN_CARD_HASH,
     RETURNED_NOTE,
@@ -17,7 +18,6 @@ from option_cards import (
     card_head,
     card_option_a,
     card_option_b,
-    check_defects,
     malformed,
     recorded_keys,
     returned_card,
@@ -25,9 +25,6 @@ from option_cards import (
 
 from aco.card_rules import card_rule_defects, is_one_line, word_count
 from aco.expectation_grammar import card_hash
-
-pytestmark = pytest.mark.imports_adapter
-
 
 ISSUE_NUMBER = "an issue number"
 PATH = "a path"

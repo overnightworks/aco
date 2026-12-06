@@ -8,6 +8,7 @@ import pytest
 from board_fixtures import board_issue
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
+from option_card_world import check_defects
 from option_cards import (
     GOLDEN_CARD_HASH,
     OTHER_ANSWER,
@@ -20,7 +21,6 @@ from option_cards import (
     card_head,
     card_option_a,
     card_option_b,
-    check_defects,
     malformed,
     other_card,
     other_decision,

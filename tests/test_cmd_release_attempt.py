@@ -6,13 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
-from attempt_tables import (
-    ENDED_TABLE,
-    OPEN_TABLE,
-    end_attempt,
-    hand_written,
-    missing_outcome_sentence,
-)
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written, missing_outcome_sentence
+from attempt_world import end_attempt
 from board_fixtures import MINIMAL_BLOCK_TOML, REPOSITORY, block_body
 from cli_fixtures import CliRun, run_cli
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE, FakeForge

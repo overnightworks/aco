@@ -8,12 +8,13 @@ import tempfile
 import tomllib
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import TypedDict, Unpack
 from unittest.mock import patch
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, write_repository_config
+from board_fixtures import BASE, MINIMAL_BLOCK_TOML, block_body, write_repository_config
 from cli_fixtures import (
     FROZEN_CLI_NOW,
     fresh_observation,
@@ -23,7 +24,8 @@ from cli_fixtures import (
     stub_board_config_tracked,
 )
 
-from aco import body, items, lineage_stamp, process, protocol, store
+from aco import body, forge, items, lineage_stamp, process, protocol, state_board, store
+from aco.body import ItemKind
 from aco.lane_record import LaneRecord
 
 TIP = protocol.ObjectId("a" * 40)
@@ -644,3 +646,60 @@ def expected_reset_bundle(export_dir: Path, clone: Path, tip: str) -> Path:
 def total(value: int | None, n: int, unknown: int) -> dict[str, object]:
     """A figure of `aco stats --json`: a total over `n` lanes, `unknown` lanes stating none."""
     return {"total": value, "n": n, "unknown": unknown}
+
+
+class StateRefOperation(StrEnum):
+    """The `StateRefBoard` writes that compose a body's `[record]` table."""
+
+    CREATE = "create"
+    UPDATE = "update"
+    CLOSE = "close"
+
+
+STATE_REF_ITEM_ID = "aco-0a1b2c"
+
+
+class _CapturingItemWriter:
+    """An `ItemWriter` that keeps the bytes of the last item it was handed."""
+
+    def __init__(self) -> None:
+        self.content = b""
+
+    def write_item(
+        self, item_id: str, *, content: bytes, **_arguments: object
+    ) -> protocol.ObjectId:
+        self.content = content
+        return protocol.ObjectId(BASE)
+
+    def close_item(
+        self, item_id: str, *, content: bytes, **_arguments: object
+    ) -> protocol.ObjectId:
+        self.content = content
+        return protocol.ObjectId(BASE)
+
+
+def written_state_ref_body(raw: str, operation: StateRefOperation) -> str:
+    """The body `StateRefBoard` writes for `raw` under `operation`: `raw` is the new
+    item's body for a create, else the stored body of the one item the board holds."""
+    writer = _CapturingItemWriter()
+    stored = (
+        {} if operation is StateRefOperation.CREATE else {f"{STATE_REF_ITEM_ID}.md": raw.encode()}
+    )
+    board = state_board.StateRefBoard(
+        repository=forge.RepositoryId("file", ("acme",), "items"),
+        default_branch="main",
+        item_files=stored,
+        item_oids={STATE_REF_ITEM_ID: protocol.ObjectId(BASE)},
+        writer=writer,
+    )
+    number = items.item_number(STATE_REF_ITEM_ID)
+    match operation:
+        case StateRefOperation.CREATE:
+            board.create_item(
+                board.compose_item(title="Karte", body=raw, kind=ItemKind.TASK, parent=None)
+            )
+        case StateRefOperation.UPDATE:
+            board.update_item_body(number, raw, replacing=raw)
+        case StateRefOperation.CLOSE:
+            board.close_item(number)
+    return writer.content.decode()
