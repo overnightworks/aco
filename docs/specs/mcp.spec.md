@@ -90,7 +90,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a step whose body check answers `not verified` or `overwritten` | — | — | MCP-52 |
 | a step whose label fails after the body is written or the item opened | — | — | MCP-53 |
 | a new item whose issue type the forge did not set | — | — | MCP-54 |
-| an unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field | — | — | MCP-55 |
+| an unknown argument, a wrong type, a refused `item`, not exactly one of `item` and `title`, or a blank `step`, `title` or card field | — | — | MCP-55 |
 | a `record_said_twice` with a complete record | — | — | MCP-132, MCP-133, MCP-135, MCP-136, E-MCP-29 |
 | a `record_said_twice` with or without a `said_on` | — | — | MCP-134 |
 | a `record_said_twice` with an argument that does not fit | — | — | MCP-137 |
