@@ -6,6 +6,7 @@ import tomllib
 import pytest
 from board_fixtures import REPOSITORY
 from cli_fixtures import run_cli
+from option_card_world import serve_item
 from option_cards import (
     OTHER_ANSWER,
     RETURNED_NOTE,
@@ -16,7 +17,6 @@ from option_cards import (
     other_card,
     returned_card,
     ruled_card,
-    serve_item,
 )
 
 pytestmark = pytest.mark.integration

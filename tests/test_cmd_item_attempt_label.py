@@ -6,7 +6,8 @@ under `github`, and none under `state-ref`. `aco outcome`'s own label is in
 import json
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written, state_ref_attempt_file
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written
+from attempt_world import state_ref_attempt_file
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import CliRun, run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge

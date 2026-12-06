@@ -8,9 +8,6 @@ from board_fixtures import standing_active_claim
 
 from aco import protocol
 
-pytestmark = pytest.mark.imports_adapter
-
-
 HELD = standing_active_claim("Ada", claim_id="held")
 STATE = protocol.ClaimState(
     tip=protocol.ObjectId("a" * 40),

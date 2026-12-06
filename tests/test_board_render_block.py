@@ -7,8 +7,6 @@ from board_fixtures import ruled_expectation
 
 from aco.body import render_block
 
-pytestmark = pytest.mark.integration
-
 
 def test_render_block_round_trips_question_example_and_a_multiline_picture() -> None:
     """The picture round trip needs its own case: a multi-line

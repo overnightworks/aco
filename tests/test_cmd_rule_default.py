@@ -4,8 +4,8 @@ access, data-risk or recording decision (RULE-45, RULE-46)."""
 
 import pytest
 from cli_fixtures import run_cli
+from option_card_world import assert_refusal_writes_nothing, serve_item
 from option_cards import (
-    assert_refusal_writes_nothing,
     card,
     card_head,
     card_option_a,
@@ -13,7 +13,6 @@ from option_cards import (
     decide,
     item_body,
     recorded_card,
-    serve_item,
     shown_hash,
 )
 

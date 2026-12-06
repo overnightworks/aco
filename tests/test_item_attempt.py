@@ -17,9 +17,6 @@ from mcp_echoes import without
 
 from aco import body, item_attempt
 
-pytestmark = pytest.mark.imports_adapter
-
-
 ONE_LINE = "must be a non-empty one-line string"
 
 

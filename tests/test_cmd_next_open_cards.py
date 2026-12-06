@@ -15,7 +15,8 @@ from board_fixtures import (
 )
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
-from option_cards import card, item_body, open_option_entry, returned_option_entry, returned_today
+from option_card_world import returned_today
+from option_cards import card, item_body, open_option_entry, returned_option_entry
 
 from aco import workboard
 

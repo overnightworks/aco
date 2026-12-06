@@ -8,24 +8,21 @@ import pytest
 from board_fixtures import board_issue
 from cli_fixtures import FROZEN_CLI_NOW, freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
+from option_card_world import TODAY, check_defects, returned_today, serve_item
 from option_cards import (
     GOLDEN_CARD_HASH,
     NOTE,
     RETURNED_ON,
     STALE_CARD_HASH,
-    TODAY,
     E,
     card,
     card_body,
     card_head,
-    check_defects,
     decide,
     item_body,
     malformed,
     option_entries,
     other_arguments,
-    returned_today,
-    serve_item,
     unclear,
 )
 

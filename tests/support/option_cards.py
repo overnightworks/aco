@@ -2,20 +2,14 @@
 modules: card bodies, rule arguments and the rewrite invariant."""
 
 import hashlib
-import json
-import os
 import re
 import tomllib
 from datetime import date
-from pathlib import Path
 from typing import cast
 
-import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
-from cli_fixtures import FROZEN_CLI_NOW, run_cli
-from github_fixtures import FakeForge, serve_forge
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 
-from aco import body, forge, recordings, repositories
+from aco import body
 from aco.expectations import OptionLine, expectation_lines
 
 GOLDEN_CARD_HASH = "sha256:f7f1db4c507733e34c58d64de61fd482ad3d308db7ce3bf14bc503179c26519d"
@@ -152,11 +146,6 @@ def card_body(line: str, *, before: str = "", newline: str = "\n") -> str:
     return block_body(MINIMAL_BLOCK_TOML + before + "\n" + line).replace("\n", newline)
 
 
-def check_defects(capsys: pytest.CaptureFixture[str], raw_body: str) -> tuple[object, list[str]]:
-    result = run_cli(["check", "-", "--json"], capsys, stdin=raw_body)
-    return result.status, json.loads(result.stdout)["defects"]
-
-
 def malformed(field: str, message: str) -> str:
     return f"body malformed: {field}: {message}"
 
@@ -201,30 +190,6 @@ def item_body(option_line: str, *, yes_no_line: str = YES_NO_LINE, newline: str 
     return card_body(option_line, before="\n" + yes_no_line, newline=newline)
 
 
-def serve_item(monkeypatch: pytest.MonkeyPatch, raw_body: str) -> FakeForge:
-    reference = forge.ItemReference(forge.ItemState.OPEN, "Karte", raw_body)
-    return serve_forge(monkeypatch, FakeForge(issue_references={7: reference}))
-
-
-def assert_refusal_writes_nothing(
-    client: FakeForge,
-    capsys: pytest.CaptureFixture[str],
-    arguments: list[str],
-    message: str,
-    reason: str,
-) -> None:
-    """`rule 7 <arguments>` refuses with `message` in both forms and writes no body."""
-    command = ["rule", "7", *arguments]
-    text = run_cli(command, capsys)
-    wire = run_cli([*command, "--json"], capsys)
-    assert (text.status, text.stderr) == (2, f"ERROR: {message}\n")
-    assert (wire.status, json.loads(wire.stdout)) == (
-        2,
-        {"ok": False, "reason": reason, "message": message},
-    )
-    assert client.body_writes == []
-
-
 def decide(letter: str, via: str, shown: str = GOLDEN_CARD_HASH, *, line: int = 2) -> list[str]:
     """`rule`'s arguments after the item for one option choice."""
     return ["--line", str(line), "--option", letter, "--via", via, "--card-hash", shown]
@@ -237,14 +202,7 @@ def other_arguments(
     return ["--line", str(line), f"--other={answer}", "--via", via, "--card-hash", shown]
 
 
-TODAY = FROZEN_CLI_NOW.date().isoformat()
 NOTE = "Was kostet B im Betrieb?"
-
-
-def returned_today(note: str | None = NOTE) -> str:
-    """The open option line as `--unclear` writes it on the frozen day."""
-    note_key = "" if note is None else f"returned_note = {json.dumps(note, ensure_ascii=False)}\n"
-    return returned_card(f"returned_on = {TODAY}\n{note_key}")
 
 
 def unclear(note: str | None = None, shown: str = GOLDEN_CARD_HASH, *, line: int = 2) -> list[str]:
@@ -332,22 +290,3 @@ def ruled_recorded_card(*edits: tuple[str, str]) -> str:
     """The recorded card ruled `A` with the hash of the card shown, `edits` applied to its head."""
     decision = RULED_KEYS.replace(GOLDEN_CARD_HASH, RECORDED_CARD_HASH)
     return recorded_card(("question = ", decision + "question = "), *edits)
-
-
-def rulings_line_json(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], line: str
-) -> dict[str, object]:
-    """The one line of issue 7's body `line`, as `aco rulings --json` prints it."""
-    issue = board_issue(7, "Karte", card_body(line))
-    serve_forge(monkeypatch, FakeForge(board_issues=(issue,)))
-    return json.loads(run_cli(["rulings", "--json"], capsys).stdout)["rulings"][0]["lines"][0]
-
-
-def stored_recording(tmp_path: Path, content: bytes = RECORDING_BYTES) -> Path:
-    """The recording store of this test's state directory holds `content`; the path of its
-    file, named by the SHA-256 hex of the bytes."""
-    source = tmp_path / "demo.webm"
-    source.write_bytes(content)
-    state = repositories.state_directory(os.environ, Path.home())
-    recordings.add(state, source)
-    return state / recordings.STORE_DIRECTORY / hashlib.sha256(content).hexdigest()

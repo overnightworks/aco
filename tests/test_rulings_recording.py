@@ -6,14 +6,8 @@ from typing import Any, cast
 
 import pytest
 from board_fixtures import board_issue
-from option_cards import (
-    RECORDING_DIGEST,
-    ROLLBACK_TEXT,
-    card,
-    card_body,
-    recorded_card,
-    rulings_line_json,
-)
+from option_card_world import rulings_line_json
+from option_cards import RECORDING_DIGEST, ROLLBACK_TEXT, card, card_body, recorded_card
 
 from aco import body, inbox
 

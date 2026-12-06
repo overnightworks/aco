@@ -8,6 +8,7 @@ import pytest
 from board_fixtures import board_issue
 from cli_fixtures import FROZEN_CLI_NOW, freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
+from option_card_world import check_defects, serve_item
 from option_cards import (
     ALREADY_RULED,
     GOLDEN_CARD_HASH,
@@ -15,13 +16,11 @@ from option_cards import (
     E,
     card,
     card_body,
-    check_defects,
     decide,
     item_body,
     malformed,
     other_arguments,
     other_card,
-    serve_item,
 )
 
 from aco import body

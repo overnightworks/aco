@@ -12,13 +12,8 @@ from aco_board_fixtures import (
     first_listed_line,
 )
 from board_forge import BoardForge, item_body
-from option_cards import (
-    RECORDING_BYTES,
-    RECORDING_DIGEST,
-    ROLLBACK_TEXT,
-    open_option_entry,
-    stored_recording,
-)
+from option_card_world import stored_recording
+from option_cards import RECORDING_BYTES, RECORDING_DIGEST, ROLLBACK_TEXT, open_option_entry
 
 from aco.board.aco_source import RECORDING_LACKING
 

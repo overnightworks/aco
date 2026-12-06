@@ -5,28 +5,22 @@ read it as unruled or as a ruling (RUL-22, RUL-23, RULE-37, NEXT-48)."""
 import json
 
 import pytest
-from board_fixtures import (
-    MINIMAL_BLOCK_TOML,
-    StateRefOperation,
-    block_body,
-    board_issue,
-    written_state_ref_body,
-)
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
+from option_card_world import assert_refusal_writes_nothing, serve_item
 from option_cards import (
     GOLDEN_CARD_HASH,
     YES_NO_LINE,
-    assert_refusal_writes_nothing,
     card,
     card_body,
     decide,
     other_arguments,
     returned_card,
     ruled_card,
-    serve_item,
     unclear,
 )
+from store_fixtures import StateRefOperation, written_state_ref_body
 
 from aco import body, expectations
 

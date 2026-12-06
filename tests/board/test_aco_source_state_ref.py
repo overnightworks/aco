@@ -13,18 +13,11 @@ from typing import Any, cast
 
 import pytest
 from aco_board_fixtures import BoardClient, Lister
-from board_fixtures import (
-    OPERATOR_WAIT,
-    write_repository_config,
-)
+from board_fixtures import OPERATOR_WAIT, write_repository_config
 from cli_fixtures import real_git, run_cli, set_git_identity, stub_board_config_tracked
 from item_base import edit_item
-from option_cards import (
-    RECORDING_DIGEST,
-    ROLLBACK_TEXT,
-    open_option_entry,
-    stored_recording,
-)
+from option_card_world import stored_recording
+from option_cards import RECORDING_DIGEST, ROLLBACK_TEXT, open_option_entry
 from store_fixtures import path_without_gh, push_item_tree, state_ref_item_file
 
 from aco import body, cli, decide, expectation_grammar, items, protocol, session, store

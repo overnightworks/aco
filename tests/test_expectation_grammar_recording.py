@@ -4,6 +4,7 @@ hash, and both are covered by the card hash."""
 
 import pytest
 from cli_fixtures import run_cli
+from option_card_world import check_defects
 from option_cards import (
     RECORDED_CARD_HASH,
     RECORDING_DIGEST,
@@ -14,7 +15,6 @@ from option_cards import (
     card,
     card_body,
     card_head,
-    check_defects,
     malformed,
     recorded_card,
     recorded_keys,

@@ -1,10 +1,10 @@
 """A ruled option line was not ruled before it was asked (BODY-108)."""
 
 import pytest
-from option_cards import E, card_body, check_defects, malformed, ruled_card
+from option_card_world import check_defects
+from option_cards import E, card_body, malformed, ruled_card
 
 pytestmark = pytest.mark.imports_adapter
-
 
 ASKED_ON = "asked_on = 2026-08-20\n"
 RULED_ON = "ruled_on = 2026-10-28\n"

@@ -7,16 +7,8 @@ import json
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli
-from option_cards import (
-    YES_NO_LINE,
-    E,
-    card,
-    card_body,
-    check_defects,
-    malformed,
-    returned_card,
-    ruled_card,
-)
+from option_card_world import check_defects
+from option_cards import YES_NO_LINE, E, card, card_body, malformed, returned_card, ruled_card
 
 from aco import body
 

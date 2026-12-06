@@ -7,13 +7,7 @@ import dataclasses
 from pathlib import Path
 
 import pytest
-from board_fixtures import (
-    MINIMAL_BLOCK_TOML,
-    StateRefOperation,
-    block_body,
-    container_issue,
-    written_state_ref_body,
-)
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body, container_issue
 from claim_worktrees import (
     ISSUE,
     StandIn,
@@ -24,14 +18,8 @@ from claim_worktrees import (
 )
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
-from option_cards import (
-    assert_rewritten_alike,
-    card,
-    card_head,
-    decide,
-    ruled_card,
-    with_role,
-)
+from option_cards import assert_rewritten_alike, card, card_head, decide, ruled_card, with_role
+from store_fixtures import StateRefOperation, written_state_ref_body
 
 from aco import body, cmd_item_edit, forge
 from aco.decide import FreshItem

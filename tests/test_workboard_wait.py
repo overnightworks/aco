@@ -18,9 +18,6 @@ from aco import workboard
 from aco.body import ItemKind
 from aco.workboard import BoardConfig
 
-pytestmark = pytest.mark.imports_adapter
-
-
 NUMBER = 301
 STEP = "Rotate the deploy key."
 
