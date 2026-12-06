@@ -428,9 +428,17 @@ _ARGUMENT_DEFECTS = {
         pytest.param(
             _card_arguments(asked_by="chief"), "unknown argument: asked_by", id="state-role"
         ),
-        pytest.param(_card_arguments(item=True), "item must be an integer", id="item-boolean"),
-        pytest.param(_card_arguments(item="7"), "item must be an integer", id="item-string"),
-        pytest.param(_card_arguments(item=7.5), "item must be an integer", id="item-float"),
+        pytest.param(
+            _card_arguments(item=True), "item must be a positive integer", id="item-boolean"
+        ),
+        pytest.param(_card_arguments(item=0), "item must be a positive integer", id="item-zero"),
+        pytest.param(
+            _card_arguments(item=-1), "item must be a positive integer", id="item-negative"
+        ),
+        pytest.param(
+            _card_arguments(item="7"), "item must be a positive integer", id="item-string"
+        ),
+        pytest.param(_card_arguments(item=7.5), "item must be a positive integer", id="item-float"),
         pytest.param(_card_arguments(repository=3), "repository must be a string", id="repository"),
         pytest.param({"text": "Frage"}, "repository must be a string", id="no-repository"),
     ],
@@ -438,8 +446,16 @@ _ARGUMENT_DEFECTS = {
         pytest.param(_record_arguments(via="chat"), "unknown argument: via", id="via"),
         pytest.param(_record_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
         pytest.param(_record_arguments(repository=3), "repository must be a string", id="repo"),
-        pytest.param(_record_arguments(item=True), "item must be an integer", id="item-boolean"),
-        pytest.param(_record_arguments(item="7"), "item must be an integer", id="item-string"),
+        pytest.param(
+            _record_arguments(item=True), "item must be a positive integer", id="item-boolean"
+        ),
+        pytest.param(_record_arguments(item=0), "item must be a positive integer", id="item-zero"),
+        pytest.param(
+            _record_arguments(item=-1), "item must be a positive integer", id="item-negative"
+        ),
+        pytest.param(
+            _record_arguments(item="7"), "item must be a positive integer", id="item-string"
+        ),
         pytest.param(_record_arguments(line=True), "line must be an integer", id="line-boolean"),
         pytest.param(_record_arguments(line=2.5), "line must be an integer", id="line-float"),
         pytest.param(_record_arguments(line=None), "line must be an integer", id="line-null"),
@@ -480,9 +496,15 @@ _ARGUMENT_DEFECTS = {
         pytest.param(step_arguments(step=3), "step must be a string", id="step-integer"),
         pytest.param(without(step_arguments(), "step"), "step must be a string", id="no-step"),
         pytest.param(step_arguments(step=" \n"), "step must not be blank", id="step-blank"),
-        pytest.param(step_arguments(item=True), "item must be an integer", id="item-boolean"),
-        pytest.param(step_arguments(item="7"), "item must be an integer", id="item-string"),
-        pytest.param(step_arguments(item=7.5), "item must be an integer", id="item-float"),
+        pytest.param(
+            step_arguments(item=True), "item must be a positive integer", id="item-boolean"
+        ),
+        pytest.param(step_arguments(item=0), "item must be a positive integer", id="item-zero"),
+        pytest.param(
+            step_arguments(item=-1), "item must be a positive integer", id="item-negative"
+        ),
+        pytest.param(step_arguments(item="7"), "item must be a positive integer", id="item-string"),
+        pytest.param(step_arguments(item=7.5), "item must be a positive integer", id="item-float"),
         pytest.param(
             without(step_arguments(), "item"), "give exactly one of item and title", id="neither"
         ),
@@ -534,7 +556,7 @@ _ENVELOPE_DEFECTS = [
             "repository must be a string",
             "step must not be blank",
             "title must be a string",
-            "item must be an integer",
+            "item must be a positive integer",
             "give exactly one of item and title",
         ],
         id="step",
