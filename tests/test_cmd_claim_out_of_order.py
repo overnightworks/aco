@@ -348,7 +348,7 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
     claimed: int,
     reason: str | None,
 ) -> None:
-    """Spec: CLM-39, CLM-40, CLM-41."""
+    """Spec: CLM-39, CLM-40."""
     standpoint = stand_in(at_main=True)
     serve_board(monkeypatch, issues).children.update(children)
     flags = () if reason is None else ("--out-of-order", reason)
@@ -359,8 +359,45 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
     assert status == 0
     assert "higher-priority" not in captured.out + captured.err
     assert "WARNING" not in captured.out + captured.err
-    assert (needless_hint(claimed) in captured.out.splitlines()) is (reason is not None)
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(claimed)]
+
+
+@pytest.mark.parametrize(
+    ("reason", "hinted"),
+    [
+        pytest.param(None, False, id="without-a-reason-prints-no-hint"),
+        pytest.param(OUT_OF_ORDER_REASON, True, id="with-a-reason-prints-the-hint"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("issues", "children", "claimed"),
+    [
+        pytest.param(alike_items_numbered_ten_and_eleven(), {}, 11, id="ahead-only-by-number"),
+        pytest.param(
+            *standalone_item_behind_an_open_container(),
+            8,
+            id="ahead-only-by-container",
+        ),
+    ],
+)
+def test_claim_hints_that_the_reason_was_needless_only_when_a_reason_was_given(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    issues: tuple[workboard.Issue, ...],
+    children: dict[int, workboard.ChildList],
+    claimed: int,
+    reason: str | None,
+    hinted: bool,
+) -> None:
+    """Spec: CLM-41."""
+    stand_in(at_main=True)
+    serve_board(monkeypatch, issues).children.update(children)
+    flags = () if reason is None else ("--out-of-order", reason)
+
+    start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=claimed)
+
+    assert (needless_hint(claimed) in capsys.readouterr().out.splitlines()) is hinted
 
 
 @pytest.mark.parametrize(
