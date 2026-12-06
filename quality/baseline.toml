@@ -30,7 +30,7 @@
 "tests/test_store.py" = 3784
 
 [function_lines."src/aco/cmd_claim.py"]
-"checked_claim" = 76
+"checked_claim" = 69
 
 [function_lines."src/aco/cmd_cut.py"]
 "_adopt_existing_child" = 67

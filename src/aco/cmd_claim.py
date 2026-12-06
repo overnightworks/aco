@@ -142,21 +142,14 @@ class ScopeVersioning:
 
 
 class ClaimReason(StrEnum):
-    """`aco claim`'s own `--json` `reason` vocabulary (
-    `docs/specs/claim.spec.md`): `claimed` the only success. `precondition_failed`
-    covers the shared `checks` array `refuse_claim` reports (out-of-order,
-    blocked, container, closed/missing, body-incomplete, missing-parent --
-    CLM-08..14). `target_invalid` and `body_invalid` are the two failures a
-    scope actually being *derived* from an item's own body can hit before
-    those checks ever run: the item itself is unusable (missing, a pull
-    request), or its body cannot supply or confirm a scope (a malformed
-    `aco` block, no `scope` field, or one differing from an explicit
-    `--scope`). `claim_conflict` is `protocol.apply()`'s own single failure surface
-    for a claim write -- identity already claimed, claim id already
-    consumed -- never split further
-    here. Every other refusal -- a checkout precondition, scope grammar, an
-    unsafe branch or claim id -- falls to `unavailable`, matching `ask`/
-    `rule`/`brief`'s own catch-all."""
+    """`aco claim`'s own `--json` `reason` vocabulary (`docs/specs/claim.spec.md`):
+    `claimed` the only success. `precondition_failed` covers the shared
+    `checks` array `refuse_claim` reports (CLM-08..14). `target_invalid` and
+    `body_invalid` are the failures of deriving a scope from an item's own
+    body before those checks run: the item is unusable (missing, a pull
+    request), or its body cannot supply or confirm a scope. `claim_conflict`
+    is `protocol.apply()`'s single failure surface for a claim write. Every
+    other refusal falls to `unavailable`, as in `ask`/`rule`/`brief`."""
 
     CLAIMED = "claimed"
     PRECONDITION_FAILED = "precondition_failed"
@@ -187,14 +180,15 @@ def _claim_json(
     return 0
 
 
+_OUT_OF_ORDER_CHECK = "out-of-order"
+_BLOCKED_CHECK = "blocked"
+_DOWNGRADABLE_CHECKS = frozenset({_OUT_OF_ORDER_CHECK, _BLOCKED_CHECK})
+
+
 @dataclass(frozen=True)
 class _SliceCheck:
-    """One slice-rule finding in the `check` table.
-
-    `slice`/`issue` carry whichever numbers the message names, so a `--json`
-    caller can act on the finding without re-parsing `text`; either is
-    `None` when the check has nothing of that kind to name.
-    """
+    """One slice-rule finding; `slice`/`issue` carry the numbers `text` names
+    for a `--json` caller, `None` where the check names none."""
 
     level: str
     check: str
@@ -242,7 +236,7 @@ def _out_of_order_check(
         return None
     return _SliceCheck(
         "warning" if out_of_order_reason is not None else "error",
-        "out-of-order",
+        _OUT_OF_ORDER_CHECK,
         f"higher-priority actionable item {workboard.item_label(highest.number, storage)} "
         f"(score {highest.score}) is free: {highest.title}; "
         "use --out-of-order REASON to proceed",
@@ -263,7 +257,7 @@ def _blocked_check(
     )
     return _SliceCheck(
         "warning" if out_of_order_reason is not None else "error",
-        "blocked",
+        _BLOCKED_CHECK,
         f"{workboard.item_label(item.number, storage)} is blocked by {blockers} (open); "
         "pass --out-of-order REASON to claim it anyway",
         issue=item.number,
@@ -823,23 +817,18 @@ def checked_claim(
 ) -> _ClaimPlan:
     """`claim`'s check phase: every refusal a claim meets before its one
     ledger write -- the scope's shape and width, the store, the target's
-    slice rules, and the ledger's own conflict, `protocol.apply` run on the
-    observed state. Refusing slice rules come back in the plan
-    for the caller to report in its own shape; every other refusal raises.
+    slice rules, and the ledger's own conflict. Refusing slice rules come
+    back in the plan for the caller to report; every other refusal raises.
     `revision` names the commit the scope is measured against when the
-    session's own checkout is not the one claimed in (`start`'s fetched
-    trunk before its worktree exists, or the HEAD of a lane worktree that
-    already stands); the session's own checkout otherwise."""
+    session's own checkout is not the one claimed in; else that checkout."""
     if isinstance(requested.identity, protocol.LaneIdentity) and not requested.scope:
         raise protocol.ClaimUnavailableError(LANE_CLAIM_SCOPE_REQUIRED)
     open_by_number: dict[int, workboard.Issue] | None = None
     if requested.scope or not isinstance(requested.identity, protocol.IssueIdentity):
-        # Scope already final (given, or a lane's own required value): the
-        # local shape checks run first, so a comma or width refusal never touches the store or
-        # resolves the repository toplevel -- unless the scope is actually
-        # wide and names no `--whole` of its own, in which case the width
-        # gate's own lazy fallback resolves the toplevel itself
-        # to read the item's body, never this branch.
+        # Scope already final: the local shape checks run first, so a comma
+        # or width refusal never touches the store or the toplevel -- unless
+        # the scope is wide and names no `--whole`, where the width gate
+        # resolves the toplevel itself.
         versioning, effective_whole = scope_versioning(
             requested.scope,
             requested.whole_reason,
@@ -852,10 +841,8 @@ def checked_claim(
         protocol.require_state_ref(observed)
         storage = context.config.storage
     else:
-        # `--scope` was omitted in issue mode: the item's own scope has to
-        # come from the store, and usually the forge, before it can even be
-        # shape-checked -- both observed exactly once, here, so an omitted-
-        # scope claim never fetches either a second time.
+        # `--scope` omitted in issue mode: the item's own scope comes from
+        # the store and usually the forge, each observed once, here.
         observed = context.observation
         protocol.require_state_ref(observed)
         storage = context.config.storage
@@ -916,6 +903,19 @@ def checked_lane_claim(
 def print_claim_checks(plan: _ClaimPlan, *, as_json: bool) -> None:
     for check in plan.checks:
         terminal.note(check.render(), as_json=as_json)
+    identity = plan.requested.identity
+    if (
+        plan.requested.out_of_order_reason is not None
+        and plan.replayed is None
+        and isinstance(identity, protocol.IssueIdentity)
+        and not any(check.check in _DOWNGRADABLE_CHECKS for check in plan.checks)
+    ):
+        label = workboard.item_label(identity.issue, plan.storage)
+        terminal.note(
+            f"hint: --out-of-order was not needed for {label}: nothing free ranks above it "
+            "and nothing blocks it; aco refuses a start that needs one",
+            as_json=as_json,
+        )
 
 
 def committed_claim(
