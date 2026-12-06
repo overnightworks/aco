@@ -4,7 +4,7 @@
 issue, and answers one of three, since GitHub gives issues and pull requests
 the same number space.
 A pull request reads `docs/specs/landing-grammar.spec.md`'s own classification,
-closing, and parent grammar (LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-87..LAND-90, LAND-98..LAND-100, LAND-92..LAND-97); this file cites those IDs
+closing, and parent grammar (LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-87..LAND-90, LAND-98..LAND-100, LAND-92..LAND-97, LAND-101); this file cites those IDs
 rather than restating them and owns only the command's own three-way
 dispatch, its issue-mode read of an item's own body contract, and the
 checkout it needs to run at all. `docs/specs/output.spec.md` owns the `--json`
@@ -41,7 +41,7 @@ vocabulary is `valid`, `malformed`, `incomplete` and `unavailable`.
 
 | state \ trigger | `aco check <n>`, `<sha>` or `-` (text) | `aco check <n>`, `<sha>` or `-` with `--json` |
 |---|---|---|
-| `<n>` is a pull request | LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-87..LAND-90, LAND-98..LAND-100, LAND-92..LAND-97 (cited) | CHECK-01 |
+| `<n>` is a pull request | LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-87..LAND-90, LAND-98..LAND-100, LAND-92..LAND-97, LAND-101 (cited) | CHECK-01 |
 | `<n>` is a pull request with uncovered paths or meeting another live claim | CHECK-26 | CHECK-26 |
 | `<n>` exists in neither number space | CHECK-02 | CHECK-03 |
 | `<n>` is an issue, sound and unblocked | CHECK-04 | CHECK-05 |
@@ -79,7 +79,7 @@ Decided by the head.
 | outcome | `reason` | exit |
 |---|---|---|
 | pull request classified (LAND-04..LAND-28's own accepted case, LAND-79, LAND-87, LAND-92, LAND-96, LAND-98..LAND-100) | `valid` | `0` |
-| pull request refused (LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-92..LAND-97) | `invalid_classification` | `2` |
+| pull request refused (LAND-04..LAND-28, LAND-70..LAND-77, LAND-79, LAND-92..LAND-97, LAND-101) | `invalid_classification` | `2` |
 | `<n>` in neither number space (CHECK-02/03) | `missing` | `2` |
 | issue valid, complete, unblocked (CHECK-04) | `valid` | `0` |
 | issue malformed (CHECK-06) | `malformed` | `2` |

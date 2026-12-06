@@ -296,6 +296,7 @@ class ItemReference:
     `labels` are the item's label names under `github`; state-ref keeps them in
     its block's `[record]`, so it leaves them empty.
     `parent` is the number of the item's parent, as the same read carries it.
+    `kind` is the item's issue type under `github`, `None` when it has none.
     """
 
     state: ItemState
@@ -306,6 +307,7 @@ class ItemReference:
     author_is_member: bool = False
     labels: tuple[str, ...] = ()
     parent: int | None = None
+    kind: ItemKind | None = None
 
 
 @dataclass(frozen=True)

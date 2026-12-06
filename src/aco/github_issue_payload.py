@@ -162,6 +162,7 @@ def item_reference(value: object) -> forge.ItemReference:
     body = value.get("body")
     is_landing = value.get("is_landing")
     labels = value.get("labels")
+    kind = value.get("kind")
     if (
         state not in {"open", "closed"}
         or not isinstance(labels, list)
@@ -169,6 +170,7 @@ def item_reference(value: object) -> forge.ItemReference:
         or not isinstance(title, str)
         or (body is not None and not isinstance(body, str))
         or not isinstance(is_landing, bool)
+        or (kind is not None and not isinstance(kind, str))
     ):
         raise forge.ForgeMalformedResponseError(_MALFORMED_ITEM_REFERENCE)
     parent = parent_reference(value.get("parent"))
@@ -180,6 +182,7 @@ def item_reference(value: object) -> forge.ItemReference:
         author_is_member=is_member(value.get("author_association")),
         labels=tuple(labels),
         parent=None if parent is None else parent.number,
+        kind=issue_kind(kind),
     )
 
 

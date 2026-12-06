@@ -15,6 +15,7 @@ from github_pages import (
 )
 
 from aco import github, workboard
+from aco.body import ItemKind
 from aco.forge import ForgeMalformedResponseError
 
 pytestmark = pytest.mark.imports_adapter
@@ -68,6 +69,34 @@ def test_the_single_item_read_names_the_labels_the_item_carries() -> None:
     reference = client.item_reference(10)
 
     assert reference.labels == ("idea", "ui")
+
+
+@pytest.mark.parametrize(
+    ("fields", "kind"),
+    [
+        pytest.param({"kind": "Container"}, ItemKind.CONTAINER, id="a-container-type"),
+        pytest.param({"kind": "Task"}, ItemKind.TASK, id="a-task-type"),
+        pytest.param({"kind": "Epic"}, None, id="an-unrecognized-type"),
+        pytest.param({"kind": None}, None, id="no-type"),
+        pytest.param({}, None, id="a-row-without-the-field"),
+    ],
+)
+def test_the_single_item_read_names_the_kind_of_the_issue_type(
+    fields: dict[str, object], kind: ItemKind | None
+) -> None:
+    client = _item_reference_client(**fields)
+
+    reference = client.item_reference(10)
+
+    assert reference.kind is kind
+
+
+@pytest.mark.parametrize("kind", [["Container"], 7, {"name": "Task"}])
+def test_the_single_item_read_refuses_a_kind_that_is_no_text(kind: object) -> None:
+    client = _item_reference_client(kind=kind)
+
+    with pytest.raises(ForgeMalformedResponseError, match="malformed issue reference"):
+        client.item_reference(10)
 
 
 def _landing_client(login: str, body: object = "", user_type: str = "Bot") -> github.GitHubForge:

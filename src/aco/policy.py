@@ -340,15 +340,21 @@ def closing_reference_defect(body: str, repository: str) -> workboard.Classifica
 
 @dataclass(frozen=True)
 class LandingCheckContext:
-    """What every landing-classification helper needs beyond the pull
-    request's own detail and the store's live claims: which forge to read
-    and which repository owns the check -- grouped so the cluster of helpers
-    below stays under the five-argument limit as claims moved from a
-    `client`-read ledger walk to a separately threaded store snapshot."""
+    """What every landing-classification helper needs beyond the pull request's own detail and the
+    store's live claims: which forge to read, how to read an item and which repository owns the
+    check -- grouped so the cluster of helpers below stays under the five-argument limit as claims
+    moved from a `client`-read ledger walk to a separately threaded store snapshot."""
 
     run: RunContext
     repository: str
     storage: body.Storage
+    item_reference: Callable[[int], forge.ItemReference]
+
+    def holding(self, number: int, reference: forge.ItemReference) -> LandingCheckContext:
+        def held(at: int) -> forge.ItemReference:
+            return reference if at == number else self.item_reference(at)
+
+        return LandingCheckContext(self.run, self.repository, self.storage, held)
 
     @property
     def client(self) -> forge.ForgeReader:
@@ -502,6 +508,11 @@ def _work_item_defect(
     if item.repository != context.repository:
         return workboard.ClassificationDefect(
             f"names work item {item} of another repository, which holds no claim here"
+        )
+    if context.item_reference(item.number).kind is body.ItemKind.CONTAINER:
+        return workboard.ClassificationDefect(
+            f"Work-Item {item} is a container; a container lands through its children: declare "
+            f"the child item this change lands, or cut one with aco cut {item.number}"
         )
     claim = _matching_claim(claims, detail, protocol.IssueIdentity(item.number))
     if isinstance(claim, workboard.ClassificationDefect):

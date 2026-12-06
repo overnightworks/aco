@@ -210,18 +210,24 @@ def _refuse_land_head_config(
 
 
 def _refuse_unlandable_item(
-    client: github.GitHubForge, structural: workboard.Classification
-) -> None:
+    client: github.GitHubForge,
+    structural: workboard.Classification,
+    context: policy.LandingCheckContext,
+) -> policy.LandingCheckContext:
     """LANDCMD-08: the work item a pull request names must still be open; LANDCMD-101: its
-    attempt must not run."""
-    if isinstance(structural, workboard.WorkItemClassification):
-        number = structural.item.number
-        reference = board_read.fetch_issue_reference(client, number)
-        if reference.state is not forge.ItemState.OPEN:
-            raise protocol.ClaimUnavailableError(
-                f"work item #{number} is not open; it cannot be landed"
-            )
-        cmd_release.refuse_running_attempt(number, reference)
+    attempt must not run. Returns the context holding the reference it read, which the
+    landing's later judgements reuse, so the item is read once; an issue-less landing reads
+    none and keeps the context."""
+    if not isinstance(structural, workboard.WorkItemClassification):
+        return context
+    number = structural.item.number
+    reference = board_read.fetch_issue_reference(client, number)
+    if reference.state is not forge.ItemState.OPEN:
+        raise protocol.ClaimUnavailableError(
+            f"work item #{number} is not open; it cannot be landed"
+        )
+    cmd_release.refuse_running_attempt(number, reference)
+    return context.holding(number, reference)
 
 
 def _land_preflight(
@@ -263,7 +269,7 @@ def _land_preflight(
     if isinstance(structural, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
     _refuse_land_head_config(client, readiness, context.run.config)
-    _refuse_unlandable_item(client, structural)
+    context = _refuse_unlandable_item(client, structural, context)
     observed = claims_provider()
     claims = tuple(observed.claims.values())
     decided = policy.classification_defect(
@@ -667,7 +673,7 @@ def _land_merge_unmerged(
         pause = cmd_land_queue.pause_between_queue_reads
         return _Merged(detail, None, cmd_land_queue.await_merge(client, number, standing, pause))
     check_context = policy.LandingCheckContext(
-        context, client.repository.path, context.config.storage
+        context, client.repository.path, context.config.storage, client.item_reference
     )
     preflighted = _land_read(
         number,

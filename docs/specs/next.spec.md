@@ -393,7 +393,7 @@ recovery item `#72` whose merged pull request typed a `Work-Item:` line for it w
 ```console
 $ aco next
 RECOVERY
-#72: close or re-project
+#72: close it if its work is done; to keep it open, close and reopen it
 
 #70 score 40: Top ranked work
 Next: Ship it.
