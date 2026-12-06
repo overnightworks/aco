@@ -128,7 +128,9 @@ def schema_fits(schema: dict[str, Any], value: object) -> bool:
     """Whether `value` fits the scalar `schema` as a JSON Schema validator reads it."""
     if schema["type"] == "integer":
         whole = type(value) is int or (type(value) is float and value.is_integer())
-        return whole and cast(float, value) >= schema.get("minimum", float("-inf"))
+        return whole and schema.get("minimum", float("-inf")) <= cast(float, value) <= schema.get(
+            "maximum", float("inf")
+        )
     if type(value) is not str:
         return False
     return (
@@ -146,6 +148,7 @@ def schema_fits(schema: dict[str, Any], value: object) -> bool:
         pytest.param("item", True, id="item-a-boolean"),
         pytest.param("item", 0, id="item-zero"),
         pytest.param("item", -1, id="item-negative"),
+        pytest.param("item", card_contract.MAXIMUM_ITEM + 1, id="item-above-bound"),
         pytest.param("asked_by", "", id="asked-by-empty"),
         pytest.param("asked_by", "x" * 513, id="asked-by-too-long"),
         pytest.param("asked_by", " head", id="asked-by-padded-in-front"),
@@ -184,12 +187,17 @@ def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> Non
     } == dict.fromkeys(("repository", "item", "asked_by", "asked_on"), True)
 
 
-def test_the_lowest_issue_number_is_accepted_and_fits_the_ask_arguments_schema() -> None:
+@pytest.mark.parametrize(
+    "item",
+    [card_contract.MINIMUM_ITEM, card_contract.MAXIMUM_ITEM],
+    ids=["lowest-issue-number", "highest-issue-number"],
+)
+def test_the_issue_number_bounds_are_accepted_and_fit_the_ask_arguments_schema(item: int) -> None:
     """Spec: CARD-20"""
-    arguments = {**valid_arguments().to_json(), "item": 1}
+    arguments = {**valid_arguments().to_json(), "item": item}
 
-    assert AskArguments.from_json(arguments).item == 1
-    assert schema_fits(scalar_schema("item"), 1) is True
+    assert AskArguments.from_json(arguments).item == item
+    assert schema_fits(scalar_schema("item"), item) is True
 
 
 @pytest.mark.parametrize(
@@ -282,6 +290,22 @@ def test_a_defect_names_the_option_by_its_place_in_options() -> None:
 def test_a_card_that_is_no_object_has_the_one_defect(card: object) -> None:
     """Spec: CARD-05"""
     assert card_contract.card_defects(card) == ("card must be an object",)
+
+
+@pytest.mark.parametrize(
+    ("card", "path"),
+    [
+        pytest.param(ask_card(text="Fra\x00ge"), "card.text", id="card-text"),
+        pytest.param(
+            option_changed(1, name="Of\x00fen so"), "card.option[1].name", id="option-name"
+        ),
+    ],
+)
+def test_a_card_string_with_a_nul_character_has_the_defect_naming_its_field(
+    card: dict[str, object], path: str
+) -> None:
+    """Spec: CARD-23"""
+    assert card_contract.card_defects(card) == (f"{path} must not contain a NUL character",)
 
 
 def test_a_card_key_outside_the_card_keys_is_named_sorted_before_the_grammars_defects() -> None:

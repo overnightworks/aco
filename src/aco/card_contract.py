@@ -24,7 +24,12 @@ from .card_rules import (
 )
 
 _CARD = "card"
-_MINIMUM_ITEM = 1
+MINIMUM_ITEM = 1
+# GitHub's GraphQL `Int` is 32-bit signed: the narrowest number a forge item can carry.
+MAXIMUM_ITEM = 2**31 - 1
+OWNER_MAXIMUM_LENGTH = 39
+NAME_MAXIMUM_LENGTH = 100
+_NUL = "\x00"
 # One line without tab or line break, and no space at either end.
 _UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
 # JSON Schema patterns carry no flags and engines differ on whether `\d` means ASCII digits.
@@ -98,7 +103,7 @@ def ask_arguments_schema() -> dict[str, object]:
     `AskArguments.from_json`."""
     properties: dict[str, object] = {
         "repository": {"type": "string"},
-        "item": {"type": "integer", "minimum": _MINIMUM_ITEM},
+        "item": {"type": "integer", "minimum": MINIMUM_ITEM, "maximum": MAXIMUM_ITEM},
         ASKED_BY: {
             "type": "string",
             "minLength": ASKED_BY_MINIMUM_LENGTH,
@@ -134,7 +139,24 @@ def card_defects(card: object) -> tuple[str, ...]:
                 *grammar.option_card_defects(_CARD, entry),
             )
         ),
+        *card_nul_defects(shown),
     )
+
+
+def card_nul_defects(card: Mapping[str, object]) -> tuple[str, ...]:
+    """One defect per string of `card` (a card key's value or an option's) that holds a NUL
+    character, named as the grammar names the field."""
+    options = card.get(grammar.OPTIONS)
+    tables = (
+        [(f"option[{position}]", option) for position, option in enumerate(options)]
+        if isinstance(options, list)
+        else []
+    )
+    fields = [(f"{_CARD}.{key}", value) for key, value in card.items() if key != grammar.OPTIONS]
+    for table, option in tables:
+        if isinstance(option, Mapping):
+            fields.extend((f"{_CARD}.{table}.{key}", value) for key, value in option.items())
+    return tuple(defect for path, value in fields for defect in _nul_defects(path, value))
 
 
 def card_hash(card: Mapping[str, object]) -> str:
@@ -150,16 +172,45 @@ def _reasoned(key: str, reason: str | None) -> tuple[str, ...]:
     return () if reason is None else (f"{key} {reason}",)
 
 
-def _repository_defects(value: object) -> tuple[str, ...]:
-    return () if isinstance(value, str) else ("repository must be a string",)
+def _nul_defects(key: str, value: object) -> tuple[str, ...]:
+    return (
+        (f"{key} must not contain a NUL character",)
+        if isinstance(value, str) and _NUL in value
+        else ()
+    )
+
+
+def _is_repository(value: str) -> bool:
+    owner, separator, name = value.partition("/")
+    return (
+        bool(separator)
+        and 0 < len(owner) <= OWNER_MAXIMUM_LENGTH
+        and 0 < len(name) <= NAME_MAXIMUM_LENGTH
+        and "/" not in name
+    )
+
+
+def repository_defects(value: object) -> tuple[str, ...]:
+    """The defects of a `repository`: no string, a NUL character, or no `owner/name` within
+    GitHub's limits."""
+    if not isinstance(value, str):
+        return ("repository must be a string",)
+    shape = (
+        ()
+        if _is_repository(value)
+        else (
+            "repository must be owner/name within GitHub's limits "
+            f"(owner {OWNER_MAXIMUM_LENGTH}, name {NAME_MAXIMUM_LENGTH} characters)",
+        )
+    )
+    return (*_nul_defects("repository", value), *shape)
 
 
 def item_defects(value: object) -> tuple[str, ...]:
-    return (
-        ()
-        if type(value) is int and value >= _MINIMUM_ITEM
-        else ("item must be a positive integer",)
-    )
+    """The defects of an `item`: no integer or below `MINIMUM_ITEM`, or above `MAXIMUM_ITEM`."""
+    if type(value) is not int or value < MINIMUM_ITEM:
+        return ("item must be a positive integer",)
+    return () if value <= MAXIMUM_ITEM else (f"item must be at most {MAXIMUM_ITEM}",)
 
 
 def _asked_by_defects(value: object) -> tuple[str, ...]:
@@ -205,7 +256,7 @@ def _read(value: object, not_an_object: str, checks: Mapping[str, _Check]) -> Ma
 
 
 _ARGUMENT_CHECKS: Mapping[str, _Check] = {
-    "repository": _repository_defects,
+    "repository": repository_defects,
     "item": item_defects,
     ASKED_BY: _asked_by_defects,
     grammar.ASKED_ON: _asked_on_defects,
