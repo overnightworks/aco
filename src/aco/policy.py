@@ -351,10 +351,10 @@ class LandingCheckContext:
     item_reference: Callable[[int], forge.ItemReference]
 
     def holding(self, number: int, reference: forge.ItemReference) -> LandingCheckContext:
-        """This context, serving the reference a caller already read for item `number`."""
-        return replace(
-            self, item_reference=lambda at: reference if at == number else self.item_reference(at)
-        )
+        def held(at: int) -> forge.ItemReference:
+            return reference if at == number else self.item_reference(at)
+
+        return LandingCheckContext(self.run, self.repository, self.storage, held)
 
     @property
     def client(self) -> forge.ForgeReader:
