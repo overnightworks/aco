@@ -1,0 +1,7 @@
+claim_id = "423c9bdefb644b49b29c3d077ea927b7"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "446c6afeff7cab449a8fd8c3a8a2c909046aa044"
+branch = "fix/refusal-reason-comments"
+scope = ["src/aco/cmd_outcome.py", "src/aco/cmd_rule.py", "src/aco/cmd_withdraw.py"]
+opened_commit = "a58f4a24b9e9461c41363865f69138a8bee6704b"
