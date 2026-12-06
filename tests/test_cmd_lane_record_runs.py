@@ -573,7 +573,7 @@ def test_json_refusals_name_their_reason(
     assert_json_refusal_object(unreadable.stderr, unreadable.stdout, reason="precondition_failed")
 
 
-def test_stored_runs_that_changed_since_the_command_read_them_refuse_as_a_transient_refusal(
+def test_stored_runs_that_changed_since_the_command_read_them_refuse_with_the_runs_changed_reason(
     world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: LANREC-59, LANREC-115."""
