@@ -268,16 +268,18 @@ def _land_preflight(
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
     _refuse_land_head_config(client, readiness, context.run.config)
     item_reference = _refuse_unlandable_item(client, structural)
-    if item_reference is not None:
-        context = replace(context, item_reference=lambda _number: item_reference)
+    if item_reference is not None and isinstance(structural, workboard.WorkItemClassification):
+        held_number = structural.item.number
+        context = replace(
+            context,
+            item_reference=lambda number: (
+                item_reference if number == held_number else client.item_reference(number)
+            ),
+        )
     observed = claims_provider()
     claims = tuple(observed.claims.values())
     decided = policy.classification_defect(
-        context,
-        claims,
-        detail,
-        structural,
-        expected_head=readiness.head_sha,
+        context, claims, detail, structural, expected_head=readiness.head_sha
     )
     if isinstance(decided, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(

@@ -36,11 +36,7 @@ def _checked_classification(
     if isinstance(classification, workboard.ClassificationDefect):
         return classification
     decided = policy.classification_defect(
-        context,
-        claims,
-        detail,
-        classification,
-        expected_head=detail.head_sha,
+        context, claims, detail, classification, expected_head=detail.head_sha
     )
     if isinstance(decided, workboard.ClassificationDefect):
         return decided
