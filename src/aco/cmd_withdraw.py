@@ -68,7 +68,7 @@ class ReasonUsageError(protocol.ClaimError):
 
 
 # Each refusal's `--json` `reason`, by its type; any other refusal is a
-# forge that failed, `unavailable`; the forge's check of a write that landed is
+# forge that failed, `unavailable`; the forge's check of a body write, before or after it, is
 # `report.refusing_by_type`'s own answer.
 _REFUSAL_REASONS: report.RefusalReasons[_WithdrawReason] = (
     (decide.InvalidTargetError, _WithdrawReason.INVALID_ITEM),
