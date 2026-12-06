@@ -477,7 +477,7 @@ def add(
             f"run {run} of {label} was not begun; run aco lane-record begin first"
         )
     if existing.added is None:
-        stored_existing = replace(existing, added=added)
+        stored_existing = RunEntry(existing.run, existing.start_tip, existing.follows, added)
         later = _entry_after(runs, run)
         stored = []
         for entry in runs.runs:
