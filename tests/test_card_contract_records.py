@@ -133,7 +133,7 @@ def test_arguments_are_exactly_the_five_keys(value: object, defects: tuple[str, 
 def test_a_wrong_value_is_refused_with_its_sentence(
     changes: dict[str, object], sentence: str
 ) -> None:
-    """Spec: CARD-10, CARD-11, CARD-22, CARD-23"""
+    """Spec: CARD-10, CARD-11, CARD-22, CARD-23, CARD-25"""
     assert refused(AskArguments.from_json, arguments_json(**changes)) == (sentence,)
 
 
@@ -145,7 +145,7 @@ def test_a_wrong_value_is_refused_with_its_sentence(
     ],
 )
 def test_arguments_at_the_limits_of_a_host_are_read(repository: str, item: int) -> None:
-    """Spec: CARD-22"""
+    """Spec: CARD-22, CARD-25"""
     arguments = AskArguments.from_json(arguments_json(repository=repository, item=item))
 
     assert (arguments.repository, arguments.item) == (repository, item)

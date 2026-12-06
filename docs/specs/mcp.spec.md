@@ -304,7 +304,7 @@ Ruled by the operator.
 Decided by the head.
 
 - MCP-166: `ask`, `record_answer`, `step` and `answer_step` check `item` by the card contract: one below 1 or no integer is a tool error naming `item must be a positive integer`; nothing is written.
-- MCP-167: The same four tools check `repository` and `item` further by the card contract (CARD-22): one above 2147483647 or a `repository` that is no `owner/name` within GitHub's limits or holds a NUL character is a tool error naming the contract's sentence; nothing is written.
+- MCP-167: The same four tools refuse an `item` or `repository` that CARD-22 or CARD-25 refuses, or a `repository` with a NUL character, as a tool error naming the contract's sentence; nothing is written.
 - MCP-168: The `item` of the input schemas of `ask`, `record_answer`, `step` and `answer_step` states `minimum` 1 and `maximum` 2147483647, the constants of the card contract.
 - MCP-169: `ask` checks the card's strings for a NUL character (CARD-23); one is a tool error naming `card.<key> must not contain a NUL character`; nothing is written.
 

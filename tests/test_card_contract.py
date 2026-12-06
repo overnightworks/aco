@@ -48,7 +48,7 @@ def hash_in_body(card: dict[str, object], asked_by: str | None) -> str:
 
 
 def test_the_contract_offers_the_names_its_spec_lists() -> None:
-    """Spec: CARD-01"""
+    """Spec: CARD-01, CARD-24"""
     offered = {
         name: hasattr(card_contract, name)
         for name in (
