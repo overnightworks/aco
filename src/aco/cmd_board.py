@@ -1,7 +1,6 @@
 """The `board` command (`docs/specs/board.spec.md`)."""
 
 import argparse
-from dataclasses import asdict
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import cast
@@ -131,7 +130,7 @@ def board_payload(board: workboard.Board) -> dict[str, object]:
     -- so `report.emit_json` can serialize it with a plain `json.dumps`,
     with no `default=` fallback of its own. The one owner both `board
     --json` and a future embedded read share."""
-    payload = asdict(board)
+    payload = board.document()
     repository = payload.pop("repository")
     for group in ("items", "ready_now", "stale", "recovery"):
         for item in payload[group]:

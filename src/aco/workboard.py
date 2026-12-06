@@ -4,12 +4,12 @@ import re
 import shlex
 import tomllib
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 from . import board_priority, forge_records, items, protocol, recurring_audit
 from .board_caller import EffectiveCaller, effective_callers
@@ -527,18 +527,14 @@ class Board:
     container's completing last child, and the rest -- tie-broken by score, critical label
     index, container, and number.
 
-    `ready_now`, `stale`, and `recovery` are filters over `items`; filtering
-    never reorders, so `ready_now[0]` is always `items`' first actionable row
-    — the same row a human reading `board` sees first. `next` relies on this.
+    `ready_now`, `stale`, and `recovery` are filters over `items` that never
+    reorder, so `ready_now[0]` is `items`' first actionable row, the one `next`
+    and a human reading `board` both see first. `recovery` holds the items a
+    merged pull request declared as its work item while they stayed open; the
+    idea label alone decides an idea's list.
 
-    `recovery` holds the items a merged pull request declared as its work
-    item while they stayed open: the landing happened, the bookkeeping did
-    not. An idea is never one: the label alone decides its list.
-
-    `landings` is the Landungen view: `landing_rows`' own
-    projection over the trunk walk (plus, under `github`, its
-    pull-request supplement), independent of `items`/`recovery` -- a row
-    stands whether or not its item is still open.
+    `landings` is the Landungen view, `landing_rows`' projection over the trunk
+    walk (plus, under `github`, pull requests), independent of `items`.
     """
 
     items: tuple[BoardItem, ...]
@@ -549,6 +545,10 @@ class Board:
     uncut: tuple[UncutSlices, ...]
     repository: str
     requests: int
+
+    def document(self) -> dict[str, Any]:
+        """The board as nested plain values, every record turned into a dict."""
+        return asdict(self)
 
 
 def _validated_idea_label(raw: dict[str, object]) -> str:
