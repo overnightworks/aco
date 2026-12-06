@@ -91,6 +91,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a step whose label fails after the body is written or the item opened | — | — | MCP-53 |
 | a new item whose issue type the forge did not set | — | — | MCP-54 |
 | an unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field | — | — | MCP-55 |
+| an item below 1 at a writing tool | — | — | MCP-166 |
 | a `record_said_twice` with a complete record | — | — | MCP-132, MCP-133, MCP-135, MCP-136, E-MCP-29 |
 | a `record_said_twice` with or without a `said_on` | — | — | MCP-134 |
 | a `record_said_twice` with an argument that does not fit | — | — | MCP-137 |
@@ -296,6 +297,12 @@ Ruled by the operator.
 - MCP-77: The answer is `repository`, `item`, `answered` true and, when the forge kept the write over a change aco had not read or refused the label, that `note`.
 - MCP-74: A `step` that is no longer the item's current step, or an item with no step for the operator, is a tool error with a sentence; nothing is written.
 - MCP-75: An unknown argument, a wrong type, a `result` outside the two, a blank `step`, or a `text` missing, blank or given with `Erfolgreich` is a tool error; nothing is read or written.
+
+## The item a writing tool names
+
+Decided by the head.
+
+- MCP-166: `ask`, `record_answer`, `step` and `answer_step` check `item` by the card contract: one below 1 or no integer is a tool error naming `item must be a positive integer`; nothing is written.
 
 ## Reading what can start
 
