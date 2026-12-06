@@ -1,7 +1,7 @@
 """Pull-request landing checks for classification, closing references, claims,
 and parent requirements, `aco adopt`'s preflight, plus the claim width gate."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import cache, cached_property
 from pathlib import Path
@@ -33,6 +33,7 @@ from .session import (
     uncovered_paths,
 )
 
+NOT_OPEN_FOR_ADOPTION = "pull request #{number} is not open; it cannot be adopted"
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
 _PULL_REQUEST_REFUSAL_PREFIX_ROOM = len("pull request #") + 7 + len(" ")
@@ -640,33 +641,31 @@ def _adoption_refusal(number: int, defect: workboard.ClassificationDefect) -> Ad
     return AdoptionRefusal(f"pull request #{number} {defect.message}")
 
 
-def _is_resumable_claim(claim: protocol.ActiveClaim, agent: str, role: str) -> bool:
-    return isinstance(claim.identity, protocol.LaneIdentity) and protocol.held_by(
-        claim, agent, role
-    )
-
-
 def adoption_holder(
-    claims: Mapping[str, protocol.ActiveClaim],
-    branch: str,
+    holders: tuple[protocol.ActiveClaim, ...],
     storage: body.Storage,
     agent: str,
     role: str,
+    identity: protocol.ClaimIdentity,
 ) -> AdoptionRefusal | HolderResume | None:
-    """ADOPT-06, ADOPT-26, ADOPT-32: a live claim on the head branch refuses,
-    naming the first claim that is not `agent`'s own lane claim as `role`; that
-    one claim, alone there, is the holder's to resume."""
-    holders = protocol.branch_holders(claims, branch)
+    """ADOPT-06, ADOPT-26, ADOPT-32, START-42: `holders`, the live claims on the head
+    branch (`protocol.branch_holders`), refuse naming the first that is not `agent`'s own
+    `identity` claim as `role`; that one claim, alone there, is the holder's to resume."""
     if not holders:
         return None
     foreign = next(
-        (claim for claim in holders if not _is_resumable_claim(claim, agent, role)), None
+        (
+            claim
+            for claim in holders
+            if claim.identity != identity or not protocol.held_by(claim, agent, role)
+        ),
+        None,
     )
     if foreign is None:
         return HolderResume(holders[0])
     return AdoptionRefusal(
         protocol.claimed_by_sentence(
-            protocol.LaneIdentity(), branch, foreign, workboard.item_labeller(storage)
+            identity, foreign.branch, foreign, workboard.item_labeller(storage)
         )
     )
 
@@ -782,12 +781,13 @@ def adoption_preflight(
     holder's rerun (ADOPT-26) is judged by the same steps on the body it
     would leave (ADOPT-31)."""
     if reference.state is not forge.ItemState.OPEN:
-        return AdoptionRefusal(f"pull request #{request.number} is not open; it cannot be adopted")
+        return AdoptionRefusal(NOT_OPEN_FOR_ADOPTION.format(number=request.number))
     cross_repository = cross_repository_defect(context.repository, detail)
     if cross_repository is not None:
         return _adoption_refusal(request.number, cross_repository)
+    holders = protocol.branch_holders(claims_provider().claims, detail.source_branch)
     holder = adoption_holder(
-        claims_provider().claims, detail.source_branch, context.storage, request.agent, request.role
+        holders, context.storage, request.agent, request.role, protocol.LaneIdentity()
     )
     if isinstance(holder, AdoptionRefusal):
         return holder

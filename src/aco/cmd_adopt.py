@@ -1,8 +1,11 @@
 """Adopting a pull request (`docs/specs/adopt.spec.md`), run by `aco start --pr`: checks
-the pull request, builds its lane, claims it exclusively and writes its `No-Item:` line."""
+the pull request, builds its lane, claims it exclusively and writes its `No-Item:` line; and
+an item's lane on a pull request that declares it (`docs/specs/start.spec.md`, START-39), run
+by `aco start <item> --pr`: the same checks and build, an issue claim, no body written."""
 
 import argparse
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -79,13 +82,12 @@ def _pull_request_worktree(context: RunContext, number: int) -> Path:
     return checkout.sibling_worktree_path(context.toplevel, f"pr-{number}")
 
 
-def _refuse_head_branch_collisions(adoption: _Adoption) -> None:
+def _refuse_head_branch_collisions(context: RunContext, detail: forge.Landing) -> None:
     """ADOPT-17, ADOPT-09, ADOPT-13, ADOPT-10: the head branch must be a safe
     name, nothing may stand where the lane would be built, and the remote's
     tip must still be the head the checks read."""
-    context, number = adoption.run, adoption.number
-    branch = adoption.detail.source_branch
-    unsafe_head = policy.unsafe_head_branch_defect(adoption.detail)
+    number, branch = detail.number, detail.source_branch
+    unsafe_head = policy.unsafe_head_branch_defect(detail)
     if unsafe_head is not None:
         raise protocol.ClaimUnavailableError(f"pull request #{number} {unsafe_head.message}")
     worktree = _pull_request_worktree(context, number)
@@ -95,7 +97,7 @@ def _refuse_head_branch_collisions(adoption: _Adoption) -> None:
         raise _collision_refusal(f"branch {branch!r} already exists here")
     remote = context.configured_canonical_remote
     moved = protocol.ClaimUnavailableError(_moved_refusal(number))
-    head_sha = adoption.detail.head_sha
+    head_sha = detail.head_sha
     if checkout.remote_branch_tip(remote, branch, directory=context.toplevel) != head_sha:
         raise moved
     try:
@@ -172,78 +174,110 @@ def _leave_the_line(adoption: _Adoption, *, resumed: bool) -> None:
     _print_declaration(adoption)
 
 
-def _adopt_afresh(
-    adoption: _Adoption, plan: policy.FreshAdoption, parsed: argparse.Namespace, agent: str
+def _claim_on_head_branch(
+    context: RunContext, detail: forge.Landing, requested: protocol.ClaimRequest
 ) -> int:
-    """Steps 8 to 11: builds the lane on the head branch, claims it exclusively
-    (CLAIM-71) for the listing's path set, then writes the line."""
-    context, branch = adoption.run, adoption.detail.source_branch
-    _refuse_head_branch_collisions(adoption)
-    arguments = cmd_claim.ClaimArguments(
-        agent=agent,
-        base=plan.expected_head,
-        branch=branch,
-        scope=list(plan.scope),
-        whole=parsed.whole,
-    )
-    requested = cmd_claim.claim_request(arguments, adopted=True)
-    claim_plan = cmd_claim.checked_lane_claim(requested, context, revision=plan.expected_head)
+    """Builds the lane on the head branch at the head the checks read, claims it as
+    `requested` says and prints the claim."""
+    branch = detail.source_branch
+    claim_plan = cmd_claim.checked_lane_claim(requested, context, revision=detail.head_sha)
     if isinstance(claim_plan, int):
         return claim_plan
-    worktree = cmd_claim.LaneWorktree(_pull_request_worktree(context, adoption.number), branch)
+    worktree = cmd_claim.LaneWorktree(_pull_request_worktree(context, detail.number), branch)
     build = cmd_claim.LaneBuild(
         worktree=worktree,
         start_point=checkout.remote_tracking_ref(context.configured_canonical_remote, branch),
         command=_COMMAND,
-        moved_refusal=_moved_refusal(adoption.number),
+        moved_refusal=_moved_refusal(detail.number),
     )
     built = cmd_claim.claim_in_new_worktree(claim_plan, requested, context, build)
     if isinstance(built, int):
         return built
     claimed, live = built
-    cmd_claim.report_claim(claim_plan, claimed, live, context, as_json=False)
+    return cmd_claim.report_claim(claim_plan, claimed, live, context, as_json=False)
+
+
+def _adopt_afresh(
+    adoption: _Adoption, plan: policy.FreshAdoption, parsed: argparse.Namespace, agent: str
+) -> int:
+    """Steps 8 to 11: builds the lane on the head branch, claims it exclusively
+    (CLAIM-71) for the listing's path set, then writes the line."""
+    _refuse_head_branch_collisions(adoption.run, adoption.detail)
+    arguments = cmd_claim.ClaimArguments(
+        agent=agent,
+        base=plan.expected_head,
+        branch=adoption.detail.source_branch,
+        scope=list(plan.scope),
+        whole=parsed.whole,
+    )
+    requested = cmd_claim.claim_request(arguments, adopted=True)
+    status = _claim_on_head_branch(adoption.run, adoption.detail, requested)
+    if status != 0:
+        return status
     _leave_the_line(adoption, resumed=False)
     return 0
+
+
+def _print_holders_claim(claim: protocol.ActiveClaim, storage: body.Storage) -> None:
+    terminal.say(f"CLAIMED {workboard.claim_subject(claim, storage)}: {claim.claim_id}")
 
 
 def _resume(adoption: _Adoption, holder: policy.HolderResume) -> int:
     """ADOPT-26: the holder's rerun builds and claims nothing; it writes the
     line only when it is missing."""
-    claim = holder.claim
-    terminal.say(
-        f"CLAIMED {workboard.claim_subject(claim, adoption.context.storage)}: {claim.claim_id}"
-    )
+    _print_holders_claim(holder.claim, adoption.context.storage)
     _leave_the_line(adoption, resumed=True)
     return 0
 
 
-def run(parsed: argparse.Namespace, context: RunContext) -> int:
+def _bounded(
+    judge: Callable[[argparse.Namespace, RunContext], int],
+    parsed: argparse.Namespace,
+    context: RunContext,
+) -> int:
     """Every refusal reaches the terminal as one escaped line of at most 200
     characters (`report.bounded_refusal`), whoever raised it."""
     try:
-        return _judge(parsed, context)
+        return judge(parsed, context)
     except protocol.ClaimError as error:
         raise protocol.ClaimUnavailableError(report.bounded_refusal(str(error))) from error
 
 
-def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
-    """Judges pull request `parsed.pull_request` from the main checkout, as
-    `start` does -- a linked worktree's own copy of the board configuration is
-    never read -- refuses with the first failing step, and adopts it."""
+def run(parsed: argparse.Namespace, context: RunContext) -> int:
+    return _bounded(_judge, parsed, context)
+
+
+def run_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
+    return _bounded(_judge_work_item, parsed, context)
+
+
+def _github_main_checkout(context: RunContext) -> RunContext:
+    """The main checkout, as `start` reads it -- a linked worktree's own copy of the board
+    configuration is never read -- refusing a storage that has no pull requests."""
     main = context.for_directory(
         checkout.main_checkout_root(toplevel=context.toplevel, command=_COMMAND),
         is_toplevel=True,
     )
-    storage = main.config.storage
-    if storage is not body.Storage.GITHUB:
+    if main.config.storage is not body.Storage.GITHUB:
         raise protocol.ClaimUnavailableError(_GITHUB_ONLY_REFUSAL)
+    return main
+
+
+def _landing_check_context(main: RunContext) -> policy.LandingCheckContext:
+    return policy.LandingCheckContext(
+        main, main.forge.repository.path, main.config.storage, main.forge.item_reference
+    )
+
+
+def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
+    """Judges pull request `parsed.pull_request` from the main checkout, refuses with the
+    first failing step, and adopts it."""
+    main = _github_main_checkout(context)
     number = parsed.pull_request
     agent = parsed.agent
     kind = workboard.NoItemKind(parsed.no_item)
     adoption = _Adoption(
-        policy.LandingCheckContext(
-            main, main.forge.repository.path, storage, main.forge.item_reference
-        ),
+        _landing_check_context(main),
         main.forge.landing(number),
         kind,
     )
@@ -259,3 +293,55 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     if isinstance(outcome, policy.FreshAdoption):
         return _adopt_afresh(adoption, outcome, parsed, agent)
     return _resume(adoption, outcome)
+
+
+def _refuse_unless_declared(main: RunContext, detail: forge.Landing, item: int) -> None:
+    """START-41: the pull request's own body declares `Work-Item:` for `item` of this repository."""
+    declared = policy.structural_classification(
+        _landing_check_context(main),
+        detail,
+    )
+    if isinstance(declared, workboard.ClassificationDefect):
+        raise protocol.ClaimUnavailableError(f"pull request #{detail.number} {declared.message}")
+    wanted = workboard.WorkItemClassification(
+        workboard.IssueReference(main.forge.repository.path, item)
+    )
+    if declared != wanted:
+        raise protocol.ClaimUnavailableError(
+            f"pull request #{detail.number} declares {declared}, not Work-Item: #{item}"
+        )
+
+
+def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
+    """START-40: judges pull request `parsed.pull_request` for item `parsed.item` from the
+    main checkout and refuses with the first failing step; a rerun by the holder reprints its
+    claim, anything else builds the lane and claims the item on it."""
+    main = _github_main_checkout(context)
+    number, item = parsed.pull_request, parsed.item
+    if main.forge.item_reference(number).state is not forge.ItemState.OPEN:
+        raise protocol.ClaimUnavailableError(policy.NOT_OPEN_FOR_ADOPTION.format(number=number))
+    detail = main.forge.landing(number)
+    _refuse_unless_declared(main, detail, item)
+    holder = policy.adoption_holder(
+        protocol.branch_holders(main.observation.claims, detail.source_branch),
+        main.config.storage,
+        parsed.agent,
+        cmd_claim.DEFAULT_CLAIM_ROLE,
+        protocol.IssueIdentity(item),
+    )
+    if isinstance(holder, policy.AdoptionRefusal):
+        raise protocol.ClaimUnavailableError(holder.sentence)
+    if holder is not None:
+        _print_holders_claim(holder.claim, main.config.storage)
+        return 0
+    _refuse_head_branch_collisions(main, detail)
+    arguments = cmd_claim.ClaimArguments(
+        issue=item,
+        agent=parsed.agent,
+        base=detail.head_sha,
+        branch=detail.source_branch,
+        scope=parsed.scope,
+        out_of_order=parsed.out_of_order,
+        whole=parsed.whole,
+    )
+    return _claim_on_head_branch(main, detail, cmd_claim.claim_request(arguments))

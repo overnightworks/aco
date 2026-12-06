@@ -13,6 +13,7 @@ from adoption_world import (
     AdoptionWorld,
     adopt,
     adopted_claim,
+    claims_on_the_branch,
     refusal_line,
     released_line,
     remote_tip,
@@ -80,11 +81,6 @@ def _the_branch_section_is_there(world: AdoptionWorld) -> bool:
         world.clone, "config", "--get-regexp", rf"^branch\.{ADOPTED_BRANCH}\.", check=False
     )
     return bool(sections.stdout.strip())
-
-
-def _claims_on_the_branch(world: AdoptionWorld) -> tuple[protocol.ActiveClaim, ...]:
-    state = store.fetch_state(worktree=world.clone, remote=str(world.remote))
-    return protocol.claims_on_branch(state.claims, ADOPTED_BRANCH)
 
 
 def _commit_in_the_worktree(world: AdoptionWorld) -> str:
@@ -186,7 +182,7 @@ def test_landing_the_new_head_removes_an_adopted_lane_only_when_it_holds_nothing
     assert state_before == (True, True)
     assert _the_pair_is_there(world) == ((False, False) if pair_goes else (True, True))
     assert _the_branch_section_is_there(world) == (not pair_goes)
-    assert _claims_on_the_branch(world) == ()
+    assert claims_on_the_branch(world) == ()
     assert [call[1] for call in world.forge.merge_calls] == [world.head]
 
 
@@ -255,7 +251,7 @@ def test_a_landing_the_forge_refuses_removes_nothing_and_keeps_the_claim(
 
     assert (landed.status, landed.stderr) == (2, "ERROR: merge refused\n")
     assert _the_pair_is_there(world) == (True, True)
-    assert _claims_on_the_branch(world) == (claim,)
+    assert claims_on_the_branch(world) == (claim,)
 
 
 def test_a_release_of_a_pull_request_the_forge_does_not_show_merged_removes_nothing(
@@ -275,7 +271,7 @@ def test_a_release_of_a_pull_request_the_forge_does_not_show_merged_removes_noth
         refusal_line("is not merged"),
     )
     assert _the_pair_is_there(world) == (True, True)
-    assert _claims_on_the_branch(world) == (claim,)
+    assert claims_on_the_branch(world) == (claim,)
 
 
 def _merge_on_the_forge(world: AdoptionWorld) -> None:
@@ -318,7 +314,7 @@ def test_a_standalone_release_of_the_merged_pull_request_removes_the_adopted_pai
     )
     assert worktree_text == REMOVED
     assert _the_pair_is_there(world) == (False, False)
-    assert _claims_on_the_branch(world) == ()
+    assert claims_on_the_branch(world) == ()
 
 
 def test_a_rerun_with_no_live_claim_keeps_the_lagging_pair(

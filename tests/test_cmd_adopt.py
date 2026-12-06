@@ -14,9 +14,12 @@ from adoption_world import (
     AdoptionWorld,
     adopt,
     adopted_claim,
+    build_lines,
+    claim_the_branch_as,
     publish_branch_tip,
     refusal_line,
     remote_tip,
+    removed_pair,
     repush_the_branch,
     the_forge_reads_the_branch_ready,
 )
@@ -174,36 +177,6 @@ def test_the_frozen_adopt_command_runs_the_adoption_of_start_pr_and_takes_its_ag
     assert adopted_claim(world).agent == "Ada"
 
 
-def _claim_the_branch_as(
-    agent: str,
-    identity: protocol.ClaimIdentity | None = None,
-    claim_id: str = "a1",
-    *,
-    role: str = "builder",
-    branch: str = ADOPTED_BRANCH,
-    scope: tuple[str, ...] = ("uv.lock",),
-) -> Callable[[AdoptionWorld], None]:
-    claimed_identity = protocol.LaneIdentity() if identity is None else identity
-
-    def claim(world: AdoptionWorld) -> None:
-        store.commit_transition(
-            observed=fresh_observation(world.clone, world.remote),
-            subject=store.transition_subject("claim", claimed_identity, branch),
-            intent=claim_intent(
-                identity=claimed_identity,
-                agent=agent,
-                role=role,
-                branch=branch,
-                base=protocol.ObjectId(world.head),
-                scope=scope,
-                claim_id=claim_id,
-                operation_id=f"op-{claim_id}",
-            ),
-        )
-
-    return claim
-
-
 def _occupy_the_pull_request_path_with_a_dangling_symlink(world: AdoptionWorld) -> None:
     world.pull_request_directory.parent.mkdir(parents=True)
     world.pull_request_directory.symlink_to(world.clone.parent / "nowhere")
@@ -238,21 +211,21 @@ def _list_files_named(count: int) -> Callable[[AdoptionWorld], None]:
             id="cell-7-path-outside-the-dependency-paths",
         ),
         pytest.param(
-            _claim_the_branch_as("Bob"),
+            claim_the_branch_as("Bob"),
             "deps",
             f"lane '{ADOPTED_BRANCH}' is claimed by Bob (builder) "
             f"on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}",
             id="cell-8-claimed-by-bob",
         ),
         pytest.param(
-            _claim_the_branch_as("Ada", role="reviewer"),
+            claim_the_branch_as("Ada", role="reviewer"),
             "deps",
             f"lane '{ADOPTED_BRANCH}' is claimed by Ada (reviewer) "
             f"on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}",
             id="cell-9-the-same-agents-claim-under-another-role",
         ),
         pytest.param(
-            _claim_the_branch_as("Bob\u202e"),
+            claim_the_branch_as("Bob\u202e"),
             "deps",
             f"lane '{ADOPTED_BRANCH}' is claimed by Bob\\u202e (builder) "
             f"on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}",
@@ -536,8 +509,8 @@ def test_adopt_and_its_dry_run_claim_name_the_same_holder_of_a_twice_held_branch
 ) -> None:
     """Spec: ADOPT-06, CLAIM-71 -- an issue claim and a lane claim hold the branch; the
     refusal and the claim check both name the lane holder."""
-    _claim_the_branch_as("Bob", protocol.IssueIdentity(42), "b1")(world)
-    _claim_the_branch_as("Carol", claim_id="c1")(world)
+    claim_the_branch_as("Bob", protocol.IssueIdentity(42), "b1")(world)
+    claim_the_branch_as("Carol", claim_id="c1")(world)
     arguments = cmd_claim.ClaimArguments(
         agent="Ada", base=world.head, branch=ADOPTED_BRANCH, scope=["uv.lock"]
     )
@@ -584,23 +557,12 @@ def test_adopts_dry_run_claim_refuses_a_branch_another_claim_holds(world: Adopti
     assert state_ref_tip(world.remote) == tip_before
 
 
-def _build_lines(world: AdoptionWorld) -> str:
-    return f"worktree: {world.pull_request_directory}\nbranch: {ADOPTED_BRANCH}\n"
-
-
 def _declaration(kind: str, author: str = "app/dependabot") -> str:
     return f"PR #{ADOPTED_PULL_REQUEST} by {author} declares No-Item: {kind}\n"
 
 
 def _claimed_line(claim: protocol.ActiveClaim) -> str:
     return f"CLAIMED lane {ADOPTED_BRANCH}: {claim.claim_id}\n"
-
-
-def _removed_pair(world: AdoptionWorld) -> str:
-    return (
-        f"removed worktree {world.pull_request_directory} and branch "
-        f"'{ADOPTED_BRANCH}' this start created\n"
-    )
 
 
 def test_adopt_builds_the_lane_claims_the_branch_and_appends_the_line(
@@ -611,7 +573,7 @@ def test_adopt_builds_the_lane_claims_the_branch_and_appends_the_line(
     """Spec: START-38, ADOPT-20, ADOPT-12, ADOPT-14 (cell 20) -- a pull request that passes
     every check is adopted by `start --pr`: the worktree on the head branch, the exclusive
     claim at the head with the overlap noted, one body write, the branch untouched."""
-    _claim_the_branch_as(
+    claim_the_branch_as(
         "Bob",
         protocol.IssueIdentity(9),
         "b9",
@@ -626,7 +588,7 @@ def test_adopt_builds_the_lane_claims_the_branch_and_appends_the_line(
     assert (result.status, result.stderr) == (0, "")
     claim = adopted_claim(world)
     assert re.fullmatch(
-        re.escape(_build_lines(world) + _claimed_line(claim))
+        re.escape(build_lines(world) + _claimed_line(claim))
         + r"\d+ of \d+ versioned files \(\d+%\); overlaps issue #9 on pyproject\.toml\n"
         + re.escape(_declaration("deps")),
         result.stdout,
@@ -730,7 +692,7 @@ def test_adopt_writes_the_line_onto_the_body_it_read_last(
 
     assert (result.status, result.stderr) == (0, "")
     claim = adopted_claim(world)
-    assert result.stdout.startswith(_build_lines(world) + _claimed_line(claim))
+    assert result.stdout.startswith(build_lines(world) + _claimed_line(claim))
     assert result.stdout.endswith(declaration)
     assert (claim.agent, claim.role, claim.whole_reason) == ("Ada", "builder", whole_reason)
     read_body, written_body = bodies
@@ -823,7 +785,7 @@ def _a_claim_lands_between_the_observation_and_the_push(
     world: AdoptionWorld, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     racer = RaceOnceTransport(
-        lambda: _claim_the_branch_as("Bob", protocol.IssueIdentity(42), "b42")(world)
+        lambda: claim_the_branch_as("Bob", protocol.IssueIdentity(42), "b42")(world)
     )
     monkeypatch.setattr(store, "GitPushTransport", lambda: racer)
 
@@ -874,9 +836,9 @@ def test_adopt_removes_the_pair_it_built_when_the_claim_is_refused_after_the_bui
     result = adopt(capsys)
 
     assert result.status == 2
-    assert result.stdout == _build_lines(world)
+    assert result.stdout == build_lines(world)
     assert result.stderr.startswith(refusal)
-    assert result.stderr.endswith(_removed_pair(world))
+    assert result.stderr.endswith(removed_pair(world))
     assert world.effects().worktrees_and_branches == before.worktrees_and_branches
     assert not world.pull_request_directory.exists()
     assert world.forge.body_writes == []
@@ -1055,7 +1017,7 @@ def test_adopt_keeps_the_claim_and_the_pair_when_the_body_step_goes_wrong(
 
     assert (result.status, result.stderr) == (2, refusal)
     claim = adopted_claim(world)
-    assert result.stdout.startswith(_build_lines(world) + _claimed_line(claim))
+    assert result.stdout.startswith(build_lines(world) + _claimed_line(claim))
     assert world.pull_request_directory.is_dir()
     assert world.forge.body_writes == [(ADOPTED_PULL_REQUEST, body) for body in written_bodies]
 
@@ -1106,7 +1068,7 @@ def _two_classification_lines(world: AdoptionWorld) -> None:
 
 
 def _bob_claims_the_branch_for_issue_9(world: AdoptionWorld) -> None:
-    _claim_the_branch_as("Bob", protocol.IssueIdentity(9), "b9")(world)
+    claim_the_branch_as("Bob", protocol.IssueIdentity(9), "b9")(world)
 
 
 def _a_repush_adds_a_path_outside_the_dependency_paths(world: AdoptionWorld) -> None:
@@ -1197,7 +1159,7 @@ def test_adopts_rerun_keeps_a_line_that_appears_before_its_re_read(
 ) -> None:
     """Spec: ADOPT-26 -- the holder's own line, written by an earlier run whose answer was
     lost, is kept when it shows up between the checks and the re-read: nothing is written."""
-    _claim_the_branch_as("Ada")(world)
+    claim_the_branch_as("Ada")(world)
     world.forge.scripted_item_reads = [None, ADOPTED_BODY]
 
     result = adopt(capsys)

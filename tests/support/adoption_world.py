@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
+from board_fixtures import board_issue, complete_contract
 from cli_fixtures import (
     ADOPTED_BRANCH,
     ADOPTED_PULL_REQUEST,
@@ -29,6 +30,8 @@ from aco import forge, protocol, store
 
 DEPENDENCY_PATHS_CONFIG = 'dependency_paths = ["uv.lock", "pyproject.toml"]\n'
 ADOPTED_BODY = "Bump x\n\nNo-Item: deps"
+WORK_ITEM = 5
+WORK_ITEM_BODY = f"Release x\n\nWork-Item: #{WORK_ITEM}\nCloses #{WORK_ITEM}"
 
 
 def publish_branch_tip(clone: Path, message: str) -> str:
@@ -126,10 +129,72 @@ def world(
     return AdoptionWorld(github_clone, bare_remote, served, head)
 
 
+def serve_work_item(world: AdoptionWorld, body: str = WORK_ITEM_BODY) -> None:
+    """Open item #5 over `uv.lock` on the forge, and pull request #45 declaring `body`."""
+    item = board_issue(WORK_ITEM, "Release x", complete_contract("Release x.", scope=["uv.lock"]))
+    world.forge.board_issues = (item,)
+    world.forge.issue_references[WORK_ITEM] = forge.ItemReference(
+        forge.ItemState.OPEN, item.title, item.body
+    )
+    world.serve(lambda landing: replace(landing, body=body))
+
+
+def start_work_item(
+    capsys: pytest.CaptureFixture[str], *arguments: str, item: int = WORK_ITEM
+) -> CliRun:
+    return run_cli(["start", str(item), "--pr", str(ADOPTED_PULL_REQUEST), *arguments], capsys)
+
+
 def adopt(capsys: pytest.CaptureFixture[str], *arguments: str, kind: str = "deps") -> CliRun:
     return run_cli(
         ["start", "--pr", str(ADOPTED_PULL_REQUEST), "--no-item", kind, *arguments], capsys
     )
+
+
+def claim_the_branch_as(
+    agent: str,
+    identity: protocol.ClaimIdentity | None = None,
+    claim_id: str = "a1",
+    *,
+    role: str = "builder",
+    branch: str = ADOPTED_BRANCH,
+    scope: tuple[str, ...] = ("uv.lock",),
+) -> Callable[[AdoptionWorld], None]:
+    claimed_identity = protocol.LaneIdentity() if identity is None else identity
+
+    def claim(world: AdoptionWorld) -> None:
+        store.commit_transition(
+            observed=fresh_observation(world.clone, world.remote),
+            subject=store.transition_subject("claim", claimed_identity, branch),
+            intent=claim_intent(
+                identity=claimed_identity,
+                agent=agent,
+                role=role,
+                branch=branch,
+                base=protocol.ObjectId(world.head),
+                scope=scope,
+                claim_id=claim_id,
+                operation_id=f"op-{claim_id}",
+            ),
+        )
+
+    return claim
+
+
+def build_lines(world: AdoptionWorld) -> str:
+    return f"worktree: {world.pull_request_directory}\nbranch: {ADOPTED_BRANCH}\n"
+
+
+def removed_pair(world: AdoptionWorld) -> str:
+    return (
+        f"removed worktree {world.pull_request_directory} and branch "
+        f"'{ADOPTED_BRANCH}' this start created\n"
+    )
+
+
+def claims_on_the_branch(world: AdoptionWorld) -> tuple[protocol.ActiveClaim, ...]:
+    state = store.fetch_state(worktree=world.clone, remote=str(world.remote))
+    return protocol.claims_on_branch(state.claims, ADOPTED_BRANCH)
 
 
 def adopted_claim(world: AdoptionWorld) -> protocol.ActiveClaim:

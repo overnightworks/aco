@@ -22,7 +22,7 @@
 "tests/test_board.py" = 3219
 "tests/test_checkout.py" = 1914
 "tests/test_cli.py" = 11317
-"tests/test_cmd_adopt.py" = 1331
+"tests/test_cmd_adopt.py" = 1293
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_preflight_claim.py" = 824
 "tests/test_github.py" = 2204
