@@ -1,8 +1,0 @@
-claim_id = "dd765015d6154073a728dbb084771f92"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "f999ca656abb6bfb55973b2c993cfadc8223385d"
-branch = "claude/issue-1422-a-standing-audit-is-not-due-while-an-ope"
-scope = ["docs/specs/next.spec.md", "docs/specs/wait.spec.md", "quality/baseline.toml", "src/aco", "tests"]
-opened_commit = "ec59489dcc9e55cb549d7d439b4e7deb2d02aa5d"
-whole_reason = "One due rule read through the one listing of both storages, its two callers, its spec rows and their tests."
