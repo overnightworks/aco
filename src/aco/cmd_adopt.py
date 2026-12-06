@@ -28,7 +28,6 @@ _COMMAND = "start"
 _GITHUB_ONLY_REFUSAL = (
     "aco start --pr is a github command; storage = state-ref has no pull requests to adopt"
 )
-_NOT_OPEN_REFUSAL = "pull request #{number} is not open; it cannot be adopted"
 _CLAIM_STANDS = f"the claim stands; run {_COMMAND} again"
 _RE_READ_FAILED = (
     "pull request #{number} body could not be read before writing ({foreign}); " + _CLAIM_STANDS
@@ -264,18 +263,21 @@ def _github_main_checkout(context: RunContext) -> RunContext:
     return main
 
 
+def _landing_check_context(main: RunContext) -> policy.LandingCheckContext:
+    return policy.LandingCheckContext(
+        main, main.forge.repository.path, main.config.storage, main.forge.item_reference
+    )
+
+
 def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     """Judges pull request `parsed.pull_request` from the main checkout, refuses with the
     first failing step, and adopts it."""
     main = _github_main_checkout(context)
-    storage = main.config.storage
     number = parsed.pull_request
     agent = parsed.agent
     kind = workboard.NoItemKind(parsed.no_item)
     adoption = _Adoption(
-        policy.LandingCheckContext(
-            main, main.forge.repository.path, storage, main.forge.item_reference
-        ),
+        _landing_check_context(main),
         main.forge.landing(number),
         kind,
     )
@@ -296,9 +298,7 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
 def _refuse_unless_declared(main: RunContext, detail: forge.Landing, item: int) -> None:
     """START-41: the pull request's own body declares `Work-Item:` for `item` of this repository."""
     declared = policy.structural_classification(
-        policy.LandingCheckContext(
-            main, main.forge.repository.path, main.config.storage, main.forge.item_reference
-        ),
+        _landing_check_context(main),
         detail,
     )
     if isinstance(declared, workboard.ClassificationDefect):
@@ -319,7 +319,7 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
     main = _github_main_checkout(context)
     number, item = parsed.pull_request, parsed.item
     if main.forge.item_reference(number).state is not forge.ItemState.OPEN:
-        raise protocol.ClaimUnavailableError(_NOT_OPEN_REFUSAL.format(number=number))
+        raise protocol.ClaimUnavailableError(policy.NOT_OPEN_FOR_ADOPTION.format(number=number))
     detail = main.forge.landing(number)
     _refuse_unless_declared(main, detail, item)
     holder = policy.adoption_holder(

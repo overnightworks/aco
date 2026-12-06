@@ -33,6 +33,8 @@ from .session import (
     uncovered_paths,
 )
 
+NOT_OPEN_FOR_ADOPTION = "pull request #{number} is not open; it cannot be adopted"
+
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
 _PULL_REQUEST_REFUSAL_PREFIX_ROOM = len("pull request #") + 7 + len(" ")
@@ -780,7 +782,7 @@ def adoption_preflight(
     holder's rerun (ADOPT-26) is judged by the same steps on the body it
     would leave (ADOPT-31)."""
     if reference.state is not forge.ItemState.OPEN:
-        return AdoptionRefusal(f"pull request #{request.number} is not open; it cannot be adopted")
+        return AdoptionRefusal(NOT_OPEN_FOR_ADOPTION.format(number=request.number))
     cross_repository = cross_repository_defect(context.repository, detail)
     if cross_repository is not None:
         return _adoption_refusal(request.number, cross_repository)
