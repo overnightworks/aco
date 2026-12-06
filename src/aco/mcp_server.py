@@ -14,6 +14,7 @@ from typing import Any, Final, TextIO, cast
 
 from . import (
     __version__,
+    card_contract,
     card_rules,
     expectation_grammar,
     expectations,
@@ -385,12 +386,11 @@ def _read_inbox_defects(arguments: Mapping[str, object]) -> list[str]:
 
 def _envelope_defects(arguments: Mapping[str, object], allowed: tuple[str, ...]) -> list[str]:
     """The defects both writing tools share: an unknown key, a `repository` that
-    is no string, an `item` that is no integer."""
+    is no string, an `item` the card contract refuses."""
     defects = [f"unknown argument: {key}" for key in arguments if key not in allowed]
     if not isinstance(arguments.get("repository"), str):
         defects.append("repository must be a string")
-    if not _is_integer(arguments.get("item")):
-        defects.append("item must be an integer")
+    defects.extend(card_contract.item_defects(arguments.get("item")))
     return defects
 
 
@@ -436,7 +436,7 @@ def _record_answer_defects(arguments: Mapping[str, object]) -> list[str]:
 
 def _step_defects(arguments: Mapping[str, object]) -> list[str]:
     """Every defect of `step`'s arguments: an unknown key, a `repository`, `step`
-    or `title` that is no string, an `item` that is no integer, not exactly one of
+    or `title` that is no string, an `item` the card contract refuses, not exactly one of
     `item` and `title`, a blank `step` or `title`. Whether the item or the
     repository exists is the writer's to judge."""
     defects = [f"unknown argument: {key}" for key in arguments if key not in STEP_KEYS]
@@ -445,8 +445,8 @@ def _step_defects(arguments: Mapping[str, object]) -> list[str]:
     defects.extend(
         f"{key} must be a string" for key in named if not isinstance(arguments.get(key), str)
     )
-    if ITEM in given and not _is_integer(arguments[ITEM]):
-        defects.append(f"{ITEM} must be an integer")
+    if ITEM in given:
+        defects.extend(card_contract.item_defects(arguments[ITEM]))
     if len(given) != 1:
         defects.append(f"give exactly one of {ITEM} and {TITLE}")
     defects.extend(

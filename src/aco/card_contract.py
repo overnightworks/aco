@@ -154,7 +154,7 @@ def _repository_defects(value: object) -> tuple[str, ...]:
     return () if isinstance(value, str) else ("repository must be a string",)
 
 
-def _item_defects(value: object) -> tuple[str, ...]:
+def item_defects(value: object) -> tuple[str, ...]:
     return (
         ()
         if type(value) is int and value >= _MINIMUM_ITEM
@@ -206,7 +206,7 @@ def _read(value: object, not_an_object: str, checks: Mapping[str, _Check]) -> Ma
 
 _ARGUMENT_CHECKS: Mapping[str, _Check] = {
     "repository": _repository_defects,
-    "item": _item_defects,
+    "item": item_defects,
     ASKED_BY: _asked_by_defects,
     grammar.ASKED_ON: _asked_on_defects,
     _CARD: card_defects,
