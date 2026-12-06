@@ -147,7 +147,7 @@ layers = [
     "refusal_text",
     "protocol | process | routing_line | wide_scope | installed_code | worktree_list",
     "toml_text",
-    "terminal",
+    "terminal | presence",
 ]
 # `items` may import `body`, never the reverse.
 # The five cmd_* -> cmd_* edges: land.spec cites the release rules;
@@ -355,6 +355,7 @@ source_modules = [
     "aco.lineage_stamp",
     "aco.mcp_server",
     "aco.mcp_tools",
+    "aco.presence",
     "aco.protocol",
     "aco.recordings",
     "aco.recurring_audit",

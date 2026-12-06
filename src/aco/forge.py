@@ -358,8 +358,8 @@ class PullRequestChanges:
 class Landing:
     """One pull/merge request read for its own sake, not for the board's stages.
 
-    `merge_commit` is the sha GitHub itself recorded as the merge (`None`
-    until `merged` is true): `release --merged`'s own authority for what
+    `merge_commit` is the sha GitHub itself recorded as the merge (`None` until the pull request is
+    `merged`, which is whether it is set): `release --merged`'s own authority for what
     this landing closes is that commit's own trailer block,
     never this same read's mutable `body` -- a fixer can (and once did,
     Befund 41) edit the body after the merge without touching what actually
@@ -376,13 +376,16 @@ class Landing:
     source_repository: RepositoryId
     source_branch: str
     target_branch: str
-    merged: bool
     merge_commit: str | None
     title: str
     head_sha: str
     author_is_dependency_bot: bool
     changed_files: int
     default_branch: str
+
+    @property
+    def merged(self) -> bool:
+        return self.merge_commit is not None
 
     @property
     def listing_reading(self) -> ListingReading:
@@ -564,7 +567,16 @@ class ForgeReader(BoardSource, Protocol):
         ...
 
 
-class ForgeWriter(ForgeReader, Protocol):
+class ItemBodyWriter(Protocol):
+    """The write of one item's body, which an adapter of the forge writer port overrides by name."""
+
+    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
+        """Writes `body` as item `number`'s body; `replacing` is the text the write
+        replaces, as the caller read it."""
+        ...
+
+
+class ForgeWriter(ForgeReader, ItemBodyWriter, Protocol):
     """`ForgeReader` plus every operation that mutates forge state."""
 
     def link_child(self, parent: int, child: int) -> None: ...
@@ -584,11 +596,6 @@ class ForgeWriter(ForgeReader, Protocol):
     def remove_label(self, number: int, label: str) -> None:
         """Takes `label` off item `number`; a label the item does not hold is
         already removed."""
-        ...
-
-    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
-        """Writes `body` as item `number`'s body; `replacing` is the text the write
-        replaces, as the caller read it."""
         ...
 
     def set_item_kind(self, number: int, kind: ItemKind) -> None:

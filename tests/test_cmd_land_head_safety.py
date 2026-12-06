@@ -117,7 +117,6 @@ def test_land_refuses_a_head_it_must_not_act_on_before_any_write(
         source_repository=github.repository_id(
             case.head_repository or landing.source_repository.path
         ),
-        merged=case.merged,
         merge_commit=MERGE_COMMIT_SHA if case.merged else None,
     )
     if case.dirty_checkout:
@@ -135,7 +134,7 @@ def test_land_still_deletes_exactly_the_branch_of_its_own_merged_pull_request(
     """Spec: LANDCMD-50 -- a merged pull request of this repository with a safe head
     name continues as before."""
     landing = lane.forge.landings[12]
-    lane.forge.landings[12] = replace(landing, merged=True, merge_commit=MERGE_COMMIT_SHA)
+    lane.forge.landings[12] = replace(landing, merge_commit=MERGE_COMMIT_SHA)
     capsys.readouterr()
     run_cli(["land", "12", "--head", lane.head], capsys)
     assert lane.forge.deleted_branches == [landing.source_branch]

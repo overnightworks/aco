@@ -160,7 +160,7 @@ def read_rulings(question: str) -> dict[str, object]:
     when the search cannot answer completely."""
     discovery = inbox.discovered()
     read = _read_nearest(
-        inbox.context_of(discovery.repositories[0]).ruling_search,
+        inbox.context_of(discovery.repositories[0]).reach.ruling_search,
         tuple(repository.label for repository in discovery.repositories),
         earlier_rulings.SearchTexts.of_question(question),
         None,
@@ -202,7 +202,7 @@ def _earlier(
     `earlier_unavailable` and the sentence naming why."""
     try:
         read = _read_nearest(
-            context.ruling_search, tracked, earlier_rulings.SearchTexts.of_card(line), asked
+            context.reach.ruling_search, tracked, earlier_rulings.SearchTexts.of_card(line), asked
         )
     except earlier_rulings.RulingsUnavailableError as error:
         return {"earlier_unavailable": str(error)}
@@ -274,9 +274,9 @@ def answer_step(
     answered = decide.answer_step_in_turn(
         context,
         number,
-        result,
-        lambda step: step.wait_text == step_text,
-        item_step.AnswerChannel.CHAT,
+        decide.StepAnswerRequest(
+            result, item_step.AnswerChannel.CHAT, lambda step: step.wait_text == step_text
+        ),
         environment=os.environ,
         home=Path.home(),
     )

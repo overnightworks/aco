@@ -203,10 +203,15 @@ def attempt_stage(data: Mapping[str, object]) -> AttemptStage | None:
     return AttemptStage.ENDED if has_ended(table) else AttemptStage.RUNNING
 
 
+def outcome_missing_sentence(subject: str) -> str:
+    """The sentence that refuses to close, land or release `subject` while its attempt runs."""
+    return f"{subject} is {OUTCOME_MISSING}"
+
+
 def missing_outcome(stage: AttemptStage | None, subject: str) -> str | None:
     """The sentence that refuses to close, land or release `subject` while its attempt
     runs, none for any other stage."""
-    return f"{subject} is {OUTCOME_MISSING}" if stage is AttemptStage.RUNNING else None
+    return outcome_missing_sentence(subject) if stage is AttemptStage.RUNNING else None
 
 
 def closed_attempt_defects(data: Mapping[str, object], *, closed: bool) -> list[tuple[str, str]]:

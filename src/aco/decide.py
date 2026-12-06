@@ -544,25 +544,33 @@ def answer_step(
     return StepAnswered(written_over, _unlabelled_as_a_step(context.forge_writer, fresh.number))
 
 
-def answer_step_in_turn(  # noqa: PLR0913 - the turn keywords plus the item; the answer and the check
+@dataclass(frozen=True)
+class StepAnswerRequest:
+    """What a caller asks of the step turn: `result` the operator gave, told as given through
+    `channel`, to the step `check` accepts."""
+
+    result: item_step.StepResult
+    channel: item_step.AnswerChannel
+    check: Callable[[inbox.Step], bool]
+
+
+def answer_step_in_turn(
     context: RunContext,
     number: int,
-    result: item_step.StepResult,
-    check: Callable[[inbox.Step], bool],
-    channel: item_step.AnswerChannel,
+    request: StepAnswerRequest,
     *,
     environment: Mapping[str, str],
     home: Path,
 ) -> StepAnswered | None:
-    """The one turn that answers a step: reads item `number` fresh, runs `check` on the
-    step that read shows and, when it passes, writes `result` with `answer_step`, told as
-    given through `channel`. `None` writes nothing: the item holds no step for the
+    """The one turn that answers a step: reads item `number` fresh, runs the `request`'s `check`
+    on the step that read shows and, when it passes, writes its `result` with `answer_step`, told
+    as given through its `channel`. `None` writes nothing: the item holds no step for the
     operator or `check` refused the one it holds. Raises what `turn` and `answer_step` raise."""
     with turn(context, number, command="step", environment=environment, home=home) as fresh:
         step = step_of(fresh)
-        if step is None or not check(step):
+        if step is None or not request.check(step):
             return None
-        return answer_step(context, fresh, step, result, channel)
+        return answer_step(context, fresh, step, request.result, request.channel)
 
 
 def open_step_item(context: RunContext, title: str, step: str, card: item_step.StepCard) -> int:

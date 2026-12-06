@@ -31,7 +31,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Protocol
 
-from . import lineage_stamp, process
+from . import lineage_stamp, presence, process
 from .protocol import (
     CLAIM_ID_PATTERN,
     EMPTY_STATE,
@@ -467,9 +467,7 @@ def _direct_children(entries: dict[str, _ListedEntry], directory: str) -> dict[s
 
 
 def _extract_archive_member(archive: tarfile.TarFile, member: tarfile.TarInfo) -> bytes:
-    handle = archive.extractfile(member)
-    assert handle is not None  # noqa: S101 - `member.isfile()` guarantees an extractable stream
-    return handle.read()
+    return presence.present(archive.extractfile(member)).read()
 
 
 def _read_state_archive(
@@ -1108,10 +1106,10 @@ def _keyed_subtrees(
 
 
 def _write_incremental_state_tree(
-    worktree: Path, *, observed: ClaimState, new_state: ClaimState
+    worktree: Path, *, observed: ClaimState, tip: ObjectId, new_state: ClaimState
 ) -> ObjectId:
-    """`new_state`'s tree, reusing every blob and subtree oid `observed.tip`'s
-    already-committed tree still carries unchanged: the write
+    """`new_state`'s tree, reusing every blob and subtree oid `tip`'s
+    already-committed tree still carries unchanged (`tip` is `observed.tip`, checked): the write
     seam inside `commit_transition`'s retry loop, read fresh every attempt
     against that attempt's own `observed.tip` -- never lifted above the
     loop, never cached on `ClaimState` itself, which stays free of this
@@ -1126,8 +1124,7 @@ def _write_incremental_state_tree(
     Unlike `_write_bootstrap_tree`, which has no prior commit to diff
     against on a ref's very first write.
     """
-    assert observed.tip is not None  # noqa: S101 - commit_transition already refused a missing ref
-    existing = _list_tree(worktree, observed.tip, tip=observed.tip, context="state")
+    existing = _list_tree(worktree, tip, tip=tip, context="state")
     top_entries: list[_TreeEntry] = [_carried_entry(existing, SCHEMA_TOML_FILENAME)]
     subtrees = {
         **_keyed_subtrees(worktree, existing, observed, new_state),
@@ -1267,20 +1264,21 @@ def commit_transition(
     refusal (CAS-57).
     """
     transport = transport or GitPushTransport()
-    if observed.state.tip is None:
-        raise ClaimError(MISSING_STATE_REF)
     moves = 0
     stationary_since_last_move = 0
     for _ in range(_MAX_TRANSITION_ATTEMPTS):
         state = observed.state
+        tip = state.tip
+        if tip is None:
+            raise ClaimError(MISSING_STATE_REF)
         new_state = apply(state, intent)
         new_tree = _write_incremental_state_tree(
-            observed.worktree, observed=state, new_state=new_state
+            observed.worktree, observed=state, tip=tip, new_state=new_state
         )
         new_commit = _commit_tree(
             observed.worktree,
             tree_oid=new_tree,
-            parent=state.tip,
+            parent=tip,
             message=_transition_message(subject, intent),
             committed_at=subject.committed_at,
         )
