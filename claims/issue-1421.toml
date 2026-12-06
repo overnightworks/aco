@@ -1,0 +1,8 @@
+claim_id = "3e0d23a332b04e3d915bc84064dbc167"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "e991eeeafd9e114450295a585dc6d5b1cbfbad4c"
+branch = "claude/issue-1421-a-lost-run-added-later-makes-the-lane-s"
+scope = ["docs/specs/lane-record.spec.md", "quality/baseline.toml", "src/aco/cmd_lane_record.py", "src/aco/lane_runs.py", "tests"]
+opened_commit = "95d0ba181f52cdd81043dc1049b33744722756f9"
+whole_reason = "One re-judgement at a late add, its spec rows and their tests across the test tree."
