@@ -163,7 +163,7 @@ Issue-less refusal order: LAND-16, LAND-17, LAND-70, LAND-75/76, LAND-73, LAND-7
 
 Decided by the head.
 
-A container's work lands through its children, so a container is never a pull request's work item. The refusal comes before the claim is looked at: a head is never sent to `aco start` on a container (CLM-11 refuses that).
+A container's work lands through its children, so a container is never a pull request's work item. The refusal comes after LAND-14 and before LAND-15, so the claim is never looked at: a head is never sent to `aco start` on a container (CLM-11 refuses that).
 
 - LAND-101: A container work item refuses `Work-Item <item> is a container; a container lands through its children: declare the child item this change lands, or cut one with aco cut <number>`, exit `2`.
 
