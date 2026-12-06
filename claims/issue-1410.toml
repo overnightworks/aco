@@ -1,8 +1,0 @@
-claim_id = "99591a02743943ec9e578415a3145aa7"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "4b09d7cb96bb189d1e34cd2f704d7da1dc72dce2"
-branch = "claude/issue-1410-the-card-contract-refuses-values-no-host"
-scope = ["docs/specs", "quality/baseline.toml", "src/aco/card_contract.py", "src/aco/mcp_server.py", "src/aco/mcp_tools.py", "tests"]
-opened_commit = "d6688c41bdedf5b2bb424ab49e9169272d0b592d"
-whole_reason = "Three bounds of one contract, its spec rows and its tests across the test tree."
