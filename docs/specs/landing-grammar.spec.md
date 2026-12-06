@@ -165,7 +165,7 @@ Decided by the head.
 
 A container's work lands through its children, so a container is never a pull request's work item. The refusal comes before the claim is looked at: a head is never sent to `aco start` on a container (CLM-11 refuses that).
 
-- LAND-101: A `Work-Item:` naming a container refuses `Work-Item <item> is a container; a container lands through its children: declare the child item this change lands, or cut one with aco cut <number>`, exit `2`, after LAND-14 and before LAND-15.
+- LAND-101: A container work item refuses `Work-Item <item> is a container; a container lands through its children: declare the child item this change lands, or cut one with aco cut <number>`, exit `2`.
 
 ## Parent closing at the last open child
 
@@ -240,7 +240,7 @@ Decided by the head.
 - LAND-43: `aco board`'s `RECOVERY` names a still-open item there from a merged pull request's typed `Work-Item:` line, unless LAND-81 applies (CLAIM-52 says why one can be open there); LAND-53 names the exits.
 - LAND-51: `aco board`'s recovery reading is keyed on that typed `Work-Item:` line and its merge time, and per LAND-81 on the item's last reopen, never on the trunk trailer and never on an issue's update time.
 - LAND-81: An open item whose last reopen is later than the merge of every pull request that declares it is not recovery; its stage and rank are unchanged.
-- LAND-53: `aco next` names every recovery item first, each as `RECOVERY\n<label>: close it if its work is done; to keep it open, close and reopen it`, ahead of the item it recommends next; only `--digest`'s own lines precede it (NEXT-89).
+- LAND-53: `aco next` first names each recovery item as `RECOVERY\n<label>: close it if its work is done; to keep it open, close and reopen it`, before its pick (NEXT-89).
 - LAND-44: `aco board`'s Landungen view lists one row per trunk-trailer-landed item, sha and date from that commit, under both storages, item open or closed.
 - LAND-45: Under `github` only, Landungen adds one row per item a merged pull request plainly landed (LAND-41) with no trailer, deduped against trailer rows, which always win.
 - LAND-54: `board --json`'s `"landings"` rows each carry `{"item", "committed_at", "sha", "pull_request"}`, exactly one of `sha`/`pull_request` non-`null`.

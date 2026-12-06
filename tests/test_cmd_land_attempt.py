@@ -126,7 +126,7 @@ def test_a_merge_whose_item_runs_keeps_its_claim_and_the_rerun_releases_after_it
 
     def read_ended_then_running(client: FakeForge, head: str) -> None:
         _serving(ENDED_BODY)(client, head)
-        client.scripted_item_reads.extend([ENDED_BODY, RUNNING_BODY])
+        client.scripted_item_reads.extend([None, ENDED_BODY, RUNNING_BODY])
 
     world = landed_world(
         github_clone, bare_remote, monkeypatch, extra_arrange=read_ended_then_running
