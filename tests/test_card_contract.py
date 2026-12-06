@@ -308,6 +308,23 @@ def test_a_card_string_with_a_nul_character_has_the_defect_naming_its_field(
     assert card_contract.card_defects(card) == (f"{path} must not contain a NUL character",)
 
 
+@pytest.mark.parametrize(
+    ("card", "path"),
+    [
+        pytest.param(ask_card(decision_kind="product\x00"), "card.decision_kind", id="kind"),
+        pytest.param(ask_card(recommended="A\x00"), "card.recommended", id="recommended"),
+        pytest.param(option_changed(0, undo="final\x00"), "card.option[0].undo", id="undo"),
+    ],
+)
+def test_a_nul_character_in_a_field_of_fixed_words_has_only_the_grammars_defect(
+    card: dict[str, object], path: str
+) -> None:
+    """Spec: CARD-23"""
+    [defect] = card_contract.card_defects(card)
+
+    assert defect.startswith(f"{path} must be ")
+
+
 def test_a_card_key_outside_the_card_keys_is_named_sorted_before_the_grammars_defects() -> None:
     """Spec: CARD-06. Example: E-CARD-02."""
     card = ask_card(ruling="A", asked_on="2026-12-01", card_hash=GOLDEN_CARD_HASH, text=7)

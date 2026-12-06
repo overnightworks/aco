@@ -18,7 +18,7 @@
 
 Decided by the head.
 
-- CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `ask_arguments_schema()`, `card_defects`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
+- CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `ask_arguments_schema()`, `card_defects`, `card_nul_defects`, `repository_defects`, `item_defects`, `MINIMUM_ITEM`, `MAXIMUM_ITEM`, `OWNER_MAXIMUM_LENGTH`, `NAME_MAXIMUM_LENGTH`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
 - CARD-02: `card_schema()` holds `text`, the option-line card keys and 2 to 4 `options`, each required as an open option line requires it, with `additionalProperties` false at both levels.
 - CARD-03: A card of only card keys has the defects of the same open option line in an item body, in that order, named under `card` instead of `expectation[<i>]` (see E-CARD-03).
 - CARD-04: `card.option[<n>]` names the n-th entry of `options`, as stdio `ask` names it.
@@ -35,7 +35,7 @@ Decided by the head.
 - CARD-10: A wrong value prints `repository must be a string`, `item must be a positive integer` (a boolean, 0 or a negative number too) or `asked_on must be a date written YYYY-MM-DD` (see E-CARD-02).
 
 - CARD-22: An `item` above 2147483647 (GitHub's GraphQL `Int`) prints `item must be at most 2147483647`; a `repository` that is no `owner/name` of at most 39 and 100 characters prints `repository must be owner/name within GitHub's limits (owner 39, name 100 characters)`.
-- CARD-23: A NUL character in `repository` or a string of the card prints `<key> must not contain a NUL character`, the key named as the card's defects do (`card.option[1].name`); `asked_by` keeps CARD-11's sentence.
+- CARD-23: A NUL character in `repository` or a string of the card prints `<key> must not contain a NUL character`, the key named as the card's defects do (`card.option[1].name`); `asked_by` and a field of fixed words keep their own sentence.
 - CARD-11: An `asked_by` that is no role as BODY-141 rules prints `asked_by must be one unpadded non-empty line of at most 512 characters` (see E-CARD-02).
 - CARD-18: `ask_arguments_schema()` is an object schema with exactly the required properties `repository`, `item`, `asked_by`, `asked_on` and `card`, and no additional property.
 - CARD-19: The `card` property of `ask_arguments_schema()` is `card_schema()`.

@@ -30,6 +30,8 @@ MAXIMUM_ITEM = 2**31 - 1
 OWNER_MAXIMUM_LENGTH = 39
 NAME_MAXIMUM_LENGTH = 100
 _NUL = "\x00"
+# Fields whose values the grammar already restricts to a set of words, NUL character included.
+_ENUM_KEYS = frozenset({grammar.DECISION_KIND, grammar.RECOMMENDED, grammar.UNDO})
 # One line without tab or line break, and no space at either end.
 _UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
 # JSON Schema patterns carry no flags and engines differ on whether `\d` means ASCII digits.
@@ -124,7 +126,8 @@ def ask_arguments_schema() -> dict[str, object]:
 def card_defects(card: object) -> tuple[str, ...]:
     """Every defect sentence of one card as an `ask` caller sends it, empty when it has none:
     a card that is no object, each key outside the card keys, then the grammar's defects of
-    the open option line the card would be, named under `card`."""
+    the open option line the card would be, named under `card`, then a NUL character in a
+    string the grammar does not already refuse."""
     if not isinstance(card, Mapping):
         return (_CARD_NOT_AN_OBJECT,)
     shown = cast(Mapping[str, object], card)
@@ -145,17 +148,26 @@ def card_defects(card: object) -> tuple[str, ...]:
 
 def card_nul_defects(card: Mapping[str, object]) -> tuple[str, ...]:
     """One defect per string of `card` (a card key's value or an option's) that holds a NUL
-    character, named as the grammar names the field."""
+    character, named as the grammar names the field; a field of a fixed set of words stays
+    with the grammar's own defect."""
     options = card.get(grammar.OPTIONS)
     tables = (
         [(f"option[{position}]", option) for position, option in enumerate(options)]
         if isinstance(options, list)
         else []
     )
-    fields = [(f"{_CARD}.{key}", value) for key, value in card.items() if key != grammar.OPTIONS]
+    fields = [
+        (f"{_CARD}.{key}", value)
+        for key, value in card.items()
+        if key not in _ENUM_KEYS | {grammar.OPTIONS}
+    ]
     for table, option in tables:
         if isinstance(option, Mapping):
-            fields.extend((f"{_CARD}.{table}.{key}", value) for key, value in option.items())
+            fields.extend(
+                (f"{_CARD}.{table}.{key}", value)
+                for key, value in option.items()
+                if key not in _ENUM_KEYS
+            )
     return tuple(defect for path, value in fields for defect in _nul_defects(path, value))
 
 
