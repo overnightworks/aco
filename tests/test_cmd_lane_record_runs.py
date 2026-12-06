@@ -527,6 +527,82 @@ def test_a_run_after_an_unreadable_end_tip_does_not_follow(
     assert stored.runs[1].follows is False
 
 
+def add_a_lost_run_late(
+    world: World, capsys: pytest.CaptureFixture[str], *, late_end_tip: str, second_start_tip: str
+) -> None:
+    """Run 1 begins, run 2 begins at `second_start_tip` and is added, then run 1 is added late
+    with `late_end_tip`."""
+    world.run(capsys, *begin_arguments(world, FIRST_RUN))
+    world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", second_start_tip))
+    world.run(capsys, *add_arguments(world, SECOND_RUN, end_tip=second_start_tip))
+    added = world.run(capsys, *add_arguments(world, FIRST_RUN, end_tip=late_end_tip))
+    assert added.status == 0, added.stderr
+
+
+def shown_completeness(world: World, capsys: pytest.CaptureFixture[str]) -> object:
+    shown = world.run(capsys, "lane-record", "show", *world.claim_target, "--json")
+    return json.loads(shown.stdout)["complete"]
+
+
+def test_a_lost_run_added_late_with_an_end_tip_the_next_run_descends_from_makes_it_follow(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-116, LANREC-76."""
+    lost_end = commit_on(world.directory, "lost.txt")
+    next_start = commit_on(world.directory, "next.txt")
+
+    add_a_lost_run_late(world, capsys, late_end_tip=lost_end, second_start_tip=next_start)
+
+    stored = world.stored_runs()
+    assert stored is not None
+    assert [entry.follows for entry in stored.runs] == [True, True]
+    assert shown_completeness(world, capsys) is True
+
+
+def test_a_lost_run_added_late_with_an_end_tip_the_next_run_does_not_descend_from_leaves_it(
+    world: World, capsys: pytest.CaptureFixture[str], github_clone: Path
+) -> None:
+    """Spec: LANREC-116, LANREC-75."""
+    commit_on(world.directory, "lane.txt")
+    elsewhere = commit_on(github_clone, "trunk.txt")
+    next_start = real_git(world.directory, "rev-parse", "HEAD").stdout.strip()
+
+    add_a_lost_run_late(world, capsys, late_end_tip=elsewhere, second_start_tip=next_start)
+
+    stored = world.stored_runs()
+    assert stored is not None
+    assert [entry.follows for entry in stored.runs] == [True, False]
+    assert shown_completeness(world, capsys) is False
+
+
+def test_a_run_begun_and_never_added_still_counts_as_lost(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-75, LANREC-117."""
+    next_start = commit_on(world.directory, "next.txt")
+    world.run(capsys, *begin_arguments(world, FIRST_RUN))
+    world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", next_start))
+    world.run(capsys, *add_arguments(world, SECOND_RUN, end_tip=next_start))
+
+    assert shown_completeness(world, capsys) is False
+
+
+def test_a_hand_step_stored_as_its_own_run_keeps_the_runs_around_it_in_one_chain(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-118, LANREC-54."""
+    first_end = commit_on(world.directory, "first.txt")
+    hand_end = commit_on(world.directory, "hand.txt")
+    world.run(capsys, *begin_arguments(world, FIRST_RUN))
+    world.run(capsys, *add_arguments(world, FIRST_RUN, end_tip=first_end))
+    world.run(capsys, *begin_arguments(world, "hand", "--start-tip", first_end))
+    world.run(capsys, *add_arguments(world, "hand", end_tip=hand_end))
+    world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", hand_end))
+    world.run(capsys, *add_arguments(world, SECOND_RUN, end_tip=hand_end))
+
+    assert shown_completeness(world, capsys) is True
+
+
 def test_json_begin_reports_a_fresh_run_as_begun_and_a_repeat_as_already_begun(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
