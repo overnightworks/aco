@@ -12,8 +12,8 @@ own spec cites this file, including the refusals that fire
 before the
 named command starts (OUT-05) and the ones the argument parser itself
 raises on the way into a command that declares `--json` (OUT-06). It also
-owns the sentences and the two `reason` tokens, `overwritten` and
-`not_verified`, of a body write the forge's check answers (OUT-10, OUT-11), shared
+owns the sentences and the four `reason` tokens, `overwritten`, `not_verified`, `changed` and
+`not_written`, of a body write the forge's check answers (OUT-10, OUT-11, OUT-15 to OUT-19), shared
 by every writer that answers it, and the `reason` token `unreachable` of a refusal
 whose cause is a forge aco could not reach or a GitHub rate limit (OUT-12), shared by every
 command that gives it, and the sentence of a GitHub rate limit (OUT-13).
@@ -29,6 +29,7 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 | `--repo` given a value not shaped OWNER/REPO | OUT-08 |
 | a long option spelled short of its full name | OUT-09 |
 | a body write the forge's check finds overwritten or not verified | OUT-10, OUT-11 |
+| a body write the forge's check refuses before writing | OUT-15 to OUT-19 |
 | a refusal whose cause is a forge aco could not reach | OUT-12 |
 | a GitHub call refused under a rate limit | OUT-12, OUT-13, OUT-14 |
 
@@ -49,8 +50,15 @@ Decided by the head.
 - OUT-12: Under `--json`, a refusal from an unreachable forge (a timeout, an HTTP 5xx, a DNS or connect failure) or a GitHub rate limit carries `reason: "unreachable"` where its command gives it, exit `2`.
 - OUT-13: A GitHub call refused under a rate limit is told by one sentence, alone as `ERROR: <sentence>` or as the cause inside a command's own sentence, exit `2`, never as a permission refusal (see E-OUT-07).
 - OUT-14: In OUT-13's sentence `<time>` is the refused response's `X-RateLimit-Reset`; a response naming none, or one more than two hours ahead, gives the could-not-be-read form. No further call reads a reset.
+- OUT-15: Before a GitHub issue-body write aco reads the issue's body, newest revision and last transfer once; a body changed since aco read it refuses with the check's sentence, exit `2`, nothing written.
+- OUT-16: Under `--json`, OUT-15 gives `reason: "changed"` with `recorded` (true: a revision aco had not read; false: a change GitHub made without a revision) after the payload; `message` stays last.
+- OUT-17: When OUT-15's read fails the write refuses `#<n> body not written: its edit history could not be read (<cause>)`, exit `2`, nothing written; under `--json` `reason: "not_written"`, `message` last.
+- OUT-18: A body that differs from its newest revision with no transfer after that revision refuses as OUT-15 says, with the check's other sentence.
+- OUT-19: A body equal to the newest revision, an issue with no revision or a deleted newest revision, and an issue transferred after its newest revision are written.
 - OUT-04 (retired).
 - The check's sentence is `#<n> body written, but overwritten in the meantime by <editor> at <time>`, `#<n> body written over a change by <editor> at <time> aco had not read; that change is only in the edit history` (`kept` true) or `#<n> body written, not verified (<cause>)`.
+- In OUT-10 and its sentence, a change aco had not read is one saved between OUT-15's read and the PATCH.
+- OUT-15's sentence is `#<n> body not written: changed by <editor> at <time> after aco read it; read it again and repeat the change` (`recorded` true), OUT-18's `#<n> body not written: it differs from its newest revision by <editor> at <time> without a revision of its own; restore that revision first: aco item edit <n> --restore-revision` (`recorded` false); `<editor>` and `<time>` are the newest revision's, `an unknown editor` and `an unknown time` when it has none.
 - The rate-limit sentence is `GitHub's <GraphQL|REST|search> rate limit is reached; it resets at <time>`, with `<time>` in UTC as `YYYY-MM-DDTHH:MM:SSZ` also when it is already past, `GitHub's <GraphQL|REST|search> rate limit is reached; its reset time could not be read`, or `GitHub's secondary rate limit is reached; try again in a minute`.
 - A forge that answered and refused (a 404, a 403 that names no rate limit) is not unreachable: it keeps its command's own token, and the text form keeps its sentence either way.
 
@@ -169,3 +177,16 @@ exit 2
 With the edit history unreadable instead, `ERROR: #90 body written, not verified (<cause>)` and `{"ok": false, "reason": "not_verified", "message": "#90 body written, not verified (<cause>)"}`.
 
 With GraphQL's rate limit reached instead, the cause is OUT-13's sentence: `ERROR: #90 body written, not verified (GitHub's GraphQL rate limit is reached; it resets at 2026-11-19T20:15:27Z)` and `reason: "not_verified"`.
+
+### E-OUT-08 -- the check refuses a body GitHub changed without a revision
+
+Setup: bare-remote, `storage = "github"`, fake `gh`, item `#90` whose live body differs from its newest revision by `ghost` and was never transferred
+
+```console
+$ aco item edit 90 --caller operator --json
+2> ERROR: #90 body not written: it differs from its newest revision by ghost at 2026-12-05T09:00:00Z without a revision of its own; restore that revision first: aco item edit 90 --restore-revision
+{"ok": false, "reason": "changed", "recorded": false, "message": "#90 body not written: it differs from its newest revision by ghost at 2026-12-05T09:00:00Z without a revision of its own; restore that revision first: aco item edit 90 --restore-revision"}
+exit 2
+```
+
+No PATCH is sent. A body that a revision by `ghost` changed after aco read it prints the first sentence of OUT-15 with `recorded: true`; with the edit history unreadable instead, `ERROR: #90 body not written: its edit history could not be read (<cause>)` and `reason: "not_written"`.

@@ -330,15 +330,21 @@ def test_a_write_kept_over_a_foreign_change_answers_with_that_note_and_removes_t
     [
         forge.ForgeBodyOverwrittenError(_ITEM, "2026-10-03T08:00:00Z", "ada", kept=False),
         forge.ForgeBodyNotVerifiedError(_ITEM, "the history was unreadable"),
+        forge.ForgeBodyChangedError(_ITEM, "2026-10-03T08:00:00Z", "ada", recorded=True),
+        forge.ForgeBodyChangedError(_ITEM, "2026-10-03T08:00:00Z", "ada", recorded=False),
     ],
-    ids=["lost", "not-verified"],
+    ids=["lost", "not-verified", "refused-recorded", "refused-unrecorded"],
 )
-def test_a_lost_or_unverified_write_answers_failed_and_never_touches_the_label(
+def test_a_write_the_check_does_not_confirm_answers_failed_and_keeps_the_label(
     repository: BoardForge,
     board: BoardClient,
-    unsure: forge.ForgeBodyOverwrittenError | forge.ForgeBodyNotVerifiedError,
+    unsure: (
+        forge.ForgeBodyOverwrittenError
+        | forge.ForgeBodyNotVerifiedError
+        | forge.ForgeBodyChangedError
+    ),
 ) -> None:
-    """ABRD-170."""
+    """ABRD-170, OUT-15."""
     _put_step(repository)
     repository.answer_next_write(unsure)
 
