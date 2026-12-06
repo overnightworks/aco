@@ -270,6 +270,7 @@ def test_the_schema_is_built_anew_on_every_call() -> None:
         pytest.param(option_changed(1, extra="x"), id="unknown-key-in-an-option"),
         pytest.param(ask_card(options=open_options()[:1]), id="one-option"),
         pytest.param(ask_card(options="A"), id="options-a-string"),
+        pytest.param(ask_card(options=[*open_options()[:1], "A"]), id="option-a-string"),
         pytest.param(ask_card(recording=RECORDING_DIGEST), id="recording-without-rollback"),
         pytest.param(
             ask_card(picture="<svg>" + "<!--" + "x" * 17000 + "--></svg>"), id="picture-over-budget"
