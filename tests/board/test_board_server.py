@@ -227,7 +227,7 @@ stalled_clients = []
 
 
 def test_leaves_a_handler_waiting_for_its_client():
-    with serving_many({}, request_deadline_seconds=3) as board:
+    with serving_many({}, request_deadline_seconds=1) as board:
         client = socket.create_connection((board.host, board.port))
         stalled_clients.append(client)
         client.sendall(b"GET /?t=")
@@ -236,7 +236,7 @@ def test_leaves_a_handler_waiting_for_its_client():
 
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestAssertRewriteWarning")
-def test_a_test_that_ends_with_a_handler_still_waiting_does_not_outlive_its_handler(
+def test_a_handler_still_waiting_when_its_test_ends_is_ended_with_its_test(
     pytester: pytest.Pytester,
 ) -> None:
     pytester.syspathinsert(Path(__file__).parent.parent / "support")
