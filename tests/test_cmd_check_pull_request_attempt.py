@@ -25,7 +25,7 @@ from github_fixtures import FakeForge, landed_world
 from landing_refusals import RefusalLength, refusal_observations
 from option_cards import open_option_entry
 
-from aco import workboard
+from aco import forge_records
 from aco.body import ItemKind
 
 pytestmark = pytest.mark.integration
@@ -131,8 +131,8 @@ def test_land_refuses_to_close_a_running_parent_before_the_merge_and_the_claim_s
 ) -> None:
     """Spec: LANDCMD-09, LAND-97 -- exit 2 with the refusal line cut to 200 characters, nothing
     merged, closed or released."""
-    parent = workboard.ParentIssue(
-        workboard.IssueReference(REPOSITORY, PARENT_ISSUE),
+    parent = forge_records.ParentIssue(
+        forge_records.IssueReference(REPOSITORY, PARENT_ISSUE),
         complete_contract("Dispatch slice 4.", attempt=OPEN_TABLE),
         ItemKind.CONTAINER,
     )
@@ -140,7 +140,7 @@ def test_land_refuses_to_close_a_running_parent_before_the_merge_and_the_claim_s
     def arrange(client: FakeForge, _head: str) -> None:
         client.parents[72] = parent
         client.children[PARENT_ISSUE] = tuple(
-            workboard.ChildItem(number, workboard.ChildState.OPEN, "Child")
+            forge_records.ChildItem(number, forge_records.ChildState.OPEN, "Child")
             for number in open_children
         )
 

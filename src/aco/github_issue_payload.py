@@ -6,7 +6,7 @@ import re
 from collections.abc import Iterable
 from typing import TypeIs
 
-from . import forge, protocol, workboard
+from . import forge, forge_records, protocol
 from .body import ItemKind
 
 # The organization's native issue types: casefolded so an org's own casing of
@@ -30,7 +30,7 @@ _PARENT_ISSUE_URL = re.compile(
 )
 
 
-def parent_reference(value: object) -> workboard.IssueReference | None:
+def parent_reference(value: object) -> forge_records.IssueReference | None:
     """The issue a row's `parent_issue_url` names; GitHub leaves the field out of a parentless
     row, and the `--jq` filters send that as `null`."""
     if value is None:
@@ -38,7 +38,7 @@ def parent_reference(value: object) -> workboard.IssueReference | None:
     match = _PARENT_ISSUE_URL.fullmatch(value) if isinstance(value, str) else None
     if match is None:
         raise forge.ForgeMalformedResponseError("GitHub returned a malformed parent issue url")
-    return workboard.IssueReference(match["repository"], int(match["number"]))
+    return forge_records.IssueReference(match["repository"], int(match["number"]))
 
 
 def is_member(association: object) -> bool:
@@ -106,7 +106,7 @@ BOARD_ISSUE_JQ = f".[] | {_BOARD_ISSUE_FIELDS}}}"
 LABELLED_ISSUE_JQ = f'.[] | {_BOARD_ISSUE_FIELDS},isOpen:(.state == "open")}}'
 
 
-def board_issues(values: Iterable[object]) -> tuple[workboard.Issue, ...]:
+def board_issues(values: Iterable[object]) -> tuple[forge_records.Issue, ...]:
     """The issues among `values` read by `BOARD_ISSUE_JQ`, pull requests left out."""
     return tuple(
         board_issue(value)
@@ -115,7 +115,7 @@ def board_issues(values: Iterable[object]) -> tuple[workboard.Issue, ...]:
     )
 
 
-def board_issue(value: object) -> workboard.Issue:
+def board_issue(value: object) -> forge_records.Issue:
     if not isinstance(value, dict):
         raise forge.ForgeMalformedResponseError("GitHub returned a malformed board issue")
     number = value.get("number")
@@ -144,7 +144,7 @@ def board_issue(value: object) -> workboard.Issue:
         or not _is_count(open_dependents)
     ):
         raise forge.ForgeMalformedResponseError("GitHub returned a malformed board issue")
-    return workboard.Issue(
+    return forge_records.Issue(
         number,
         title,
         tuple(labels),
@@ -224,5 +224,5 @@ def require_label(raw: str, label: str) -> None:
         raise forge.ForgeMalformedResponseError("GitHub returned invalid label JSON") from error
     entries = listed if isinstance(listed, list) else []
     names = [entry.get("name") for entry in entries if isinstance(entry, dict)]
-    if not workboard.has_label(tuple(name for name in names if isinstance(name, str)), label):
+    if not forge_records.has_label(tuple(name for name in names if isinstance(name, str)), label):
         raise forge.ForgeMalformedResponseError(f"GitHub did not set the label {label}")

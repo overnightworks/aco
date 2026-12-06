@@ -12,7 +12,7 @@ file's own name into its id and number.
 
 This module sits below `workboard.py` and `body.py` in the Layers contract
 (`items` may import `body`, never `workboard`, and never the reverse of either).
-`state_board.py`, the adapter that assembles `workboard.Issue`/`IssueDependency`/
+`state_board.py`, the adapter that assembles `forge_records.Issue`/`IssueDependency`/
 `ChildItem`/`ParentIssue` from several `ItemRecord`s at once, sits above all
 three.
 """
@@ -60,7 +60,7 @@ class ItemRecord:
     `number` is read from the item's file name, never a block key: the id's hex suffix read as an
     integer -- deterministic,
     reversible, and never a counter -- so this record fits
-    `workboard.Issue.number` and every other port type keyed by `int` without
+    `forge_records.Issue.number` and every other port type keyed by `int` without
     widening them. The id itself has exactly one owner, the file name
     (`state_board.py` keys its items by it); this record never carries a
     second copy.
@@ -93,7 +93,7 @@ def open_dependents(records: Iterable[ItemRecord], item_id: str) -> int:
 
 def item_number(item_id: str) -> int:
     """`item_id`'s hex suffix, read as an integer -- the value every port
-    type keyed by `int` (`workboard.Issue.number`, `workboard.IssueReference.number`,
+    type keyed by `int` (`forge_records.Issue.number`, `forge_records.IssueReference.number`,
     ...) uses for a state-ref item. Raises `MalformedStateTreeError` for
     anything that is not a well-formed `aco-` id: called only for an item
     file's own name (`parse_item_record`'s `number` field below), never for

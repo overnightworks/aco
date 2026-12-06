@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from . import body, expectation_grammar, expectations, protocol, workboard
+from . import body, expectation_grammar, expectations, forge_records, protocol, workboard
 from .card_rules import ASKED_BY
 
 
@@ -45,7 +45,7 @@ def _order(row: Row) -> tuple[int, int, int]:
     return (1, 0, -row.number)
 
 
-def rows(issues: Iterable[workboard.Issue], *, storage: body.Storage) -> tuple[Row, ...]:
+def rows(issues: Iterable[forge_records.Issue], *, storage: body.Storage) -> tuple[Row, ...]:
     """Every readable item among `issues` that carries at least one `[[expectation]]`
     line, fully ruled ones included, in RUL-03's order. An unreadable item is
     skipped before any parse. `storage` is forwarded to `body.parse_body` and

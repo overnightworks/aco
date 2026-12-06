@@ -11,7 +11,7 @@ from functools import partial
 from pathlib import Path
 from typing import NoReturn
 
-from . import board_priority, items, protocol, recurring_audit
+from . import board_priority, forge_records, items, protocol, recurring_audit
 from .board_caller import EffectiveCaller, effective_callers
 
 # The body-block codec: parsed, validated, and rendered in `body.py`, one layer
@@ -45,6 +45,20 @@ from .container_verdict import (
     UnprintableRowVerdict,
     childless_container_verdict,
     verdict_if_childless,
+)
+from .forge_records import (
+    ChildItem,
+    ChildList,
+    ForeignChild,
+    Issue,
+    IssueDependency,
+    IssueReference,
+    ParentIssue,
+    PullRequest,
+    dependency_freed_on,
+    has_label,
+    local_children,
+    open_dependency_blockers,
 )
 from .item_attempt import OUTCOME_MISSING, AttemptStage
 from .item_wait import active_wait_text, waits_on_operator
@@ -134,85 +148,6 @@ _SLICE_TITLE_VON_PATTERN = re.compile(
 
 
 @dataclass(frozen=True)
-class Issue:
-    number: int
-    title: str
-    labels: tuple[str, ...]
-    body: str
-    created_at: str
-    updated_at: str
-    kind: ItemKind | None = None
-    children_closed: int | None = None
-    children_total: int | None = None
-    blocked_by_count: int = 0
-    # Open items in any repository that name this one as a blocker, filled by each store.
-    open_dependents: int = 0
-    # Whether a writer of the repository wrote it; a store that does not say counts as no member's.
-    author_is_member: bool = False
-    # Why the store could not read this item at all: the board names this defect instead of
-    # parsing `body`, and the item's other fields are only what could still be read.
-    unreadable: ContractDefect | None = None
-    parent: IssueReference | None = None
-    is_open: bool = True
-
-    @property
-    def has_open_child(self) -> bool:
-        """Whether the forge's own child summary counts an open child."""
-        return self.children_total is not None and self.children_closed != self.children_total
-
-
-class BlockerState(StrEnum):
-    """The state of one `blocked_by` dependency GitHub returns for an item."""
-
-    OPEN = "open"
-    CLOSED = "closed"
-
-
-class ChildState(StrEnum):
-    """The two states a sub-issue can be in.
-
-    Its own enum, not the dependency relation's `BlockerState`: the two are
-    separate port operations with separate response shapes, and the adapter
-    fails loud on any state string it does not recognize -- which is exactly
-    what the parent's open-children reading has always required, since an
-    unrecognized state must never make a parent look childless.
-    """
-
-    OPEN = "open"
-    CLOSED = "closed"
-
-
-@dataclass(frozen=True)
-class ChildItem:
-    """One sub-issue, as the port returns it and as the board shows it.
-
-    `blocked_by` is empty at the port boundary -- the adapter cannot know it -- and `build_board`
-    fills it for open children from the dependencies it already read, with no extra request.
-    """
-
-    number: int
-    state: ChildState
-    title: str
-    blocked_by: tuple[IssueReference, ...] = ()
-
-
-@dataclass(frozen=True)
-class ForeignChild:
-    """One sub-issue recorded in another repository: it counts toward its container's
-    progress and keeps it open, but this repository can neither list, rank nor claim it."""
-
-    reference: IssueReference
-    state: ChildState
-
-
-ChildList = tuple[ChildItem | ForeignChild, ...]
-
-
-def local_children(children: ChildList) -> tuple[ChildItem, ...]:
-    return tuple(child for child in children if isinstance(child, ChildItem))
-
-
-@dataclass(frozen=True)
 class ContainerProgress:
     closed: int
     total: int
@@ -222,36 +157,6 @@ class ContainerProgress:
     @property
     def open_count(self) -> int:
         return len(self.open_children) + len(self.foreign_children)
-
-
-@dataclass(frozen=True)
-class PullRequest:
-    number: int
-    title: str
-    body: str
-    head_ref_name: str
-    merged_at: str | None = None
-
-
-@dataclass(frozen=True)
-class IssueReference:
-    """One issue, always qualified: a same-repository `#n` is resolved at parse time."""
-
-    repository: str
-    number: int
-
-    def __str__(self) -> str:
-        return f"{self.repository}#{self.number}"
-
-
-@dataclass(frozen=True)
-class IssueDependency:
-    """One `blocked_by` relation GitHub itself records for an issue -- same- or foreign-repository,
-    open or closed. The board reads these, not a `Blocked by:` section."""
-
-    reference: IssueReference
-    state: BlockerState
-    closed_at: datetime | None = None
 
 
 def open_blocker_label(
@@ -265,25 +170,6 @@ def open_blocker_label(
     if reference.repository != repository:
         return str(reference)
     return item_label(reference.number, storage)
-
-
-def _blocker_sort_key(reference: IssueReference, repository: str) -> tuple[int, str, int]:
-    """Local references first, ascending by number; foreign references after them, ascending
-    by `(repository, number)` -- read off the typed reference, never re-parsed from a label."""
-    return (0 if reference.repository == repository else 1, reference.repository, reference.number)
-
-
-@dataclass(frozen=True)
-class ParentIssue:
-    """The issue GitHub records as an item's parent through its sub-issue relation."""
-
-    reference: IssueReference
-    body: str
-    kind: ItemKind | None = None
-
-    def sits_in(self, repository: str) -> bool:
-        """Whether the parent lives in `repository`; another repository closes it itself."""
-        return self.reference.repository == repository
 
 
 class NoItemKind(StrEnum):
@@ -1102,7 +988,11 @@ def declared_work_item_merges(
         ):
             continue
         number = classification.item.number
-        merged = None if pull_request.merged_at is None else _timestamp(pull_request.merged_at)
+        merged = (
+            None
+            if pull_request.merged_at is None
+            else forge_records.board_timestamp(pull_request.merged_at)
+        )
         earlier = merges.get(number, merged)
         merges[number] = None if earlier is None or merged is None else max(earlier, merged)
     return merges
@@ -1160,34 +1050,6 @@ def _references(text: str) -> frozenset[int]:
     return frozenset(int(number) for number in REFERENCE_PATTERN.findall(text))
 
 
-def open_dependency_blockers(
-    dependencies: tuple[IssueDependency, ...], repository: str
-) -> tuple[IssueReference, ...]:
-    """An item's `open_blockers`: every open `blocked_by`
-    dependency GitHub records for it, same- or foreign-repository, issue or
-    pull request alike."""
-    references = (
-        dependency.reference for dependency in dependencies if dependency.state is BlockerState.OPEN
-    )
-    return tuple(sorted(references, key=lambda reference: _blocker_sort_key(reference, repository)))
-
-
-def dependency_freed_on(
-    dependencies: tuple[IssueDependency, ...], repository: str
-) -> datetime | None:
-    """An item's `freed_on`: only same-repository dependencies can free an item -- a foreign one,
-    open or closed, is dropped here and never blocks it on its own repository being unreachable."""
-    local = tuple(
-        dependency for dependency in dependencies if dependency.reference.repository == repository
-    )
-    if not local or any(dependency.state is not BlockerState.CLOSED for dependency in local):
-        return None
-    return max(
-        (dependency.closed_at for dependency in local if dependency.closed_at is not None),
-        default=None,
-    )
-
-
 def _floored_claim_minutes(age: timedelta) -> int:
     return max(0, int(age.total_seconds())) // 60
 
@@ -1201,18 +1063,8 @@ def claim_is_old(age: timedelta) -> bool:
     return age > CLAIM_OLD_AFTER
 
 
-def _timestamp(value: str) -> datetime:
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError as error:
-        raise protocol.ClaimError("GitHub returned a malformed board timestamp") from error
-    if parsed.tzinfo is None:
-        raise protocol.ClaimError("GitHub returned a malformed board timestamp")
-    return parsed.astimezone(UTC)
-
-
 def oldest_created_at(issues: tuple[Issue, ...]) -> datetime | None:
-    return min((_timestamp(issue.created_at) for issue in issues), default=None)
+    return min((forge_records.board_timestamp(issue.created_at) for issue in issues), default=None)
 
 
 def _single_concrete_next(value: str | None) -> bool:
@@ -1230,10 +1082,6 @@ def _claim_by_issue(
         for claim in claims
         if isinstance(claim.identity, protocol.IssueIdentity)
     }
-
-
-def has_label(labels: tuple[str, ...], label: str) -> bool:
-    return any(item.casefold() == label.casefold() for item in labels)
 
 
 def _associated_issues(pull_requests: tuple[PullRequest, ...], repository: str) -> frozenset[int]:
@@ -1296,7 +1144,7 @@ def _merged_at(pull_request: PullRequest) -> datetime:
     listing it does not honor, not a shape this function ever papers over."""
     if pull_request.merged_at is None:
         raise protocol.ClaimError("a recently-merged pull request carries no merge date")
-    return _timestamp(pull_request.merged_at)
+    return forge_records.board_timestamp(pull_request.merged_at)
 
 
 def _pull_request_landing_rows(
@@ -1473,10 +1321,6 @@ def _board_score(stage: Stage, unblocks_count: int, single_next: bool) -> int:
     return score
 
 
-def _open_children(children: ChildList) -> ChildList:
-    return tuple(child for child in children if child.state is ChildState.OPEN)
-
-
 def _container_progress(
     issue: Issue,
     children: Mapping[int, ChildList],
@@ -1498,7 +1342,7 @@ def _container_progress(
     ):
         return None
     listed = children.get(issue.number, ())
-    open_listed = _open_children(listed)
+    open_listed = forge_records.open_children(listed)
     open_children = tuple(
         replace(item, blocked_by=blockers.get(item.number, ()))
         for item in local_children(open_listed)
@@ -1618,8 +1462,8 @@ def _board_item(
         freed_on=freed_at,
         freed_days=(None if freed_at is None else max(0, (observed_at - freed_at).days)),
         stage=stage,
-        age_days=max(0, (observed_at - _timestamp(issue.created_at)).days),
-        idle_days=max(0, (observed_at - _timestamp(issue.updated_at)).days),
+        age_days=max(0, (observed_at - forge_records.board_timestamp(issue.created_at)).days),
+        idle_days=max(0, (observed_at - forge_records.board_timestamp(issue.updated_at)).days),
         active_claim=active_claim,
         claim_age=claim_age,
         claim_old=claim_old,
@@ -2067,7 +1911,7 @@ def closable_container_number(
     """
     if parent.kind is not ItemKind.CONTAINER:
         return None
-    if _open_children(children):
+    if forge_records.open_children(children):
         return None
     parsed = parse_body(parent.body, storage=storage)
     if parsed.read_state is not BodyReadState.VALID:
@@ -2441,34 +2285,6 @@ def next_action_item(action: NextAction) -> BoardItem:
     plain claim target for `WorkItemAction`, the container itself for
     `CutSliceAction`/`CloseContainerAction`."""
     return action.item if isinstance(action, WorkItemAction) else action.container
-
-
-def freed_item_numbers(
-    dependencies: Mapping[int, tuple[IssueDependency, ...]],
-    landed: IssueReference,
-) -> tuple[int, ...]:
-    """Open items whose last open blocker was `landed`: every
-    local `blocked_by` dependency of the item is now closed, `landed` was
-    one of them, and nothing else -- local or foreign -- still blocks it.
-    Reuses `open_dependency_blockers`/`dependency_freed_on`,
-    the same per-item blocker facts `cmd_check._issue_check`'s own refusal already
-    reads, rather than re-deriving them from `Board`'s aggregate fields:
-    those only ever describe the *currently* open issues, so a landed
-    item's own `blocked_by` reference disappears from them the moment it
-    closes -- exactly the fact this needs to name who it freed. `dependencies`
-    comes from `cmd_release._release_landing`'s one relations read, shared with
-    `board_read.build_board`, rather than a second one over the same candidates.
-    """
-    repository = landed.repository
-    freed: list[int] = []
-    for number, local in dependencies.items():
-        if dependency_freed_on(local, repository) is None:
-            continue
-        if open_dependency_blockers(local, repository):
-            continue
-        if landed in {dependency.reference for dependency in local}:
-            freed.append(number)
-    return tuple(sorted(freed))
 
 
 def release_freed_line(freed: tuple[int, ...], storage: Storage) -> str:

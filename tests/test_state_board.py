@@ -72,6 +72,7 @@ from aco import (
     checkout,
     cmd_cut,
     forge,
+    forge_records,
     items,
     process,
     protocol,
@@ -93,9 +94,9 @@ from aco.body import (
     render_block,
 )
 from aco.cmd_board import board_payload
+from aco.forge_records import BlockerState, IssueDependency, IssueReference
 from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
 from aco.state_board import ItemWriter, StateRefBoard
-from aco.workboard import BlockerState, IssueDependency, IssueReference
 
 pytestmark = pytest.mark.integration
 
@@ -190,7 +191,7 @@ CONTAINER_BODY = _github_body(_CONTAINER_PROJECTION)
 CHILD_A_BODY = _github_body(_CHILD_A_PROJECTION)
 CHILD_B_BODY = _github_body(_CHILD_B_PROJECTION)
 
-CONTAINER_ISSUE = workboard.Issue(
+CONTAINER_ISSUE = forge_records.Issue(
     CONTAINER_NUMBER,
     "Epic",
     (),
@@ -201,7 +202,7 @@ CONTAINER_ISSUE = workboard.Issue(
     children_closed=0,
     children_total=2,
 )
-CHILD_A_ISSUE = workboard.Issue(
+CHILD_A_ISSUE = forge_records.Issue(
     CHILD_A_NUMBER,
     "Slice A",
     (),
@@ -211,7 +212,7 @@ CHILD_A_ISSUE = workboard.Issue(
     ItemKind.TASK,
     open_dependents=1,
 )
-CHILD_B_ISSUE = workboard.Issue(
+CHILD_B_ISSUE = forge_records.Issue(
     CHILD_B_NUMBER,
     "Slice B",
     (),
@@ -222,10 +223,10 @@ CHILD_B_ISSUE = workboard.Issue(
     blocked_by_count=1,
 )
 GITHUB_ISSUES = (CONTAINER_ISSUE, CHILD_A_ISSUE, CHILD_B_ISSUE)
-GITHUB_CHILDREN: dict[int, workboard.ChildList] = {
+GITHUB_CHILDREN: dict[int, forge_records.ChildList] = {
     CONTAINER_NUMBER: (
-        workboard.ChildItem(CHILD_A_NUMBER, workboard.ChildState.OPEN, "Slice A"),
-        workboard.ChildItem(CHILD_B_NUMBER, workboard.ChildState.OPEN, "Slice B"),
+        forge_records.ChildItem(CHILD_A_NUMBER, forge_records.ChildState.OPEN, "Slice A"),
+        forge_records.ChildItem(CHILD_B_NUMBER, forge_records.ChildState.OPEN, "Slice B"),
     )
 }
 GITHUB_DEPENDENCIES = {
@@ -613,7 +614,7 @@ def _decoded_record(body: str, item_id: str) -> items.ItemRecord:
 
 
 def _child_numbers(board: forge.BoardSource, number: int) -> set[int]:
-    children = workboard.local_children(forge.item_relations(board, number).children)
+    children = forge_records.local_children(forge.item_relations(board, number).children)
     return {child.number for child in children}
 
 
@@ -668,7 +669,7 @@ def state_ref_board(bare_remote: Path, worktree: Path) -> StateRefBoard:
     return _fetch_state_ref_board(bare_remote, worktree)
 
 
-def _github_fake(*, open_pull_requests: tuple[workboard.PullRequest, ...] = ()) -> FakeForge:
+def _github_fake(*, open_pull_requests: tuple[forge_records.PullRequest, ...] = ()) -> FakeForge:
     return FakeForge(
         board_issues=GITHUB_ISSUES,
         board_open_pull_requests=open_pull_requests,
@@ -804,7 +805,7 @@ class TestMalformedItem:
         assert container is not None
         assert container.has_open_child
         assert forge.item_relations(adapter, CONTAINER_NUMBER).children == (
-            workboard.ChildItem(MALFORMED_NUMBER, workboard.ChildState.OPEN, MALFORMED_ID),
+            forge_records.ChildItem(MALFORMED_NUMBER, forge_records.ChildState.OPEN, MALFORMED_ID),
         )
 
     @pytest.mark.parametrize(
@@ -1077,7 +1078,7 @@ class TestStateRefBoardAgainstARealStateTree:
         # `.body` deliberately differs between the two adapters (one carries
         # a `[record]` table, the other never does); every other field --
         # what actually drives `board`/`next` -- must still agree exactly.
-        def _identity_fields(issue: workboard.Issue) -> tuple[object, ...]:
+        def _identity_fields(issue: forge_records.Issue) -> tuple[object, ...]:
             return (
                 issue.number,
                 issue.title,
@@ -1168,7 +1169,7 @@ LIVE_CLAIM = protocol.ActiveClaim(
 # whose head matches the claim's branch. `state-ref` never sees this PR --
 # it cannot list pull requests at all -- and must still reach the identical
 # rendered stage from the claim alone.
-LIVE_CLAIM_OPEN_PULL_REQUEST = workboard.PullRequest(
+LIVE_CLAIM_OPEN_PULL_REQUEST = forge_records.PullRequest(
     number=9001, title="", body="", head_ref_name=LIVE_CLAIM.branch
 )
 

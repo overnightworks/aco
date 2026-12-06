@@ -14,7 +14,7 @@ from board_fixtures import (
     store_claim_from_request,
 )
 
-from aco import workboard
+from aco import forge_records, workboard
 from aco.body import ItemKind
 from aco.workboard import BoardConfig
 
@@ -106,7 +106,7 @@ def _waiting_container_board(
     wait: Mapping[str, object], rows: list[dict[str, object]]
 ) -> workboard.Board:
     contract = complete_contract("Cut it.", slice=rows, wait={**wait, "since": date(2026, 11, 1)})
-    issue = workboard.Issue(
+    issue = forge_records.Issue(
         NUMBER,
         "Held epic",
         (),
@@ -135,7 +135,7 @@ def test_a_container_with_a_wait_and_an_uncut_row_is_never_cut(
 def test_a_container_with_an_open_blocker_and_an_uncut_row_is_never_cut() -> None:
     """NEXT-69."""
     contract = complete_contract("Cut it.", slice=slice_entries("Scheibe A"))
-    issue = workboard.Issue(
+    issue = forge_records.Issue(
         NUMBER,
         "Blocked epic",
         (),

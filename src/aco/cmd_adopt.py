@@ -14,6 +14,7 @@ from . import (
     checkout,
     cmd_claim,
     forge,
+    forge_records,
     github_body_write,
     policy,
     protocol,
@@ -304,7 +305,7 @@ def _refuse_unless_declared(main: RunContext, detail: forge.Landing, item: int) 
     if isinstance(declared, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{detail.number} {declared.message}")
     wanted = workboard.WorkItemClassification(
-        workboard.IssueReference(main.forge.repository.path, item)
+        forge_records.IssueReference(main.forge.repository.path, item)
     )
     if declared != wanted:
         raise protocol.ClaimUnavailableError(

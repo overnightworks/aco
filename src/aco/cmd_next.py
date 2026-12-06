@@ -11,6 +11,7 @@ from . import (
     body,
     checkout,
     expectations,
+    forge_records,
     next_digest,
     policy,
     protocol,
@@ -540,7 +541,7 @@ def _next_action_container_number(action: workboard.NextAction | None) -> int | 
 
 
 def _with_head(
-    issues: Iterable[workboard.Issue], storage: body.Storage
+    issues: Iterable[forge_records.Issue], storage: body.Storage
 ) -> tuple[tuple[int, tuple[int, ...]], ...]:
     """Each open item with an option line sent back to its head, with that
     line's indexes, in board order."""

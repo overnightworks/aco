@@ -32,6 +32,7 @@ from option_cards import card, card_body, open_option_entry
 from aco import (
     body,
     forge,
+    forge_records,
     inbox,
     item_step,
     lane_measure,
@@ -264,7 +265,7 @@ def _step_issue(
     body_text: str | None = None,
     wait: dict[str, object] | None = None,
     author_is_member: bool = True,
-) -> workboard.Issue:
+) -> forge_records.Issue:
     operator_wait = (
         {"operator": "Do the thing.", "since": date(2026, 11, 1)} if wait is None else wait
     )

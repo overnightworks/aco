@@ -26,7 +26,7 @@ from wait_fixtures import (
     waiting_card,
 )
 
-from aco import board_wait, body, cmd_wait, forge, workboard
+from aco import board_wait, body, cmd_wait, forge, forge_records
 
 HITS = 22
 FULL_READS = 4
@@ -38,7 +38,7 @@ HIT_OFFSET = 5
 READ_OFFSET = 1
 CONTAINERS = (20, 22, 24)
 BLOCKED = (30, 31, 32)
-PULL_REQUEST = workboard.PullRequest(9, "Change", "Closes #50", "branch")
+PULL_REQUEST = forge_records.PullRequest(9, "Change", "Closes #50", "branch")
 
 pytestmark = [pytest.mark.usefixtures("frozen_wait_world"), pytest.mark.integration]
 
@@ -56,8 +56,8 @@ def board_with_children_and_dependencies() -> FakeForge:
         )
         for number in CONTAINERS
     )
-    children: dict[int, workboard.ChildList] = {
-        number: (workboard.ChildItem(number + 1, workboard.ChildState.OPEN, "Child"),)
+    children: dict[int, forge_records.ChildList] = {
+        number: (forge_records.ChildItem(number + 1, forge_records.ChildState.OPEN, "Child"),)
         for number in CONTAINERS
     }
     blocked = [blocked_issue(number, "Blocked", block_dependency(ITEM)) for number in BLOCKED]

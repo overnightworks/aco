@@ -34,13 +34,14 @@ from aco import (
     body,
     cmd_land_door,
     forge,
+    forge_records,
     github,
     protocol,
     session,
     store,
-    workboard,
 )
-from aco.workboard import IssueDependency, MergeMethod
+from aco.forge_records import IssueDependency
+from aco.workboard import MergeMethod
 
 WORK_ITEM_ISSUE = 72
 LANDING_BRANCH = f"codex/issue-{WORK_ITEM_ISSUE}-claims"
@@ -105,9 +106,9 @@ def serve_forge[ServedForge: "FakeForge | github.GitHubForge"](
 
 @dataclass
 class FakeForge:
-    board_issues: tuple[workboard.Issue, ...] = ()
-    board_open_pull_requests: tuple[workboard.PullRequest, ...] = ()
-    board_merged_pull_requests: tuple[workboard.PullRequest, ...] = ()
+    board_issues: tuple[forge_records.Issue, ...] = ()
+    board_open_pull_requests: tuple[forge_records.PullRequest, ...] = ()
+    board_merged_pull_requests: tuple[forge_records.PullRequest, ...] = ()
     board_builds: int = 0
     board_dependencies: dict[int, tuple[IssueDependency, ...]] = field(default_factory=dict)
     board_reopened: dict[int, datetime] = field(default_factory=dict)
@@ -120,12 +121,12 @@ class FakeForge:
         default_factory=dict
     )
     changes_reads: list[int] = field(default_factory=list)
-    parents: dict[int, workboard.ParentIssue] = field(default_factory=dict)
-    children: dict[int, workboard.ChildList] = field(default_factory=dict)
+    parents: dict[int, forge_records.ParentIssue] = field(default_factory=dict)
+    children: dict[int, forge_records.ChildList] = field(default_factory=dict)
     closed_issues: set[int] = field(default_factory=set)
     recently_closed_issues: tuple[forge.ClosedIssue, ...] = ()
     closed_issue_cutoffs: list[datetime] = field(default_factory=list)
-    labelled_issues: dict[str, tuple[workboard.Issue, ...]] = field(default_factory=dict)
+    labelled_issues: dict[str, tuple[forge_records.Issue, ...]] = field(default_factory=dict)
     labelled_listing_error: protocol.ClaimError | None = None
     labelled_listings: list[str] = field(default_factory=list)
     landing_comments: dict[int, str] = field(default_factory=dict)
@@ -215,10 +216,10 @@ class FakeForge:
             raise protocol.ClaimError("relation POST failed (simulated)")
         self.children[parent] = (
             *self.children.get(parent, ()),
-            workboard.ChildItem(child, workboard.ChildState.OPEN, f"Child {child}"),
+            forge_records.ChildItem(child, forge_records.ChildState.OPEN, f"Child {child}"),
         )
-        self.parents[child] = workboard.ParentIssue(
-            workboard.IssueReference(self.repository.path, parent), ""
+        self.parents[child] = forge_records.ParentIssue(
+            forge_records.IssueReference(self.repository.path, parent), ""
         )
 
     def create_child(self, *, parent: int, title: str, body: str, kind: body.ItemKind) -> int:
@@ -367,7 +368,7 @@ class FakeForge:
         self.file_reads.append((path, sha))
         return self.head_list if path == Path(ahead_of_caller.LIST_PATH) else self.head_board_config
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         self._run()
         return self.board_issues
 
@@ -432,7 +433,7 @@ class FakeForge:
             raise self.default_branch_error
         return self.default_branch_name
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None:
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         self._run()
         return self.parents.get(number)
 
@@ -465,7 +466,7 @@ class FakeForge:
             if not parent.sits_in(self.repository.path)
         } - self.children.keys()
 
-    def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
+    def list_open_board_pull_requests(self) -> tuple[forge_records.PullRequest, ...]:
         self._run()
         return self.board_open_pull_requests
 
@@ -477,7 +478,7 @@ class FakeForge:
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
-    ) -> tuple[workboard.PullRequest, ...]:
+    ) -> tuple[forge_records.PullRequest, ...]:
         self._run()
         self.board_builds += 1
         return self.board_merged_pull_requests
@@ -487,7 +488,7 @@ class FakeForge:
         self.closed_issue_cutoffs.append(since)
         return self.recently_closed_issues
 
-    def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
+    def newest_labelled_issues(self, label: str) -> tuple[forge_records.Issue, ...]:
         self._run()
         self.labelled_listings.append(label)
         if self.labelled_listing_error is not None:

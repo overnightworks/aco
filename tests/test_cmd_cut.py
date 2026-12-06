@@ -12,8 +12,8 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue, containe
 from cli_fixtures import FROZEN_CLI_NOW, freeze_cli_now, real_git, run_cli, track_board_config
 from github_fixtures import FakeForge, serve_forge
 
-from aco import body, forge, workboard
-from aco.workboard import IssueReference, ParentIssue
+from aco import body, forge, forge_records
+from aco.forge_records import IssueReference, ParentIssue
 
 pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
@@ -76,7 +76,7 @@ class CutObservation:
 
 @dataclass(frozen=True)
 class CutCase:
-    issues: tuple[workboard.Issue, ...]
+    issues: tuple[forge_records.Issue, ...]
     arguments: tuple[str, ...]
     exit: int | str | None
     stdout: str
@@ -89,7 +89,7 @@ class CutCase:
     linked_children: tuple[tuple[int, int], ...] = ()
     closed_issue_cutoffs: tuple[datetime, ...] = ()
     parents: Mapping[int, ParentIssue] = field(default_factory=dict)
-    children: Mapping[int, workboard.ChildList] = field(default_factory=dict)
+    children: Mapping[int, forge_records.ChildList] = field(default_factory=dict)
     references: Mapping[int, forge.ItemReference] = field(default_factory=dict)
     recently_closed: tuple[forge.ClosedIssue, ...] = ()
     events: tuple[ForgeEvent, ...] = ()
@@ -189,7 +189,7 @@ TWIN_SEARCH_START = FROZEN_CLI_NOW - timedelta(days=30)
 def refused(
     message: str,
     reason: str,
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     arguments: tuple[str, ...],
     *,
     forge_read: bool = True,
@@ -243,7 +243,7 @@ def adopted(
     child: int,
     *,
     linked: bool,
-    issues: tuple[workboard.Issue, ...] = (),
+    issues: tuple[forge_records.Issue, ...] = (),
     arguments: tuple[str, ...] = ("--title", "Slice A"),
 ) -> CutCase:
     return replace(
@@ -272,7 +272,7 @@ def child_issue(
     parent: int = 79,
     kind: body.ItemKind | None = body.ItemKind.TASK,
     labels: tuple[str, ...] = (),
-) -> workboard.Issue:
+) -> forge_records.Issue:
     return board_issue(
         number,
         title,
@@ -283,13 +283,13 @@ def child_issue(
 
 
 def with_linked_child(
-    case: CutCase, number: int, state: workboard.ChildState, title: str = "Slice A"
+    case: CutCase, number: int, state: forge_records.ChildState, title: str = "Slice A"
 ) -> CutCase:
-    open_child = (child_issue(number, title),) if state is workboard.ChildState.OPEN else ()
+    open_child = (child_issue(number, title),) if state is forge_records.ChildState.OPEN else ()
     return replace(
         case,
         issues=(*case.issues, *open_child),
-        children={79: (workboard.ChildItem(number, state, title),)},
+        children={79: (forge_records.ChildItem(number, state, title),)},
         references={
             number: forge.ItemReference(
                 forge.ItemState(state.value), title, CHILD_BODY.format("D", ""), False
@@ -770,7 +770,7 @@ def test_cut_fills_inherits_or_refuses_the_scope(case: CutCase, cut_check: CutCh
     [
         *rendered(
             "linked-open-child",
-            with_linked_child(adopted(950, linked=False), 950, workboard.ChildState.OPEN),
+            with_linked_child(adopted(950, linked=False), 950, forge_records.ChildState.OPEN),
         ),
         *rendered(
             "orphan-of-an-interrupted-cut",
@@ -798,7 +798,7 @@ def test_cut_fills_inherits_or_refuses_the_scope(case: CutCase, cut_check: CutCh
                     {79: block_body(MINIMAL_BLOCK_TOML + "\nslice = []")},
                 ),
                 950,
-                workboard.ChildState.OPEN,
+                forge_records.ChildState.OPEN,
                 "Slice B",
             ),
         ),
@@ -813,7 +813,7 @@ def test_cut_fills_inherits_or_refuses_the_scope(case: CutCase, cut_check: CutCh
                     ("--title", "Slice A"),
                 ),
                 950,
-                workboard.ChildState.CLOSED,
+                forge_records.ChildState.CLOSED,
             ),
         ),
         *rendered(
@@ -827,7 +827,7 @@ def test_cut_fills_inherits_or_refuses_the_scope(case: CutCase, cut_check: CutCh
                     ("--title", "Slice A"),
                 ),
                 950,
-                workboard.ChildState.OPEN,
+                forge_records.ChildState.OPEN,
             ),
         ),
     ],
@@ -839,7 +839,7 @@ def test_cut_adopts_the_open_child_instead_of_creating_one(
     cut_check(case)
 
 
-def created_beside(issue: workboard.Issue) -> CutCase:
+def created_beside(issue: forge_records.Issue) -> CutCase:
     case = cut(
         ONE_ROW,
         ("--title", "Slice A", "--not-a-twin"),

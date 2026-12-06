@@ -12,6 +12,7 @@ from . import (
     checkout,
     claim_overlap,
     forge,
+    forge_records,
     protocol,
     refusal_text,
     wide_scope,
@@ -378,12 +379,12 @@ class _ParentRequirement:
     and a refusal to close it holds whether or not this is the last child.
     """
 
-    reference: workboard.IssueReference
+    reference: forge_records.IssueReference
     verdict: ChildlessContainerVerdict
     last_child: bool
 
 
-def _parent_body_finding(reference: workboard.IssueReference, parsed: body.ParsedBody) -> str:
+def _parent_body_finding(reference: forge_records.IssueReference, parsed: body.ParsedBody) -> str:
     """Why a malformed parent body refuses the last-child rule before its
     `Next` line is ever consulted."""
     defect = parsed.contract.defects[0]
@@ -391,7 +392,7 @@ def _parent_body_finding(reference: workboard.IssueReference, parsed: body.Parse
 
 
 def _parent_reference_defect(
-    parent: workboard.ParentIssue,
+    parent: forge_records.ParentIssue,
 ) -> workboard.ClassificationDefect | None:
     """Whether the same-repository parent is even a container --
     checked before its body is read at all."""
@@ -406,7 +407,7 @@ def _parent_reference_defect(
 
 def _parent_requirement(
     context: LandingCheckContext,
-    item: workboard.IssueReference,
+    item: forge_records.IssueReference,
 ) -> _ParentRequirement | workboard.ClassificationDefect | None:
     """The parent's demand, read from GitHub's sub-issue relation and its
     body under the repository's own pin.
@@ -429,8 +430,8 @@ def _parent_requirement(
     remaining = tuple(
         child
         for child in forge.item_relations(context.client, parent.reference.number).children
-        if child.state is workboard.ChildState.OPEN
-        and (isinstance(child, workboard.ForeignChild) or child.number != item.number)
+        if child.state is forge_records.ChildState.OPEN
+        and (isinstance(child, forge_records.ForeignChild) or child.number != item.number)
     )
     verdict = childless_container_verdict(parsed_parent)
     if not remaining:
@@ -445,7 +446,7 @@ def _parent_requirement(
 
 
 def _parent_closing_defect(
-    closing: frozenset[workboard.IssueReference],
+    closing: frozenset[forge_records.IssueReference],
     requirement: _ParentRequirement | None,
 ) -> workboard.ClassificationDefect | None:
     """Whether closing the parent, or leaving it open, contradicts its body (LAND-21, LAND-79,
@@ -473,7 +474,7 @@ def _parent_closing_defect(
 def _closing_defect(
     detail: forge.Landing,
     repository: str,
-    item: workboard.IssueReference,
+    item: forge_records.IssueReference,
     requirement: _ParentRequirement | None,
 ) -> workboard.ClassificationDefect | None:
     """Which issues this landing must close, and that it closes nothing else."""
@@ -501,7 +502,7 @@ def _work_item_defect(
     context: LandingCheckContext,
     claims: tuple[protocol.ActiveClaim, ...],
     detail: forge.Landing,
-    item: workboard.IssueReference,
+    item: forge_records.IssueReference,
     listing: Callable[[], workboard.ClassificationDefect | frozenset[str]],
 ) -> workboard.ClassificationDefect | LandingScope:
     """Why this repository does not accept `item` as the landing pull request's work item,

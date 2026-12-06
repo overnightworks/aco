@@ -16,6 +16,7 @@ from . import (
     decide,
     expectation_grammar,
     forge,
+    forge_records,
     protocol,
     report,
     state_board,
@@ -271,7 +272,7 @@ def _replace_whole_body(
             )
         client = context.forge_writer
         reference = board_read.item_or_refuse(client, number, command="item edit", storage=storage)
-        if unless_idea and not workboard.has_label(reference.labels, context.config.idea_label):
+        if unless_idea and not forge_records.has_label(reference.labels, context.config.idea_label):
             raise _BodyInvalidError(unless_idea)
         current = reference.body or ""
         decide.require_current(

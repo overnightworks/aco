@@ -10,7 +10,7 @@ from github_fixtures import FakeForge, serve_forge
 from option_card_world import returned_today
 from option_cards import RETURNED_ON, YES_NO_LINE, card, card_body, item_body
 
-from aco import workboard
+from aco import forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.integration
 NOT_RETURNED_LINE = card()
 
 
-def serve_board(monkeypatch: pytest.MonkeyPatch, *issues: workboard.Issue) -> None:
+def serve_board(monkeypatch: pytest.MonkeyPatch, *issues: forge_records.Issue) -> None:
     freeze_cli_now(monkeypatch)
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
 

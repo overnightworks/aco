@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 from board_fixtures import board_issue
 
-from aco import board_read, board_wait, forge, item_wait, workboard
+from aco import board_read, board_wait, forge, forge_records, item_wait
 
 pytestmark = pytest.mark.integration
 
@@ -190,11 +190,11 @@ def test_the_forge_is_asked_about_the_repository_then_each_foreign_blocker() -> 
 
 FIRST = board_issue(1, "First", "Body of the first.")
 SECOND = board_issue(2, "Second", "Body of the second.")
-PULL_REQUEST = workboard.PullRequest(9, "Change", "Closes #1", "branch")
+PULL_REQUEST = forge_records.PullRequest(9, "Change", "Closes #1", "branch")
 
 
 def listing(
-    *issues: workboard.Issue, pull_requests: tuple[workboard.PullRequest, ...] = ()
+    *issues: forge_records.Issue, pull_requests: tuple[forge_records.PullRequest, ...] = ()
 ) -> board_read.OpenListings:
     return board_read.OpenListings(issues, pull_requests)
 

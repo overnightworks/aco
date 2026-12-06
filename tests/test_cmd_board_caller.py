@@ -16,7 +16,7 @@ from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
 
-from aco import items, workboard
+from aco import forge_records, items
 from aco.body import ItemKind
 
 pytestmark = pytest.mark.integration
@@ -65,7 +65,7 @@ def _forge_of_every_case() -> FakeForge:
         board_issue(40, "Task 40", typed_body("Ship 40.", None), kind=ItemKind.TASK),
         board_issue(42, "Task 42", typed_body("Ship 42.", None), kind=ItemKind.TASK),
     )
-    landing = workboard.PullRequest(
+    landing = forge_records.PullRequest(
         900,
         "Lands it",
         f"Work-Item: #{LANDED_ITEM}\n\nCloses #{LANDED_ITEM}",

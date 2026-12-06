@@ -17,7 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
-from . import workboard
+from . import forge_records, workboard
 from .body import ItemKind, Storage
 from .protocol import ClaimError, terminal_text
 
@@ -529,10 +529,10 @@ class ItemRelations:
     alone never meets it (the state-ref adapter does) and no reader of the blockers sees an
     empty list in its place; a malformed forge answer refuses the whole read."""
 
-    _blockers: tuple[workboard.IssueDependency, ...] | ClaimError = ()
-    children: workboard.ChildList = ()
+    _blockers: tuple[forge_records.IssueDependency, ...] | ClaimError = ()
+    children: forge_records.ChildList = ()
 
-    def blockers(self) -> tuple[workboard.IssueDependency, ...]:
+    def blockers(self) -> tuple[forge_records.IssueDependency, ...]:
         if isinstance(self._blockers, ClaimError):
             raise self._blockers
         return self._blockers
@@ -562,13 +562,13 @@ class BoardSource(Protocol):
         cannot has no landed signal for a board row."""
         ...
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]: ...
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]: ...
 
-    def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]: ...
+    def list_open_board_pull_requests(self) -> tuple[forge_records.PullRequest, ...]: ...
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
-    ) -> tuple[workboard.PullRequest, ...]: ...
+    ) -> tuple[forge_records.PullRequest, ...]: ...
 
     def board_relations(self, numbers: Iterable[int]) -> Mapping[int, ItemRelations]:
         """The blockers and sub-issues of each of `numbers`; every number is answered, none
@@ -594,7 +594,7 @@ class ForgeReader(BoardSource, Protocol):
 
     def pull_request_changes(self, detail: Landing) -> PullRequestChanges: ...
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None: ...
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None: ...
 
     def default_branch(self) -> str: ...
 
@@ -608,7 +608,7 @@ class ForgeReader(BoardSource, Protocol):
         the closed half of the twin search."""
         ...
 
-    def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
+    def newest_labelled_issues(self, label: str) -> tuple[forge_records.Issue, ...]:
         """The newest issues carrying `label`, open or closed, newest first, never a
         pull request; one page of them, the newest hundred under `github`. Each carries its
         open state (`is_open`), which `recurring_audit`'s verdict reads."""

@@ -11,7 +11,7 @@ from cli_fixtures import freeze_cli_now
 from github_fixtures import FakeForge, serve_forge
 from option_cards import group_body
 
-from aco import cmd_wait, forge, github, workboard
+from aco import cmd_wait, forge, forge_records, github
 
 MAXIMUM_PAUSES = 2000
 ITEM = 7
@@ -102,16 +102,16 @@ def open_reference(raw: str, *, is_landing: bool = False) -> forge.ItemReference
     return forge.ItemReference(forge.ItemState.OPEN, "Karte", raw, is_landing)
 
 
-def card_issue(raw: str) -> workboard.Issue:
+def card_issue(raw: str) -> forge_records.Issue:
     """Item 7 holding open cards in a body that waits on the operator."""
     return board_issue(ITEM, "Karte", raw)
 
 
-def waiting_card() -> workboard.Issue:
+def waiting_card() -> forge_records.Issue:
     return card_issue(holding_for_the_operator(group_body()))
 
 
-def free_item() -> workboard.Issue:
+def free_item() -> forge_records.Issue:
     return board_issue(OTHER_ITEM, "Alpha", complete_contract(f"Claim #{OTHER_ITEM}."))
 
 

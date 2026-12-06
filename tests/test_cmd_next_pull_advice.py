@@ -18,8 +18,8 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, assert_github_world, serve_forge
 from store_fixtures import publish_claims_from_a_second_clone
 
-from aco import body, forge, store, workboard
-from aco.workboard import ChildItem, ChildState, Issue
+from aco import body, forge, forge_records, store
+from aco.forge_records import ChildItem, ChildState, Issue
 
 pytestmark = pytest.mark.integration
 
@@ -115,8 +115,8 @@ def nested_container(contract: str) -> Issue:
 
 
 def serve_nested_container(monkeypatch: pytest.MonkeyPatch, nested: Issue) -> FakeForge:
-    parent = workboard.ParentIssue(
-        workboard.IssueReference(REPOSITORY, 298), "", body.ItemKind.CONTAINER
+    parent = forge_records.ParentIssue(
+        forge_records.IssueReference(REPOSITORY, 298), "", body.ItemKind.CONTAINER
     )
     return serve_forge(
         monkeypatch,

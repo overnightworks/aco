@@ -5,7 +5,7 @@ from attempt_tables import ENDED_TABLE, OPEN_TABLE
 from board_fixtures import REPOSITORY, complete_contract
 from github_fixtures import WORK_ITEM_ISSUE, FakeForge
 
-from aco import board_read, body, workboard
+from aco import board_read, body, forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -19,16 +19,20 @@ def test_a_grandchilds_landing_names_its_phase_and_never_the_top_epic() -> None:
     contract = complete_contract("keiner")
     client = FakeForge(
         parents={
-            WORK_ITEM_ISSUE: workboard.ParentIssue(
-                workboard.IssueReference(REPOSITORY, PHASE), contract, body.ItemKind.CONTAINER
+            WORK_ITEM_ISSUE: forge_records.ParentIssue(
+                forge_records.IssueReference(REPOSITORY, PHASE), contract, body.ItemKind.CONTAINER
             ),
-            PHASE: workboard.ParentIssue(
-                workboard.IssueReference(REPOSITORY, TOP_EPIC), contract, body.ItemKind.CONTAINER
+            PHASE: forge_records.ParentIssue(
+                forge_records.IssueReference(REPOSITORY, TOP_EPIC),
+                contract,
+                body.ItemKind.CONTAINER,
             ),
         },
         children={
-            PHASE: (workboard.ChildItem(WORK_ITEM_ISSUE, workboard.ChildState.CLOSED, "Child"),),
-            TOP_EPIC: (workboard.ChildItem(PHASE, workboard.ChildState.OPEN, "Phase"),),
+            PHASE: (
+                forge_records.ChildItem(WORK_ITEM_ISSUE, forge_records.ChildState.CLOSED, "Child"),
+            ),
+            TOP_EPIC: (forge_records.ChildItem(PHASE, forge_records.ChildState.OPEN, "Phase"),),
         },
         closed_issues={WORK_ITEM_ISSUE},
     )
@@ -43,8 +47,8 @@ def test_a_parent_in_another_repository_names_no_parent_to_close() -> None:
     contract = complete_contract("keiner")
     client = FakeForge(
         parents={
-            WORK_ITEM_ISSUE: workboard.ParentIssue(
-                workboard.IssueReference("example/elsewhere", PHASE),
+            WORK_ITEM_ISSUE: forge_records.ParentIssue(
+                forge_records.IssueReference("example/elsewhere", PHASE),
                 contract,
                 body.ItemKind.CONTAINER,
             ),
@@ -70,14 +74,16 @@ def test_a_parent_whose_attempt_runs_is_never_named_closable(
     """Spec: NEXT-07, NEXT-76"""
     client = FakeForge(
         parents={
-            WORK_ITEM_ISSUE: workboard.ParentIssue(
-                workboard.IssueReference(REPOSITORY, PHASE),
+            WORK_ITEM_ISSUE: forge_records.ParentIssue(
+                forge_records.IssueReference(REPOSITORY, PHASE),
                 complete_contract("keiner", attempt=table),
                 body.ItemKind.CONTAINER,
             ),
         },
         children={
-            PHASE: (workboard.ChildItem(WORK_ITEM_ISSUE, workboard.ChildState.CLOSED, "Child"),),
+            PHASE: (
+                forge_records.ChildItem(WORK_ITEM_ISSUE, forge_records.ChildState.CLOSED, "Child"),
+            ),
         },
         closed_issues={WORK_ITEM_ISSUE},
     )

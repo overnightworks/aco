@@ -10,7 +10,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from . import board_read, body, decide, forge, protocol, report, terminal, workboard
+from . import board_read, body, decide, forge, forge_records, protocol, report, terminal, workboard
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY
 from .cmd_item_common import PartialWriteError, refuse_partial_write
 from .session import RunContext
@@ -19,11 +19,11 @@ _CONTAINER_KINDS = frozenset({body.ItemKind.CONTAINER})
 
 
 def open_container(
-    open_issues: Iterable[workboard.Issue],
+    open_issues: Iterable[forge_records.Issue],
     number: int,
     storage: body.Storage,
     accepted_kinds: frozenset[body.ItemKind] = _CONTAINER_KINDS,
-) -> workboard.Issue:
+) -> forge_records.Issue:
     """`number`'s open issue when its type is one of `accepted_kinds` --
     `cut`'s own target and `item new --parent` -- or why it is
     not."""
@@ -41,10 +41,10 @@ def open_container(
 
 def _cut_target(
     client: forge.ForgeWriter,
-    open_issues: Iterable[workboard.Issue],
+    open_issues: Iterable[forge_records.Issue],
     number: int,
     storage: body.Storage,
-) -> workboard.Issue:
+) -> forge_records.Issue:
     """The open container `cut` targets, or why it refuses before any write."""
     open_issues = tuple(open_issues)
     board_read.require_readable_item(
@@ -227,8 +227,8 @@ def _adopt_existing_child(
     container: int,
     title: str,
     config: workboard.BoardConfig,
-    open_issues: Iterable[workboard.Issue],
-) -> workboard.ChildItem | None:
+    open_issues: Iterable[forge_records.Issue],
+) -> forge_records.ChildItem | None:
     """`container`'s already-open child titled exactly `title`, so a repeat
     `cut` after a partial failure (`forge.ForgePartialChildCreationError`)
     adopts the child GitHub already recorded instead of risking a second one.
@@ -254,17 +254,17 @@ def _adopt_existing_child(
     """
     linked = [
         child
-        for child in workboard.local_children(forge.item_relations(client, container).children)
+        for child in forge_records.local_children(forge.item_relations(client, container).children)
         if client.item_reference(child.number).title == title
     ]
-    open_linked = [child.number for child in linked if child.state is workboard.ChildState.OPEN]
+    open_linked = [child.number for child in linked if child.state is forge_records.ChildState.OPEN]
     orphans = [
         issue.number
         for issue in open_issues
         if issue.title == title
         and issue.number != container
         and issue.kind is body.ItemKind.TASK
-        and not workboard.has_label(issue.labels, config.idea_label)
+        and not forge_records.has_label(issue.labels, config.idea_label)
         and body.names_parent(issue.body, workboard.item_label(container, config.storage))
         and client.parent_issue(issue.number) is None
     ]
@@ -280,8 +280,10 @@ def _adopt_existing_child(
         [number] = open_matches
         if number in orphans:
             client.link_child(container, number)
-        return workboard.ChildItem(number, workboard.ChildState.OPEN, title)
-    closed = next((child for child in linked if child.state is workboard.ChildState.CLOSED), None)
+        return forge_records.ChildItem(number, forge_records.ChildState.OPEN, title)
+    closed = next(
+        (child for child in linked if child.state is forge_records.ChildState.CLOSED), None
+    )
     if closed is None:
         return None
     raise protocol.ClaimUnavailableError(
@@ -319,7 +321,7 @@ def _title_overlap(title: str, other: str) -> float:
     return len(first & second) / len(combined) if combined else 0.0
 
 
-def numbered_titles(issues: Iterable[workboard.Issue]) -> tuple[tuple[int, str], ...]:
+def numbered_titles(issues: Iterable[forge_records.Issue]) -> tuple[tuple[int, str], ...]:
     return tuple((issue.number, issue.title) for issue in issues)
 
 
@@ -439,7 +441,7 @@ _CUT_TYPE_RECOVERY = f"set that type on the forge by hand, then {_CUT_RERUN_RECO
 
 
 def _stamp_first_cut(
-    data: dict[str, object], children_before: workboard.ChildList, child: int
+    data: dict[str, object], children_before: forge_records.ChildList, child: int
 ) -> dict[str, object]:
     """`data` with the container's planned count -- this cut's child plus the rows
     still uncut -- when it has no stamp and no child but this cut's own."""
@@ -448,7 +450,7 @@ def _stamp_first_cut(
     others = [
         existing
         for existing in children_before
-        if not (isinstance(existing, workboard.ChildItem) and existing.number == child)
+        if not (isinstance(existing, forge_records.ChildItem) and existing.number == child)
     ]
     if others:
         return data
@@ -458,8 +460,8 @@ def _stamp_first_cut(
 
 def _cut_slice(
     client: forge.ForgeWriter,
-    target: workboard.Issue,
-    open_issues: Iterable[workboard.Issue],
+    target: forge_records.Issue,
+    open_issues: Iterable[forge_records.Issue],
     parsed: argparse.Namespace,
     config: workboard.BoardConfig,
 ) -> int:

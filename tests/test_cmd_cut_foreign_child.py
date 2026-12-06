@@ -7,7 +7,7 @@ from board_fixtures import MINIMAL_BLOCK_TOML, container_issue
 from cli_fixtures import freeze_cli_now, run_cli, track_board_config
 from github_fixtures import FakeForge, serve_forge
 
-from aco import forge, workboard
+from aco import forge, forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -26,8 +26,8 @@ def test_cut_creates_the_child_beside_a_foreign_sub_issue_with_the_same_title(
     track_board_config(github_world, 'idea_label = "idea"\n')
     freeze_cli_now(monkeypatch)
     row = f'[[slice]]\nindex = 1\ntitle = "{SLICE_TITLE}"\ndone_when = "D"\n'
-    foreign = workboard.ForeignChild(
-        workboard.IssueReference("other/repo", FOREIGN_NUMBER), workboard.ChildState.OPEN
+    foreign = forge_records.ForeignChild(
+        forge_records.IssueReference("other/repo", FOREIGN_NUMBER), forge_records.ChildState.OPEN
     )
     same_title = forge.ItemReference(forge.ItemState.OPEN, SLICE_TITLE, "", False)
     served = serve_forge(

@@ -6,14 +6,14 @@ from dataclasses import replace
 import pytest
 from board_fixtures import board_issue, complete_contract, container_with_children, slice_entries
 
-from aco import body, forge, lane_measure, progress, workboard
+from aco import body, forge, forge_records, lane_measure, progress
 from aco.body import ItemKind, Size
 from aco.lane_record import LaneOutcome, LaneRecord, RecordedLane
 
 pytestmark = pytest.mark.integration
 
 
-type Arranged = tuple[workboard.Issue, workboard.ChildList]
+type Arranged = tuple[forge_records.Issue, forge_records.ChildList]
 
 NO_LANE_RECORDS = lane_measure.lane_prices(())
 NO_ACTUALS: Mapping[int, lane_measure.ItemActuals] = {}
@@ -29,7 +29,7 @@ def _container(
     uncut: int = 0,
     member: bool = True,
     parent_in: str | None = None,
-    foreign_open: tuple[workboard.IssueReference, ...] = (),
+    foreign_open: tuple[forge_records.IssueReference, ...] = (),
 ) -> Arranged:
     container, children = container_with_children(
         number,
@@ -39,7 +39,7 @@ def _container(
         body=complete_contract("Build.", slice=slice_entries(*(f"S{n}" for n in range(uncut)))),
         foreign_open=foreign_open,
     )
-    parent = None if parent_in is None else workboard.IssueReference(parent_in, 1)
+    parent = None if parent_in is None else forge_records.IssueReference(parent_in, 1)
     return replace(container, author_is_member=member, parent=parent), children
 
 
@@ -49,7 +49,7 @@ def _read(
     operator_steps: frozenset[int] = frozenset(),
     landed: frozenset[int] = frozenset(),
     relations_of: Callable[[Iterable[int]], Mapping[int, forge.ItemRelations]] | None = None,
-    open_items: tuple[workboard.Issue, ...] = (),
+    open_items: tuple[forge_records.Issue, ...] = (),
     prices: lane_measure.LanePrices | None = NO_LANE_RECORDS,
     actuals: Mapping[int, lane_measure.ItemActuals] | None = NO_ACTUALS,
 ) -> progress.Progress | progress.ProgressUnavailable:
@@ -63,7 +63,7 @@ def _read(
 
 
 def _listed_relations(
-    listed: Mapping[int, workboard.ChildList], numbers: Iterable[int]
+    listed: Mapping[int, forge_records.ChildList], numbers: Iterable[int]
 ) -> Mapping[int, forge.ItemRelations]:
     return {number: forge.ItemRelations(children=listed[number]) for number in numbers}
 
@@ -209,8 +209,8 @@ def test_an_open_child_a_trunk_commit_names_is_not_landed() -> None:
 def test_a_closed_child_in_another_repository_is_never_landed() -> None:
     """ABRD-136."""
     issue, _children = _container(10, closed=0)
-    foreign = workboard.ForeignChild(
-        workboard.IssueReference("owner/other", CLOSED_CHILD), workboard.ChildState.CLOSED
+    foreign = forge_records.ForeignChild(
+        forge_records.IssueReference("owner/other", CLOSED_CHILD), forge_records.ChildState.CLOSED
     )
 
     shown = _shown(_read([(issue, (foreign,))], landed=frozenset({CLOSED_CHILD})))
@@ -239,7 +239,7 @@ def test_a_closed_child_that_waits_is_not_counted_as_waiting() -> None:
 
 
 def test_a_foreign_open_child_is_open_but_never_waiting() -> None:
-    foreign = workboard.IssueReference("owner/other", 1)
+    foreign = forge_records.IssueReference("owner/other", 1)
     arranged = [_container(10, closed=0, foreign_open=(foreign,))]
 
     shown = _shown(_read(arranged, operator_steps=frozenset({1})))
@@ -272,7 +272,7 @@ def test_a_failed_child_read_is_a_visible_state_not_a_number() -> None:
 
 def _item(
     number: int, size: Size | None = None, *, kind: ItemKind | None = None
-) -> workboard.Issue:
+) -> forge_records.Issue:
     contract = (
         complete_contract("Go.") if size is None else complete_contract("Go.", size=size.value)
     )
@@ -340,7 +340,7 @@ def test_an_open_child_that_waits_on_the_operator_is_no_lane_left() -> None:
 
 def test_a_nested_container_and_a_foreign_child_each_count_as_one_pooled_lane() -> None:
     """Spec: ABRD-141."""
-    foreign = workboard.IssueReference("owner/other", 5)
+    foreign = forge_records.IssueReference("owner/other", 5)
     arranged = [_container(10, closed=0, open_count=1, foreign_open=(foreign,))]
     open_items = (_item(1, Size.SMALL, kind=ItemKind.CONTAINER),)
 
@@ -381,7 +381,7 @@ def test_a_container_lists_its_closed_children_in_number_order_with_their_actual
     """Spec: ABRD-147, ABRD-148, ABRD-149."""
     issue, children = _container(10, closed=0)
     closed = tuple(
-        workboard.ChildItem(number, workboard.ChildState.CLOSED, f"Child {number}")
+        forge_records.ChildItem(number, forge_records.ChildState.CLOSED, f"Child {number}")
         for number in (30, 20, 25)
     )
     actuals = {
@@ -401,10 +401,10 @@ def test_a_container_lists_its_closed_children_in_number_order_with_their_actual
 def test_an_open_child_and_a_foreign_child_are_no_closed_child() -> None:
     """Spec: ABRD-147."""
     issue, _children = _container(10, closed=0, open_count=1)
-    foreign = workboard.ForeignChild(
-        workboard.IssueReference("owner/other", 7), workboard.ChildState.CLOSED
+    foreign = forge_records.ForeignChild(
+        forge_records.IssueReference("owner/other", 7), forge_records.ChildState.CLOSED
     )
-    open_child = workboard.ChildItem(1, workboard.ChildState.OPEN, "Open")
+    open_child = forge_records.ChildItem(1, forge_records.ChildState.OPEN, "Open")
 
     shown = _container_of(_read([(issue, (open_child, foreign))]))
 

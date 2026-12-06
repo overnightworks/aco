@@ -20,7 +20,7 @@ from github_fixtures import assert_github_world, serve_forge
 from reader_only_forge import ReaderOnlyForge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone, state_ref_tip
 
-from aco import forge, github, protocol, workboard
+from aco import forge, forge_records, github, protocol, workboard
 from aco.github import GitHubForge
 
 pytestmark = pytest.mark.integration
@@ -43,15 +43,15 @@ RATE_LIMIT = "GitHub's REST rate limit is reached"
 def dependency(
     number: int,
     repository: str = REPOSITORY,
-    state: workboard.BlockerState = workboard.BlockerState.OPEN,
-) -> workboard.IssueDependency:
-    return workboard.IssueDependency(workboard.IssueReference(repository, number), state)
+    state: forge_records.BlockerState = forge_records.BlockerState.OPEN,
+) -> forge_records.IssueDependency:
+    return forge_records.IssueDependency(forge_records.IssueReference(repository, number), state)
 
 
 @dataclass(frozen=True)
 class IssueWorld:
     body: str = block_body(MINIMAL_BLOCK_TOML)
-    dependencies: tuple[workboard.IssueDependency, ...] = ()
+    dependencies: tuple[forge_records.IssueDependency, ...] = ()
     state: forge.ItemState = forge.ItemState.OPEN
     reference_failure: forge.ForgeError | None = None
     config: str = ""
@@ -140,7 +140,7 @@ def incomplete(toml_text: str, empty_sections: str) -> NumberCase:
 
 
 def blocked(
-    dependencies: tuple[workboard.IssueDependency, ...], labels: tuple[str, ...]
+    dependencies: tuple[forge_records.IssueDependency, ...], labels: tuple[str, ...]
 ) -> NumberCase:
     return issue_answer(
         f"blocked by {', '.join(labels)}",
@@ -259,7 +259,7 @@ NO_BLOCK = "## Now\nReady.\n\n## Next\nLand it.\n\n## Done when\nMerged."
 ISSUES = {
     "sound-and-unblocked": sound(),
     "closed-blocker-is-ignored": sound(
-        IssueWorld(dependencies=(dependency(62, state=workboard.BlockerState.CLOSED),))
+        IssueWorld(dependencies=(dependency(62, state=forge_records.BlockerState.CLOSED),))
     ),
 }
 MALFORMED = {

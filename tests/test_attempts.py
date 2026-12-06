@@ -7,7 +7,7 @@ import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, board_issue
 
-from aco import attempts, body, forge, inbox, item_attempt, workboard
+from aco import attempts, body, forge, forge_records, inbox, item_attempt
 
 pytestmark = pytest.mark.integration
 
@@ -21,8 +21,8 @@ _PLAIN_BODY = block_body(MINIMAL_BLOCK_TOML)
 
 
 def _rows(
-    open_issues: tuple[workboard.Issue, ...] = (),
-    closed_issues: tuple[workboard.Issue, ...] = (),
+    open_issues: tuple[forge_records.Issue, ...] = (),
+    closed_issues: tuple[forge_records.Issue, ...] = (),
     storage: body.Storage = body.Storage.GITHUB,
 ) -> list[dict[str, object]]:
     listed = inbox.listed_members(open_issues, closed_issues)
@@ -99,7 +99,7 @@ def test_a_labelled_item_whose_block_does_not_read_lists_its_defects_with_empty_
         pytest.param(board_issue(5, "Unlabelled broken", _UNREADABLE_BODY), id="broken-unlabelled"),
     ],
 )
-def test_an_item_that_is_no_members_attempt_is_not_listed(issue: workboard.Issue) -> None:
+def test_an_item_that_is_no_members_attempt_is_not_listed(issue: forge_records.Issue) -> None:
     """Spec: MCP-150, MCP-152"""
     assert _rows(open_issues=(issue,)) == []
 

@@ -4,11 +4,24 @@ import argparse
 from collections.abc import Iterable
 from enum import StrEnum
 
-from . import board_read, body, forge, protocol, report, rulings, terminal, usage, workboard
+from . import (
+    board_read,
+    body,
+    forge,
+    forge_records,
+    protocol,
+    report,
+    rulings,
+    terminal,
+    usage,
+    workboard,
+)
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
-def _rulings(issues: Iterable[workboard.Issue], *, as_json: bool, storage: body.Storage) -> None:
+def _rulings(
+    issues: Iterable[forge_records.Issue], *, as_json: bool, storage: body.Storage
+) -> None:
     rows = rulings.rows(issues, storage=storage)
     if as_json:
         report.emit_json(
@@ -40,7 +53,9 @@ class _RulingsReason(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
-def _one_item(client: forge.ForgeReader, number: int) -> tuple[workboard.Issue] | _RulingsReason:
+def _one_item(
+    client: forge.ForgeReader, number: int
+) -> tuple[forge_records.Issue] | _RulingsReason:
     """The one named item as a single-row listing, open or closed, or the
     refusal reason when the number is no issue (RUL-24, RUL-25)."""
     reference = client.item_reference(number)
@@ -49,7 +64,7 @@ def _one_item(client: forge.ForgeReader, number: int) -> tuple[workboard.Issue] 
     if reference.is_landing:
         return _RulingsReason.INVALID_ITEM
     return (
-        workboard.Issue(
+        forge_records.Issue(
             number=number,
             title=reference.title or "",
             labels=(),
@@ -99,7 +114,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
         storage = context.config.storage
         client = context.forge
         if parsed.item is None:
-            issues: Iterable[workboard.Issue] = client.list_open_board_issues()
+            issues: Iterable[forge_records.Issue] = client.list_open_board_issues()
         else:
             one = _one_item(client, parsed.item)
             if isinstance(one, _RulingsReason):

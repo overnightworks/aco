@@ -6,7 +6,7 @@ import pytest
 from board_fixtures import block_body
 from store_fixtures import fake_object_id, item_record
 
-from aco import forge, items, protocol, workboard
+from aco import forge, forge_records, items, protocol
 from aco.body import render_block
 from aco.state_board import StateRefBoard
 
@@ -108,7 +108,7 @@ def test_a_listed_child_names_its_parent_without_reading_it() -> None:
 
     assert listed == {
         items.item_number(_ITEM_ID): None,
-        items.item_number(child_id): workboard.IssueReference(
+        items.item_number(child_id): forge_records.IssueReference(
             board.repository.path, items.item_number(_ITEM_ID)
         ),
     }

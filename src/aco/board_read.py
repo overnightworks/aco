@@ -12,6 +12,7 @@ from . import (
     body,
     checkout,
     forge,
+    forge_records,
     github,
     protocol,
     recurring_audit,
@@ -57,13 +58,14 @@ TRUNK_LANDING_DEPTH = recurring_audit.MAX_LANDINGS
 
 
 def validated_dependencies(
-    issues: tuple[workboard.Issue, ...], fetched: dict[int, tuple[workboard.IssueDependency, ...]]
-) -> dict[int, tuple[workboard.IssueDependency, ...]]:
+    issues: tuple[forge_records.Issue, ...],
+    fetched: dict[int, tuple[forge_records.IssueDependency, ...]],
+) -> dict[int, tuple[forge_records.IssueDependency, ...]]:
     """`fetched`, keyed by the given issues, each list checked against its own
     listing count: a length mismatch or a duplicated dependency is the same
     class of malformed forge response as a disagreeing container summary --
     named loud rather than guessed through."""
-    validated: dict[int, tuple[workboard.IssueDependency, ...]] = {}
+    validated: dict[int, tuple[forge_records.IssueDependency, ...]] = {}
     for issue in issues:
         dependencies = fetched.get(issue.number, ())
         distinct = {dependency.reference for dependency in dependencies}
@@ -138,12 +140,12 @@ class BoardRelations:
     issue whose listing counts one and the children of every container whose listing counts
     one."""
 
-    dependencies: dict[int, tuple[workboard.IssueDependency, ...]]
-    children: dict[int, workboard.ChildList]
+    dependencies: dict[int, tuple[forge_records.IssueDependency, ...]]
+    children: dict[int, forge_records.ChildList]
 
 
 def fetch_relations(
-    client: forge.BoardSource, issues: tuple[workboard.Issue, ...]
+    client: forge.BoardSource, issues: tuple[forge_records.Issue, ...]
 ) -> BoardRelations:
     """The relations of `issues` in one read: the summaries only hint which items have any, so
     an item whose listing counts none is not asked for."""
@@ -163,8 +165,8 @@ def fetch_relations(
 
 
 def fetch_validated_dependencies(
-    client: forge.BoardSource, issues: tuple[workboard.Issue, ...]
-) -> dict[int, tuple[workboard.IssueDependency, ...]]:
+    client: forge.BoardSource, issues: tuple[forge_records.Issue, ...]
+) -> dict[int, tuple[forge_records.IssueDependency, ...]]:
     """The validated `blocked_by` dependencies of every issue that reports a
     positive blocker count: the one place that picks the issues to fetch."""
     return fetch_relations(client, issues).dependencies
@@ -185,7 +187,7 @@ class ClaimHistory:
 class LandingReads:
     """What a merged release already read before its board report, bundled so
     `build_board` stays under the five-argument ceiling:
-    the relations `workboard.freed_item_numbers` needed for the same candidate
+    the relations `forge_records.freed_item_numbers` needed for the same candidate
     set, and the trunk ref the release judged its landing on, which the
     board walks instead of the trunk as the last fetch left it."""
 
@@ -199,13 +201,13 @@ class OpenListings:
     the open pull request rows (`None`: the build lists them), bundled so `build_board`
     stays under the five-argument ceiling and a watch compares the rows its board used."""
 
-    issues: tuple[workboard.Issue, ...]
-    pull_requests: tuple[workboard.PullRequest, ...] | None = None
+    issues: tuple[forge_records.Issue, ...]
+    pull_requests: tuple[forge_records.PullRequest, ...] | None = None
 
 
 def _open_pull_requests(
     pool: ThreadPoolExecutor, client: forge.BoardSource, listings: OpenListings
-) -> Future[tuple[workboard.PullRequest, ...]]:
+) -> Future[tuple[forge_records.PullRequest, ...]]:
     """The open pull request rows: the listing on `pool`, or the rows `listings` holds."""
     held = listings.pull_requests
     if held is None:
@@ -216,7 +218,7 @@ def _open_pull_requests(
 def _board_relations(
     pool: ThreadPoolExecutor,
     client: forge.BoardSource,
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     landing: LandingReads | None,
 ) -> Future[BoardRelations]:
     """The relations of `issues`: the read on `pool`, or the ones a merged release already
@@ -250,8 +252,8 @@ def trunk_landing_items(
 
 
 def _reopen_candidates(
-    issues: tuple[workboard.Issue, ...],
-    merged_pull_requests: tuple[workboard.PullRequest, ...],
+    issues: tuple[forge_records.Issue, ...],
+    merged_pull_requests: tuple[forge_records.PullRequest, ...],
     repository: str,
 ) -> tuple[int, ...]:
     """The open issues a merged pull request declares: the only ones whose reopen
@@ -352,7 +354,7 @@ class _StoreAndIssues:
     thread pays a round trip."""
 
     observed: protocol.ClaimState
-    issues: tuple[workboard.Issue, ...]
+    issues: tuple[forge_records.Issue, ...]
 
 
 def _store_observation_and_issues(context: RunContext) -> _StoreAndIssues:
@@ -428,7 +430,7 @@ def item_body_or_refuse(
     return item_or_refuse(client, number, command=command, storage=storage).body or ""
 
 
-def require_readable_item(client: forge.ForgeReader, issue: workboard.Issue | None) -> None:
+def require_readable_item(client: forge.ForgeReader, issue: forge_records.Issue | None) -> None:
     """Refuses a board row the state-ref store set aside as unreadable with
     the store's own refusal for that item (PIN-14, PIN-15), the one sentence a
     single-item read of it prints. A row on any other storage is never

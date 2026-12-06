@@ -34,7 +34,7 @@ from board_fixtures import (
 )
 from option_cards import open_option_entry
 
-from aco import body, checkout, cmd_board, expectations, protocol, workboard
+from aco import body, checkout, cmd_board, expectations, forge_records, protocol, workboard
 from aco.body import (
     BLOCK_FENCE_INFO,
     BodyReadState,
@@ -351,7 +351,7 @@ def test_render_block_keeps_an_emptied_slice_array_a_top_level_key(
 
 
 def test_uncut_is_empty_when_the_block_carries_no_slice_entry() -> None:
-    container = workboard.Issue(
+    container = forge_records.Issue(
         79,
         "Container",
         (),
@@ -370,7 +370,7 @@ def test_uncut_is_empty_when_the_block_carries_no_slice_entry() -> None:
     assert projected.uncut == ()
 
 
-def issues_created_at(*created_ats: str) -> tuple[workboard.Issue, ...]:
+def issues_created_at(*created_ats: str) -> tuple[forge_records.Issue, ...]:
     return tuple(
         replace(board_issue(number, "Item", ""), created_at=created_at)
         for number, created_at in enumerate(created_ats, start=1)
@@ -455,7 +455,7 @@ def test_a_fresh_unfilled_block_is_an_incomplete_contract_with_no_defects() -> N
             (
                 block_dependency(
                     9,
-                    state=workboard.BlockerState.CLOSED,
+                    state=forge_records.BlockerState.CLOSED,
                     closed_at=datetime(2026, 8, 20, tzinfo=UTC),
                 ),
             ),
@@ -501,9 +501,9 @@ def test_a_fresh_unfilled_block_is_an_incomplete_contract_with_no_defects() -> N
     ],
 )
 def test_board_reports_each_item_actionability_reason(
-    issue: workboard.Issue,
+    issue: forge_records.Issue,
     claims: tuple[ClaimRequest, ...],
-    dependencies: tuple[workboard.IssueDependency, ...],
+    dependencies: tuple[forge_records.IssueDependency, ...],
     expected: tuple[bool, str | None],
 ) -> None:
     blocker = board_issue(9, "Blocker", complete_contract("Claim #9."))
@@ -540,8 +540,8 @@ def test_board_names_every_open_dependency_in_order() -> None:
     item = next(item for item in projected.items if item.number == 10)
 
     assert item.open_blockers == (
-        workboard.IssueReference(REPOSITORY, 642),
-        workboard.IssueReference(REPOSITORY, 790),
+        forge_records.IssueReference(REPOSITORY, 642),
+        forge_records.IssueReference(REPOSITORY, 790),
     )
     assert item.actionable is False
     assert item.actionable_reason == "blocked by #642, #790"
@@ -632,7 +632,7 @@ def test_a_second_block_fence_inside_a_documentation_fence_is_not_read() -> None
 def test_board_marks_text_only_items_stale_only_after_seven_idle_days(
     updated_at: str, expected_stale: bool
 ) -> None:
-    issue = workboard.Issue(22, "Idle issue", (), "", "2026-08-01T00:00:00Z", updated_at)
+    issue = forge_records.Issue(22, "Idle issue", (), "", "2026-08-01T00:00:00Z", updated_at)
 
     projected = projected_board(
         (issue,), (), (), (), BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
@@ -644,7 +644,7 @@ def test_board_marks_text_only_items_stale_only_after_seven_idle_days(
 def test_board_ranks_a_real_blocker_ahead_of_a_blocked_product_item() -> None:
     now = datetime(2026, 8, 21, tzinfo=UTC)
     blocker = board_issue(20, "Unlabelled prerequisite", "", open_dependents=1)
-    product = workboard.Issue(
+    product = forge_records.Issue(
         21,
         "Product work",
         ("product",),
@@ -666,7 +666,7 @@ def test_board_ranks_a_real_blocker_ahead_of_a_blocked_product_item() -> None:
 
     assert [item.number for item in projected.items] == [20, 21]
     assert (projected.items[0].unblocks_count, projected.items[0].priority_bucket) == (1, "blocker")
-    assert projected.items[1].open_blockers == (workboard.IssueReference(REPOSITORY, 20),)
+    assert projected.items[1].open_blockers == (forge_records.IssueReference(REPOSITORY, 20),)
 
 
 @pytest.mark.parametrize(
@@ -676,7 +676,7 @@ def test_board_ranks_a_real_blocker_ahead_of_a_blocked_product_item() -> None:
             (
                 block_dependency(
                     10,
-                    state=workboard.BlockerState.CLOSED,
+                    state=forge_records.BlockerState.CLOSED,
                     closed_at=datetime(2026, 9, 1, tzinfo=UTC),
                 ),
                 block_dependency(11),
@@ -688,12 +688,12 @@ def test_board_ranks_a_real_blocker_ahead_of_a_blocked_product_item() -> None:
             (
                 block_dependency(
                     10,
-                    state=workboard.BlockerState.CLOSED,
+                    state=forge_records.BlockerState.CLOSED,
                     closed_at=datetime(2026, 9, 1, tzinfo=UTC),
                 ),
                 block_dependency(
                     11,
-                    state=workboard.BlockerState.CLOSED,
+                    state=forge_records.BlockerState.CLOSED,
                     closed_at=datetime(2026, 9, 3, tzinfo=UTC),
                 ),
             ),
@@ -703,7 +703,7 @@ def test_board_ranks_a_real_blocker_ahead_of_a_blocked_product_item() -> None:
     ],
 )
 def test_board_records_the_latest_closed_dependency(
-    dependencies: tuple[workboard.IssueDependency, ...], expected_freed_on: datetime | None
+    dependencies: tuple[forge_records.IssueDependency, ...], expected_freed_on: datetime | None
 ) -> None:
     freed, blocked_by = blocked_issue(20, "Freed", *dependencies)
     unblocked = board_issue(21, "Never blocked", complete_contract("Ship it."))
@@ -740,10 +740,10 @@ def test_board_reports_when_the_last_stale_dependency_closed() -> None:
         20,
         "Freed",
         block_dependency(
-            10, state=workboard.BlockerState.CLOSED, closed_at=datetime(2026, 9, 1, tzinfo=UTC)
+            10, state=forge_records.BlockerState.CLOSED, closed_at=datetime(2026, 9, 1, tzinfo=UTC)
         ),
         block_dependency(
-            11, state=workboard.BlockerState.CLOSED, closed_at=datetime(2026, 9, 3, tzinfo=UTC)
+            11, state=forge_records.BlockerState.CLOSED, closed_at=datetime(2026, 9, 3, tzinfo=UTC)
         ),
     )
 
@@ -767,7 +767,7 @@ def test_board_json_shows_freed_on_and_freed_days() -> None:
         20,
         "Freed",
         block_dependency(
-            10, state=workboard.BlockerState.CLOSED, closed_at=datetime(2026, 9, 3, tzinfo=UTC)
+            10, state=forge_records.BlockerState.CLOSED, closed_at=datetime(2026, 9, 3, tzinfo=UTC)
         ),
     )
     blocked, blocked_dependencies = blocked_issue(21, "Blocked", block_dependency(11))
@@ -799,15 +799,15 @@ class _Ranking:
     the first (1), ties it (0) or trails it (-1) -- the premise that category, not score or
     issue number, decided the order."""
 
-    issues: tuple[workboard.Issue, ...]
-    pull_requests: tuple[workboard.PullRequest, ...]
-    dependencies: dict[int, tuple[workboard.IssueDependency, ...]]
+    issues: tuple[forge_records.Issue, ...]
+    pull_requests: tuple[forge_records.PullRequest, ...]
+    dependencies: dict[int, tuple[forge_records.IssueDependency, ...]]
     order: list[tuple[int, str]]
     categories: list[int]
     second_against_first_score: int
 
 
-def _bug(number: int) -> workboard.Issue:
+def _bug(number: int) -> forge_records.Issue:
     return board_issue(number, "A fresh bug", "", kind=ItemKind.BUG)
 
 
@@ -819,7 +819,7 @@ _RANKINGS = {
             board_issue(31, "Blocker", "", open_dependents=1),
             board_issue(32, "Dependent", "", blocked_by_count=1),
         ),
-        (workboard.PullRequest(90, "Fixes #31", "", "branch"),),
+        (forge_records.PullRequest(90, "Fixes #31", "", "branch"),),
         {32: (block_dependency(31),)},
         [(30, "ci"), (31, "blocker"), (32, "unlabelled")],
         [0, 1, 3],
@@ -853,7 +853,7 @@ _RANKINGS = {
     # Category always wins over score, and the unlabelled item has the lower number too.
     "a-bug-ahead-of-a-higher-scoring-unlabelled-item": _Ranking(
         (board_issue(2, "Plain work", ""), _bug(40)),
-        (workboard.PullRequest(90, "Fixes #2", "", "branch"),),
+        (forge_records.PullRequest(90, "Fixes #2", "", "branch"),),
         {},
         [(40, "bug"), (2, "unlabelled")],
         [0, 3],
@@ -880,11 +880,11 @@ def test_board_ranks_a_blocker_ahead_of_a_last_open_child() -> None:
     """The completion boost (category 2) never outranks a real blocker (1)."""
     now = datetime(2026, 8, 21, tzinfo=UTC)
     container, container_children = container_with_children(100, closed=1, open_children=(101,))
-    last_child = workboard.Issue(
+    last_child = forge_records.Issue(
         101, "Last open child", (), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
     )
     blocker = board_issue(102, "Unblocks other work", "", open_dependents=1)
-    dependent = workboard.Issue(
+    dependent = forge_records.Issue(
         103,
         "Depends on the blocker",
         (),
@@ -912,7 +912,7 @@ def test_board_ranks_a_blocker_ahead_of_a_last_open_child() -> None:
 
 
 def test_completion_boost_requires_at_least_one_closed_sibling() -> None:
-    container = workboard.Issue(
+    container = forge_records.Issue(
         110,
         "Container",
         (),
@@ -923,7 +923,7 @@ def test_completion_boost_requires_at_least_one_closed_sibling() -> None:
         children_closed=0,
         children_total=1,
     )
-    only_child = workboard.Issue(
+    only_child = forge_records.Issue(
         111, "Only child", (), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
     )
 
@@ -934,7 +934,7 @@ def test_completion_boost_requires_at_least_one_closed_sibling() -> None:
         (),
         BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
-        children={110: (workboard.ChildItem(111, workboard.ChildState.OPEN, "Child"),)},
+        children={110: (forge_records.ChildItem(111, forge_records.ChildState.OPEN, "Child"),)},
     )
 
     child_item = next(item for item in projected.items if item.number == 111)
@@ -962,7 +962,9 @@ def test_board_shows_container_progress_and_refuses_it_as_actionable() -> None:
     assert container_item.actionable_reason == "container; claim a child"
     assert container_item not in projected.ready_now
     assert container_item.container == workboard.ContainerProgress(
-        1, 2, (workboard.ChildItem(121, workboard.ChildState.OPEN, "Child 121", blocked_by=()),)
+        1,
+        2,
+        (forge_records.ChildItem(121, forge_records.ChildState.OPEN, "Child 121", blocked_by=()),),
     )
 
     payload = cmd_board.board_payload(projected)
@@ -986,7 +988,7 @@ def test_board_shows_container_progress_and_refuses_it_as_actionable() -> None:
 def test_board_shows_a_container_child_blocked_by_another_open_issue() -> None:
     """An open container child can itself be blocked; the container's own
     open-children note must show that, not just the bare child number."""
-    container = workboard.Issue(
+    container = forge_records.Issue(
         120,
         "Container",
         (),
@@ -1010,7 +1012,7 @@ def test_board_shows_a_container_child_blocked_by_another_open_issue() -> None:
         BoardConfig(),
         dependencies=child_dependencies,
         now=datetime(2026, 8, 21, tzinfo=UTC),
-        children={120: (workboard.ChildItem(121, workboard.ChildState.OPEN, "Child"),)},
+        children={120: (forge_records.ChildItem(121, forge_records.ChildState.OPEN, "Child"),)},
     )
 
     payload = cmd_board.board_payload(projected)
@@ -1054,7 +1056,7 @@ def test_board_json_splits_a_container_childs_foreign_blocker() -> None:
     """`board --json`'s `container.open_children[].blocked_by` projects the
     same way `BoardItem.open_blockers` does: local ints, with the
     qualified foreign references in a sibling `foreign_blockers` key."""
-    container = workboard.Issue(
+    container = forge_records.Issue(
         120,
         "Container",
         (),
@@ -1065,7 +1067,7 @@ def test_board_json_splits_a_container_childs_foreign_blocker() -> None:
         children_closed=0,
         children_total=1,
     )
-    open_child = workboard.Issue(
+    open_child = forge_records.Issue(
         121,
         "Open child",
         (),
@@ -1085,7 +1087,7 @@ def test_board_json_splits_a_container_childs_foreign_blocker() -> None:
         (),
         BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
-        children={120: (workboard.ChildItem(121, workboard.ChildState.OPEN, "Child"),)},
+        children={120: (forge_records.ChildItem(121, forge_records.ChildState.OPEN, "Child"),)},
         dependencies=dependencies,
     )
 
@@ -1104,10 +1106,10 @@ def test_board_json_splits_a_container_childs_foreign_blocker() -> None:
 
 
 def test_board_json_carries_a_nonzero_priority_order_for_a_critical_label() -> None:
-    security_item = workboard.Issue(
+    security_item = forge_records.Issue(
         60, "Security work", ("security",), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
     )
-    data_item = workboard.Issue(
+    data_item = forge_records.Issue(
         61, "Data work", ("data",), "", "2026-08-20T00:00:00Z", "2026-08-20T00:00:00Z"
     )
 
@@ -1142,7 +1144,7 @@ def test_next_action_closes_a_container_with_an_empty_slice_table_and_next_prose
     """An empty `[[slice]]` table is the typed statement that there is nothing
     here to cut, so `next_action` neither builds a `CutSliceAction` out of the
     container's `Next` prose nor keeps the container open for it."""
-    container = workboard.Issue(
+    container = forge_records.Issue(
         130,
         "Container",
         (),
@@ -1186,7 +1188,7 @@ def test_next_action_closes_a_container_with_no_open_child_and_no_uncut_row() ->
 
 
 def test_zero_cost_closes_names_a_closable_container_that_also_landed_once() -> None:
-    container = workboard.Issue(
+    container = forge_records.Issue(
         140,
         "Container",
         (),
@@ -1197,7 +1199,7 @@ def test_zero_cost_closes_names_a_closable_container_that_also_landed_once() -> 
         children_closed=3,
         children_total=3,
     )
-    landing = workboard.PullRequest(
+    landing = forge_records.PullRequest(
         150, "Lands it", "Work-Item: #140\n\nCloses #140", "branch", "2026-08-20T00:00:00Z"
     )
     projected = projected_board(
@@ -1213,7 +1215,7 @@ def test_next_action_cuts_a_container_with_an_uncut_row_whatever_its_next_line_s
 ) -> None:
     """Only an undispatched `[[slice]]` entry decides the cut, and its title is
     the one `cut` links."""
-    container = workboard.Issue(
+    container = forge_records.Issue(
         141,
         "Container",
         (),
@@ -1301,7 +1303,7 @@ def test_board_json_reports_uncut_slice_rows(
     expected_json_rows: list[dict[str, object]],
 ) -> None:
     """BOARD-14: a row carries `scope` only when it has one of its own, never `null`."""
-    container = workboard.Issue(
+    container = forge_records.Issue(
         item,
         "Container",
         (),
@@ -1322,7 +1324,7 @@ def test_board_json_reports_uncut_slice_rows(
 
 
 def test_next_action_skips_a_container_that_still_holds_an_open_child() -> None:
-    container = workboard.Issue(
+    container = forge_records.Issue(
         150,
         "Container",
         (),
@@ -1340,7 +1342,7 @@ def test_next_action_skips_a_container_that_still_holds_an_open_child() -> None:
         (),
         BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
-        children={150: (workboard.ChildItem(151, workboard.ChildState.OPEN, "Child"),)},
+        children={150: (forge_records.ChildItem(151, forge_records.ChildState.OPEN, "Child"),)},
     )
 
     assert workboard.next_action(projected) is None
@@ -1358,7 +1360,7 @@ def test_next_names_the_boards_top_row_even_when_it_is_not_the_highest_score() -
     dependent, dependent_blockers = blocked_issue(
         52, "Depends on the prerequisite", block_dependency(51), next_step="Ship it."
     )
-    open_pull_request = workboard.PullRequest(200, "Fixes #50", "", "branch")
+    open_pull_request = forge_records.PullRequest(200, "Fixes #50", "", "branch")
 
     projected = projected_board(
         (in_flight_unlabelled, blocker, dependent),
@@ -1387,7 +1389,7 @@ def test_an_epic_inherits_the_landed_stage_of_a_slice_that_did_not_close_it() ->
     epic = board_issue(
         60, "Epic cut into dispatched slices", complete_contract("Cut the next slice.")
     )
-    slice_pull_request = workboard.PullRequest(
+    slice_pull_request = forge_records.PullRequest(
         120, "Slice 1", _slice_pull_request_body(60), "branch", merged_at="2026-08-19T00:00:00Z"
     )
 
@@ -1402,7 +1404,7 @@ def test_landing_rows_refuses_a_recently_merged_pull_request_with_no_merge_date(
     listing it does not honor, refused loud rather than silently dropped or
     dated with a guess."""
     epic = board_issue(70, "Epic", complete_contract("Cut the next slice."))
-    closing_pull_request = workboard.PullRequest(130, "Closes it", "Closes #70.", "branch")
+    closing_pull_request = forge_records.PullRequest(130, "Closes it", "Closes #70.", "branch")
     config = BoardConfig()
 
     with pytest.raises(protocol.ClaimError, match="no merge date"):
@@ -1417,7 +1419,7 @@ def test_landing_rows_leaves_a_touched_but_not_closed_epic_unattributed() -> Non
     A slice pull request that only touches its epic must therefore leave the
     epic with no landing row at all, never a guessed `PullRequestLandingEvidence`."""
     epic = board_issue(71, "Epic touched but not closed", complete_contract("Cut the next slice."))
-    slice_pull_request = workboard.PullRequest(
+    slice_pull_request = forge_records.PullRequest(
         131, "Slice 1", _slice_pull_request_body(71), "branch", merged_at="2026-08-19T00:00:00Z"
     )
 
@@ -1433,10 +1435,10 @@ def test_landing_rows_credits_the_earliest_merged_pull_request_regardless_of_lis
     close the same item -- the one that actually landed it first (the
     earlier `merged_at`) must win the row every time, never whichever the
     adapter happens to list first."""
-    earlier = workboard.PullRequest(
+    earlier = forge_records.PullRequest(
         201, "First fix", "Closes #90.", "branch-a", merged_at="2026-08-10T00:00:00Z"
     )
-    later = workboard.PullRequest(
+    later = forge_records.PullRequest(
         202, "Follow-up fix", "Closes #90.", "branch-b", merged_at="2026-08-15T00:00:00Z"
     )
 
@@ -1467,7 +1469,7 @@ def test_an_epic_is_in_flight_while_an_open_slice_touches_it_without_closing_it(
     epic = board_issue(
         62, "Epic cut into dispatched slices", complete_contract("Cut the next slice.")
     )
-    open_slice_pull_request = workboard.PullRequest(
+    open_slice_pull_request = forge_records.PullRequest(
         122, "Slice 1", _slice_pull_request_body(62), "branch"
     )
 
@@ -1481,7 +1483,7 @@ def test_a_pull_request_merely_mentioning_the_epic_number_confers_no_stage() -> 
     epic = board_issue(
         61, "Epic untouched by this pull request", complete_contract("Cut the next slice.")
     )
-    unrelated_pull_request = workboard.PullRequest(
+    unrelated_pull_request = forge_records.PullRequest(
         121,
         "Unrelated fix",
         "This closes a bug that was discovered while reading #61's plan.",
@@ -1505,7 +1507,9 @@ def test_a_dedicated_reference_line_without_corroboration_confers_no_stage() -> 
     epic = board_issue(
         63, "Epic named only once, in passing", complete_contract("Cut the next slice.")
     )
-    drive_by_pull_request = workboard.PullRequest(123, "Unrelated cleanup", "Refs #63.", "branch")
+    drive_by_pull_request = forge_records.PullRequest(
+        123, "Unrelated cleanup", "Refs #63.", "branch"
+    )
 
     projected = projected_board((epic,), (), (drive_by_pull_request,), (), BoardConfig(), now=now)
 
@@ -1517,7 +1521,7 @@ def test_a_reference_line_inside_a_fenced_code_block_confers_no_stage() -> None:
     epic = board_issue(
         64, "Epic quoted inside an example, not touched", complete_contract("Cut the next slice.")
     )
-    fenced_pull_request = workboard.PullRequest(
+    fenced_pull_request = forge_records.PullRequest(
         124,
         "Documents the marker syntax",
         "Example of the convention:\n\n```\nPart of #64.\n```\n\nSee also #64 above.",
@@ -1538,7 +1542,7 @@ def test_a_fenced_closing_keyword_confers_no_stage() -> None:
     issue = board_issue(
         65, "Issue documented, never actually closed", complete_contract("Cut the next slice.")
     )
-    fenced_pull_request = workboard.PullRequest(
+    fenced_pull_request = forge_records.PullRequest(
         125,
         "Documents the closing-keyword syntax",
         "Example of the convention:\n\n```\nFixes #65.\n```\n\nNot itself a closing PR.",
@@ -2201,7 +2205,7 @@ def test_next_action_skips_a_childless_container_whose_body_is_unreadable(
     )
 
 
-PARENT_ISSUE_REFERENCE = workboard.IssueReference(REPOSITORY, 79)
+PARENT_ISSUE_REFERENCE = forge_records.IssueReference(REPOSITORY, 79)
 STATE_REF_RECORD: dict[str, object] = {
     "title": "Parent",
     "state": "open",
@@ -2226,35 +2230,35 @@ STATE_REF_RECORD: dict[str, object] = {
         ),
         pytest.param(
             ItemKind.CONTAINER,
-            (workboard.ChildItem(80, workboard.ChildState.OPEN, "Child"),),
+            (forge_records.ChildItem(80, forge_records.ChildState.OPEN, "Child"),),
             complete_contract("keiner"),
             None,
             id="an_open_child_keeps_the_parent_un_closable",
         ),
         pytest.param(
             ItemKind.CONTAINER,
-            (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),),
+            (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),),
             complete_contract("Cut it.", slice=slice_entries("Scheibe 1")),
             None,
             id="an_uncut_slice_row_keeps_the_parent_un_closable",
         ),
         pytest.param(
             ItemKind.CONTAINER,
-            (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),),
+            (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),),
             complete_contract("Cut slice 2."),
             79,
             id="a_next_line_naming_work_still_names_the_parent",
         ),
         pytest.param(
             ItemKind.CONTAINER,
-            (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),),
+            (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),),
             block_body('version = 2\nnow = "N"\nnext = "keiner"\ndone_when = "D"\n'),
             None,
             id="a_malformed_parent_body_is_never_named",
         ),
         pytest.param(
             ItemKind.CONTAINER,
-            (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),),
+            (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),),
             complete_contract("keiner"),
             79,
             id="no_open_children_and_no_uncut_row_names_the_parent",
@@ -2263,13 +2267,13 @@ STATE_REF_RECORD: dict[str, object] = {
 )
 def test_closable_container_number_decides_by_kind_children_uncut_rows_and_body_shape(
     kind: ItemKind,
-    children: tuple[workboard.ChildItem, ...],
+    children: tuple[forge_records.ChildItem, ...],
     body: str,
     expected: int | None,
 ) -> None:
     """`release --merged`/`item close`'s own parent hint shares
     this one decision with `next`'s `CloseContainerAction` branch."""
-    parent = workboard.ParentIssue(PARENT_ISSUE_REFERENCE, body, kind)
+    parent = forge_records.ParentIssue(PARENT_ISSUE_REFERENCE, body, kind)
 
     assert workboard.closable_container_number(parent, children, Storage.GITHUB) == expected
 
@@ -2302,8 +2306,8 @@ def test_closable_container_number_leaves_a_parent_with_an_uncut_row_open_under_
     storage: Storage, body: str, expected: int | None
 ) -> None:
     """With `Next` naming no work, only the uncut row decides."""
-    parent = workboard.ParentIssue(PARENT_ISSUE_REFERENCE, body, ItemKind.CONTAINER)
-    children = (workboard.ChildItem(80, workboard.ChildState.CLOSED, "Child"),)
+    parent = forge_records.ParentIssue(PARENT_ISSUE_REFERENCE, body, ItemKind.CONTAINER)
+    children = (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),)
 
     assert workboard.closable_container_number(parent, children, storage) == expected
 
@@ -2346,8 +2350,8 @@ def test_board_reports_open_local_and_foreign_dependencies_as_blockers() -> None
     item = next(item for item in projected.items if item.number == 300)
 
     assert item.open_blockers == (
-        workboard.IssueReference(REPOSITORY, 3),
-        workboard.IssueReference("overnightworks/other-repo", 7),
+        forge_records.IssueReference(REPOSITORY, 3),
+        forge_records.IssueReference("overnightworks/other-repo", 7),
     )
     assert item.actionable_reason == "blocked by #3, overnightworks/other-repo#7"
 
@@ -2406,7 +2410,7 @@ def test_board_never_frees_on_a_closed_foreign_dependency_alone() -> None:
             block_dependency(
                 9,
                 repository="overnightworks/other-repo",
-                state=workboard.BlockerState.CLOSED,
+                state=forge_records.BlockerState.CLOSED,
                 closed_at=datetime(2026, 8, 20, tzinfo=UTC),
             ),
         )
@@ -2438,7 +2442,7 @@ def test_board_never_frees_on_a_closed_foreign_dependency_alone() -> None:
 def test_the_idea_label_alone_decides_over_freeze_claim_and_blocker(
     wait: dict[str, object] | None,
     claims: tuple[ClaimRequest, ...],
-    dependencies: tuple[workboard.IssueDependency, ...],
+    dependencies: tuple[forge_records.IssueDependency, ...],
 ) -> None:
     """BOARD-57: an idea is not actionable whatever its body, freeze, claim or blocker."""
     wish = "## Wunsch\nMake the board clearer.\n\n"
@@ -2699,13 +2703,13 @@ def test_each_item_carries_its_own_ruling_age() -> None:
 )
 def test_a_closing_reference_follows_githubs_own_syntax(body: str, closed: tuple[int, ...]) -> None:
     assert workboard.closing_references(body, REPOSITORY) == frozenset(
-        workboard.IssueReference(REPOSITORY, number) for number in closed
+        forge_records.IssueReference(REPOSITORY, number) for number in closed
     )
 
 
 def test_a_closing_reference_to_another_repository_confers_no_stage() -> None:
     issue = board_issue(65, "Same number, other repository", complete_contract("Cut it."))
-    foreign = workboard.PullRequest(
+    foreign = forge_records.PullRequest(
         130, "Lands elsewhere", "Fixes other/repo#65", "branch", "2026-08-20T00:00:00Z"
     )
 
@@ -2724,14 +2728,14 @@ def test_a_closing_reference_to_another_repository_confers_no_stage() -> None:
 def test_board_recovers_an_open_item_a_merged_pull_request_already_landed() -> None:
     landed = board_issue(90, "Landed but open", complete_contract("Close it."))
     also_landed = board_issue(91, "Also landed but open", "")
-    merged = workboard.PullRequest(
+    merged = forge_records.PullRequest(
         140,
         "Lands the slice",
         "Work-Item: #90\n\nCloses #90",
         "branch",
         "2026-08-20T00:00:00Z",
     )
-    also_merged = workboard.PullRequest(
+    also_merged = forge_records.PullRequest(
         141,
         "Lands the other slice",
         "Work-Item: #91\n\nCloses #91",
@@ -3203,7 +3207,7 @@ def test_classification_line_state_tells_the_line_a_rerun_may_keep(
     ("classification", "expected"),
     [
         pytest.param(
-            workboard.WorkItemClassification(workboard.IssueReference(REPOSITORY, 72)),
+            workboard.WorkItemClassification(forge_records.IssueReference(REPOSITORY, 72)),
             "Work-Item: #72",
             id="work-item",
         ),

@@ -30,7 +30,7 @@ from wait_fixtures import (
     waiting_card,
 )
 
-from aco import board_wait, cmd_wait, forge, protocol, session, store, workboard
+from aco import board_wait, cmd_wait, forge, forge_records, protocol, session, store
 
 OTHER = OTHER_ITEM
 RESET_IN = timedelta(minutes=30)
@@ -87,7 +87,7 @@ class TimedBoardForge(FakeForge):
     failing: Failing = never_failing
     read_at: list[float] = field(default_factory=list)
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         now = self.clock()
         self.read_at.append(now)
         failure = self.failing(now)
@@ -111,7 +111,7 @@ pytestmark = [pytest.mark.usefixtures("frozen_wait_world"), pytest.mark.integrat
 def serve_board(
     monkeypatch: pytest.MonkeyPatch,
     *,
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     probe_failing: Failing = never_failing,
     read_failing: Failing = never_failing,
 ) -> BoardWorld:

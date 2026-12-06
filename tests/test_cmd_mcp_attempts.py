@@ -14,7 +14,7 @@ from github_fixtures import FakeForge
 from mcp_lines import call_line, serve_mcp
 from store_fixtures import push_item_tree
 
-from aco import github, item_attempt, workboard
+from aco import forge_records, github, item_attempt
 
 pytestmark = [
     pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
@@ -37,7 +37,7 @@ _ENDING = {
 class _CountingForge(FakeForge):
     open_listings: int = 0
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         self.open_listings += 1
         return super().list_open_board_issues()
 

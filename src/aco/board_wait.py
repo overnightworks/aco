@@ -19,6 +19,7 @@ from . import (
     decide,
     expectations,
     forge,
+    forge_records,
     item_wait,
     protocol,
     repositories,
@@ -199,7 +200,7 @@ def _item_line_statuses(
 
 
 def _line_statuses(
-    issues: Iterable[workboard.Issue], storage: body.Storage
+    issues: Iterable[forge_records.Issue], storage: body.Storage
 ) -> tuple[LineStatus, ...]:
     return tuple(
         status

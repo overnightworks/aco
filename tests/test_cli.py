@@ -110,6 +110,7 @@ from aco import (
     cmd_start,
     cmd_status,
     forge,
+    forge_records,
     github,
     items,
     lineage_stamp,
@@ -122,22 +123,14 @@ from aco import (
     workboard,
 )
 from aco import cli as issue_claim
+from aco.forge_records import BlockerState, ChildItem, ChildState, Issue, IssueDependency
 from aco.protocol import (
     ClaimError,
     ClaimRequest,
     ClaimUnavailableError,
 )
 from aco.session import RunContext
-from aco.workboard import (
-    BlockerState,
-    ChildItem,
-    ChildState,
-    Issue,
-    IssueDependency,
-    NoItemClassification,
-    NoItemKind,
-    TrunkWorkItemClassification,
-)
+from aco.workboard import NoItemClassification, NoItemKind, TrunkWorkItemClassification
 
 pytestmark = pytest.mark.integration
 
@@ -185,7 +178,7 @@ class _MinimalForgeReader:
     def reopened_at(self, numbers: Iterable[int]) -> Mapping[int, datetime | None]:
         return dict.fromkeys(numbers)
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None:
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         return None
 
     def default_branch(self) -> str:
@@ -199,12 +192,12 @@ class _MinimalForgeReader:
     def list_open_board_issues(self) -> tuple[Issue, ...]:
         return self.open_issues
 
-    def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
+    def list_open_board_pull_requests(self) -> tuple[forge_records.PullRequest, ...]:
         return ()
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
-    ) -> tuple[workboard.PullRequest, ...]:
+    ) -> tuple[forge_records.PullRequest, ...]:
         self.observed_merged_pull_request_floors.append(since)
         return ()
 
@@ -529,14 +522,14 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
         board_issue(11, "Squash landed", complete_contract("Ship #11.")),
     )
     client.board_merged_pull_requests = (
-        workboard.PullRequest(
+        forge_records.PullRequest(
             number=89,
             title="New-style trailer landing",
             body="Work-Item: #10\n\nCloses #10",
             head_ref_name="codex/issue-10-fix",
             merged_at="2026-08-29T00:00:00Z",
         ),
-        workboard.PullRequest(
+        forge_records.PullRequest(
             number=90,
             title="Old-style squash",
             body="Closes #11",
@@ -593,7 +586,7 @@ def test_board_asks_for_the_relations_only_of_items_whose_listing_counts_one(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     expected_asked: list[int],
 ) -> None:
     """BOARD-77. An item whose own count says 0 never pays for a relations lookup, and a board
@@ -666,7 +659,7 @@ def _configured_board_client(
     tmp_path: Path,
     *,
     open_issues: tuple[Issue, ...] = (),
-    open_pull_requests: tuple[workboard.PullRequest, ...] = (),
+    open_pull_requests: tuple[forge_records.PullRequest, ...] = (),
     dependencies: Mapping[int, tuple[IssueDependency, ...]] = MappingProxyType({}),
     lane_worktree: bool = True,
 ) -> FakeForge:
@@ -4040,7 +4033,11 @@ def test_claim_does_not_corridor_on_a_slice_list(
         ),
         pytest.param(
             "Schema traegt den Titel (#79 Scheibe 21)",
-            {1017: workboard.ParentIssue(workboard.IssueReference(REPOSITORY, 79), "## Now\nCut.")},
+            {
+                1017: forge_records.ParentIssue(
+                    forge_records.IssueReference(REPOSITORY, 79), "## Now\nCut."
+                )
+            },
             False,
             id="with_sub_issue_relation",
         ),
@@ -4052,7 +4049,7 @@ def test_start_checks_a_slice_shaped_title_for_its_recorded_parent(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     title: str,
-    parents: dict[int, workboard.ParentIssue],
+    parents: dict[int, forge_records.ParentIssue],
     expect_warning: bool,
 ) -> None:
     """CLM-14: a slice-shaped title with no recorded parent warns and claims, exit 0."""
@@ -4415,8 +4412,8 @@ def test_next_proposes_a_nested_containers_row_as_a_cut_that_cut_runs(
         298: (ChildItem(299, ChildState.OPEN, "Child"),),
         299: (ChildItem(300, ChildState.CLOSED, "Child"),),
     }
-    client.parents[299] = workboard.ParentIssue(
-        workboard.IssueReference(parent_repository, 298), parent.body, parent_kind
+    client.parents[299] = forge_records.ParentIssue(
+        forge_records.IssueReference(parent_repository, 298), parent.body, parent_kind
     )
 
     next_exit_code = issue_claim.main(["--repo", REPOSITORY, "next"])
@@ -5408,7 +5405,7 @@ def test_next_lists_a_labelled_idea_with_a_merged_pull_request_only_under_ideas(
         client,
         "list_recent_merged_board_pull_requests",
         lambda _since: (
-            workboard.PullRequest(
+            forge_records.PullRequest(
                 150, "Lands it", "Work-Item: #90\n\nCloses #90", "branch", "2026-08-20T00:00:00Z"
             ),
         ),
@@ -5462,7 +5459,7 @@ def test_next_close_names_every_zero_cost_action_regardless_of_rank(
         client,
         "list_recent_merged_board_pull_requests",
         lambda _since: (
-            workboard.PullRequest(
+            forge_records.PullRequest(
                 150, "Lands it", "Work-Item: #72\n\nCloses #72", "branch", "2026-08-20T00:00:00Z"
             ),
         ),
@@ -5516,7 +5513,7 @@ def test_next_parallel_set_never_lets_a_recovery_item_occupy_or_candidate(
         client,
         "list_recent_merged_board_pull_requests",
         lambda _since: (
-            workboard.PullRequest(
+            forge_records.PullRequest(
                 150, "Lands it", "Work-Item: #71\n\nCloses #71", "branch", "2026-08-20T00:00:00Z"
             ),
         ),
@@ -8275,8 +8272,8 @@ def _released_last_child_client(
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
-    client.parents[WORK_ITEM_ISSUE] = workboard.ParentIssue(
-        workboard.IssueReference(REPOSITORY, PARENT_OF_WORK_ITEM),
+    client.parents[WORK_ITEM_ISSUE] = forge_records.ParentIssue(
+        forge_records.IssueReference(REPOSITORY, PARENT_OF_WORK_ITEM),
         complete_contract(parent_next, slice=slice_entries(*parent_slices)),
         body.ItemKind.CONTAINER,
     )
@@ -8356,7 +8353,9 @@ def test_release_merged_beside_an_unreadable_parent_reports_freed_instead_of_a_h
     stands in for the report."""
     client = _released_last_child_client(monkeypatch, sibling_open=False)
     unreadable = client.parents[WORK_ITEM_ISSUE]
-    client.parents[WORK_ITEM_ISSUE] = workboard.ParentIssue(unreadable.reference, unreadable.body)
+    client.parents[WORK_ITEM_ISSUE] = forge_records.ParentIssue(
+        unreadable.reference, unreadable.body
+    )
     readable_reference = client.item_reference
 
     def refusing_the_parent(number: int) -> forge.ItemReference:
@@ -8400,7 +8399,7 @@ def test_release_merged_reads_each_candidates_relations_only_once(
 ) -> None:
     """The `freed` report and the projected `next` pick share one dependency
     fetch: `board_read.build_board`'s own board build must not re-list
-    the same blocked-by candidates `workboard.freed_item_numbers` already read."""
+    the same blocked-by candidates `forge_records.freed_item_numbers` already read."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
@@ -8830,7 +8829,9 @@ def test_release_merged_survives_an_open_pull_request_with_a_reference_past_the_
     cast(
         FakeForge, github.GitHubForge(github.repository_id(REPOSITORY))
     ).board_open_pull_requests = (
-        workboard.PullRequest(300, "Foreign", f"Refs #{number}\n\nsee #{number}", "foreign/branch"),
+        forge_records.PullRequest(
+            300, "Foreign", f"Refs #{number}\n\nsee #{number}", "foreign/branch"
+        ),
     )
 
     assert issue_claim.main(["--repo", REPOSITORY, "release", "72", "--merged", "12"]) == 0
@@ -9721,7 +9722,7 @@ def test_next_names_a_recovery_item_before_the_item_it_recommends(
         client,
         "list_recent_merged_board_pull_requests",
         lambda _since: (
-            workboard.PullRequest(
+            forge_records.PullRequest(
                 140,
                 "Lands it",
                 "Work-Item: #90\n\nCloses #90",

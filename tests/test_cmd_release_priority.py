@@ -11,7 +11,7 @@ from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
 from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 
 from aco import items, protocol
-from aco.workboard import Issue
+from aco.forge_records import Issue
 
 pytestmark = pytest.mark.integration
 

@@ -26,7 +26,7 @@ from lane_record_runs_world import (
     github_runs_world,
 )
 
-from aco import checkout, forge, protocol, store, workboard
+from aco import checkout, forge, forge_records, protocol, store, workboard
 from aco.routing_line import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -170,7 +170,7 @@ def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
     NEXT-97 -- E-NEXT-28."""
     served = digest_world.served
     served.board_open_pull_requests = (
-        workboard.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
+        forge_records.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
     )
     head = digest_world.head
     digest_world.store_run(
@@ -442,7 +442,7 @@ def test_a_landed_but_open_item_is_named_after_the_claim_block(
         board_issue(landed, "Landed but open", complete_contract("Close it.")),
     )
     digest_world.served.board_merged_pull_requests = (
-        workboard.PullRequest(
+        forge_records.PullRequest(
             140, "Lands it", f"Work-Item: #{landed}\n\nCloses #{landed}", "branch", MERGED_AT
         ),
     )
@@ -496,7 +496,7 @@ class JsonScenario:
 def json_scenario(digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]) -> JsonScenario:
     served = digest_world.served
     served.board_open_pull_requests = (
-        workboard.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
+        forge_records.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
     )
     head = digest_world.head
     digest_world.store_run(capsys, FIRST_RUN, verdicts=[verdict("review", "approve", head)])

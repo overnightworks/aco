@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol, cast, override
 
-from . import forge, items, workboard
+from . import forge, forge_records, items
 from .body import (
     BLOCK_FENCE_INFO,
     RECORD_KEY,
@@ -425,15 +425,17 @@ class StateRefBoard(forge.ItemBodyWriter):
         """Whether `items/` holds `item_id`, malformed or not: PIN-16/PIN-17's existence test."""
         return item_id in self._items or item_id in self._malformed
 
-    def _issue(self, item_id: str) -> workboard.Issue:
+    def _issue(self, item_id: str) -> forge_records.Issue:
         decoded = self._items[item_id]
         record = decoded.record
         children_closed = children_total = None
         if (kind := _item_kind(record.kind)) is ItemKind.CONTAINER:
             children = self._children(item_id)
             children_total = len(children)
-            children_closed = sum(child.state is workboard.ChildState.CLOSED for child in children)
-        return workboard.Issue(
+            children_closed = sum(
+                child.state is forge_records.ChildState.CLOSED for child in children
+            )
+        return forge_records.Issue(
             record.number,
             record.title,
             record.labels,
@@ -448,7 +450,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             author_is_member=True,
             parent=None
             if record.parent_number is None
-            else workboard.IssueReference(self.repository.path, record.parent_number),
+            else forge_records.IssueReference(self.repository.path, record.parent_number),
             is_open=record.state is RecordState.OPEN,
         )
 
@@ -494,19 +496,19 @@ class StateRefBoard(forge.ItemBodyWriter):
             raise MalformedStateTreeError(_missing_parent_sentence(decoded.record.parent))
         return decoded.record.parent_number
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None:
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         """`number`'s parent as the board reads it; an unreadable parent is answered by its
         reference and what of its text still decodes, its kind unknown, so the child is nested."""
         parent_number = self.parent_number(number)
         if parent_number is None:
             return None
         parent_id = self._by_number[parent_number]
-        reference = workboard.IssueReference(self.repository.path, parent_number)
+        reference = forge_records.IssueReference(self.repository.path, parent_number)
         malformed = self._malformed.get(parent_id)
         if malformed is not None:
-            return workboard.ParentIssue(reference, malformed.text, None)
+            return forge_records.ParentIssue(reference, malformed.text, None)
         parent = self._items[parent_id]
-        return workboard.ParentIssue(reference, parent.body, _item_kind(parent.record.kind))
+        return forge_records.ParentIssue(reference, parent.body, _item_kind(parent.record.kind))
 
     def board_relations(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemRelations]:
         return {number: self._relations(number) for number in dict.fromkeys(numbers)}
@@ -519,7 +521,7 @@ class StateRefBoard(forge.ItemBodyWriter):
         except MalformedStateTreeError as refusal:
             return forge.ItemRelations(refusal, children)
 
-    def _children(self, item_id: str) -> tuple[workboard.ChildItem, ...]:
+    def _children(self, item_id: str) -> tuple[forge_records.ChildItem, ...]:
         """`item_id`'s children, every unreadable item that may be one counted open: its state
         may not read, so its container never reads as childless past it, and the board offers
         no close that `item close` would refuse by it (ITEM-54). An unreadable child is titled
@@ -527,21 +529,21 @@ class StateRefBoard(forge.ItemBodyWriter):
         decoded = self._items.get(item_id)
         kind = None if decoded is None else _item_kind(decoded.record.kind)
         readable = (
-            (record.number, workboard.ChildState(record.state.value), record.title)
+            (record.number, forge_records.ChildState(record.state.value), record.title)
             for record in (child.record for child in self._items.values())
             if record.parent == item_id
         )
         unreadable = (
-            (items.item_number(child_id), workboard.ChildState.OPEN, child.title or child_id)
+            (items.item_number(child_id), forge_records.ChildState.OPEN, child.title or child_id)
             for child_id, child in self._malformed.items()
             if child.may_be_child_of(item_id, kind)
         )
-        return tuple(workboard.ChildItem(*fields) for fields in (*readable, *unreadable))
+        return tuple(forge_records.ChildItem(*fields) for fields in (*readable, *unreadable))
 
     def default_branch(self) -> str:
         return self._default_branch
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         """Every open item, plus every unreadable one as a row the board names by its defect:
         its state may not read, so it counts as open, and one never hides the others."""
         self._refuse_a_foreign_entry()
@@ -558,12 +560,12 @@ class StateRefBoard(forge.ItemBodyWriter):
         )
 
     @staticmethod
-    def _unreadable_issue(item_id: str, malformed: _MalformedItem) -> workboard.Issue:
+    def _unreadable_issue(item_id: str, malformed: _MalformedItem) -> forge_records.Issue:
         """`malformed`'s board row: only its id, its title when that alone
         still reads, and its defect are known -- its record's timestamps
         are not, so its age counts from this read."""
         read_at = items.format_record_timestamp(datetime.now(UTC))
-        return workboard.Issue(
+        return forge_records.Issue(
             items.item_number(item_id),
             malformed.title or item_id,
             (),
@@ -574,7 +576,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             unreadable=malformed.defect,
         )
 
-    def open_issue(self, number: int) -> workboard.Issue | None:
+    def open_issue(self, number: int) -> forge_records.Issue | None:
         """`number`'s item as the board reads it while it is open, else
         `None` -- `item new --parent`'s one look at its parent's kind,
         which reads that one item alone, so another malformed item
@@ -603,12 +605,12 @@ class StateRefBoard(forge.ItemBodyWriter):
             ),
         )
 
-    def _blocked_by(self, number: int) -> tuple[workboard.IssueDependency, ...]:
+    def _blocked_by(self, number: int) -> tuple[forge_records.IssueDependency, ...]:
         decoded = self._decoded(number)
         if decoded is None:
             return ()
         item_id = items.format_item_id(number)
-        dependencies: list[workboard.IssueDependency] = []
+        dependencies: list[forge_records.IssueDependency] = []
         named: set[str] = set()
         for blocker_id in decoded.record.blocked_by:
             if blocker_id in named:
@@ -623,18 +625,20 @@ class StateRefBoard(forge.ItemBodyWriter):
             closed_at = None
             if blocker.record.closed_at is not None:
                 closed_at = datetime.fromisoformat(blocker.record.closed_at).astimezone(UTC)
-            reference = workboard.IssueReference(self.repository.path, blocker.record.number)
-            state = workboard.BlockerState(blocker.record.state.value)
-            dependencies.append(workboard.IssueDependency(reference, state, closed_at))
+            reference = forge_records.IssueReference(self.repository.path, blocker.record.number)
+            state = forge_records.BlockerState(blocker.record.state.value)
+            dependencies.append(forge_records.IssueDependency(reference, state, closed_at))
         return tuple(dependencies)
 
-    def _unreadable_blocker(self, blocker_id: str) -> workboard.IssueDependency:
+    def _unreadable_blocker(self, blocker_id: str) -> forge_records.IssueDependency:
         """An unreadable blocker: its state does not read, so it
         keeps blocking until repaired, rather than refusing the whole board."""
-        reference = workboard.IssueReference(self.repository.path, items.item_number(blocker_id))
-        return workboard.IssueDependency(reference, workboard.BlockerState.OPEN, None)
+        reference = forge_records.IssueReference(
+            self.repository.path, items.item_number(blocker_id)
+        )
+        return forge_records.IssueDependency(reference, forge_records.BlockerState.OPEN, None)
 
-    def list_open_board_pull_requests(self) -> tuple[workboard.PullRequest, ...]:
+    def list_open_board_pull_requests(self) -> tuple[forge_records.PullRequest, ...]:
         return ()
 
     def list_recently_closed_issues(self, since: datetime) -> tuple[forge.ClosedIssue, ...]:
@@ -647,7 +651,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             and datetime.fromisoformat(decoded.record.closed_at) >= cutoff
         )
 
-    def newest_labelled_issues(self, label: str) -> tuple[workboard.Issue, ...]:
+    def newest_labelled_issues(self, label: str) -> tuple[forge_records.Issue, ...]:
         self._refuse_a_foreign_entry()
         carrying = (item.record for item in self._items.values() if label in item.record.labels)
         newest = sorted(carrying, key=lambda record: record.created_at, reverse=True)
@@ -655,7 +659,7 @@ class StateRefBoard(forge.ItemBodyWriter):
 
     def list_recent_merged_board_pull_requests(
         self, since: datetime
-    ) -> tuple[workboard.PullRequest, ...]:
+    ) -> tuple[forge_records.PullRequest, ...]:
         # No merged pull requests: `Board.recovery` stays empty; `since` keeps the protocol's name.
         del since
         return ()

@@ -18,7 +18,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge
 from option_cards import open_option_entry
 
-from aco import forge, github, protocol, workboard
+from aco import forge, forge_records, github, protocol, workboard
 
 FORGE_DOWN = "the forge is down"
 
@@ -221,5 +221,5 @@ def fleet(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Fleet:
 class DownForge(FakeForge):
     """A forge whose open listing is refused with `FORGE_DOWN`."""
 
-    def list_open_board_issues(self) -> tuple[workboard.Issue, ...]:
+    def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         raise protocol.ClaimError(FORGE_DOWN)

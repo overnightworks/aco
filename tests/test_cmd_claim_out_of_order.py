@@ -22,7 +22,7 @@ from claim_worktrees import StandIn, Standpoint, claim, make_stand_in, standing_
 from github_fixtures import FakeForge, serve_forge
 from option_cards import returned_option_entry
 
-from aco import forge, protocol, workboard
+from aco import forge, forge_records, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -52,14 +52,14 @@ def lane_branch(issue: int) -> str:
     return f"codex/issue-{issue}-out-of-order"
 
 
-def claimable(number: int, title: str) -> workboard.Issue:
+def claimable(number: int, title: str) -> forge_records.Issue:
     """An item whose body scope is the one `claim` passes."""
     return board_issue(
         number, title, complete_contract(f"Claim #{number}.", scope=list(CLAIMED_SCOPE))
     )
 
 
-def top_item(title: str = "Top work", *, open_dependents: int = 1) -> workboard.Issue:
+def top_item(title: str = "Top work", *, open_dependents: int = 1) -> forge_records.Issue:
     return board_issue(
         11,
         title,
@@ -70,10 +70,10 @@ def top_item(title: str = "Top work", *, open_dependents: int = 1) -> workboard.
 
 def serve_board(
     monkeypatch: pytest.MonkeyPatch,
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     *,
-    dependencies: dict[int, tuple[workboard.IssueDependency, ...]] | None = None,
-    pull_requests: tuple[workboard.PullRequest, ...] = (),
+    dependencies: dict[int, tuple[forge_records.IssueDependency, ...]] | None = None,
+    pull_requests: tuple[forge_records.PullRequest, ...] = (),
 ) -> FakeForge:
     """The forge serving `issues` open, as the board lists them and as item references."""
     served = FakeForge(
@@ -93,13 +93,13 @@ def claimed_issues(standpoint: Standpoint) -> list[protocol.ClaimIdentity]:
     return [held.identity for held in standing_claims(standpoint)]
 
 
-def issues_behind_a_top_item() -> tuple[workboard.Issue, ...]:
+def issues_behind_a_top_item() -> tuple[forge_records.Issue, ...]:
     """#10 to claim, #11 ranked above it, #12 waiting for #11."""
     dependent, _ = blocked_issue(12, "Depends on top", block_dependency(11))
     return (claimable(10, "Lower work"), top_item(), dependent)
 
 
-def dependency_of_the_dependent() -> dict[int, tuple[workboard.IssueDependency, ...]]:
+def dependency_of_the_dependent() -> dict[int, tuple[forge_records.IssueDependency, ...]]:
     return {12: (block_dependency(11),)}
 
 
@@ -189,7 +189,7 @@ def test_claim_refuses_for_a_higher_priority_item_even_at_a_lower_score(
         52, "Depends on the prerequisite", block_dependency(50), next_step="Ship it."
     )
     in_flight_unlabelled = claimable(51, "In-flight, unlabelled")
-    open_pull_request = workboard.PullRequest(200, "Fixes #51", "", "branch")
+    open_pull_request = forge_records.PullRequest(200, "Fixes #51", "", "branch")
     serve_board(
         monkeypatch,
         (blocker, dependent, in_flight_unlabelled),
@@ -301,12 +301,12 @@ def test_claim_allows_an_open_dependency_with_out_of_order(
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
 
 
-def alike_items_numbered_ten_and_eleven() -> tuple[workboard.Issue, ...]:
+def alike_items_numbered_ten_and_eleven() -> tuple[forge_records.Issue, ...]:
     return (claimable(10, "Earlier number"), claimable(11, "Later number"))
 
 
 def standalone_item_behind_an_open_container() -> tuple[
-    tuple[workboard.Issue, ...], dict[int, workboard.ChildList]
+    tuple[forge_records.Issue, ...], dict[int, forge_records.ChildList]
 ]:
     """Container #5 with open children #6 and #7 and its child list, and the standalone #8."""
     container, children = container_with_children(
@@ -343,8 +343,8 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
-    children: dict[int, workboard.ChildList],
+    issues: tuple[forge_records.Issue, ...],
+    children: dict[int, forge_records.ChildList],
     claimed: int,
     reason: str | None,
 ) -> None:
@@ -384,8 +384,8 @@ def test_claim_hints_that_the_reason_was_needless_only_when_a_reason_was_given(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
-    children: dict[int, workboard.ChildList],
+    issues: tuple[forge_records.Issue, ...],
+    children: dict[int, forge_records.ChildList],
     claimed: int,
     reason: str | None,
     hinted: bool,
@@ -443,7 +443,7 @@ def test_claim_refuses_for_an_item_ahead_by_score_or_critical_label(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     score: int,
 ) -> None:
     """Spec: CLM-08, CLM-39."""
@@ -530,8 +530,8 @@ def test_claim_does_not_hint_when_out_of_order_downgraded_a_check(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    issues: tuple[workboard.Issue, ...],
-    dependencies: dict[int, tuple[workboard.IssueDependency, ...]],
+    issues: tuple[forge_records.Issue, ...],
+    dependencies: dict[int, tuple[forge_records.IssueDependency, ...]],
     claimed: int,
 ) -> None:
     """Spec: CLM-41, CLM-09."""
@@ -603,7 +603,7 @@ def test_claim_does_not_warn_about_a_higher_scored_item_no_agent_can_pull(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    higher: workboard.Issue,
+    higher: forge_records.Issue,
 ) -> None:
     """Spec: CLM-08, CLM-23, CLM-35."""
     standpoint = stand_in(at_main=True)

@@ -12,28 +12,29 @@
 [file_lines]
 "src/aco/body.py" = 1132
 "src/aco/checkout.py" = 2019
-"src/aco/cmd_claim.py" = 1092
-"src/aco/github.py" = 981
+"src/aco/cmd_claim.py" = 1095
+"src/aco/github.py" = 982
+"src/aco/policy.py" = 800
 "src/aco/protocol.py" = 1390
-"src/aco/state_board.py" = 915
+"src/aco/state_board.py" = 919
 "src/aco/store.py" = 1496
-"src/aco/workboard.py" = 2534
+"src/aco/workboard.py" = 2350
 "tests/support/cli_fixtures.py" = 880
-"tests/test_board.py" = 3219
+"tests/test_board.py" = 3223
 "tests/test_checkout.py" = 1914
-"tests/test_cli.py" = 11317
+"tests/test_cli.py" = 11318
 "tests/test_cmd_adopt.py" = 1293
 "tests/test_cmd_cut.py" = 1066
 "tests/test_cmd_land_preflight_claim.py" = 824
 "tests/test_github.py" = 2204
-"tests/test_state_board.py" = 5645
+"tests/test_state_board.py" = 5646
 "tests/test_store.py" = 3784
 
 [function_lines."src/aco/cmd_claim.py"]
 "checked_claim" = 69
 
 [function_lines."src/aco/cmd_cut.py"]
-"_adopt_existing_child" = 67
+"_adopt_existing_child" = 69
 
 [function_lines."src/aco/cmd_release.py"]
 "_cmd_release_landed" = 92

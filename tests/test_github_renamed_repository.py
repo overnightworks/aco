@@ -22,7 +22,7 @@ from github_pages import (
 )
 from store_fixtures import publish_claims_from_a_second_clone, state_ref_tip
 
-from aco import board_read, checkout, forge, github, workboard
+from aco import board_read, checkout, forge, forge_records, github
 from aco import cli as issue_claim
 from aco.github import GitHubForge
 
@@ -151,7 +151,7 @@ def test_a_foreign_blocker_is_returned_as_foreign_after_one_agreeing_lookup() ->
 
     dependencies = client.board_relations([150])[150].blockers()
 
-    assert (dependencies[0].reference, gh.lookups) == (workboard.IssueReference(OTHER, 7), 1)
+    assert (dependencies[0].reference, gh.lookups) == (forge_records.IssueReference(OTHER, 7), 1)
 
 
 def test_a_fork_branch_is_read_as_its_own_repository_after_one_agreeing_lookup() -> None:
@@ -169,7 +169,7 @@ def test_a_foreign_sub_issue_is_returned_as_foreign_after_one_agreeing_lookup() 
 
     children = client.board_relations([79])[79].children
 
-    foreign = [child for child in children if isinstance(child, workboard.ForeignChild)]
+    foreign = [child for child in children if isinstance(child, forge_records.ForeignChild)]
     assert ([str(child.reference) for child in foreign], gh.lookups) == ([f"{OTHER}#72"], 1)
 
 
@@ -198,7 +198,7 @@ class _ForgeWhoseParentsAreGitHubs(FakeForge):
 
     parents_over_gh: GitHubForge
 
-    def parent_issue(self, number: int) -> workboard.ParentIssue | None:
+    def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         return self.parents_over_gh.parent_issue(number)
 
 

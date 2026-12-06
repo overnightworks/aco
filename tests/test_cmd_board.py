@@ -16,7 +16,7 @@ from board_fixtures import (
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
 
-from aco import body, cmd_board, workboard
+from aco import body, cmd_board, forge_records
 from aco.workboard import BoardConfig
 
 pytestmark = pytest.mark.integration
@@ -24,18 +24,18 @@ pytestmark = pytest.mark.integration
 
 CONTAINER = 120
 LOCAL_CHILD = 121
-FOREIGN_CHILD = workboard.IssueReference("overnightworks/other-repo", 954)
+FOREIGN_CHILD = forge_records.IssueReference("overnightworks/other-repo", 954)
 
 
 @pytest.mark.parametrize(
     ("foreign_state", "expected_closed", "expected_foreign_children"),
     [
-        pytest.param(workboard.ChildState.OPEN, 1, [str(FOREIGN_CHILD)], id="open"),
-        pytest.param(workboard.ChildState.CLOSED, 2, [], id="closed"),
+        pytest.param(forge_records.ChildState.OPEN, 1, [str(FOREIGN_CHILD)], id="open"),
+        pytest.param(forge_records.ChildState.CLOSED, 2, [], id="closed"),
     ],
 )
 def test_board_json_counts_a_child_in_another_repository_and_names_it_only_while_open(
-    foreign_state: workboard.ChildState,
+    foreign_state: forge_records.ChildState,
     expected_closed: int,
     expected_foreign_children: list[str],
 ) -> None:
@@ -52,7 +52,7 @@ def test_board_json_counts_a_child_in_another_repository_and_names_it_only_while
         (),
         BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
-        children={CONTAINER: (*children, workboard.ForeignChild(FOREIGN_CHILD, foreign_state))},
+        children={CONTAINER: (*children, forge_records.ForeignChild(FOREIGN_CHILD, foreign_state))},
     )
 
     payload = cmd_board.board_payload(projected)
@@ -80,7 +80,9 @@ def test_board_json_reads_a_container_with_only_a_foreign_open_child_as_waiting_
         (),
         BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
-        children={CONTAINER: (workboard.ForeignChild(FOREIGN_CHILD, workboard.ChildState.OPEN),)},
+        children={
+            CONTAINER: (forge_records.ForeignChild(FOREIGN_CHILD, forge_records.ChildState.OPEN),)
+        },
     )
 
     payload = cmd_board.board_payload(projected)

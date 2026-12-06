@@ -11,7 +11,7 @@ from board_fixtures import REPOSITORY
 from github_fixtures import MERGE_COMMIT_SHA
 from github_pages import api_head, api_pull_request, listing_pages
 
-from aco import forge, github, workboard
+from aco import forge, forge_records, github
 
 pytestmark = pytest.mark.imports_adapter
 
@@ -165,8 +165,8 @@ def test_the_open_list_reads_each_pull_request_with_its_branch() -> None:
     opened = client.list_open_board_pull_requests()
 
     assert opened == (
-        workboard.PullRequest(62, "Fixes #10", "Ship it.", "codex/issue-10", None),
-        workboard.PullRequest(63, "Fixes #10", "", "codex/issue-10", None),
+        forge_records.PullRequest(62, "Fixes #10", "Ship it.", "codex/issue-10", None),
+        forge_records.PullRequest(63, "Fixes #10", "", "codex/issue-10", None),
     )
     assert "state=open" in asked[0]
 

@@ -10,7 +10,7 @@ from cli_fixtures import CliRun, run_cli
 from github_fixtures import WORK_ITEM_ISSUE
 from merged_release import arrange_merged_pull_request
 
-from aco import body, protocol, workboard
+from aco import body, forge_records, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -36,14 +36,14 @@ def release_a_landing_whose_parent_sits_in(
         pull_request_body=f"Work-Item: #{WORK_ITEM_ISSUE}\n\nCloses #{WORK_ITEM_ISSUE}",
     )
     landing.forge.closed_issues.add(WORK_ITEM_ISSUE)
-    landing.forge.parents[WORK_ITEM_ISSUE] = workboard.ParentIssue(
-        workboard.IssueReference(parent_repository, PARENT),
+    landing.forge.parents[WORK_ITEM_ISSUE] = forge_records.ParentIssue(
+        forge_records.IssueReference(parent_repository, PARENT),
         complete_contract("keiner"),
         body.ItemKind.CONTAINER,
     )
     if parent_repository == REPOSITORY:
         landing.forge.children[PARENT] = (
-            workboard.ChildItem(WORK_ITEM_ISSUE, workboard.ChildState.CLOSED, "Child"),
+            forge_records.ChildItem(WORK_ITEM_ISSUE, forge_records.ChildState.CLOSED, "Child"),
         )
     return run_cli(
         ["--repo", REPOSITORY, "release", str(WORK_ITEM_ISSUE), "--merged", "12", *output], capsys

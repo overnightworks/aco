@@ -5,7 +5,18 @@ from dataclasses import dataclass
 from enum import Enum, StrEnum
 from typing import Literal, NamedTuple, cast
 
-from . import board_read, body, checkout, forge, policy, protocol, report, terminal, workboard
+from . import (
+    board_read,
+    body,
+    checkout,
+    forge,
+    forge_records,
+    policy,
+    protocol,
+    report,
+    terminal,
+    workboard,
+)
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 STDIN_SUBJECT = "-"
@@ -223,7 +234,7 @@ def _issue_check(
     shape = body.body_shape_check(raw_body, storage=storage)
     if shape.defects:
         return _refused_issue(number, shape.defects[0], _CheckReason(shape.verdict.value), storage)
-    blockers = workboard.open_dependency_blockers(
+    blockers = forge_records.open_dependency_blockers(
         forge.item_relations(client, number).blockers(), repository
     )
     if blockers:
@@ -330,7 +341,7 @@ def _trunk_classification_text(
     `workboard.WorkItemClassification`/`workboard.NoItemClassification`'s `__str__`: a trunk
     `Work-Item:` trailer names bare, repository-local
     numbers (`workboard.TrunkWorkItemClassification.numbers`), never a qualified
-    `workboard.IssueReference` -- a commit's own trailer is always local -- so this
+    `forge_records.IssueReference` -- a commit's own trailer is always local -- so this
     lives here rather than reusing either PR-body type's `__str__`."""
     if isinstance(classification, workboard.NoItemClassification):
         return f"No-Item: {classification.kind.value}"

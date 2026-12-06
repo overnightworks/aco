@@ -29,7 +29,7 @@ from github_pages import (
 )
 from process_fixtures import UnstoppableProcess, reap
 
-from aco import forge, github, github_actions, process, workboard
+from aco import forge, forge_records, github, github_actions, process, workboard
 from aco.body import ItemKind
 from aco.github_actions import CHECK_RUNS_JQ
 from aco.protocol import ClaimError
@@ -2090,8 +2090,8 @@ def test_github_adapter_reads_a_recorded_parent() -> None:
 
     client = GitHubForge(github.repository_id(REPOSITORY), run=run)
 
-    assert client.parent_issue(72) == workboard.ParentIssue(
-        workboard.IssueReference(REPOSITORY, 79), "## Next\nCut."
+    assert client.parent_issue(72) == forge_records.ParentIssue(
+        forge_records.IssueReference(REPOSITORY, 79), "## Next\nCut."
     )
 
 
@@ -2117,8 +2117,8 @@ def test_github_adapter_reads_the_parents_native_kind() -> None:
 
     client = GitHubForge(github.repository_id(REPOSITORY), run=run)
 
-    assert client.parent_issue(72) == workboard.ParentIssue(
-        workboard.IssueReference(REPOSITORY, 79), "## Next\nCut.", ItemKind.CONTAINER
+    assert client.parent_issue(72) == forge_records.ParentIssue(
+        forge_records.IssueReference(REPOSITORY, 79), "## Next\nCut.", ItemKind.CONTAINER
     )
 
 

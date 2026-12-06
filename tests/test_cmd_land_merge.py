@@ -27,7 +27,7 @@ from github_fixtures import (
 from landing_refusals import RefusalLength, refusal_observations
 from landing_world_parts import landing_listing
 
-from aco import cmd_land, forge, protocol, workboard
+from aco import cmd_land, forge, forge_records, protocol, workboard
 
 pytestmark = pytest.mark.integration
 
@@ -188,7 +188,7 @@ def world(
         if case.oversized_foreign_text:
             oversized = "1" * 4301
             client.board_open_pull_requests = (
-                workboard.PullRequest(300, "Foreign", f"Refs #{oversized}", "foreign/branch"),
+                forge_records.PullRequest(300, "Foreign", f"Refs #{oversized}", "foreign/branch"),
             )
             landed_from_another_clone(
                 bare_remote.parent,

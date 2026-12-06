@@ -22,7 +22,7 @@ from github_fixtures import FakeForge, serve_forge
 from option_cards import returned_option_entry
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import protocol, workboard
+from aco import forge_records, protocol, workboard
 from aco.body import ItemKind
 
 RUNNING_PHRASE = (
@@ -40,7 +40,7 @@ def task(
     block_entries: dict[str, Any] | None = None,
     *,
     labels: tuple[str, ...] = (),
-) -> workboard.Issue:
+) -> forge_records.Issue:
     return board_issue(
         number,
         title,
@@ -52,8 +52,8 @@ def task(
 
 def serve(
     monkeypatch: pytest.MonkeyPatch,
-    *issues: workboard.Issue,
-    children: dict[int, workboard.ChildList] | None = None,
+    *issues: forge_records.Issue,
+    children: dict[int, forge_records.ChildList] | None = None,
 ) -> None:
     """Serves a fake forge with `issues` as its board and `children` by parent number."""
     freeze_cli_now(monkeypatch)

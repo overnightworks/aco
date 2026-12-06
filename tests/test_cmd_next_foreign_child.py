@@ -6,7 +6,7 @@ from board_fixtures import board_issue, complete_contract, container_with_childr
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
 
-from aco import workboard
+from aco import forge_records
 
 pytestmark = pytest.mark.integration
 
@@ -16,7 +16,7 @@ LOCAL_CHILD = 244
 FOREIGN_REPOSITORY = "other/repo"
 FOREIGN_NUMBER = 954
 FOREIGN_LABEL = f"{FOREIGN_REPOSITORY}#{FOREIGN_NUMBER}"
-FOREIGN_CHILD = workboard.IssueReference(FOREIGN_REPOSITORY, FOREIGN_NUMBER)
+FOREIGN_CHILD = forge_records.IssueReference(FOREIGN_REPOSITORY, FOREIGN_NUMBER)
 
 
 @pytest.mark.usefixtures("github_world")

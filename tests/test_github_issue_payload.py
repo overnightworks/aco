@@ -14,7 +14,7 @@ from github_pages import (
     rest_board_issue_page_client,
 )
 
-from aco import github, workboard
+from aco import forge_records, github
 from aco.body import ItemKind
 from aco.forge import ForgeMalformedResponseError
 
@@ -205,14 +205,14 @@ MALFORMED_PARENT_URLS = [
     [
         pytest.param(
             {"parent_issue_url": _PARENT_URL},
-            workboard.IssueReference(REPOSITORY, 991),
+            forge_records.IssueReference(REPOSITORY, 991),
             id="a-row-with-a-parent",
         ),
         pytest.param({}, None, id="a-row-without-one"),
     ],
 )
 def test_the_board_listing_names_the_parent_its_row_carries(
-    fields: dict[str, object], parent: workboard.IssueReference | None
+    fields: dict[str, object], parent: forge_records.IssueReference | None
 ) -> None:
     """ABRD-194."""
     client = rest_board_issue_page_client(_rest_issue(**fields))

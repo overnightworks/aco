@@ -10,7 +10,7 @@ from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import protocol, workboard
+from aco import forge_records, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -34,7 +34,7 @@ def serve_board(
     monkeypatch: pytest.MonkeyPatch,
     github_clone: Path,
     bare_remote: Path,
-    issues: tuple[workboard.Issue, ...],
+    issues: tuple[forge_records.Issue, ...],
     *claims: protocol.ClaimIntent,
 ) -> None:
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
@@ -61,7 +61,7 @@ def overlap_json(
     return {"issue": issue, "lane": lane, "claim_id": claim_id, "paths": list(paths)}
 
 
-def parallel_items() -> tuple[workboard.Issue, ...]:
+def parallel_items() -> tuple[forge_records.Issue, ...]:
     return (
         board_issue(
             50, "Alpha", complete_contract("Ship Alpha.", scope=["src/alpha1.py", "src/alpha2.py"])
