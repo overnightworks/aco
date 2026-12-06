@@ -1,0 +1,8 @@
+claim_id = "c61779ac778249cdb9f2eb9d560fc34e"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "e7e7f730f3a1f3f22c8384a7fc4bf1508c88309d"
+branch = "claude/issue-1386-a-pull-request-never-declares-a-containe"
+scope = ["docs/specs", "quality/baseline.toml", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_issue_payload.py", "src/aco/policy.py", "src/aco/workboard.py", "tests"]
+opened_commit = "e9d70002ef3ca6ba0637c7fa6f363891d597cc80"
+whole_reason = "One refusal across check and land, its kind read, the recovery wording, their specs and tests."
