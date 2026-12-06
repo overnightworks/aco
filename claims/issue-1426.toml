@@ -1,0 +1,7 @@
+claim_id = "f8a228e50c0242a396c227d4b2b1e8b2"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "f999ca656abb6bfb55973b2c993cfadc8223385d"
+branch = "claude/issue-1426-the-entry-point-aco-main-is-a-forbidden"
+scope = ["pyproject.toml", "quality/baseline.toml"]
+opened_commit = "07a8e72a788a94ea5e4339af1376e6b5895e5615"
