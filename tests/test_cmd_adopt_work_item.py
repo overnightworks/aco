@@ -125,6 +125,25 @@ def test_start_refuses_a_pull_request_of_a_person_whose_body_declares_no_line(
     assert world.effects() == before
 
 
+def _the_pull_request_is_closed(world: AdoptionWorld) -> None:
+    world.forge.closed_issues.add(ADOPTED_PULL_REQUEST)
+
+
+def _the_pull_request_is_merged(world: AdoptionWorld) -> None:
+    world.serve(lambda landing: replace(landing, merge_commit=world.head))
+    _the_pull_request_is_closed(world)
+
+
+def _the_head_branch_is_of_another_repository(world: AdoptionWorld) -> None:
+    world.serve(
+        lambda landing: replace(landing, source_repository=github.repository_id("fork/other"))
+    )
+
+
+def _the_storage_is_the_state_ref(world: AdoptionWorld) -> None:
+    track_board_config(world.clone, 'storage = "state-ref"\n')
+
+
 def _bob_holds_the_branch(world: AdoptionWorld) -> None:
     claim_the_branch_as("Bob", protocol.IssueIdentity(9))(world)
 
@@ -146,48 +165,6 @@ def _a_local_branch_stands(world: AdoptionWorld) -> None:
             f"branch {ADOPTED_BRANCH!r} already exists here; remove it, then run start again",
             id="a-local-branch-of-the-head-branch-name",
         ),
-    ],
-)
-def test_start_refuses_a_branch_that_is_held_or_stands_before_it_builds_anything(
-    work_item_world: AdoptionWorld,
-    capsys: pytest.CaptureFixture[str],
-    arrange: Callable[[AdoptionWorld], None],
-    refusal: str,
-) -> None:
-    """Spec: START-42, START-40 (ADOPT-13) -- a claim of anyone else on the head branch, or a
-    local branch of its name, refuses before the build and leaves everything as found."""
-    world = work_item_world
-    arrange(world)
-    before = world.effects()
-
-    result = start_work_item(capsys)
-
-    assert (result.status, result.stdout, result.stderr) == (2, "", f"ERROR: {refusal}\n")
-    assert world.effects() == before
-
-
-def _the_pull_request_is_closed(world: AdoptionWorld) -> None:
-    world.forge.closed_issues.add(ADOPTED_PULL_REQUEST)
-
-
-def _the_pull_request_is_merged(world: AdoptionWorld) -> None:
-    world.serve(lambda landing: replace(landing, merge_commit=world.head))
-    _the_pull_request_is_closed(world)
-
-
-def _the_head_branch_is_of_another_repository(world: AdoptionWorld) -> None:
-    world.serve(
-        lambda landing: replace(landing, source_repository=github.repository_id("fork/other"))
-    )
-
-
-def _the_storage_is_the_state_ref(world: AdoptionWorld) -> None:
-    track_board_config(world.clone, 'storage = "state-ref"\n')
-
-
-@pytest.mark.parametrize(
-    ("arrange", "refusal"),
-    [
         pytest.param(
             _the_storage_is_the_state_ref,
             "aco start --pr is a github command; storage = state-ref has no pull requests to adopt",
@@ -211,14 +188,15 @@ def _the_storage_is_the_state_ref(world: AdoptionWorld) -> None:
         ),
     ],
 )
-def test_start_refuses_a_pull_request_adoption_would_refuse_before_it_builds_anything(
+def test_start_refuses_a_pull_request_that_fails_a_check_before_it_builds_anything(
     work_item_world: AdoptionWorld,
     capsys: pytest.CaptureFixture[str],
     arrange: Callable[[AdoptionWorld], None],
     refusal: str,
 ) -> None:
-    """Spec: START-40 (ADOPT-01, ADOPT-02, ADOPT-03) -- the pull request's storage, openness and
-    repository are judged as adoption judges them, before any build or write."""
+    """Spec: START-40 (ADOPT-01, ADOPT-02, ADOPT-03, ADOPT-13), START-42 -- a state-ref storage, a
+    pull request not open or of another repository, a claim of anyone else on the head branch or
+    a local branch of its name refuses before the build and leaves everything as found."""
     world = work_item_world
     arrange(world)
     before = world.effects()

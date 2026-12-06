@@ -34,7 +34,6 @@ from .session import (
 )
 
 NOT_OPEN_FOR_ADOPTION = "pull request #{number} is not open; it cannot be adopted"
-
 # `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
 _PULL_REQUEST_REFUSAL_PREFIX_ROOM = len("pull request #") + 7 + len(" ")
