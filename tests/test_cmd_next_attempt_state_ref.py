@@ -4,7 +4,8 @@ against a real bare remote (NEXT-07, NEXT-20, NEXT-75, NEXT-76, NEXT-77)."""
 from pathlib import Path
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE, state_ref_attempt_file
+from attempt_tables import ENDED_TABLE, OPEN_TABLE
+from attempt_world import state_ref_attempt_file
 from cli_fixtures import run_cli, set_git_identity
 from store_fixtures import seed_state_ref_checkout
 

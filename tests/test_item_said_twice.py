@@ -13,9 +13,6 @@ from said_twice_tables import FENCE_TEXT, RECORD, WORDS, hand_written
 
 from aco import body, item_quote, item_said_twice
 
-pytestmark = pytest.mark.imports_adapter
-
-
 ONE_LINE = "must be a non-empty one-line string"
 CAUSE_REASON = "must be not_written, not_found, or not_followed"
 ROLE_REASON = "must be one unpadded non-empty line of at most 512 characters"

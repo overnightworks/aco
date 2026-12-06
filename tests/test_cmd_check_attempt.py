@@ -11,8 +11,8 @@ from attempt_tables import (
     ended_attempt_toml,
     hand_written,
     missing_outcome_sentence,
-    state_ref_attempt_file,
 )
+from attempt_world import state_ref_attempt_file
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import run_cli, track_board_config
 from option_cards import ruled_card

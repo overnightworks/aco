@@ -9,9 +9,6 @@ from said_twice_tables import FENCE_TEXT, HASH, HASHED_WORDS, WORDS
 
 from aco import item_quote
 
-pytestmark = pytest.mark.imports_adapter
-
-
 PATH = "quote.words"
 PARENT_KEY = "words"
 TEXT_REASON = "must be a non-empty string"

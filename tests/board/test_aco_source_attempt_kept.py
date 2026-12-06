@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 from aco_board_fixtures import BoardClient, Lister
-from attempt_tables import OPEN_TABLE, end_attempt, stored_attempt
+from attempt_tables import OPEN_TABLE, stored_attempt
+from attempt_world import end_attempt
 from cli_fixtures import CliRun, run_cli, set_git_identity
 from option_cards import open_option_entry
 from store_fixtures import SeedItem, state_ref_item_file, stored_item_file

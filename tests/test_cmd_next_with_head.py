@@ -7,7 +7,8 @@ import pytest
 from board_fixtures import board_issue, holding_for_the_operator
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import FakeForge, serve_forge
-from option_cards import RETURNED_ON, YES_NO_LINE, card, card_body, item_body, returned_today
+from option_card_world import returned_today
+from option_cards import RETURNED_ON, YES_NO_LINE, card, card_body, item_body
 
 from aco import workboard
 

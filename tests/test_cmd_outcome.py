@@ -9,18 +9,8 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from attempt_tables import (
-    ENDED_AT_TODAY,
-    ENDED_TABLE,
-    ENDING_FLAGS,
-    OPEN_TABLE,
-    TODAY,
-    TOMORROW,
-    YESTERDAY,
-    end_attempt,
-    hand_written,
-    stored_attempt,
-)
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written, stored_attempt
+from attempt_world import ENDED_AT_TODAY, ENDING_FLAGS, TODAY, TOMORROW, YESTERDAY, end_attempt
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import freeze_cli_now, run_cli
 from github_fixtures import serve_forge

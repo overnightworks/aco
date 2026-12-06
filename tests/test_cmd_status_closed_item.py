@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from attempt_tables import state_ref_attempt_file
+from attempt_world import state_ref_attempt_file
 from cli_fixtures import run_cli
 from store_fixtures import SEEDED_ITEM_ID, SeedItem, claim_intent, fresh_observation
 

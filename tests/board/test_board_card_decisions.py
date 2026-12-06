@@ -19,7 +19,8 @@ from aco_board_fixtures import (
     serving_two,
 )
 from board_forge import BoardForge, ForgeOperation, ForgeRequest, item_body
-from option_cards import SECOND_CARD, YES_NO_LINE, card, card_head, check_defects, group_body
+from option_card_world import check_defects
+from option_cards import SECOND_CARD, YES_NO_LINE, card, card_head, group_body
 
 from aco.board.board import LINE_CHANGED, SHUTTING_DOWN, Board, Boards
 from aco.board.ports import PostedCard, PostedLine

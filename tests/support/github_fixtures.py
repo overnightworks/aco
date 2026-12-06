@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from board_fixtures import REPOSITORY, board_issue, searchless
+from board_fixtures import REPOSITORY, board_issue
 from cli_fixtures import (
     FROZEN_CLI_NOW,
     GITHUB_REMOTE_URL,
@@ -22,6 +22,7 @@ from cli_fixtures import (
 )
 from landing_world_parts import landing_listing, merge_on_the_forge, observe_merge_entry
 from lane_run_entries import seed_landing_claim
+from run_contexts import searchless
 from store_fixtures import (
     claim_intent,
     lineage_observation,

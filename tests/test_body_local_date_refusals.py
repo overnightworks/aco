@@ -6,8 +6,6 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 
 from aco import body
 
-pytestmark = pytest.mark.imports_adapter
-
 
 @pytest.mark.parametrize(
     "block_tail, printed",

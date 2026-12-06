@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written, state_ref_attempt_file
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written
+from attempt_world import state_ref_attempt_file
 from board_fixtures import board_issue
 from discovery_fixtures import FORGE_DOWN, DownForge, Fleet
 from github_fixtures import FakeForge

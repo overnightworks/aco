@@ -6,10 +6,11 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, searchless
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from cli_fixtures import track_board_config
 from label_witness import LabelWitnessForge
 from option_cards import card, ruled_card
+from run_contexts import searchless
 
 from aco import body, decide, forge, item_step, item_wait, protocol, workboard
 from aco.session import RunContext

@@ -6,13 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
-from attempt_tables import (
-    ENDED_TABLE,
-    OPEN_TABLE,
-    end_attempt,
-    missing_outcome_sentence,
-    state_ref_attempt_file,
-)
+from attempt_tables import ENDED_TABLE, OPEN_TABLE, missing_outcome_sentence
+from attempt_world import end_attempt, state_ref_attempt_file
 from cli_fixtures import run_cli, set_git_identity
 from item_base import edit_with_base, shown_body_hash
 from store_fixtures import SeedItem, stored_item_file

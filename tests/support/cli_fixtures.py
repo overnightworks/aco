@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TextIO
 
 import pytest
-from board_fixtures import REPOSITORY, complete_contract, searchless, write_repository_config
+from board_fixtures import REPOSITORY, complete_contract, write_repository_config
 from lane_record_fixtures import stub_lane_record
 
 from aco import (
@@ -675,13 +675,6 @@ def pull_request_listing(
     `reported` is the file count it claims when that is not `len(files)`."""
     reading = forge.ListingReading(head_sha, len(files) if reported is None else reported)
     return forge.PullRequestChanges(reading, reading, files)
-
-
-def run_context_over(client: forge.ForgeReader) -> RunContext:
-    """A cwd-rooted `RunContext` whose forge is `client`: a test driving a
-    helper that takes a context reads the same toplevel and tracked
-    `board.toml` a command would, with its own fake forge behind them."""
-    return searchless(None, build_forge=lambda _context: client)
 
 
 @dataclass(frozen=True)
