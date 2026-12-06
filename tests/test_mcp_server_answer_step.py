@@ -135,3 +135,13 @@ def test_the_answer_step_schema_offers_the_two_results_and_names_no_report() -> 
         "Fehlgeschlagen",
     ]
     assert "report" not in json.dumps(answer_step)
+
+
+@pytest.mark.parametrize("item", [0, -1], ids=["zero", "negative"])
+def test_an_answer_step_call_with_an_item_below_one_names_the_card_contracts_defect(
+    item: int,
+) -> None:
+    """Spec: MCP-166"""
+    result = _answer_step(result="Erfolgreich", item=item)
+
+    assert "item must be a positive integer" in result["content"][0]["text"]
