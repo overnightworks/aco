@@ -105,7 +105,7 @@ LANDING_CLAIM_PATTERN = re.compile(
 WORK_ITEM_KIND = "work-item"
 CLASSIFICATION_LINE_PATTERN = re.compile(r"(?im)^(?P<kind>Work-Item|No-Item):(?P<value>[^\r\n]*)$")
 WORK_ITEM_VALUE_PATTERN = re.compile(QUALIFIED_REFERENCE, re.ASCII)
-RECOVERY_STEP = "close or re-project"
+RECOVERY_STEP = "close it if its work is done; to keep it open, close and reopen it"
 # A slice's pull request must never close its still-open epic — that would
 # retire the epic before its remaining slices exist. This repository's
 # established substitute is a whole line opening with one of these markers

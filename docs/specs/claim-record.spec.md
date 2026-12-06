@@ -163,7 +163,7 @@ Decided by the head.
 - CLAIM-49: `aco rescope` replaces only the scope: `claim=<claim-id>`, `base=<sha>` and the printed age keep counting from the first claim (see E-CLAIM-05).
 - CLAIM-50: A claim whose `opened_commit` is not an ancestor of the fetched tip refuses `<oid> is not an ancestor of <tip>; the ref may have been rewritten`, exit `2`.
 - CLAIM-51: A takeover of a stale claim is an `aco handover` (HANDOVER-01) which keeps the claim's id (HANDOVER-02).
-- CLAIM-52: Closing an item never removes its claim: it stays `CLAIMED` in `aco status`, but drops from `aco board`, which reads open issues only; `RECOVERY (close or re-project)` lists an open landed item.
+- CLAIM-52: Closing an item never removes its claim: it stays `CLAIMED` in `aco status`, but drops from `aco board`, which reads open issues only; LAND-53's `RECOVERY` lists an open landed item.
 
 ## The item's own scope
 

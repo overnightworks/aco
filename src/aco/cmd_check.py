@@ -157,7 +157,7 @@ def _pull_request_check(
     detail: forge.Landing,
     storage: body.Storage,
 ) -> _CheckOutcome:
-    context = policy.LandingCheckContext(run, repository, storage)
+    context = policy.LandingCheckContext(run, repository, storage, run.forge.item_reference)
     checked = _checked_classification(context, claims, detail)
     if isinstance(checked, workboard.ClassificationDefect):
         return _CheckOutcome(

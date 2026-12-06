@@ -289,7 +289,7 @@ class GitHubForge:
                     f"repos/{self.repository}/issues/{number}",
                     "--jq",
                     # The issues endpoint answers for a pull request too; `pull_request` marks it.
-                    "{state,title,body,author_association,labels:[.labels[].name],"
+                    "{state,title,body,author_association,labels:[.labels[].name],kind:.type.name,"
                     'parent:(.parent_issue_url // null),is_landing:has("pull_request")}',
                 ]
             )

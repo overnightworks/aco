@@ -68,7 +68,7 @@ order `merge`, `squash`, `rebase`.
 | the head removes `<path>`, changes `storage` or `canonical_remote` in it, or carries an invalid one | LANDCMD-22, LANDCMD-23, LANDCMD-24 |
 | named work item not open | LANDCMD-08 |
 | named work item open, its attempt running | LANDCMD-101 |
-| classification's own claim/parent/closing defect | LANDCMD-09 (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97, cited) |
+| classification's own claim/parent/closing defect | LANDCMD-09 (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97, LAND-101, cited) |
 | a pull request changing paths outside its claim or meeting another live claim | LANDCMD-102 (LAND-87, LAND-98..100, cited) |
 | claim held by another agent or role | LANDCMD-10 |
 | the authorized claim stores no run and no `--record` is given | LANDCMD-78 (LANREC-100, LANREC-101, cited) |
@@ -148,7 +148,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-104: While the newest run of a workflow and event that superseded another is not completed, the landing treats it as one pending check named after its workflow (E-LANDCMD-103).
 - LANDCMD-105: A newer run that completed without any check run (cancelled before its first job, a startup failure) supersedes nothing: the older runs' check runs keep counting (E-LANDCMD-103).
 - LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
-- LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
+- LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97, LAND-101): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.
 - LANDCMD-78: After LANDCMD-10 and before LANDCMD-11, a claim storing no run, without `--record`, refuses as LANREC-100, exit `2`; a rerun finding the pull request merged or queued skips it (LANDCMD-18, 69).
 - LANDCMD-102: Once preflight passes, before the merge, `aco land` prints CHECK-26's lines on stdout; a run that skips preflight (LANDCMD-18, LANDCMD-69) prints none, and its trailer still counts.
