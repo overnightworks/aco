@@ -29,8 +29,8 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | the routing fields | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 |
 | `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 |
 | `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99, LANREC-107, LANREC-108 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50, LANREC-107, LANREC-108 |
-| `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106 |
-| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107 |
+| `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 |
+| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115 |
 | `aco lane-record show <claim>` | LANREC-71..LANREC-89, LANREC-106, LANREC-110 | LANREC-71..LANREC-89, LANREC-106, LANREC-110 |
 | stored runs and a handover, a rescope, a release or a landing | LANREC-61, LANREC-67 | LANREC-61, LANREC-67 |
 | a release of a claim with stored runs | LANREC-90..LANREC-96, LANREC-108, LANREC-109 | LANREC-90..LANREC-96, LANREC-108, LANREC-109 |
@@ -178,7 +178,8 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 - LANREC-85: A run is `{"run", "start_tip", "follows", "end_tip", "ran", "record"}`, the record as its file stated it (an omitted key stays absent), the last three `null` for a run not added.
 - LANREC-86: `lane` is `{"stages", "fix_rounds", "blocking", "misses", "verdicts", "risk", "experiment", "sample", "recut"}`: `stages` holds every stage, a count kind the four finding stages' object or `null`.
 - LANREC-87: An item or branch without a live claim refuses with the sentence of REL-09, `precondition_failed`; stored runs that cannot be used refuse as LANREC-62, `unavailable`.
-- LANREC-89: With `--json`, LANREC-57, 63..68, 70 and 87's unclaimed item or branch report `precondition_failed`; LANREC-106 `invalid_usage`; LANREC-59, 62 and 87's unusable stored runs `unavailable`.
+- LANREC-89: With `--json`, LANREC-57, 63..68, 70 and 87's unclaimed item or branch report `precondition_failed`; LANREC-106 `invalid_usage`; LANREC-62 and 87's unusable stored runs `unavailable`.
+- LANREC-115: With `--json`, LANREC-56's second, different entry under an added run id reports `entry_conflict` and LANREC-59 `runs_changed`, so a caller tells a rerun's refusal from one that needs the head.
 - LANREC-110: `lane-record show` states the lane's `sample` and `recut` as LANREC-109 computes them, `null` when unknown; a run's `record` holds them only where its file stated them (LANREC-85).
 - LANREC-88: A claim without stored runs prints `<label> has no stored runs`, and its JSON has `runs` `[]` with `complete` and `lane` `null`.
 

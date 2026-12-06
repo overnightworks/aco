@@ -208,7 +208,7 @@ def test_a_release_or_landing_over_runs_that_differ_from_those_it_read_is_refuse
         state = replace(state, runs={CLAIM_ID: stored})
     intent = release_or_landing(kind, expected)
 
-    with pytest.raises(protocol.ClaimUnavailableError) as refusal:
+    with pytest.raises(protocol.StoredRunsChangedError) as refusal:
         protocol.apply(state, intent)
 
     assert str(refusal.value) == stale_runs_sentence("#42")

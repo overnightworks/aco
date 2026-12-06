@@ -81,6 +81,10 @@ class RunsRefusedError(protocol.ClaimUnavailableError):
     """A begin or an add the stored runs do not allow."""
 
 
+class RunEntryConflictError(RunsRefusedError):
+    """An add whose entry differs from the one stored under the run already."""
+
+
 def _no_repeated_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     if len({key for key, _ in pairs}) != len(pairs):
         raise ValueError("a key stated twice")
@@ -457,7 +461,7 @@ def add(runs: RunsFile, *, run: str, added: RunAdded, label: str) -> Merged:
         )
         return Merged(RunsFile(stored), changed=True)
     if existing.added != added:
-        raise RunsRefusedError(f"run {run} of {label} has another entry stored already")
+        raise RunEntryConflictError(f"run {run} of {label} has another entry stored already")
     return Merged(runs, changed=False)
 
 

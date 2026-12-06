@@ -82,6 +82,10 @@ class ItemWrittenSinceReadError(ClaimUnavailableError):
     """An item write whose pinned blob is no longer the item's (CAS-20)."""
 
 
+class StoredRunsChangedError(ClaimUnavailableError):
+    """A runs write or release whose read stored runs are no longer the claim's (LANREC-59)."""
+
+
 class ClaimConflictError(ClaimUnavailableError):
     """`apply()`'s own refusal to write a claim intent because another live
     claim or a consumed claim id already occupies the
@@ -1145,11 +1149,8 @@ def _apply_rescope_intent(state: ClaimState, intent: RescopeIntent) -> ClaimStat
         )
     whole_reason = current.whole_reason if intent.whole_reason is None else intent.whole_reason
     new_claim = replace(current, scope=intent.scope, whole_reason=whole_reason)
-    new_claims = {**state.claims, key: new_claim}
-    return replace(  # NOSONAR(S5886) pyright types replace()
-        state,
-        claims=MappingProxyType(new_claims),
-    )
+    claims = MappingProxyType({**state.claims, key: new_claim})
+    return replace(state, claims=claims)  # NOSONAR(S5886) pyright types replace()
 
 
 def _apply_handover_intent(state: ClaimState, intent: HandoverIntent) -> ClaimState:
@@ -1163,10 +1164,8 @@ def _apply_handover_intent(state: ClaimState, intent: HandoverIntent) -> ClaimSt
         raise ClaimUnavailableError(
             f"the claim is held by {current.agent!r}, not by {intent.previous_agent!r}"
         )
-    return replace(  # NOSONAR(S5886) pyright types replace()
-        state,
-        claims=MappingProxyType({**state.claims, key: replace(current, agent=intent.agent)}),
-    )
+    claims = MappingProxyType({**state.claims, key: replace(current, agent=intent.agent)})
+    return replace(state, claims=claims)  # NOSONAR(S5886) pyright types replace()
 
 
 def _authorize_release(current: ActiveClaim, intent: ReleaseIntent | LandingIntent) -> None:
@@ -1202,7 +1201,7 @@ def _apply_release_intent(state: ClaimState, intent: ReleaseIntent | LandingInte
     key, current = found
     _authorize_release(current, intent)
     if state.runs.get(intent.claim_id) != intent.expected_runs:
-        raise ClaimUnavailableError(
+        raise StoredRunsChangedError(
             naming=lambda item_label: stale_runs_sentence(claim_label(current, item_label))
         )
     claims = MappingProxyType({k: claim for k, claim in state.claims.items() if k != key})
@@ -1292,7 +1291,7 @@ def _apply_runs_write_intent(state: ClaimState, intent: RunsWriteIntent) -> Clai
     if found[1].agent != intent.agent:
         raise ClaimUnavailableError(intent.holder_refusal(found[1].agent))
     if state.runs.get(intent.claim_id) != intent.expected:
-        raise ClaimUnavailableError(intent.stale_refusal)
+        raise StoredRunsChangedError(intent.stale_refusal)
     runs = {**state.runs, intent.claim_id: intent.new_oid}
     return replace(state, runs=MappingProxyType(runs))  # NOSONAR(S5886) pyright types replace()
 
