@@ -1,8 +1,0 @@
-claim_id = "bab21b9d7d874d4bbfb604bd166e23c6"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "12f5fc9e72846484c5c8fd9896929b430fff7552"
-branch = "claude/issue-1432-aco-start-claims-an-item-lane-on-an-open"
-scope = ["README.md", "docs/specs/start.spec.md", "quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_adopt.py", "src/aco/cmd_start.py", "src/aco/policy.py", "tests"]
-opened_commit = "7d777608d835c74f23f3e6673b2113590bc519f3"
-whole_reason = "The item form of start --pr needs its parser rule, its CLI dispatch, its run beside adoption, the shared holder rule and its spec rows together, since none is usable or provable alone."
