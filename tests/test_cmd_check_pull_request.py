@@ -154,6 +154,12 @@ CLAIM_AND_CLOSING_REFUSALS = {
         "names work item other/repo#5 of another repository, which holds no claim here",
         1,
     ),
+    "work-item-of-another-repository-numbered-like-a-container": refused(
+        "Work-Item: other/repo#72\n\nCloses other/repo#72",
+        "names work item other/repo#72 of another repository, which holds no claim here",
+        1,
+        PullRequestWorld(item_kind=body.ItemKind.CONTAINER),
+    ),
     "work-item-claimed-on-another-branch": refused(
         WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=(OTHER_ITEM_BRANCH,))
     ),
