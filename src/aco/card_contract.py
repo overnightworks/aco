@@ -24,6 +24,7 @@ from .card_rules import (
 )
 
 _CARD = "card"
+_MINIMUM_ITEM = 1
 # One line without tab or line break, and no space at either end.
 _UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
 # JSON Schema patterns carry no flags and engines differ on whether `\d` means ASCII digits.
@@ -97,7 +98,7 @@ def ask_arguments_schema() -> dict[str, object]:
     `AskArguments.from_json`."""
     properties: dict[str, object] = {
         "repository": {"type": "string"},
-        "item": {"type": "integer"},
+        "item": {"type": "integer", "minimum": _MINIMUM_ITEM},
         ASKED_BY: {
             "type": "string",
             "minLength": ASKED_BY_MINIMUM_LENGTH,
@@ -154,7 +155,11 @@ def _repository_defects(value: object) -> tuple[str, ...]:
 
 
 def _item_defects(value: object) -> tuple[str, ...]:
-    return () if type(value) is int else ("item must be an integer",)
+    return (
+        ()
+        if type(value) is int and value >= _MINIMUM_ITEM
+        else ("item must be a positive integer",)
+    )
 
 
 def _asked_by_defects(value: object) -> tuple[str, ...]:

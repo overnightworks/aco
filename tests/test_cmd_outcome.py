@@ -289,18 +289,61 @@ def test_a_label_the_forge_refuses_leaves_the_written_body_and_names_the_repair(
 
 
 @pytest.mark.usefixtures("github_world")
+@pytest.mark.parametrize(
+    ("answer", "reason", "detail", "sentence", "lands"),
+    [
+        pytest.param(
+            forge.ForgeBodyNotVerifiedError(7, "timeout"),
+            "not_verified",
+            {},
+            "#7 body written, not verified (timeout)",
+            True,
+            id="written-not-verified",
+        ),
+        pytest.param(
+            forge.ForgeBodyChangedError(7, "2026-11-08T10:05:00Z", "ghost", recorded=False),
+            "changed",
+            {"recorded": False},
+            "#7 body not written: it differs from its newest revision by ghost at "
+            "2026-11-08T10:05:00Z without a revision of its own; restore that revision first: "
+            "aco item edit 7 --restore-revision",
+            False,
+            id="not-written-changed",
+        ),
+        pytest.param(
+            forge.ForgeBodyUnreadError(7, "timeout"),
+            "not_written",
+            {},
+            "#7 body not written: its edit history could not be read (timeout)",
+            False,
+            id="not-written-unread",
+        ),
+    ],
+)
 def test_a_write_the_check_answers_refuses_with_its_sentence_and_sets_no_label(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    answer: forge.ForgeBodyCheckError,
+    reason: str,
+    detail: dict[str, object],
+    sentence: str,
+    lands: bool,
 ) -> None:
-    """Spec: OUTCOME-11 -- the body check's answer is OUT-10's refusal and the label waits."""
+    """Spec: OUTCOME-11 -- the body check's answer is OUT-10's, OUT-16's or OUT-17's refusal
+    and the label waits."""
     served = _served(hand_written(OPEN_TABLE))
-    served.update_item_body_error = forge.ForgeBodyNotVerifiedError(7, "timeout")
-    served.update_item_body_lands_before_error = True
+    served.update_item_body_error = answer
+    served.update_item_body_lands_before_error = lands
     client = serve_forge(monkeypatch, served)
     result = run_cli(["outcome", "7", "dropped", *ENDING_FLAGS, "--json"], capsys)
-    sentence = "#7 body written, not verified (timeout)"
     assert (result.status, result.stderr) == (2, f"ERROR: {sentence}\n")
-    assert (json.loads(result.stdout)["reason"], client.added_labels) == ("not_verified", [])
+    assert json.loads(result.stdout) == {
+        "ok": False,
+        "reason": reason,
+        **detail,
+        "message": sentence,
+    }
+    assert client.added_labels == []
 
 
 @pytest.mark.usefixtures("github_world")

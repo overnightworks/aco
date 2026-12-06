@@ -750,10 +750,9 @@ def test_adopt_writes_the_line_alone_when_github_answers_a_null_body(
 
     def gh(arguments: list[str], *, input_data: bytes | None = None) -> str:
         if "graphql" in arguments:
-            edits = [
-                {"diff": diff, "editedAt": "2026-11-08T10:05:00Z"}
-                for diff in (current["body"], None)
-            ]
+            if any("__typename" in argument for argument in arguments):
+                return json.dumps({"n0": {"__typename": "PullRequest"}})
+            edits = [dict(diff=d, editedAt="2026-11-08T10:05:00Z") for d in (current["body"], None)]
             return json.dumps({"n0": {"userContentEdits": {"nodes": edits}}})
         if input_data is not None:
             patches.append(json.loads(input_data))

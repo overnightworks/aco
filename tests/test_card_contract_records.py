@@ -86,9 +86,11 @@ def test_arguments_are_exactly_the_five_keys(value: object, defects: tuple[str, 
     ("changes", "sentence"),
     [
         pytest.param({"repository": 7}, "repository must be a string", id="repository-a-number"),
-        pytest.param({"item": True}, "item must be an integer", id="item-a-boolean"),
-        pytest.param({"item": "7"}, "item must be an integer", id="item-a-string"),
-        pytest.param({"item": 7.0}, "item must be an integer", id="item-a-float"),
+        pytest.param({"item": True}, "item must be a positive integer", id="item-a-boolean"),
+        pytest.param({"item": "7"}, "item must be a positive integer", id="item-a-string"),
+        pytest.param({"item": 7.0}, "item must be a positive integer", id="item-a-float"),
+        pytest.param({"item": 0}, "item must be a positive integer", id="item-zero"),
+        pytest.param({"item": -1}, "item must be a positive integer", id="item-negative"),
         pytest.param({"asked_on": "2026-12-1"}, ASKED_ON_SENTENCE, id="day-without-padding"),
         pytest.param({"asked_on": "20261201"}, ASKED_ON_SENTENCE, id="day-without-dashes"),
         pytest.param({"asked_on": "2026-W48-2"}, ASKED_ON_SENTENCE, id="day-as-a-week"),
@@ -122,7 +124,7 @@ def test_every_defect_is_named_at_once_unknown_keys_first_then_each_key_in_order
     assert refused(AskArguments.from_json, value) == (
         "unknown key omega",
         "repository must be a string",
-        "item must be an integer",
+        "item must be a positive integer",
         ASKED_BY_SENTENCE,
         ASKED_ON_SENTENCE,
         "card must be an object",
@@ -137,7 +139,7 @@ def test_a_card_with_a_state_key_or_a_bad_option_is_refused_with_the_card_contra
     value = arguments_json(item=True, asked_by=" head", card=card)
 
     assert str(CardContractError(refused(AskArguments.from_json, value))) == (
-        "item must be an integer; "
+        "item must be a positive integer; "
         f"{ASKED_BY_SENTENCE}; "
         "unknown key card.ruling; "
         "unknown key card.option[0].extra"

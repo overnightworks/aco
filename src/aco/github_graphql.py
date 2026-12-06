@@ -199,14 +199,72 @@ def _parsed_edit_history(node: object) -> tuple[BodyRevision, ...]:
     return tuple(_parsed_revision(revision) for revision in nodes)
 
 
+def _edits_selection(newest: int) -> str:
+    nodes = "diff editedAt deletedAt editor { login }"
+    return f"userContentEdits(first: {newest}) {{ nodes {{ {nodes} }} }}"
+
+
 _EDIT_HISTORY_SUBJECT = "edit history"
-_EDIT_HISTORY_SELECTION = (
-    "userContentEdits(first: 2) { nodes { diff editedAt deletedAt editor { login } } }"
-)
+_EDIT_HISTORY_SELECTION = _edits_selection(2)
 EDIT_HISTORY_READ = BatchedRead(
     "issueOrPullRequest",
     f"... on Issue {{ {_EDIT_HISTORY_SELECTION} }} "
     f"... on PullRequest {{ {_EDIT_HISTORY_SELECTION} }}",
     _EDIT_HISTORY_SUBJECT,
     _parsed_edit_history,
+)
+
+
+@dataclass(frozen=True)
+class ItemBodyRead:
+    """What the read before a body write shows of an item: whether it is an issue (a pull
+    request is read as no more), its live `body`, its `newest` revision and the time of its
+    last transfer."""
+
+    is_issue: bool
+    body: str
+    newest: BodyRevision | None
+    transferred_at: str | None
+
+
+_ITEM_BODY_SUBJECT = "item body"
+_PULL_REQUEST_TYPE = "PullRequest"
+_ISSUE_TYPE = "Issue"
+
+
+def _parsed_transfer(node: object) -> str | None:
+    """The time of the last transfer in an issue's `timelineItems` answer, none when it has
+    none."""
+    items = node.get("timelineItems") if isinstance(node, dict) else None
+    transfers = items.get("nodes") if isinstance(items, dict) else None
+    if not isinstance(transfers, list):
+        raise malformed_response(_ITEM_BODY_SUBJECT)
+    if not transfers:
+        return None
+    created_at = transfers[-1].get("createdAt") if isinstance(transfers[-1], dict) else None
+    if not isinstance(created_at, str) or not is_instant(created_at):
+        raise malformed_response(_ITEM_BODY_SUBJECT)
+    return created_at
+
+
+def _parsed_item_body(node: object) -> ItemBodyRead:
+    kind = node.get("__typename") if isinstance(node, dict) else None
+    if kind == _PULL_REQUEST_TYPE:
+        return ItemBodyRead(False, "", None, None)
+    body = node.get("body") if isinstance(node, dict) else None
+    if kind != _ISSUE_TYPE or not isinstance(body, str | None):
+        raise malformed_response(_ITEM_BODY_SUBJECT)
+    revisions = _parsed_edit_history(node)
+    return ItemBodyRead(
+        True, body or "", revisions[0] if revisions else None, _parsed_transfer(node)
+    )
+
+
+ITEM_BODY_READ = BatchedRead(
+    "issueOrPullRequest",
+    f"__typename ... on Issue {{ body {_edits_selection(1)} "
+    "timelineItems(itemTypes: TRANSFERRED_EVENT, last: 1) "
+    "{ nodes { ... on TransferredEvent { createdAt } } } }",
+    _ITEM_BODY_SUBJECT,
+    _parsed_item_body,
 )

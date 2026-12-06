@@ -250,10 +250,14 @@ refused, never merged.
 
 GitHub's REST API has no conditional body write, so a hand edit or another
 machine between read and write is not prevented, and a write past aco
-(`gh issue edit`, a browser tab) is not seen. After each GitHub write the
-adapter reads the item's newest two edit revisions and raises a typed answer
-when its write was overwritten, kept over an unread change, or cannot be
-verified; an edit saved after that read overwrites unseen. Under
+(`gh issue edit`, a browser tab) is not seen. Before each GitHub issue write the
+adapter reads the item's body, newest edit revision and last transfer once and
+writes nothing when the body changed since aco read it, or differs from its newest
+revision with no transfer after it: GitHub rewrites references in bodies that
+mention a transferred issue without recording a revision. After the write it reads
+the newest two revisions and raises a typed answer when its write was overwritten,
+kept over a change saved between those reads, or cannot be verified; an edit saved
+after that read overwrites unseen. Under
 `state-ref` the store's compare-and-swap refuses a write from a stale snapshot.
 
 ### The ruling signal
@@ -336,8 +340,11 @@ baseline.
   because an option without one is upkeep with no user.
 - The board (`aco serve`, `src/aco/board/`, `frontend/`) is the operator's
   decision surface: his questions, from every repository under one root
-  (`repositories.py`, `docs/specs/serve.spec.md` ABRD-14), in use and growing.
-  Its Progress view keeps no state (`progress.py`, ABRD-131).
+  (`repositories.py`, `docs/specs/serve.spec.md` ABRD-14). It stays in use until
+  the Board app (overnightworks/board) takes its part over and its removal
+  lands (overnightworks/board#27, A6), and it gains no capability except one a
+  flow outside aco calls (aco#1236). Its Progress view keeps no state
+  (`progress.py`, ABRD-131).
 - The state-ref item store is kept, unused today, for a repository without a
   forge (`docs/specs/storage-pin.spec.md`). Every change to `session`, `store` and
   the item commands still carries both storage paths, deliberately.
@@ -362,8 +369,6 @@ baseline.
   move a fact's owner silently. Reopens with a migration that runs alongside.
 - Renaming `.aco/board.toml`: a migration to buy a better name. Reopens when a
   migration is needed anyway.
-- Deleting the board: it removes the operator's decision surface. Reopens when
-  the operator drops it.
 - Deleting the state-ref item store: a repository without a forge would need a
   rebuild. Reopens when the operator drops it.
 
