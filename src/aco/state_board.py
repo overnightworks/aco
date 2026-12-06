@@ -428,9 +428,8 @@ class StateRefBoard(forge.ItemBodyWriter):
     def _issue(self, item_id: str) -> workboard.Issue:
         decoded = self._items[item_id]
         record = decoded.record
-        kind = _item_kind(record.kind)
         children_closed = children_total = None
-        if kind is ItemKind.CONTAINER:
+        if (kind := _item_kind(record.kind)) is ItemKind.CONTAINER:
             children = self._children(item_id)
             children_total = len(children)
             children_closed = sum(child.state is workboard.ChildState.CLOSED for child in children)
