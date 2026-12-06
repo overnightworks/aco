@@ -175,7 +175,7 @@ The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-
 - MCP-101: A card whose `recording` the store lacks or holds damaged (RECORDING-09) is a tool error naming it and `aco recording add`, nothing written, also for a standing card (see E-MCP-24).
 - MCP-25: A card value the grammar refuses, a card breaking BODY-96..BODY-99 or an item whose body is incomplete is a tool error naming every defect; nothing is written (see E-MCP-07).
 - MCP-26: A card whose picture holds a code-fence line is stored: the body keeps its one `aco` block and the picture reads back unchanged.
-- MCP-27: An unknown argument, a state key (`asked_on`, `asked_by`, `ruling`, `card_hash`, ...), a `repository` that is no string or an `item` the card contract refuses (`item must be a positive integer`) is a tool error naming each; nothing is written.
+- MCP-27: An unknown argument, a state key (`asked_on`, `ruling`, ...), a `repository` that is no string or an `item` the card contract refuses is a tool error naming each; nothing is written.
 - MCP-28: A write whose check answers `not verified` or `overwritten` is a tool error with that sentence; asking the same card again then answers the line if it stands, else writes it.
 - MCP-131: `tools/list` lists `ask`'s properties as `repository` and `item`, then the card schema's (CARD-02), flat; its `required` is `repository`, `item`, then the card's.
 
@@ -236,7 +236,7 @@ Ruled by the operator.
 - MCP-52: A body write whose check answers `not verified` or `overwritten` is a tool error with that sentence and sets no label; the same call again finishes it.
 - MCP-53: A label that fails after the body is written or the item opened is a tool error naming the item and the forge's reason; the same call again sets it (see E-MCP-16).
 - MCP-54: A new item whose issue type the forge did not set is a tool error naming the issue; the same call again sets the label and the type stays unset, to be set on the forge by hand.
-- MCP-55: An unknown argument, a wrong type, an `item` the card contract refuses, not exactly one of `item` and `title`, or a blank `step`, `title` or card field is a tool error naming each; nothing is read or written (see E-MCP-17).
+- MCP-55: An unknown argument, a wrong type, a refused `item`, not exactly one of `item` and `title`, or a blank `step`, `title` or card field is a tool error naming each; nothing is read or written (see E-MCP-17).
 - MCP-56: A `record_answer` that is written and verified touches the item's signal (WAIT-12), as `aco rule` does (RULE-44); `ask` and `step` never touch it.
 - MCP-67: `step` requires and stores `purpose`, `paste` and `expected` in the block's `step` table, replacing a table of either form; it takes no `actions` and no `answer` (MCP-55).
 - MCP-68: `steps` lists `purpose`, `paste`, `paste_kind` and `expected`.
