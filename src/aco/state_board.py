@@ -20,7 +20,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Protocol, cast, override
 
 from . import forge, items, workboard
 from .body import (
@@ -163,18 +163,18 @@ _NO_RECORD = ContractDefect(RECORD_KEY, "no [record] table")
 @dataclass(frozen=True)
 class LandingWrite:
     """One item's own close write, composed but not yet applied:
-    `item_id`/`expected`/`content` are exactly the CAS write
-    `close_item` performs immediately today, staged instead so `release
-    --merged <sha|empty>` can hash `content` into a blob itself and fold
-    the result into one atomic `protocol.LandingIntent` alongside the claim
-    it releases. `record` is the item's own already-closed record, carried
-    along so `mark_landed` can fold the committed write back into this
-    instance's in-memory view without re-decoding `content`."""
+    `item_id`/`expected`/`content` are exactly the CAS write `close_item` performs immediately
+    today, staged instead so `release --merged <sha|empty>` can hash `content` into a blob itself
+    and fold the result into one atomic `protocol.LandingIntent` alongside the claim it releases.
+    `record` is the item's own already-closed record, carried along so `mark_landed` can fold the
+    committed write back into this instance's in-memory view without re-decoding `content`.
+    `closed_at` is the timestamp the close write carries, returned by `close_item`."""
 
     item_id: str
     expected: ObjectId
     content: bytes
     record: items.ItemRecord
+    closed_at: str
 
 
 @dataclass(frozen=True)
@@ -295,7 +295,7 @@ def _delivered_content_fields(
     return title, labels, blocked_by
 
 
-class StateRefBoard:
+class StateRefBoard(forge.ItemBodyWriter):
     """The `state-ref` storage pin's `BoardSource`/`ForgeReader`/`ForgeWriter` adapter."""
 
     lists_pull_requests = False
@@ -760,7 +760,8 @@ class StateRefBoard:
         )
         return items.item_number(item_id)
 
-    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:  # NOSONAR(S1172)
+    @override
+    def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
         """`body`, written back to `number`'s item file: `title`, `labels`, `blocked_by` come
         from `body`'s own `[record]` when it carries one (`_delivered_content_fields`), every
         other record field stays the stored one, and `updated_at` moves to now. The CAS write
@@ -858,18 +859,16 @@ class StateRefBoard:
             expected=current.oid,
             content=_readable_content(new_body),
             record=updated_record,
+            closed_at=now,
         )
 
     def close_item(self, number: int) -> str:
-        """Closes `number`'s item record in one CAS write over
-        this instance's own already-read `current.oid` (the same oid
-        discipline `update_item_body` uses), through the
-        writer's own `close_item`, which also refuses a live claim on every
-        attempt -- the one place
-        `state`/`closed_at` are ever composed for an immediate close;
-        `cmd_item._cmd_item_close` delegates the whole write here rather than
-        building its own record. Returns the fresh `closed_at` for the
-        CLI's own report line."""
+        """Closes `number`'s item record in one CAS write over this instance's own already-read
+        `current.oid` (the same oid discipline `update_item_body` uses), through the writer's own
+        `close_item`, which also refuses a live claim on every attempt -- the one place
+        `state`/`closed_at` are ever composed for an immediate close; `cmd_item._cmd_item_close`
+        delegates the whole write here rather than building its own record. Returns the fresh
+        `closed_at` for the CLI's own report line."""
         write = self._closing_write(number)
         new_oid = self._writer.close_item(
             write.item_id,
@@ -881,8 +880,7 @@ class StateRefBoard:
         self._items[write.item_id] = _DecodedItem(
             record=write.record, body=write.content.decode("utf-8"), oid=new_oid
         )
-        assert write.record.closed_at is not None  # noqa: S101 - `_closing_write` just set it
-        return write.record.closed_at
+        return write.closed_at
 
     def prepare_landing(self, number: int) -> LandingWrite:
         """`number`'s own close write, staged but not applied:

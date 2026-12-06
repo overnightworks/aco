@@ -639,10 +639,10 @@ def run_context(repo: forge.RepositoryId | None) -> session.RunContext:
     `RULING_DAY`, searching rulings in `search_index`."""
     return session.RunContext(
         repo,
-        build_forge=_forge_of,
+        session.ForgeReach(
+            build_forge=_forge_of, ruling_search=search_index(), board_probe=NoBoardProbe()
+        ),
         today=lambda: RULING_DAY,
-        ruling_search=search_index(),
-        board_probe=NoBoardProbe(),
     )
 
 

@@ -432,7 +432,7 @@ class _BoardWatch:
         }
         for target in targets:
             known = self._tokens.get(target)
-            answer = self._context.board_probe.changed_since(target, known)
+            answer = self._context.reach.board_probe.changed_since(target, known)
             self._tokens[target] = answer.token
             if target.number is None:
                 self._listings_owed = self._listings_owed or (answer.changed and known is not None)

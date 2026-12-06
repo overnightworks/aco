@@ -2,6 +2,7 @@
 GitHub changed, and the edit history read after it checks the write."""
 
 import json
+from dataclasses import dataclass
 from datetime import datetime
 
 from . import forge, github_body_write, github_graphql, protocol
@@ -157,23 +158,29 @@ def _before_the_write(read: github_graphql.ItemBodyRead, replacing: str) -> str 
     return None if newest is None else newest.text
 
 
-def write_body_checked(  # noqa: PLR0913, PLR0917 - the forge's one delegate; a record would grow it
-    run: github_body_write.GitHubRunner,
-    fetch: github_graphql.FetchBlock,
-    repository: forge.RepositoryId,
-    number: int,
-    body: str,
-    replacing: str,
+@dataclass(frozen=True)
+class BodyEdit:
+    """One edit of item `number` of `repository`: the `body` written over the text `replacing`."""
+
+    repository: forge.RepositoryId
+    number: int
+    body: str
+    replacing: str
+
+
+def write_body_checked(
+    run: github_body_write.GitHubRunner, fetch: github_graphql.FetchBlock, edit: BodyEdit
 ) -> None:
-    """Read item `number` once through `fetch` and raise `check_before_write`'s refusal;
-    else send `body` through `run`, read the edit history once through `fetch` and raise
-    what it shows of the write over `replacing` (`judge_write`). Anything that fails after
-    the PATCH landed is `ForgeBodyNotVerifiedError`."""
+    """Read the item once through `fetch` and raise `check_before_write`'s refusal; else
+    send the edit's body through `run`, read the edit history once through `fetch` and
+    raise what it shows of the write over its `replacing` (`judge_write`). Anything
+    that fails after the PATCH landed is `ForgeBodyNotVerifiedError`."""
+    number = edit.number
     read = read_before_write(fetch, number)
-    refusal = check_before_write(number, read, replacing, body)
+    refusal = check_before_write(number, read, edit.replacing, edit.body)
     if refusal is not None:
         raise refusal
-    answer = github_body_write.patch_item_body(run, repository, number, body)
+    answer = github_body_write.patch_item_body(run, edit.repository, number, edit.body)
     try:
         written = _written_body(answer)
         history = github_graphql.read_batched(
@@ -181,6 +188,8 @@ def write_body_checked(  # noqa: PLR0913, PLR0917 - the forge's one delegate; a 
         )
     except ClaimError as error:
         raise forge.ForgeBodyNotVerifiedError(number, str(error)) from error
-    judgement = judge_write(number, written, _before_the_write(read, replacing), history[number])
+    judgement = judge_write(
+        number, written, _before_the_write(read, edit.replacing), history[number]
+    )
     if judgement is not None:
         raise judgement

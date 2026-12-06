@@ -116,9 +116,7 @@ def _checked_and_answered(
     answered = decide.answer_step_in_turn(
         context,
         item,
-        result,
-        check,
-        item_step.AnswerChannel.BOARD,
+        decide.StepAnswerRequest(result, item_step.AnswerChannel.BOARD, check),
         environment=os.environ,
         home=Path.home(),
     )

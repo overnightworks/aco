@@ -27,17 +27,14 @@ from . import (
     workboard,
 )
 from .body import ItemKind
-from .github_body_check import read_newest_revision, write_body_checked
+from .github_body_check import BodyEdit, read_newest_revision, write_body_checked
 from .protocol import REPOSITORY_PATTERN, ClaimError
 
 # The candidate items' reopen reads are independent fetches. This bounds how many `gh` subprocesses
 # run at once, comfortably under GitHub's secondary rate limit for concurrent requests.
 PARALLEL_FETCH_CONCURRENCY = 20
 GH_TIMEOUT_SECONDS = 60
-GH_QUIET_ENVIRONMENT = {
-    "NO_COLOR": "1",
-    "GH_NO_UPDATE_NOTIFIER": "1",
-}
+GH_QUIET_ENVIRONMENT = {"NO_COLOR": "1", "GH_NO_UPDATE_NOTIFIER": "1"}
 # The write-side names GitHub's issue-type API expects (`cut`'s
 # `create_child`), also the names a refusal tells a person to set -- derived
 # from the one read-side mapping so the type name has a single owner,
@@ -914,7 +911,8 @@ class GitHubForge:
         return child
 
     def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
-        write_body_checked(self._run, self._graphql_block, self.repository, number, body, replacing)
+        edit = BodyEdit(self.repository, number, body, replacing)
+        write_body_checked(self._run, self._graphql_block, edit)
 
     def newest_body_revision(self, number: int) -> forge.NewestRevision:
         return read_newest_revision(self._graphql_block, number)
