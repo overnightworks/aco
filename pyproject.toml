@@ -305,8 +305,8 @@ type = "forbidden"
 # or another program) through an adapter, so its unit tests start no process;
 # quality's adapter-import and integration-marker rules read this split by its
 # id. A file owner is no adapter: its tests use a temporary directory.
-# `__main__` loads `cli` by name, which the import graph cannot see, and the
-# `aco.board` package holds its adapter-bound `aco_source`.
+# `__main__` is forbidden because it loads `cli` by name, which the import
+# graph cannot see; the `aco.board` package holds its adapter-bound `aco_source`.
 source_modules = [
     "aco.board.static",
     "aco.board_caller",
@@ -374,6 +374,7 @@ source_modules = [
     "aco.worktree_list",
 ]
 forbidden_modules = [
+    "aco.__main__",
     "aco.checkout",
     "aco.github",
     "aco.process",
