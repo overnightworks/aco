@@ -113,7 +113,7 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 
 Ruled by the operator.
 
-- START-32: One of `<item>`, `--branch`, `--pr`, or `<item>` with `--pr`; `--slug` only with `<item>`; `--no-item` only, always, with `--pr`; `--out-of-order`, `--scope` with an item; else a parser refusal, `2`.
+- START-32: Forms `<item>`, `--branch`, `--pr`, `<item> --pr`; `--slug` only on bare `<item>`; `--out-of-order` on `<item>`; `--no-item` on `--pr`; `--scope` on `<item>` or `--branch`; else exit `2`.
 - START-33: `--branch <b>`, no worktree at `../<repo>-worktrees/<b>` (`/` as `-`): fetch, check the claim on the fetched trunk (CLM-38, CLM-18, CLAIM-12), build `<b>` from it, claim, print E-START-20; exit `0`.
 - START-34: A `--branch` outside `fix/<slug>`, `docs/<slug>` refuses `--branch must be fix/<slug> or docs/<slug>`; a `<slug>` off START-12's shape, START-12's sentence naming `--branch slug`; exit `2`, no write.
 - START-35: `--branch` without `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (E-START-22).
@@ -130,7 +130,7 @@ Decided by the head.
 - START-41: A body not declaring `Work-Item:` for `<item>` refuses `pull request #<pr> declares <line>, not Work-Item: #<item>` (LAND-06..11, 13 defects: `pull request #<pr> <defect>`); exit `2`.
 - START-42: A live claim on the head branch but this session's builder claim on `<item>` refuses as ADOPT-06 does for `issue #<item>`; that claim alone reprints `CLAIMED issue #<item>: <claim-id>`; exit `0`.
 - START-43: A claim refused after the build drops worktree and branch as ADOPT-21 says; a claim whose push outcome is unknown keeps both, as ADOPT-22 says.
-- START-44: The claim is non-exclusive, `base` the built head (ADOPT-37); `aco land` lands it as an issue lane (LAND-15), removing its clean worktree (REL-25); `aco claim <other>` lands beside it (CLAIM-10).
+- START-44: The claim is non-exclusive, `base` the built head (ADOPT-37); `aco land` lands it as an issue lane (LAND-15), removing its clean worktree (REL-25).
 
 ## Refusing a target, a collision, or a dirty resume
 
