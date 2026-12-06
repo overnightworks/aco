@@ -52,6 +52,10 @@ FORK_REFUSAL = f"proposes a branch of {FORK}; cross-repository pull requests are
 NO_LINE = "carries no `Work-Item:` or `No-Item:` line"
 TWO_LINES = "carries 2 classification lines; exactly one is required"
 NO_CLAIM = f"has no active claim for #72 on branch {LANDING_BRANCH!r}"
+CONTAINER_REFUSAL = (
+    f"Work-Item {WORK_ITEM} is a container; a container lands through its children: "
+    "declare the child item this change lands, or cut one with aco cut 72"
+)
 NO_LANE = f"has no active issue-less lane claim on branch {LANE_BRANCH!r}"
 DEPS_CLOSING_REFERENCE = (
     f"declares no work item but closes {REPOSITORY}#5; name it as the work item"
@@ -73,9 +77,9 @@ def deps_world(listing: forge.PullRequestChanges | forge.ForgeError) -> PullRequ
     return replace(DEPS_WORLD, listing=listing)
 
 
-# Requests read the pull request alone; a work item also reads the sub-issue
-# relation unless its claim fails first, a `deps` listing is one more, and so are
-# a recorded parent's children unless the parent itself is refused before them.
+# Requests (the work item's own read apart) read the pull request alone; a work item also
+# reads the sub-issue relation unless its claim fails first, a `deps` listing is one more,
+# and so are a recorded parent's children unless the parent itself is refused before them.
 DECLARATIONS = {
     "qualified-work-item": declares(
         f"Work-Item: {WORK_ITEM}\n\nCloses #72", f"Work-Item: {WORK_ITEM}", 2
@@ -85,6 +89,12 @@ DECLARATIONS = {
     ),
     "implements-is-no-closing-reference": declares(
         "Work-Item: #72\n\nCloses #72\n\nImplements #80", f"Work-Item: {WORK_ITEM}", 2
+    ),
+    "task-work-item": declares(
+        WORK_ITEM_BODY,
+        f"Work-Item: {WORK_ITEM}",
+        2,
+        replace(ITEM_WORLD, item_kind=body.ItemKind.TASK),
     ),
     "merged-pull-request": declares(
         "Work-Item: #72\n\nCloses #72",
@@ -147,6 +157,15 @@ CLAIM_AND_CLOSING_REFUSALS = {
     "work-item-claimed-on-another-branch": refused(
         WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=(OTHER_ITEM_BRANCH,))
     ),
+    "container-work-item-with-its-claim": refused(
+        WORK_ITEM_BODY, CONTAINER_REFUSAL, 1, replace(ITEM_WORLD, item_kind=body.ItemKind.CONTAINER)
+    ),
+    "container-work-item-without-any-claim": refused(
+        WORK_ITEM_BODY,
+        CONTAINER_REFUSAL,
+        1,
+        PullRequestWorld(claims=(), item_kind=body.ItemKind.CONTAINER),
+    ),
     "work-item-without-any-claim": refused(
         WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=())
     ),
@@ -206,7 +225,7 @@ CLAIM_AND_CLOSING_REFUSALS = {
 def test_a_pull_request_declaring_a_claimed_item_or_lane_is_accepted(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-04, LAND-05, LAND-20, CHECK-01"""
+    """Spec: LAND-04, LAND-05, LAND-20, LAND-101, CHECK-01"""
     check_pull_request(case, flags)
 
 
@@ -223,7 +242,7 @@ def test_a_pull_request_without_one_valid_classification_is_refused(
 def test_a_pull_request_without_its_claim_or_its_own_closing_reference_is_refused(
     case: PullRequestCase, flags: Flags, check_pull_request: PullRequestCheck
 ) -> None:
-    """Spec: LAND-14, LAND-15, LAND-16, LAND-17, LAND-18, LAND-19, CHECK-01"""
+    """Spec: LAND-14, LAND-15, LAND-16, LAND-17, LAND-18, LAND-19, LAND-101, CHECK-01"""
     check_pull_request(case, flags)
 
 

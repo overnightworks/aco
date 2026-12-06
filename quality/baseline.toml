@@ -24,7 +24,7 @@
 "tests/test_cli.py" = 11317
 "tests/test_cmd_adopt.py" = 1331
 "tests/test_cmd_cut.py" = 1066
-"tests/test_cmd_land_preflight_claim.py" = 824
+"tests/test_cmd_land_preflight_claim.py" = 820
 "tests/test_github.py" = 2204
 "tests/test_state_board.py" = 5645
 "tests/test_store.py" = 3784

@@ -61,6 +61,7 @@ class PullRequestWorld:
     lane_shared: tuple[str, ...] = ()
     listing: forge.PullRequestChanges | forge.ForgeError = README_LISTING
     parent: ParentWorld | None = None
+    item_kind: body.ItemKind | None = None
     ahead_of_caller: str | None = None
     author: str = "ada"
     author_is_dependency_bot: bool = False
@@ -106,6 +107,9 @@ def item_world(
 
 @dataclass(frozen=True)
 class PullRequestCase:
+    """`forge_requests` counts the forge's requests besides the work item's own read, which
+    serves its kind."""
+
     body: str
     exit: int
     stdout: str
@@ -349,6 +353,7 @@ def check_pull_request(
                     "check reads the default branch off the pull request"
                 ),
                 head_list=case.world.ahead_of_caller,
+                item_kinds={WORK_ITEM_ISSUE: case.world.item_kind},
                 parents=parent_of_work_item(case.world.parent),
                 children=children_of_parent(case.world.parent),
             ),
@@ -360,7 +365,7 @@ def check_pull_request(
             result.status,
             result.stdout,
             result.stderr,
-            forge_world.requests,
+            forge_world.requests - forge_world.issue_reference_lookups.count(WORK_ITEM_ISSUE),
             tuple(forge_world.changes_reads),
             written_by(forge_world, github_clone, bare_remote),
         )

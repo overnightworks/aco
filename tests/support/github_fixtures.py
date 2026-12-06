@@ -130,6 +130,7 @@ class FakeForge:
     labelled_listings: list[str] = field(default_factory=list)
     landing_comments: dict[int, str] = field(default_factory=dict)
     issue_references: dict[int, forge.ItemReference] = field(default_factory=dict)
+    item_kinds: dict[int, body.ItemKind | None] = field(default_factory=dict)
     issue_reference_lookups: list[int] = field(default_factory=list)
     created_children: list[tuple[int, str, str, body.ItemKind]] = field(default_factory=list)
     created_issues: list[tuple[str, str, body.ItemKind]] = field(default_factory=list)
@@ -400,7 +401,11 @@ class FakeForge:
         # a pull request's body is its landing's.
         landing = self.landings.get(number)
         return forge.ItemReference(
-            state, "", "" if landing is None else landing.body, landing is not None
+            state,
+            "",
+            "" if landing is None else landing.body,
+            landing is not None,
+            kind=self.item_kinds.get(number),
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:

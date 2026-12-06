@@ -503,6 +503,11 @@ def _work_item_defect(
         return workboard.ClassificationDefect(
             f"names work item {item} of another repository, which holds no claim here"
         )
+    if context.client.item_reference(item.number).kind is body.ItemKind.CONTAINER:
+        return workboard.ClassificationDefect(
+            f"Work-Item {item} is a container; a container lands through its children: declare "
+            f"the child item this change lands, or cut one with aco cut {item.number}"
+        )
     claim = _matching_claim(claims, detail, protocol.IssueIdentity(item.number))
     if isinstance(claim, workboard.ClassificationDefect):
         return claim
