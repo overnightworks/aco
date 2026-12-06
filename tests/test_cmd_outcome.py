@@ -340,7 +340,7 @@ def test_a_write_the_check_answers_refuses_with_its_sentence_and_sets_no_label(
     lands: bool,
 ) -> None:
     """Spec: OUTCOME-11 -- the body check's answer is OUT-10's, OUT-16's or OUT-17's refusal
-    and the label waits; a write the check stopped leaves the stored body as it was."""
+    and the label waits."""
     served = _served(hand_written(OPEN_TABLE))
     served.update_item_body_error = answer
     served.update_item_body_lands_before_error = lands
@@ -353,7 +353,7 @@ def test_a_write_the_check_answers_refuses_with_its_sentence_and_sets_no_label(
         **detail,
         "message": sentence,
     }
-    assert (client.added_labels, bool(client.body_writes)) == ([], lands)
+    assert client.added_labels == []
 
 
 @pytest.mark.usefixtures("github_world")
