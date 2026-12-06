@@ -113,8 +113,8 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 
 Ruled by the operator.
 
-- START-32: One of `<item>`, `--branch`, `--pr`, or `<item>` with `--pr`; each option only with the forms its sub-bullet names; else a parser refusal, exit `2`.
-  - `--slug` only with `<item>`; `--out-of-order` only with `<item>` or `<item>` with `--pr`; `--no-item` only, always, with `--pr` alone; `--scope` only with `<item>`, `--branch` or `<item>` with `--pr`.
+- START-32: One of `<item>`, `--branch`, `--pr`, or `<item>` with `--pr`; each option only with the forms below; else a parser refusal, exit `2`.
+  - `--slug`: `<item>`; `--out-of-order`: `<item>`, `<item>` with `--pr`; `--no-item`: `--pr` alone; `--scope`: every form but `--pr` alone.
 - START-33: `--branch <b>`, no worktree at `../<repo>-worktrees/<b>` (`/` as `-`): fetch, check the claim on the fetched trunk (CLM-38, CLM-18, CLAIM-12), build `<b>` from it, claim, print E-START-20; exit `0`.
 - START-34: A `--branch` outside `fix/<slug>`, `docs/<slug>` refuses `--branch must be fix/<slug> or docs/<slug>`; a `<slug>` off START-12's shape, START-12's sentence naming `--branch slug`; exit `2`, no write.
 - START-35: `--branch` without `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (E-START-22).
