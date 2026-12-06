@@ -522,6 +522,12 @@ def wait_for_request_handlers() -> None:
     """Join every handler thread the board's server started: its answer reaches
     the client before the handler writes its request line."""
     # `socketserver.ThreadingMixIn` names every handler thread after its target.
-    for thread in threading.enumerate():
-        if thread.name.endswith("(process_request_thread)"):
-            thread.join(timeout=10)
+    handlers = [
+        thread
+        for thread in threading.enumerate()
+        if thread.name.endswith("(process_request_thread)")
+    ]
+    for thread in handlers:
+        thread.join(timeout=10)
+    stuck = [thread.name for thread in handlers if thread.is_alive()]
+    assert not stuck, f"board request handlers still alive after 10 s: {stuck}"
