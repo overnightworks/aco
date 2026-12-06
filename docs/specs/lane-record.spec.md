@@ -30,7 +30,7 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 |
 | `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99, LANREC-107, LANREC-108 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50, LANREC-107, LANREC-108 |
 | `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 |
-| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115 |
+| `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115..LANREC-118 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115..LANREC-118 |
 | `aco lane-record show <claim>` | LANREC-71..LANREC-89, LANREC-106, LANREC-110 | LANREC-71..LANREC-89, LANREC-106, LANREC-110 |
 | stored runs and a handover, a rescope, a release or a landing | LANREC-61, LANREC-67 | LANREC-61, LANREC-67 |
 | a release of a claim with stored runs | LANREC-90..LANREC-96, LANREC-108, LANREC-109 | LANREC-90..LANREC-96, LANREC-108, LANREC-109 |
@@ -137,7 +137,10 @@ A stored run is one span of a lane's stages, begun and added once; one workflow 
 - LANREC-106: A begin, an add or a show naming both an item and `--branch`, or neither, refuses `name either an item or --branch, not both and not neither`, exit `2`, before any read (E-LANREC-25).
 - LANREC-53: The same run id and start tip prints `ALREADY BEGUN run <run> of <label>` and changes nothing; another refuses `run <run> of <label> was begun with start tip <tip>, not <tip>`, `none` if missing.
 - LANREC-64: A begin of a run already added refuses `run <run> of <label> was added already; it cannot be begun again`, exit `2`.
-- LANREC-54: An entry stores whether it follows, judged once at its begin: the first entry when it has no start tip, a later one when the newest stored entry's end tip is its start tip or an ancestor of it.
+- LANREC-54: An entry stores whether it follows, judged at its begin and by LANREC-116: the first entry when it has no start tip, a later one when the run before it ended at its start tip or an ancestor.
+- LANREC-116: An add judges the entry begun right after the added run again while it does not follow: it follows when the added end tip is its start tip or an ancestor (LANREC-54), in the add's own commit.
+- LANREC-117: An entry that does not follow for another reason, and a run begun and never added, stay as they are.
+- LANREC-118: A hand step between two runs is stored as its own begin and add (LANREC-52, LANREC-55).
 - LANREC-65: A start tip or end tip git cannot read, a first entry with a start tip and an earlier entry without an end tip do not follow.
 - LANREC-55: `aco lane-record add <claim> <file> --run <run> --end-tip <tip> --ran <stage>... [--json]` stores the file's record on that run and prints `ADDED run <run> to <label>: <n> stored`.
 - LANREC-66: An add judges the file as `aco lane-record check` does (LANREC-31); a `--ran` stage whose slot in the file is `none` refuses `the record's stage <stage> is none, which --ran contradicts`.
@@ -153,7 +156,7 @@ A stored run is one span of a lane's stages, begun and added once; one workflow 
 - LANREC-67: A release and a landing remove the claim's runs file in the release's own commit; a re-claimed item starts empty.
 - LANREC-62: A stored runs file that is not exactly the stored shape refuses `the stored runs of <label> cannot be used: <defect>` and writes nothing.
 
-The runs file is `{"version": 1, "runs": [...]}` in begin order; an entry holds the run id, its start tip or `null`, whether it follows and, once added, its end tip, the stages that ran and the record exactly as the file stated it. A run that worked without a begin is invisible, and commits made by hand between two runs belong to no run's figures.
+The runs file is `{"version": 1, "runs": [...]}` in begin order; an entry holds the run id, its start tip or `null`, whether it follows (judged again when the run before it is added late) and, once added, its end tip, the stages that ran and the record exactly as the file stated it. A run that worked without a begin is invisible, and commits made by hand between two runs belong to no run's figures unless the hand step is stored as its own begin and add.
 
 ## Showing a lane
 

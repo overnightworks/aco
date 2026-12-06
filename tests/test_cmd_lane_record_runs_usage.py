@@ -13,11 +13,6 @@ from aco.routing_line import RoutingStage
 pytestmark = pytest.mark.integration
 
 
-@pytest.fixture
-def world(lane_record_runs_world: World) -> World:
-    return lane_record_runs_world
-
-
 @pytest.mark.parametrize(
     "flags",
     [
@@ -29,15 +24,17 @@ def world(lane_record_runs_world: World) -> World:
     ],
 )
 def test_a_begin_flag_off_the_grammar_is_a_usage_refusal(
-    world: World, capsys: pytest.CaptureFixture[str], flags: tuple[str, ...]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], flags: tuple[str, ...]
 ) -> None:
     """Spec: LANREC-58."""
-    refused = world.run(capsys, "lane-record", "begin", world.item, *flags)
+    refused = lane_record_runs_world.run(
+        capsys, "lane-record", "begin", lane_record_runs_world.item, *flags
+    )
 
     assert refused.status == 2
     assert refused.stdout == ""
     assert "usage:" in refused.stderr
-    assert world.runs_files() == []
+    assert lane_record_runs_world.runs_files() == []
 
 
 @pytest.mark.parametrize(
@@ -48,27 +45,38 @@ def test_a_begin_flag_off_the_grammar_is_a_usage_refusal(
     ],
 )
 def test_an_add_tip_off_the_grammar_is_a_usage_refusal(
-    world: World, capsys: pytest.CaptureFixture[str], end_tip: str
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], end_tip: str
 ) -> None:
     """Spec: LANREC-58."""
-    world.run(capsys, *begin_arguments(world))
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
 
-    refused = world.run(capsys, *add_arguments(world, end_tip=end_tip))
+    refused = lane_record_runs_world.run(
+        capsys, *add_arguments(lane_record_runs_world, end_tip=end_tip)
+    )
 
     assert refused.status == 2
     assert "usage:" in refused.stderr
 
 
 def test_an_add_without_a_stage_or_with_an_unknown_stage_is_a_usage_refusal(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-58."""
-    world.run(capsys, *begin_arguments(world))
-    file = str(world.record_file())
-    common = ("lane-record", "add", world.item, file, "--run", FIRST_RUN, "--end-tip", END_TIP)
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
+    file = str(lane_record_runs_world.record_file())
+    common = (
+        "lane-record",
+        "add",
+        lane_record_runs_world.item,
+        file,
+        "--run",
+        FIRST_RUN,
+        "--end-tip",
+        END_TIP,
+    )
 
-    without = world.run(capsys, *common)
-    unknown = world.run(capsys, *common, "--ran", "land")
+    without = lane_record_runs_world.run(capsys, *common)
+    unknown = lane_record_runs_world.run(capsys, *common, "--ran", "land")
 
     assert (without.status, unknown.status) == (2, 2)
     assert "usage:" in without.stderr
@@ -84,42 +92,46 @@ def test_an_add_without_a_stage_or_with_an_unknown_stage_is_a_usage_refusal(
     ],
 )
 def test_a_stage_named_twice_or_a_second_ran_is_a_usage_refusal_and_writes_nothing(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     stages: tuple[RoutingStage, ...],
     flags: tuple[str, ...],
 ) -> None:
     """Spec: LANREC-58."""
-    world.run(capsys, *begin_arguments(world))
-    tip = world.state_tip()
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
+    tip = lane_record_runs_world.state_tip()
 
-    refused = world.run(capsys, *add_arguments(world, stages=stages, flags=flags))
+    refused = lane_record_runs_world.run(
+        capsys, *add_arguments(lane_record_runs_world, stages=stages, flags=flags)
+    )
 
     assert refused.status == 2
     assert "usage:" in refused.stderr
-    assert world.state_tip() == tip
+    assert lane_record_runs_world.state_tip() == tip
 
 
 @pytest.mark.parametrize("command", ["begin", "add"])
 def test_a_missing_agent_identity_refuses_before_the_record_file_is_read_and_writes_nothing(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     command: str,
 ) -> None:
     """Spec: LANREC-70."""
     monkeypatch.delenv("ACO_AGENT")
-    tip = world.state_tip()
-    unreadable = world.scratch / "absent.json"
+    tip = lane_record_runs_world.state_tip()
+    unreadable = lane_record_runs_world.scratch / "absent.json"
     arguments = (
-        begin_arguments(world) if command == "begin" else add_arguments(world, file=unreadable)
+        begin_arguments(lane_record_runs_world)
+        if command == "begin"
+        else add_arguments(lane_record_runs_world, file=unreadable)
     )
 
-    refused = world.run(capsys, *arguments)
+    refused = lane_record_runs_world.run(capsys, *arguments)
 
     assert refused.status == 2
     assert "agent identity is required" in refused.stderr
-    assert world.state_tip() == tip
+    assert lane_record_runs_world.state_tip() == tip
 
 
 @pytest.mark.parametrize(
@@ -132,29 +144,29 @@ def test_a_missing_agent_identity_refuses_before_the_record_file_is_read_and_wri
     ],
 )
 def test_an_add_operand_off_the_grammar_is_a_refusal_and_writes_nothing(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     operands: tuple[str, ...],
     stderr_part: str,
 ) -> None:
     """Spec: LANREC-55, LANREC-58."""
-    tip = world.state_tip()
-    file = str(world.record_file())
+    tip = lane_record_runs_world.state_tip()
+    file = str(lane_record_runs_world.record_file())
     stated = tuple(operand.format(file=file) for operand in operands)
     flags = ("--run", FIRST_RUN, "--end-tip", END_TIP, "--ran", "build")
 
-    refused = world.run(capsys, "lane-record", "add", *stated, *flags)
+    refused = lane_record_runs_world.run(capsys, "lane-record", "add", *stated, *flags)
 
     assert refused.status == 2
     assert stderr_part in refused.stderr
-    assert world.state_tip() == tip
+    assert lane_record_runs_world.state_tip() == tip
 
 
 def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-58."""
-    helped = world.run(capsys, "lane-record", "add", "--help")
+    helped = lane_record_runs_world.run(capsys, "lane-record", "add", "--help")
 
     usage_line = " ".join(helped.stdout.split("\n\n")[0].split())
     options = set(re.findall(r"^ +(-[a-z-]+)", helped.stdout, re.MULTILINE))
@@ -165,10 +177,10 @@ def test_an_add_usage_line_lists_every_option_and_reads_item_then_file(
 
 
 def test_an_add_help_names_every_valid_ran_stage(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-58."""
-    helped = world.run(capsys, "lane-record", "add", "--help")
+    helped = lane_record_runs_world.run(capsys, "lane-record", "add", "--help")
 
     help_text = " ".join(helped.stdout.split())
     assert all(str(stage) in help_text for stage in lane_runs.RAN_STAGES)
