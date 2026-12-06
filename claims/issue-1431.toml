@@ -3,6 +3,6 @@ agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
 role = "builder"
 base = "0d238d27996e949b21c15e96b9be68106c067db5"
 branch = "claude/issue-1431-the-forge-s-issue-and-pull-request-recor"
-scope = ["pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco", "tests"]
+scope = ["AGENTS.md", "pyproject.toml", "quality/baseline.toml", "quality/config.toml", "scripts/vulture_whitelist.py", "src/aco", "tests"]
 opened_commit = "e8c3a36ef8c3472f7176b6f131cd015eadfbb868"
 whole_reason = "One pure move of the forge records out of workboard.py, so every importer across src and tests changes in the same commit; splitting it would need a re-export shim."
