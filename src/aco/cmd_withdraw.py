@@ -68,7 +68,7 @@ class ReasonUsageError(protocol.ClaimError):
 
 
 # Each refusal's `--json` `reason`, by its type; any other refusal is a
-# forge that failed, `unavailable`; the forge's check of a write that landed is
+# forge that failed, `unavailable`; the forge's check of a write, made or not, is
 # `report.refusing_by_type`'s own answer.
 _REFUSAL_REASONS: report.RefusalReasons[_WithdrawReason] = (
     (decide.InvalidTargetError, _WithdrawReason.INVALID_ITEM),
@@ -185,8 +185,8 @@ def _withdraw_step(parsed: argparse.Namespace, context: RunContext) -> int:
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """`withdraw` with its own `--json` refusals for the whole command, the
-    body write inside the shared path included; the forge's check of a write
-    that landed is `overwritten` or `not_verified`."""
+    body write inside the shared path included; the forge's check answers a write, made or not, as
+    `changed`, `not_written`, `overwritten` or `not_verified`."""
     return report.refusing_by_type(
         partial(_withdraw_step if parsed.step else _withdraw_lines, parsed, context),
         _REFUSAL_REASONS,

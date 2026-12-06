@@ -89,7 +89,7 @@ class InvalidEndingError(protocol.ClaimError):
 
 
 # Each refusal's `--json` `reason`, by its type; any other refusal is a forge that failed,
-# `unavailable`; the forge's check of a write that landed is `report.refusing_by_type`'s
+# `unavailable`; the forge's check of a write, made or not, is `report.refusing_by_type`'s
 # own answer.
 _REFUSAL_REASONS: report.RefusalReasons[_OutcomeReason] = (
     (decide.InvalidTargetError, _OutcomeReason.INVALID_ITEM),
@@ -182,8 +182,8 @@ def _end_the_attempt(parsed: argparse.Namespace, context: RunContext) -> int:
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """`outcome`'s own `--json` refusals for the whole command, the body write inside the
-    shared path included; the forge's check of a write that landed is `overwritten` or
-    `not_verified`."""
+    shared path included; the forge's check answers a write, made or not, as `changed`,
+    `not_written`, `overwritten` or `not_verified`."""
     return report.refusing_by_type(
         partial(_end_the_attempt, parsed, context),
         _REFUSAL_REASONS,
