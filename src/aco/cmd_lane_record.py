@@ -38,7 +38,8 @@ class _RunsReason(StrEnum):
     (`docs/specs/lane-record.spec.md`): `begun`, `already_begun`, `added`, `already_added` and
     `shown` are the successes; `precondition_failed` is a claim, a holder or a stored run that does
     not allow the command, `invalid_usage` a command naming both an item and a branch or neither,
-    every other refusal `unavailable`."""
+    a second, different entry under an added run id `entry_conflict`, stored runs written since
+    the command read them `runs_changed`, every other refusal `unavailable`."""
 
     BEGUN = "begun"
     ALREADY_BEGUN = "already_begun"
@@ -47,6 +48,8 @@ class _RunsReason(StrEnum):
     SHOWN = "shown"
     PRECONDITION_FAILED = "precondition_failed"
     INVALID_USAGE = "invalid_usage"
+    ENTRY_CONFLICT = "entry_conflict"
+    RUNS_CHANGED = "runs_changed"
     UNAVAILABLE = "unavailable"
 
 
@@ -55,6 +58,8 @@ class _RunsUsageError(protocol.ClaimError):
 
 
 _REFUSAL_REASONS: report.RefusalReasons[_RunsReason] = (
+    (lane_runs.RunEntryConflictError, _RunsReason.ENTRY_CONFLICT),
+    (protocol.StoredRunsChangedError, _RunsReason.RUNS_CHANGED),
     (lane_runs.RunsRefusedError, _RunsReason.PRECONDITION_FAILED),
     (_RunsUsageError, _RunsReason.INVALID_USAGE),
 )
