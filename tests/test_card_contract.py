@@ -187,6 +187,14 @@ def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> Non
     } == dict.fromkeys(("repository", "item", "asked_by", "asked_on"), True)
 
 
+def test_the_lowest_issue_number_is_accepted_and_fits_the_ask_arguments_schema() -> None:
+    """Spec: CARD-20"""
+    arguments = {**valid_arguments().to_json(), "item": 1}
+
+    assert AskArguments.from_json(arguments).item == 1
+    assert schema_fits(scalar_schema("item"), 1) is True
+
+
 @pytest.mark.parametrize(
     ("key", "value"),
     [
