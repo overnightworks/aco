@@ -1,0 +1,8 @@
+claim_id = "e99e6a367fc448d48323ec464b2aa31f"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "baa13f7e5b2c69d726bb086237709b25ce6a8f78"
+branch = "claude/issue-1396-lane-record-reason-tokens"
+scope = ["docs/specs/lane-record.spec.md", "quality/baseline.toml", "src/aco", "tests"]
+opened_commit = "130654556ac2bea4e745fd7c58437151c1b12bc6"
+whole_reason = "Two refusal tokens, their spec sentences and their tests across the CLI test tree."
