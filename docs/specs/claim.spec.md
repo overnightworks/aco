@@ -108,7 +108,7 @@ Decided by the head.
 - CLM-28: Under `storage = "state-ref"` a slice-shaped title whose `#<parent>` lies past `aco-ffffff` names no item, so CLM-14 warns nothing.
 - CLM-39: CLM-08 counts an item higher-ranked only where NEXT-85..87's order puts it first before the container; an item first only by its container or number is not higher-ranked.
 - CLM-40: An item first only by its container or number neither refuses nor warns: the claim prints no `WARNING`, and `--out-of-order` has nothing to downgrade (see E-CLM-12).
-- CLM-41: A fresh item claim given `--out-of-order` that downgraded neither CLM-08 nor CLM-10 prints `hint: --out-of-order was not needed for #<n>: nothing free ranks above it and nothing blocks it; aco refuses a start that needs one` before `CLAIMED`, exit `0`.
+- CLM-41: A fresh item claim given `--out-of-order` that downgraded neither CLM-08 nor CLM-10 prints the hint `--out-of-order was not needed for #<n>` (E-CLM-12) before `CLAIMED`, exit `0`.
 - CLM-42: CLM-41's hint comes after the checks; under `--json` it goes to stderr only and adds nothing to `checks`; a replay (CLM-15) prints none (see E-CLM-12).
 
 ## Replay and JSON
