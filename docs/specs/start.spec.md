@@ -4,12 +4,14 @@
 aco start <item> [--scope PATH]... [--slug SLUG] [--whole REASON] [--out-of-order REASON]
 aco start --branch fix/<slug>|docs/<slug> --scope PATH... [--whole REASON]
 aco start --pr <n> --no-item deps|fix|docs [--whole REASON]
+aco start <item> --pr <n> [--scope PATH]... [--whole REASON] [--out-of-order REASON]
 ```
 
 opens a lane in one command, each form fetching first. The item form adds the worktree
 `../<repo>-worktrees/issue-<n>-<slug>` on branch `<prefix>/issue-<n>-<slug>` and runs `aco claim <n>`
 inside it. The `--branch` form opens an issue-less lane on the branch it names (START-33). The `--pr`
-form adopts an open pull request (START-38). The caller's own
+form adopts an open pull request (START-38). The `<item> --pr` form claims an item on an open pull
+request's own head branch (START-39); `<n>` there is the pull request's number. The caller's own
 directory stays where it was (START-05). This file owns the worktree/branch it builds or resumes, the slug and prefix
 it derives, its own refusals, and how it mints or reuses the claim id underneath. It never
 restates `aco claim`'s own preconditions, checks, or `CLAIMED ...`/cost-line grammar
@@ -22,13 +24,17 @@ branch prefix, `<claim-id>` the acquired claim's own id.
 
 | state \ trigger | `aco start <n>` |
 |---|---|
-| none or several of `<item>`, `--branch`, `--pr`, or an option the form does not take | START-32 |
+| none or several of `<item>`, `--branch`, `--pr`, `<item>` with `--pr`, or an option the form does not take | START-32 |
 | `--branch`, no worktree yet at the lane's path | START-33 |
 | `--branch` that is no `fix/<slug>` or `docs/<slug>` | START-34 |
 | `--branch` without `--scope` | START-35 |
 | `--branch`, any state START-36 names | START-36 |
 | `--branch`, a width or ledger check the claim makes | START-37 |
 | `--pr <n> --no-item <kind>` | START-38 |
+| `<item> --pr <n>`, any step START-40 names | START-39, START-40 |
+| `<item> --pr <n>`, a body that does not declare `Work-Item:` for `<item>` | START-41 |
+| `<item> --pr <n>`, a live claim on the head branch | START-42 |
+| `<item> --pr <n>`, a claim refused after the build | START-43 |
 | target closed or missing | START-07 |
 | no worktree yet at the computed path | START-01, START-03 |
 | `--slug` given, matching the derived shape | START-01 |
@@ -107,13 +113,24 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 
 Ruled by the operator.
 
-- START-32: One of `<item>`, `--branch`, `--pr`; `--slug`, `--out-of-order` only with `<item>`; `--no-item` only, always, with `--pr`; `--scope` only with `<item>` or `--branch`; else a parser refusal, exit `2`.
+- START-32: One of `<item>`, `--branch`, `--pr`, or `<item>` with `--pr`; `--slug` only with `<item>`; `--no-item` only, always, with `--pr`; `--out-of-order`, `--scope` with an item; else a parser refusal, `2`.
 - START-33: `--branch <b>`, no worktree at `../<repo>-worktrees/<b>` (`/` as `-`): fetch, check the claim on the fetched trunk (CLM-38, CLM-18, CLAIM-12), build `<b>` from it, claim, print E-START-20; exit `0`.
 - START-34: A `--branch` outside `fix/<slug>`, `docs/<slug>` refuses `--branch must be fix/<slug> or docs/<slug>`; a `<slug>` off START-12's shape, START-12's sentence naming `--branch slug`; exit `2`, no write.
 - START-35: `--branch` without `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (E-START-22).
 - START-36: `--branch` holds START-06, 08..11, 13..15, 17, 18, 20..23, 25..31 for its lane's path and branch; repairs say `pass another --branch`, not `--slug`; START-08 reads `this lane's worktree`.
 - START-37: `--branch` runs no slice-rule check (CLM-08..14 never fire); `--whole` keeps CLM-18's wording, never CLM-21's or CLM-22's.
 - START-38: `--pr <n> --no-item <kind>` adopts pull request `<n>` as `docs/specs/adopt.spec.md` says, its lines and refusals that file's with the command named `start`; START-03 and START-24 hold.
+
+## An item lane on a pull request
+
+Decided by the head.
+
+- START-39: `<item> --pr <pr>` claims `<item>` on open pull request `<pr>`'s head branch in `../<repo>-worktrees/pr-<pr>`, built from its fetched head, and prints E-START-24; no body is written; exit `0`.
+- START-40: Checks, first failing wins: START-03, START-24, ADOPT-01..03, START-41, START-42, ADOPT-17, ADOPT-09, ADOPT-13, ADOPT-10, then the item claim's own checks at that head; ADOPT-19 bounds each refusal.
+- START-41: A body not declaring `Work-Item:` for `<item>` refuses `pull request #<pr> declares <line>, not Work-Item: #<item>` (LAND-06..11, 13 defects: `pull request #<pr> <defect>`); exit `2`.
+- START-42: A live claim on the head branch but this session's builder claim on `<item>` refuses as ADOPT-06 does for `issue #<item>`; that claim alone reprints `CLAIMED issue #<item>: <claim-id>`; exit `0`.
+- START-43: A claim refused after the build drops worktree and branch as ADOPT-21 says; a claim whose push outcome is unknown keeps both, as ADOPT-22 says.
+- START-44: The claim is non-exclusive, `base` the built head (ADOPT-37); `aco land` lands it as an issue lane (LAND-15), removing its clean worktree (REL-25); `aco claim <other>` lands beside it (CLAIM-10).
 
 ## Refusing a target, a collision, or a dirty resume
 
@@ -455,13 +472,29 @@ Setup: bare-remote, bootstrapped
 ```console
 $ aco start 314 --branch fix/tidy-readme --scope README.md
 2> usage: aco start [-h] [--branch BRANCH] [--pr N] ...
-2> aco start: error: name exactly one of <item>, --branch, --pr
+2> aco start: error: name exactly one of <item>, --branch, --pr, or <item> with --pr
 exit 2
 ```
 
 ```console
 $ aco start --pr 45
 2> usage: aco start [-h] [--branch BRANCH] [--pr N] ...
-2> aco start: error: --pr requires --no-item
+2> aco start: error: --pr requires <item> or --no-item
 exit 2
 ```
+
+### E-START-24 -- an item lane on a release pull request
+
+Setup: bare-remote, bootstrapped, fake `gh`, `ACO_AGENT` set to `Ada`; open issue `#5` naming scope `apps/x/release/kustomization.yaml`; open pull request `#45` from `release/x` whose body is `Release: x` and `Work-Item: #5` and `Closes #5` lines
+
+```console
+$ aco start 5 --pr 45
+worktree: /work/agent-coordination-worktrees/pr-45
+branch: release/x
+CLAIMED issue #5: <claim-id>
+1 of 6 versioned files (17%); overlaps no other open claims
+exit 0
+```
+
+The pull request body is unchanged, `git worktree list` names the new worktree on `release/x`, and
+`aco status` the issue claim on that branch.

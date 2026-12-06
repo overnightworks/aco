@@ -528,12 +528,17 @@ class RepositoryCommand:
 
 
 def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`start --pr` runs the adoption `adopt` runs, for this session's own identity; `cli`
-    chooses because a command never imports another (START-38)."""
-    if cmd_start.form(parsed) is not cmd_start.Form.PULL_REQUEST:
+    """`start --pr` runs the adoption `adopt` runs, and `start <item> --pr` the item's lane on
+    the pull request, for this session's own identity; `cli` chooses because a command never
+    imports another (START-38, START-39)."""
+    adoption_run = {
+        cmd_start.Form.PULL_REQUEST: cmd_adopt.run,
+        cmd_start.Form.ITEM_ON_PULL_REQUEST: cmd_adopt.run_work_item,
+    }.get(cmd_start.form(parsed))
+    if adoption_run is None:
         return cmd_start.run(parsed, context)
     parsed.agent = checkout.required_session_agent()
-    return cmd_adopt.run(parsed, context)
+    return adoption_run(parsed, context)
 
 
 COMMANDS: dict[str, RepositoryCommand] = {
