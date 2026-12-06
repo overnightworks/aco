@@ -23,10 +23,11 @@ and its autouse `_isolate_agent_identity` applies to every test;
 """
 
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from aco_board_fixtures import wait_for_request_handlers
 
 from aco import process, store
 from aco.cmd_mcp import ROLE_ENV
@@ -58,6 +59,15 @@ def _start_outside_every_checkout(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
     configuration, remotes and object store, so a test that needs a checkout
     builds one and stands in it."""
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def _end_board_request_handlers_with_their_test() -> Iterator[None]:
+    """The board's server runs its handlers as daemon threads, and one writes its request
+    line after its client has the answer, so a handler a test left running would write
+    into the standard output of the test that follows it in the worker."""
+    yield
+    wait_for_request_handlers()
 
 
 @pytest.fixture(autouse=True)
