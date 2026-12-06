@@ -19,10 +19,10 @@ from adoption_world import (
     the_forge_reads_the_branch_ready,
 )
 from board_fixtures import REPOSITORY, board_issue, complete_contract
-from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, run_cli
+from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, run_cli, track_board_config
 from store_fixtures import fail_every_state_ref_push
 
-from aco import protocol
+from aco import cmd_claim, github, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -166,6 +166,69 @@ def test_start_refuses_a_branch_that_is_held_or_stands_before_it_builds_anything
     assert world.effects() == before
 
 
+def _the_pull_request_is_closed(world: AdoptionWorld) -> None:
+    world.forge.closed_issues.add(ADOPTED_PULL_REQUEST)
+
+
+def _the_pull_request_is_merged(world: AdoptionWorld) -> None:
+    world.serve(lambda landing: replace(landing, merge_commit=world.head))
+    _the_pull_request_is_closed(world)
+
+
+def _the_head_branch_is_of_another_repository(world: AdoptionWorld) -> None:
+    world.serve(
+        lambda landing: replace(landing, source_repository=github.repository_id("fork/other"))
+    )
+
+
+def _the_storage_is_the_state_ref(world: AdoptionWorld) -> None:
+    track_board_config(world.clone, 'storage = "state-ref"\n')
+
+
+@pytest.mark.parametrize(
+    ("arrange", "refusal"),
+    [
+        pytest.param(
+            _the_storage_is_the_state_ref,
+            "aco start --pr is a github command; storage = state-ref has no pull requests to adopt",
+            id="state-ref-storage",
+        ),
+        pytest.param(
+            _the_pull_request_is_closed,
+            f"pull request #{ADOPTED_PULL_REQUEST} is not open; it cannot be adopted",
+            id="closed-pull-request",
+        ),
+        pytest.param(
+            _the_pull_request_is_merged,
+            f"pull request #{ADOPTED_PULL_REQUEST} is not open; it cannot be adopted",
+            id="merged-pull-request",
+        ),
+        pytest.param(
+            _the_head_branch_is_of_another_repository,
+            f"pull request #{ADOPTED_PULL_REQUEST} proposes a branch of fork/other; "
+            "cross-repository pull requests are not classified",
+            id="cross-repository-head",
+        ),
+    ],
+)
+def test_start_refuses_a_pull_request_adoption_would_refuse_before_it_builds_anything(
+    work_item_world: AdoptionWorld,
+    capsys: pytest.CaptureFixture[str],
+    arrange: Callable[[AdoptionWorld], None],
+    refusal: str,
+) -> None:
+    """Spec: START-40 (ADOPT-01, ADOPT-02, ADOPT-03) -- the pull request's storage, openness and
+    repository are judged as adoption judges them, before any build or write."""
+    world = work_item_world
+    arrange(world)
+    before = world.effects()
+
+    result = start_work_item(capsys)
+
+    assert (result.status, result.stdout, result.stderr) == (2, "", f"ERROR: {refusal}\n")
+    assert world.effects() == before
+
+
 def test_start_rerun_by_the_holder_reprints_its_claim_and_builds_and_claims_nothing(
     work_item_world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -210,8 +273,11 @@ def test_start_refuses_a_scope_that_differs_from_the_items_own(
 
     result = start_work_item(capsys, "--scope", "pyproject.toml")
 
-    assert (result.status, result.stdout) == (2, "")
-    assert result.stderr.startswith("ERROR: ")
+    assert (result.status, result.stdout, result.stderr) == (
+        2,
+        "",
+        f"ERROR: {cmd_claim.CLAIM_SCOPE_MISMATCH}\n",
+    )
     assert world.effects() == before
 
 
