@@ -108,6 +108,16 @@ def test_an_open_labelled_issue_makes_the_audit_not_due_before_the_anchor_is_jud
     assert found is None
 
 
+def test_an_open_issue_behind_a_newer_closed_one_makes_the_audit_not_due() -> None:
+    """Spec: NEXT-111."""
+    newer_closed = FakeIssue(2, f"audited through {ANCHOR_SHA}")
+    older_open = FakeIssue(1, "findings", is_open=True)
+
+    found = recurring_audit.verdict(ENTRY, (newer_closed, older_open), refused_trunk, TODAY)
+
+    assert found is None
+
+
 def test_closed_labelled_issues_leave_the_anchor_to_decide() -> None:
     """Spec: NEXT-111."""
     trunk = trunk_with_anchor(landings_after=3, anchor_age_days=0)

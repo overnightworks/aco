@@ -82,7 +82,8 @@ class ItemWriter(Protocol):
         content: bytes,
         store_expected: Mapping[str, ObjectId] | None,
     ) -> ObjectId:
-        """`write_item`'s CAS for `item close`, refused while item `number` carries a live claim."""
+        """`write_item`'s own CAS for `item close`, refused on
+        every attempt while item `number` still carries a live claim."""
         ...
 
 
