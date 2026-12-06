@@ -342,8 +342,7 @@ def closing_reference_defect(body: str, repository: str) -> workboard.Classifica
 class LandingCheckContext:
     """What every landing-classification helper needs beyond the pull
     request's own detail and the store's live claims: which forge to read, how it serves an
-    item's reference (a caller that already read the item hands in that reference, so the item
-    is read once) and which repository owns the check -- grouped so the cluster of helpers
+    item's reference and which repository owns the check -- grouped so the cluster of helpers
     below stays under the five-argument limit as claims moved from a
     `client`-read ledger walk to a separately threaded store snapshot."""
 
@@ -351,6 +350,11 @@ class LandingCheckContext:
     repository: str
     storage: body.Storage
     item_reference: Callable[[int], forge.ItemReference]
+
+    def holding(self, number: int, reference: forge.ItemReference) -> LandingCheckContext:
+        """This context, serving the reference a caller already read for item `number`."""
+        held = {number: reference}
+        return replace(self, item_reference=lambda at: held.get(at) or self.item_reference(at))
 
     @property
     def client(self) -> forge.ForgeReader:

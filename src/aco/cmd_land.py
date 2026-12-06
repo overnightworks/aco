@@ -4,7 +4,6 @@ import argparse
 import time
 import tomllib
 from collections.abc import Callable
-from dataclasses import replace
 from enum import StrEnum
 from pathlib import Path
 from typing import NamedTuple, cast
@@ -211,13 +210,16 @@ def _refuse_land_head_config(
 
 
 def _refuse_unlandable_item(
-    client: github.GitHubForge, structural: workboard.Classification
-) -> forge.ItemReference | None:
+    client: github.GitHubForge,
+    structural: workboard.Classification,
+    context: policy.LandingCheckContext,
+) -> policy.LandingCheckContext:
     """LANDCMD-08: the work item a pull request names must still be open; LANDCMD-101: its
-    attempt must not run. Returns the reference it read, which the landing's later judgements
-    reuse, so the item is read once; an issue-less landing reads none."""
+    attempt must not run. Returns the context holding the reference it read, which the
+    landing's later judgements reuse, so the item is read once; an issue-less landing reads
+    none and keeps the context."""
     if not isinstance(structural, workboard.WorkItemClassification):
-        return None
+        return context
     number = structural.item.number
     reference = board_read.fetch_issue_reference(client, number)
     if reference.state is not forge.ItemState.OPEN:
@@ -225,7 +227,7 @@ def _refuse_unlandable_item(
             f"work item #{number} is not open; it cannot be landed"
         )
     cmd_release.refuse_running_attempt(number, reference)
-    return reference
+    return context.holding(number, reference)
 
 
 def _land_preflight(
@@ -267,15 +269,7 @@ def _land_preflight(
     if isinstance(structural, workboard.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
     _refuse_land_head_config(client, readiness, context.run.config)
-    item_reference = _refuse_unlandable_item(client, structural)
-    if item_reference is not None and isinstance(structural, workboard.WorkItemClassification):
-        held_number = structural.item.number
-        context = replace(
-            context,
-            item_reference=lambda number: (
-                item_reference if number == held_number else client.item_reference(number)
-            ),
-        )
+    context = _refuse_unlandable_item(client, structural, context)
     observed = claims_provider()
     claims = tuple(observed.claims.values())
     decided = policy.classification_defect(
