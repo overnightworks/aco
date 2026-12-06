@@ -1,0 +1,7 @@
+claim_id = "1d8387f120ae496890ee62d69b7dcdcb"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "0d238d27996e949b21c15e96b9be68106c067db5"
+branch = "fix/version-11-2-0"
+scope = ["src/aco/__init__.py"]
+opened_commit = "d5e2f303499e7589c9429d17bf97e0d3f1f9ce7a"
