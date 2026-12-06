@@ -18,7 +18,7 @@ from github_fixtures import (
 from landing_refusals import refusal_observations
 from store_fixtures import publish_claims_from_a_second_clone
 
-from aco import body
+from aco import body, forge
 
 pytestmark = pytest.mark.integration
 
@@ -43,7 +43,11 @@ def test_a_container_work_item_refuses_the_landing_though_no_claim_exists(
         FakeForge(
             landings={12: landing_pull_request(body="Work-Item: #72\n\nCloses #72")},
             readiness_by_number={12: landing_readiness()},
-            item_kinds={WORK_ITEM_ISSUE: body.ItemKind.CONTAINER},
+            issue_references={
+                WORK_ITEM_ISSUE: forge.ItemReference(
+                    forge.ItemState.OPEN, "", "", False, kind=body.ItemKind.CONTAINER
+                )
+            },
         ),
     )
     world = landing_world(github_clone, bare_remote, client, remote_tip=seeded.tip)

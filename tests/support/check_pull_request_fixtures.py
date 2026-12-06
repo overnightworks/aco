@@ -40,6 +40,13 @@ README_LISTING = forge.PullRequestChanges(
 )
 
 
+def issue_reference_of_kind(kind: body.ItemKind | None) -> dict[int, forge.ItemReference]:
+    """The work item's reference when the world gives it a kind; else the fake's default."""
+    if kind is None:
+        return {}
+    return {WORK_ITEM_ISSUE: forge.ItemReference(forge.ItemState.OPEN, "", "", False, kind=kind)}
+
+
 @dataclass(frozen=True)
 class ParentWorld:
     text: str
@@ -353,7 +360,7 @@ def check_pull_request(
                     "check reads the default branch off the pull request"
                 ),
                 head_list=case.world.ahead_of_caller,
-                item_kinds={WORK_ITEM_ISSUE: case.world.item_kind},
+                issue_references=issue_reference_of_kind(case.world.item_kind),
                 parents=parent_of_work_item(case.world.parent),
                 children=children_of_parent(case.world.parent),
             ),
