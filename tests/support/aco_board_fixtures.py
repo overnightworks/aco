@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Protocol, cast
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
 from board_fixtures import write_repository_config
 from board_forge import BoardForge
 from cli_fixtures import real_git
@@ -506,6 +507,15 @@ class LoggedLines:
 
     def with_event(self, event: str) -> list[dict[str, Any]]:
         return [record for record in self.records() if record["event"] == event]
+
+
+@pytest.fixture(autouse=True)
+def _end_board_request_handlers_with_their_test() -> Iterator[None]:
+    """The board's server runs its handlers as daemon threads, and one writes its request
+    line after its client has the answer, so a handler a test left running would write
+    into the standard output of the test that follows it in the worker."""
+    yield
+    wait_for_request_handlers()
 
 
 def wait_for_request_handlers() -> None:
