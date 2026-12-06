@@ -340,8 +340,11 @@ baseline.
   because an option without one is upkeep with no user.
 - The board (`aco serve`, `src/aco/board/`, `frontend/`) is the operator's
   decision surface: his questions, from every repository under one root
-  (`repositories.py`, `docs/specs/serve.spec.md` ABRD-14), in use and growing.
-  Its Progress view keeps no state (`progress.py`, ABRD-131).
+  (`repositories.py`, `docs/specs/serve.spec.md` ABRD-14). It stays in use until
+  the Board app (overnightworks/board) takes its part over and its removal
+  lands (overnightworks/board#27, A6), and it gains no capability except one a
+  flow outside aco calls (aco#1236). Its Progress view keeps no state
+  (`progress.py`, ABRD-131).
 - The state-ref item store is kept, unused today, for a repository without a
   forge (`docs/specs/storage-pin.spec.md`). Every change to `session`, `store` and
   the item commands still carries both storage paths, deliberately.
@@ -366,8 +369,6 @@ baseline.
   move a fact's owner silently. Reopens with a migration that runs alongside.
 - Renaming `.aco/board.toml`: a migration to buy a better name. Reopens when a
   migration is needed anyway.
-- Deleting the board: it removes the operator's decision surface. Reopens when
-  the operator drops it.
 - Deleting the state-ref item store: a repository without a forge would need a
   rebuild. Reopens when the operator drops it.
 
