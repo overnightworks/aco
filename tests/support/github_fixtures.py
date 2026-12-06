@@ -400,10 +400,7 @@ class FakeForge:
         # a pull request's body is its landing's.
         landing = self.landings.get(number)
         return forge.ItemReference(
-            state,
-            "",
-            "" if landing is None else landing.body,
-            landing is not None,
+            state, "", "" if landing is None else landing.body, landing is not None
         )
 
     def item_reference(self, number: int) -> forge.ItemReference:

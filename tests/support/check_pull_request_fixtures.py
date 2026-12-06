@@ -114,9 +114,6 @@ def item_world(
 
 @dataclass(frozen=True)
 class PullRequestCase:
-    """`forge_requests` counts the forge's requests besides the work item's own read, which
-    serves its kind."""
-
     body: str
     exit: int
     stdout: str
@@ -372,7 +369,7 @@ def check_pull_request(
             result.status,
             result.stdout,
             result.stderr,
-            forge_world.requests - forge_world.issue_reference_lookups.count(WORK_ITEM_ISSUE),
+            forge_world.requests,
             tuple(forge_world.changes_reads),
             written_by(forge_world, github_clone, bare_remote),
         )
@@ -385,10 +382,10 @@ def check_pull_request(
 
 
 def accepted_with_parent(body: str, parent: ParentWorld) -> PullRequestCase:
-    return declares(body, f"Work-Item: {WORK_ITEM}", 3, PullRequestWorld(parent=parent))
+    return declares(body, f"Work-Item: {WORK_ITEM}", 4, PullRequestWorld(parent=parent))
 
 
 def refused_with_parent(
-    body: str, message: str, parent: ParentWorld, forge_requests: int = 3
+    body: str, message: str, parent: ParentWorld, forge_requests: int = 4
 ) -> PullRequestCase:
     return refused(body, message, forge_requests, PullRequestWorld(parent=parent))

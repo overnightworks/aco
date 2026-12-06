@@ -82,24 +82,24 @@ def deps_world(listing: forge.PullRequestChanges | forge.ForgeError) -> PullRequ
 # and so are a recorded parent's children unless the parent itself is refused before them.
 DECLARATIONS = {
     "qualified-work-item": declares(
-        f"Work-Item: {WORK_ITEM}\n\nCloses #72", f"Work-Item: {WORK_ITEM}", 2
+        f"Work-Item: {WORK_ITEM}\n\nCloses #72", f"Work-Item: {WORK_ITEM}", 3
     ),
     "short-work-item": declares(
-        f"Work-Item: #72\n\nCloses {WORK_ITEM}", f"Work-Item: {WORK_ITEM}", 2
+        f"Work-Item: #72\n\nCloses {WORK_ITEM}", f"Work-Item: {WORK_ITEM}", 3
     ),
     "implements-is-no-closing-reference": declares(
-        "Work-Item: #72\n\nCloses #72\n\nImplements #80", f"Work-Item: {WORK_ITEM}", 2
+        "Work-Item: #72\n\nCloses #72\n\nImplements #80", f"Work-Item: {WORK_ITEM}", 3
     ),
     "task-work-item": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        2,
+        3,
         replace(ITEM_WORLD, item_kind=body.ItemKind.TASK),
     ),
     "merged-pull-request": declares(
         "Work-Item: #72\n\nCloses #72",
         f"Work-Item: {WORK_ITEM}",
-        2,
+        3,
         replace(ITEM_WORLD, merged=True),
     ),
     "documentation": declares(NO_ITEM_BODY, "No-Item: docs", 1, LANE_WORLD),
@@ -161,19 +161,19 @@ CLAIM_AND_CLOSING_REFUSALS = {
         PullRequestWorld(item_kind=body.ItemKind.CONTAINER),
     ),
     "work-item-claimed-on-another-branch": refused(
-        WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=(OTHER_ITEM_BRANCH,))
+        WORK_ITEM_BODY, NO_CLAIM, 2, PullRequestWorld(claims=(OTHER_ITEM_BRANCH,))
     ),
     "container-work-item-with-its-claim": refused(
-        WORK_ITEM_BODY, CONTAINER_REFUSAL, 1, replace(ITEM_WORLD, item_kind=body.ItemKind.CONTAINER)
+        WORK_ITEM_BODY, CONTAINER_REFUSAL, 2, replace(ITEM_WORLD, item_kind=body.ItemKind.CONTAINER)
     ),
     "container-work-item-without-any-claim": refused(
         WORK_ITEM_BODY,
         CONTAINER_REFUSAL,
-        1,
+        2,
         PullRequestWorld(claims=(), item_kind=body.ItemKind.CONTAINER),
     ),
     "work-item-without-any-claim": refused(
-        WORK_ITEM_BODY, NO_CLAIM, 1, PullRequestWorld(claims=())
+        WORK_ITEM_BODY, NO_CLAIM, 2, PullRequestWorld(claims=())
     ),
     "lane-claimed-on-another-branch": refused(
         NO_ITEM_BODY,
@@ -217,12 +217,12 @@ CLAIM_AND_CLOSING_REFUSALS = {
     "missing-closing-reference": refused(
         "Work-Item: #72\n\nNo closing keyword here.",
         f"carries no closing reference for its work item {WORK_ITEM}",
-        2,
+        3,
     ),
     "closing-another-item": refused(
         "Work-Item: #72\n\nCloses #72\nCloses #99",
         f"closes {REPOSITORY}#99 besides its work item {WORK_ITEM}; a pull request lands one item",
-        2,
+        3,
     ),
 }
 
@@ -364,7 +364,7 @@ LISTING_REFUSALS = {
     "incomplete-listing-of-a-work-item-pull-request": refused(
         WORK_ITEM_BODY,
         "lists 2 of its 1 changed files; aco judges only a complete listing",
-        3,
+        4,
         item_world(listing_of_files(2, reported=1)),
         (12,),
     ),
@@ -419,7 +419,7 @@ def item_noted(named: str, world: PullRequestWorld) -> PullRequestCase:
     return declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        3,
+        4,
         world,
         (12,),
         notes=(f"uncovered: {named}",),
@@ -437,13 +437,13 @@ COVERED_PATHS = {
     "directory-scope-covers-a-nested-path": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        2,
+        3,
         item_world(listing_of("docs/a/b.md"), scope=("docs",)),
     ),
     "tracked-lane-shared-file-covers": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        2,
+        3,
         item_world(listing_of("README.md", ".aco/board.toml"), shared=".aco/board.toml"),
     ),
 }
@@ -511,7 +511,7 @@ def test_a_listing_the_claim_scope_covers_never_reads_the_trunk_configuration(
     """Spec: LAND-90"""
     git_calls = git_on_path(monkeypatch, tmp_path)
     covered = declares(
-        WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 2, item_world(listing_of("README.md"))
+        WORK_ITEM_BODY, f"Work-Item: {WORK_ITEM}", 3, item_world(listing_of("README.md"))
     )
 
     check_pull_request(covered, [])
@@ -590,7 +590,7 @@ PARENT_ACCEPTANCES = {
     "parent-in-another-repository-sets-no-parent-rule": declares(
         WORK_ITEM_BODY,
         f"Work-Item: {WORK_ITEM}",
-        2,
+        3,
         PullRequestWorld(parent=ParentWorld(complete_contract("keiner"), repository="other/repo")),
     ),
 }
@@ -642,7 +642,7 @@ PARENT_CLOSING_REFUSALS = {
         f"closes other/repo#{PARENT_ISSUE} besides its work item {WORK_ITEM}; "
         "a pull request lands one item",
         ParentWorld(complete_contract("keiner"), repository="other/repo"),
-        forge_requests=2,
+        forge_requests=3,
     ),
     "closing-the-parent-with-an-uncut-row": refused_with_parent(
         CLOSES_ITEM_AND_PARENT,
@@ -678,37 +678,37 @@ PARENT_REFUSALS = {
         WORK_ITEM_BODY,
         f"has parent {PARENT} with a body malformed: aco: no aco block",
         ParentWorld("## Now\nOld prose.\n"),
-        forge_requests=2,
+        forge_requests=3,
     ),
     "malformed-parent-block": refused_with_parent(
         WORK_ITEM_BODY,
         f"has parent {PARENT} with a body malformed: version: version must be exactly 1",
         ParentWorld(block_body('version = 2\nnow = "N"\nnext = "X"\ndone_when = "D"\n')),
-        forge_requests=2,
+        forge_requests=3,
     ),
     "first-defect-of-a-malformed-parent": refused_with_parent(
         WORK_ITEM_BODY,
         f"has parent {PARENT} with a body malformed: version: version must be exactly 1",
         ParentWorld(block_body("version = 2\n")),
-        forge_requests=2,
+        forge_requests=3,
     ),
     "parent-that-is-no-container": refused_with_parent(
         WORK_ITEM_BODY,
         NOT_A_CONTAINER.format("task"),
         ParentWorld(complete_contract("keiner"), kind=body.ItemKind.TASK),
-        forge_requests=2,
+        forge_requests=3,
     ),
     "parent-of-unknown-kind": refused_with_parent(
         WORK_ITEM_BODY,
         NOT_A_CONTAINER.format("unknown"),
         ParentWorld(complete_contract("keiner"), kind=None),
-        forge_requests=2,
+        forge_requests=3,
     ),
     "parent-defect-before-the-closing-reference": refused_with_parent(
         CLOSES_PARENT_ONLY,
         NOT_A_CONTAINER.format("task"),
         ParentWorld(complete_contract("keiner"), kind=body.ItemKind.TASK),
-        forge_requests=2,
+        forge_requests=3,
     ),
 }
 

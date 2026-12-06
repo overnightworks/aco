@@ -34,8 +34,6 @@ from aco import body, forge, protocol, store, workboard
 
 pytestmark = pytest.mark.integration
 
-NOT_OPEN = "work item #72 is not open; it cannot be landed"
-
 
 class CheckoutState(Enum):
     CLEAN = ("", "main\n")
@@ -76,7 +74,7 @@ class ClaimCase:
     identity: IdentityState = IdentityState.PRESENT
     lane_worktree: bool = False
     default_branch: str = "main"
-    item_reads: tuple[int, ...] = (72, 72)
+    item_reads: tuple[int, ...] = (72,)
     changes_reads: tuple[int, ...] = ()
     file_reads: tuple[tuple[str, str], ...] = ((".aco/board.toml", MERGE_COMMIT_SHA),)
     check_claims: bool = False
@@ -637,11 +635,17 @@ class TestLandItemAndClaim:
         "world",
         [
             pytest.param(
-                ClaimCase(NOT_OPEN, closed_items=frozenset({72}), item_reads=(72,)),
+                ClaimCase(
+                    "work item #72 is not open; it cannot be landed", closed_items=frozenset({72})
+                ),
                 id="closed-item",
             ),
             pytest.param(
-                ClaimCase(NOT_OPEN, closed_items=frozenset({72}), intents=(), item_reads=(72,)),
+                ClaimCase(
+                    "work item #72 is not open; it cannot be landed",
+                    closed_items=frozenset({72}),
+                    intents=(),
+                ),
                 id="closed-before-missing-claim",
             ),
             pytest.param(

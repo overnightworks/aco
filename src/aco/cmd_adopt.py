@@ -241,7 +241,9 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     agent = parsed.agent
     kind = workboard.NoItemKind(parsed.no_item)
     adoption = _Adoption(
-        policy.LandingCheckContext(main, main.forge.repository.path, storage),
+        policy.LandingCheckContext(
+            main, main.forge.repository.path, storage, main.forge.item_reference
+        ),
         main.forge.landing(number),
         kind,
     )

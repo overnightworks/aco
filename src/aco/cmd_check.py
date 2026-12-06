@@ -36,7 +36,11 @@ def _checked_classification(
     if isinstance(classification, workboard.ClassificationDefect):
         return classification
     decided = policy.classification_defect(
-        context, claims, detail, classification, expected_head=detail.head_sha
+        context,
+        claims,
+        detail,
+        classification,
+        expected_head=detail.head_sha,
     )
     if isinstance(decided, workboard.ClassificationDefect):
         return decided
@@ -157,7 +161,7 @@ def _pull_request_check(
     detail: forge.Landing,
     storage: body.Storage,
 ) -> _CheckOutcome:
-    context = policy.LandingCheckContext(run, repository, storage)
+    context = policy.LandingCheckContext(run, repository, storage, run.forge.item_reference)
     checked = _checked_classification(context, claims, detail)
     if isinstance(checked, workboard.ClassificationDefect):
         return _CheckOutcome(

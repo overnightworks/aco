@@ -341,14 +341,16 @@ def closing_reference_defect(body: str, repository: str) -> workboard.Classifica
 @dataclass(frozen=True)
 class LandingCheckContext:
     """What every landing-classification helper needs beyond the pull
-    request's own detail and the store's live claims: which forge to read
-    and which repository owns the check -- grouped so the cluster of helpers
+    request's own detail and the store's live claims: which forge to read, how it serves an
+    item's reference (a caller that already read the item hands in that reference, so the item
+    is read once) and which repository owns the check -- grouped so the cluster of helpers
     below stays under the five-argument limit as claims moved from a
     `client`-read ledger walk to a separately threaded store snapshot."""
 
     run: RunContext
     repository: str
     storage: body.Storage
+    item_reference: Callable[[int], forge.ItemReference]
 
     @property
     def client(self) -> forge.ForgeReader:
@@ -503,7 +505,7 @@ def _work_item_defect(
         return workboard.ClassificationDefect(
             f"names work item {item} of another repository, which holds no claim here"
         )
-    if context.client.item_reference(item.number).kind is body.ItemKind.CONTAINER:
+    if context.item_reference(item.number).kind is body.ItemKind.CONTAINER:
         return workboard.ClassificationDefect(
             f"Work-Item {item} is a container; a container lands through its children: declare "
             f"the child item this change lands, or cut one with aco cut {item.number}"
