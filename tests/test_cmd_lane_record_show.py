@@ -45,11 +45,6 @@ ENVELOPE_KEYS = ["ok", "reason", "item", "branch", "claim_id", "runs", "complete
 NO_STAGES = dict.fromkeys(RoutingStage, UNKNOWN)
 
 
-@pytest.fixture
-def world(lane_record_runs_world: World) -> World:
-    return lane_record_runs_world
-
-
 class Start(StrEnum):
     """Where a run begins, relative to the commit every run ended at."""
 
@@ -69,40 +64,51 @@ class Step:
     changes: dict[str, object] = field(default_factory=dict)
 
 
-def head_of(world: World) -> str:
-    return real_git(world.directory, "rev-parse", "HEAD").stdout.strip()
+def head_of(lane_record_runs_world: World) -> str:
+    return real_git(lane_record_runs_world.directory, "rev-parse", "HEAD").stdout.strip()
 
 
-def play(world: World, capsys: pytest.CaptureFixture[str], *steps: Step) -> str:
+def play(lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], *steps: Step) -> str:
     """Begin and add every step in order as the claim's holder; the commit all tips name."""
-    head = head_of(world)
+    head = head_of(lane_record_runs_world)
     start_flags = {
         Start.NOWHERE: (),
         Start.AFTER_THE_EARLIER_RUN: ("--start-tip", head),
         Start.ELSEWHERE: ("--start-tip", OTHER_TIP),
     }
     for step in steps:
-        began = world.run(capsys, *begin_arguments(world, step.run, *start_flags[step.start]))
+        began = lane_record_runs_world.run(
+            capsys, *begin_arguments(lane_record_runs_world, step.run, *start_flags[step.start])
+        )
         assert began.status == 0, began.stderr
         if step.ran is not None:
-            file = write_lane_record_file(world.scratch, lane_record_object(**step.changes))
-            added = world.run(
-                capsys, *add_arguments(world, step.run, file=file, end_tip=head, stages=step.ran)
+            file = write_lane_record_file(
+                lane_record_runs_world.scratch, lane_record_object(**step.changes)
+            )
+            added = lane_record_runs_world.run(
+                capsys,
+                *add_arguments(
+                    lane_record_runs_world, step.run, file=file, end_tip=head, stages=step.ran
+                ),
             )
             assert added.status == 0, added.stderr
     return head
 
 
 def show(
-    world: World, capsys: pytest.CaptureFixture[str], *flags: str
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], *flags: str
 ) -> tuple[int | str | None, str, str]:
     """The status, stdout and stderr of `aco lane-record show`."""
-    shown = world.run(capsys, "lane-record", "show", *world.claim_target, *flags)
+    shown = lane_record_runs_world.run(
+        capsys, "lane-record", "show", *lane_record_runs_world.claim_target, *flags
+    )
     return shown.status, shown.stdout, shown.stderr
 
 
-def shown_json(world: World, capsys: pytest.CaptureFixture[str]) -> dict[str, object]:
-    status, stdout, stderr = show(world, capsys, "--json")
+def shown_json(
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
+) -> dict[str, object]:
+    status, stdout, stderr = show(lane_record_runs_world, capsys, "--json")
     assert (status, stderr) == (0, "")
     return json.loads(stdout)
 
@@ -120,20 +126,20 @@ def shown_runs(shown: Mapping[str, object]) -> list[dict[str, object]]:
 
 
 def test_a_claim_without_runs_shows_none_and_a_null_lane(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-71, LANREC-88."""
-    as_text = show(world, capsys)
-    as_json = show(world, capsys, "--json")
+    as_text = show(lane_record_runs_world, capsys)
+    as_json = show(lane_record_runs_world, capsys, "--json")
 
-    assert as_text == (0, f"{world.label} has no stored runs\n", "")
+    assert as_text == (0, f"{lane_record_runs_world.label} has no stored runs\n", "")
     assert as_json[0] == 0
     assert json.loads(as_json[1]) == {
         "ok": True,
         "reason": "shown",
-        "item": workboard.parse_item_reference(world.item),
-        "branch": world.claim().branch,
-        "claim_id": world.claim().claim_id,
+        "item": workboard.parse_item_reference(lane_record_runs_world.item),
+        "branch": lane_record_runs_world.claim().branch,
+        "claim_id": lane_record_runs_world.claim().claim_id,
         "runs": [],
         "complete": None,
         "lane": None,
@@ -141,20 +147,20 @@ def test_a_claim_without_runs_shows_none_and_a_null_lane(
 
 
 def test_one_run_that_ran_build_and_review_shows_its_record_and_the_lane_computed_from_it(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-71, LANREC-84, LANREC-85, LANREC-86."""
-    head = play(world, capsys, Step(FIRST_RUN))
+    head = play(lane_record_runs_world, capsys, Step(FIRST_RUN))
 
-    shown = shown_json(world, capsys)
+    shown = shown_json(lane_record_runs_world, capsys)
 
     stated = lane_record_object()
     assert shown == {
         "ok": True,
         "reason": "shown",
-        "item": workboard.parse_item_reference(world.item),
-        "branch": world.claim().branch,
-        "claim_id": world.claim().claim_id,
+        "item": workboard.parse_item_reference(lane_record_runs_world.item),
+        "branch": lane_record_runs_world.claim().branch,
+        "claim_id": lane_record_runs_world.claim().claim_id,
         "runs": [
             {
                 "run": FIRST_RUN,
@@ -189,13 +195,13 @@ def test_one_run_that_ran_build_and_review_shows_its_record_and_the_lane_compute
 
 
 def test_a_run_that_states_a_sample_shows_it_in_its_record_and_in_the_lane_with_a_null_recut(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-110, LANREC-85."""
-    play(world, capsys, Step(FIRST_RUN, changes={"sample": "taken"}))
+    play(lane_record_runs_world, capsys, Step(FIRST_RUN, changes={"sample": "taken"}))
 
-    shown = shown_json(world, capsys)
-    printed = show(world, capsys)[1]
+    shown = shown_json(lane_record_runs_world, capsys)
+    printed = show(lane_record_runs_world, capsys)[1]
 
     stated = cast(dict[str, object], shown_runs(shown)[0]["record"])
     assert (stated["sample"], "recut" in stated) == ("taken", False)
@@ -204,15 +210,15 @@ def test_a_run_that_states_a_sample_shows_it_in_its_record_and_in_the_lane_with_
 
 
 def assert_shown(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     steps: tuple[Step, ...],
     expected: dict[str, object],
 ) -> None:
     """After `steps` play, the values `show --json` holds at the dotted paths of `expected`."""
-    play(world, capsys, *steps)
+    play(lane_record_runs_world, capsys, *steps)
 
-    shown = shown_json(world, capsys)
+    shown = shown_json(lane_record_runs_world, capsys)
 
     assert {path: pick(shown, path) for path in expected} == expected
 
@@ -272,17 +278,17 @@ def assert_shown(
     ],
 )
 def test_a_lost_run_makes_the_lane_incomplete_and_the_figures_it_could_state_unknown(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     steps: tuple[Step, ...],
     expected: dict[str, object],
 ) -> None:
     """Spec: LANREC-75, LANREC-76, LANREC-77, LANREC-78, LANREC-82."""
-    assert_shown(world, capsys, steps, expected)
+    assert_shown(lane_record_runs_world, capsys, steps, expected)
 
 
 def test_a_lane_in_which_no_run_ran_build_shows_build_none_and_a_judged_review(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-77, LANREC-79."""
     steps = (Step(FIRST_RUN, ran=(RoutingStage.REVIEW,), changes={"stages": marked("one")}),)
@@ -292,11 +298,11 @@ def test_a_lane_in_which_no_run_ran_build_shows_build_none_and_a_judged_review(
         "lane.stages.review": "review-one/low",
     }
 
-    assert_shown(world, capsys, steps, expected)
+    assert_shown(lane_record_runs_world, capsys, steps, expected)
 
 
 def test_two_chained_runs_show_the_first_build_the_last_review_summed_counts_and_both_verdicts(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-76, LANREC-77, LANREC-78, LANREC-80, LANREC-81, LANREC-83."""
     steps = (
@@ -339,23 +345,29 @@ def test_two_chained_runs_show_the_first_build_the_last_review_summed_counts_and
         ],
     }
 
-    assert_shown(world, capsys, steps, expected)
+    assert_shown(lane_record_runs_world, capsys, steps, expected)
 
 
 def test_a_run_that_starts_at_a_merge_of_trunk_onto_the_earlier_end_tip_follows(
-    world: World, capsys: pytest.CaptureFixture[str], github_clone: Path
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], github_clone: Path
 ) -> None:
     """Spec: LANREC-75, LANREC-54."""
-    earlier_end = commit_on(world.directory, "lane.txt")
-    world.run(capsys, *begin_arguments(world, FIRST_RUN))
-    world.run(capsys, *add_arguments(world, FIRST_RUN, end_tip=earlier_end))
+    earlier_end = commit_on(lane_record_runs_world.directory, "lane.txt")
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world, FIRST_RUN))
+    lane_record_runs_world.run(
+        capsys, *add_arguments(lane_record_runs_world, FIRST_RUN, end_tip=earlier_end)
+    )
     commit_on(github_clone, "trunk.txt")
-    real_git(world.directory, "merge", "-q", "--no-edit", "main")
-    merged = head_of(world)
-    world.run(capsys, *begin_arguments(world, SECOND_RUN, "--start-tip", merged))
-    world.run(capsys, *add_arguments(world, SECOND_RUN, end_tip=merged))
+    real_git(lane_record_runs_world.directory, "merge", "-q", "--no-edit", "main")
+    merged = head_of(lane_record_runs_world)
+    lane_record_runs_world.run(
+        capsys, *begin_arguments(lane_record_runs_world, SECOND_RUN, "--start-tip", merged)
+    )
+    lane_record_runs_world.run(
+        capsys, *add_arguments(lane_record_runs_world, SECOND_RUN, end_tip=merged)
+    )
 
-    shown = shown_json(world, capsys)
+    shown = shown_json(lane_record_runs_world, capsys)
 
     assert (shown["complete"], [run["follows"] for run in shown_runs(shown)]) == (
         True,
@@ -364,45 +376,49 @@ def test_a_run_that_starts_at_a_merge_of_trunk_onto_the_earlier_end_tip_follows(
 
 
 def test_a_session_that_does_not_hold_the_claim_may_show_it(
-    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    lane_record_runs_world: World,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Spec: LANREC-72."""
-    play(world, capsys, Step(FIRST_RUN))
+    play(lane_record_runs_world, capsys, Step(FIRST_RUN))
     monkeypatch.setenv("ACO_AGENT", OTHER_AGENT)
 
-    status, stdout, stderr = show(world, capsys, "--json")
+    status, stdout, stderr = show(lane_record_runs_world, capsys, "--json")
 
     assert (status, stderr, json.loads(stdout)["reason"]) == (0, "", "shown")
 
 
 def test_the_old_holders_begun_run_is_shown_without_a_record_after_a_handover(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-75, LANREC-61."""
-    play(world, capsys, Step(FIRST_RUN, ran=None))
-    world.commit_state(
+    play(lane_record_runs_world, capsys, Step(FIRST_RUN, ran=None))
+    lane_record_runs_world.commit_state(
         protocol.HandoverIntent(
-            claim_id=world.claim().claim_id,
+            claim_id=lane_record_runs_world.claim().claim_id,
             previous_agent="Ada",
             agent=OTHER_AGENT,
             operation_id="op-handover",
         )
     )
 
-    shown = shown_json(world, capsys)
+    shown = shown_json(lane_record_runs_world, capsys)
 
     assert (shown["complete"], shown_runs(shown)[0]["record"]) == (False, None)
 
 
-def test_showing_writes_nothing(world: World, capsys: pytest.CaptureFixture[str]) -> None:
+def test_showing_writes_nothing(
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Spec: LANREC-72."""
-    play(world, capsys, Step(FIRST_RUN))
-    tip = world.state_tip()
+    play(lane_record_runs_world, capsys, Step(FIRST_RUN))
+    tip = lane_record_runs_world.state_tip()
 
-    show(world, capsys)
-    show(world, capsys, "--json")
+    show(lane_record_runs_world, capsys)
+    show(lane_record_runs_world, capsys, "--json")
 
-    assert world.state_tip() == tip
+    assert lane_record_runs_world.state_tip() == tip
 
 
 @pytest.mark.parametrize(
@@ -437,16 +453,16 @@ def test_showing_writes_nothing(world: World, capsys: pytest.CaptureFixture[str]
     ],
 )
 def test_the_text_prints_a_line_per_run_then_the_lane_and_each_record_as_compact_json(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     steps: tuple[Step, ...],
     lines: list[str],
 ) -> None:
     """Spec: LANREC-73, LANREC-74. Example: E-LANREC-16."""
-    head = play(world, capsys, *steps)
-    shown = shown_json(world, capsys)
+    head = play(lane_record_runs_world, capsys, *steps)
+    shown = shown_json(lane_record_runs_world, capsys)
 
-    status, stdout, stderr = show(world, capsys)
+    status, stdout, stderr = show(lane_record_runs_world, capsys)
 
     printed = stdout.splitlines()
     record_lines = [line for line in printed if line.startswith("  record ")]
@@ -455,7 +471,11 @@ def test_the_text_prints_a_line_per_run_then_the_lane_and_each_record_as_compact
     assert (status, stderr) == (0, "")
     assert [line for line in printed if line not in record_lines] == [
         line.format(
-            first=FIRST_RUN, second=SECOND_RUN, label=world.label, head=head, elsewhere=OTHER_TIP
+            first=FIRST_RUN,
+            second=SECOND_RUN,
+            label=lane_record_runs_world.label,
+            head=head,
+            elsewhere=OTHER_TIP,
         )
         for line in lines
     ]
@@ -466,12 +486,12 @@ def test_the_text_prints_a_line_per_run_then_the_lane_and_each_record_as_compact
 
 
 def test_each_record_line_stands_under_its_run_and_the_lane_record_closes_the_text(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-74."""
-    play(world, capsys, Step(FIRST_RUN))
+    play(lane_record_runs_world, capsys, Step(FIRST_RUN))
 
-    stdout = show(world, capsys)[1]
+    stdout = show(lane_record_runs_world, capsys)[1]
 
     assert [(line.startswith("  "), line.split()[0]) for line in stdout.splitlines()] == [
         (False, "run"),
@@ -482,16 +502,18 @@ def test_each_record_line_stands_under_its_run_and_the_lane_record_closes_the_te
 
 
 def test_an_item_without_a_live_claim_refuses_as_a_release_does(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-87, LANREC-89, REL-09."""
-    released = world.run(capsys, "release", world.item, "--abandoned", "stopped for the day")
+    released = lane_record_runs_world.run(
+        capsys, "release", lane_record_runs_world.item, "--abandoned", "stopped for the day"
+    )
     assert released.status == 0, released.stderr
 
-    as_text = show(world, capsys)
-    as_json = show(world, capsys, "--json")
+    as_text = show(lane_record_runs_world, capsys)
+    as_json = show(lane_record_runs_world, capsys, "--json")
 
-    sentence = f"ERROR: issue {world.label} has no active build claim\n"
+    sentence = f"ERROR: issue {lane_record_runs_world.label} has no active build claim\n"
     assert as_text == (2, "", sentence)
     assert as_json[0] == 2
     assert as_json[2] == sentence
@@ -513,7 +535,7 @@ def test_an_item_without_a_live_claim_refuses_as_a_release_does(
     ],
 )
 def test_stored_runs_that_cannot_be_used_refuse_as_unavailable(
-    world: World,
+    lane_record_runs_world: World,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     flags: tuple[str, ...],
@@ -522,10 +544,10 @@ def test_stored_runs_that_cannot_be_used_refuse_as_unavailable(
     defect: str,
 ) -> None:
     """Spec: LANREC-87, LANREC-89, LANREC-62, LANREC-103."""
-    stored_runs = store.hash_blob(world.directory, content)
-    world.commit_state(
+    stored_runs = store.hash_blob(lane_record_runs_world.directory, content)
+    lane_record_runs_world.commit_state(
         protocol.RunsWriteIntent(
-            claim_id=world.claim().claim_id,
+            claim_id=lane_record_runs_world.claim().claim_id,
             agent="Ada",
             expected=None,
             new_oid=stored_runs,
@@ -537,15 +559,17 @@ def test_stored_runs_that_cannot_be_used_refuse_as_unavailable(
     if not readable:
         git_on_path(
             monkeypatch,
-            world.scratch,
+            lane_record_runs_world.scratch,
             failing=["cat-file", "blob", str(stored_runs)],
             stderr="fatal: the object is gone",
         )
 
-    status, stdout, stderr = show(world, capsys, *flags)
+    status, stdout, stderr = show(lane_record_runs_world, capsys, *flags)
 
     assert status == 2
-    assert stderr.startswith(f"ERROR: the stored runs of {world.label} cannot be used: ")
+    assert stderr.startswith(
+        f"ERROR: the stored runs of {lane_record_runs_world.label} cannot be used: "
+    )
     assert defect in stderr
     if flags:
         assert_json_refusal_object(stderr, stdout, reason="unavailable")
@@ -554,12 +578,14 @@ def test_stored_runs_that_cannot_be_used_refuse_as_unavailable(
 
 
 def test_the_end_tip_a_run_states_is_shown_as_stated(
-    world: World, capsys: pytest.CaptureFixture[str]
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-85."""
-    world.run(capsys, *begin_arguments(world, FIRST_RUN))
-    world.run(capsys, *add_arguments(world, FIRST_RUN, end_tip=END_TIP))
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world, FIRST_RUN))
+    lane_record_runs_world.run(
+        capsys, *add_arguments(lane_record_runs_world, FIRST_RUN, end_tip=END_TIP)
+    )
 
-    shown = shown_json(world, capsys)
+    shown = shown_json(lane_record_runs_world, capsys)
 
     assert shown_runs(shown)[0]["end_tip"] == END_TIP
