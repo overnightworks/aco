@@ -59,6 +59,13 @@ def test_the_contract_offers_the_names_its_spec_lists() -> None:
             "AskArguments",
             "AskAnswer",
             "CardContractError",
+            "card_nul_defects",
+            "repository_defects",
+            "item_defects",
+            "MINIMUM_ITEM",
+            "MAXIMUM_ITEM",
+            "OWNER_MAXIMUM_LENGTH",
+            "NAME_MAXIMUM_LENGTH",
         )
     }
 
