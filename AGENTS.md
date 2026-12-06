@@ -15,7 +15,7 @@
 ## Rules
 
 - A change under `frontend/` commits the rebuilt `src/aco/board/static/` in the same change; CI's step "Assets fresh" fails on any difference.
-- `quality/baseline.toml` is never edited by hand; only `quality check --fix` writes it.
+- Only `quality check --fix` writes `quality/baseline.toml`, except a raise the operator ruled, which is a hand edit declared in `quality/config.toml`'s `[[gate.loosened]]`.
 - In a worktree that uses the main checkout's shared virtualenv, run Python tests with `PYTHONPATH=src` from the worktree root: its editable install points at the main checkout.
 
 ## Owners

@@ -32,6 +32,54 @@ item = "#1166"
 date = 2026-12-01
 reason = "ruled in #1166 line 1, option A: the door path of aco land starts `quality merge`, aco's merge door, never gh or git; the change that stops aco land from starting quality merge as a command removes this ignore in the same change"
 
+[[gate.loosened]]
+what = 'size baseline raises file_lines src/aco/cmd_claim.py 1092 -> 1095'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds three import and wrap lines"
+
+[[gate.loosened]]
+what = 'size baseline raises file_lines src/aco/github.py 981 -> 982'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds one import line"
+
+[[gate.loosened]]
+what = 'size baseline adds file_lines src/aco/policy.py 800'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds import lines that bring the file to 800"
+
+[[gate.loosened]]
+what = 'size baseline raises file_lines src/aco/state_board.py 915 -> 919'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds four import and wrap lines"
+
+[[gate.loosened]]
+what = 'size baseline raises file_lines tests/test_board.py 3219 -> 3223'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds four import and wrap lines"
+
+[[gate.loosened]]
+what = 'size baseline raises file_lines tests/test_cli.py 11317 -> 11318'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds one import line"
+
+[[gate.loosened]]
+what = 'size baseline raises file_lines tests/test_state_board.py 5645 -> 5646'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds one import line"
+
+[[gate.loosened]]
+what = 'size baseline raises function_lines src/aco/cmd_cut.py _adopt_existing_child 67 -> 69'
+item = "#1429"
+date = 2026-12-06
+reason = "the pure move of the forge records adds two import-wrap lines inside the function"
+
 [[size.generated]]
 path = "src/aco/board/static/assets/index.js"
 job = "Frontend (svelte-check, lint, knip, vitest, assets fresh)"
