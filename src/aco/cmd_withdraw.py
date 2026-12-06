@@ -185,8 +185,8 @@ def _withdraw_step(parsed: argparse.Namespace, context: RunContext) -> int:
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """`withdraw` with its own `--json` refusals for the whole command, the
-    body write inside the shared path included; the forge's check of a write
-    that landed is `overwritten` or `not_verified`."""
+    body write inside the shared path included; the forge's check of a body
+    write is `changed` or `not_written` before it and `overwritten` or `not_verified` after it."""
     return report.refusing_by_type(
         partial(_withdraw_step if parsed.step else _withdraw_lines, parsed, context),
         _REFUSAL_REASONS,

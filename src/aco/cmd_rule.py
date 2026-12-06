@@ -388,7 +388,8 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     not only its first steps: the body write inside the shared
     ruling path can fail like any other forge call, and a failure there names
     this command's own `unavailable` rather than escaping the envelope; the
-    forge's check of a write that landed is `overwritten` or `not_verified`."""
+    forge's check of a body write is `changed` or `not_written` before it and
+    `overwritten` or `not_verified` after it."""
     return report.refusing_by_type(
         partial(_rule_expectation_lines, parsed, context),
         _REFUSAL_REASONS,
