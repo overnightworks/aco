@@ -623,7 +623,7 @@ def test_an_unexpected_writer_exception_is_a_tool_error_naming_its_type_and_mess
 def test_an_argument_defect_is_a_tool_error_naming_it_and_nothing_is_written(
     tool: str, arguments: dict[str, object], sentence: str
 ) -> None:
-    """Spec: MCP-27, MCP-35, MCP-55."""
+    """Spec: MCP-27, MCP-35, MCP-55, MCP-166."""
     writers: dict[str, Any] = {tool: reaches_nothing}
 
     result = serve(tool_call(arguments, name=tool), **writers)["result"]
