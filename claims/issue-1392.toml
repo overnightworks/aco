@@ -1,0 +1,8 @@
+claim_id = "01e7eee3d7e84e3b827893e6da4b0f74"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "baa13f7e5b2c69d726bb086237709b25ce6a8f78"
+branch = "claude/issue-1392-board-fixtures-split"
+scope = ["quality/baseline.toml", "tests"]
+opened_commit = "baf07fbae244d8444773d42dee2cee5dbd61ed90"
+whole_reason = "Three support modules split into adapter-free builders and their worlds; their importers move with them."
