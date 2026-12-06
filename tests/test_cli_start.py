@@ -1,4 +1,4 @@
-"""`aco start`'s command line (`docs/specs/start.spec.md`, START-32): which of its three forms
+"""`aco start`'s command line (`docs/specs/start.spec.md`, START-32): which of its four forms
 and options may be named together is the parser's refusal, before any repository is read."""
 
 import pytest
@@ -11,21 +11,33 @@ pytestmark = pytest.mark.integration
     ("arguments", "usage_error"),
     [
         pytest.param(
-            [], "aco start: error: name exactly one of <item>, --branch, --pr", id="no-form"
+            [],
+            "aco start: error: name exactly one of <item>, --branch, --pr, or <item> with --pr",
+            id="no-form",
         ),
         pytest.param(
             ["5", "--branch", "fix/x", "--scope", "a"],
-            "aco start: error: name exactly one of <item>, --branch, --pr",
+            "aco start: error: name exactly one of <item>, --branch, --pr, or <item> with --pr",
             id="item-and-branch",
         ),
         pytest.param(
             ["5", "--pr", "45", "--no-item", "deps"],
-            "aco start: error: name exactly one of <item>, --branch, --pr",
-            id="item-and-pull-request",
+            "aco start: error: --no-item goes only with --pr",
+            id="no-item-with-an-item-on-a-pull-request",
+        ),
+        pytest.param(
+            ["5", "--branch", "fix/x", "--pr", "45", "--scope", "a"],
+            "aco start: error: name exactly one of <item>, --branch, --pr, or <item> with --pr",
+            id="item-branch-and-pull-request",
+        ),
+        pytest.param(
+            ["5", "--pr", "45", "--slug", "x"],
+            "aco start: error: --slug goes only with <item>",
+            id="slug-with-an-item-on-a-pull-request",
         ),
         pytest.param(
             ["--branch", "fix/x", "--pr", "45", "--no-item", "deps", "--scope", "a"],
-            "aco start: error: name exactly one of <item>, --branch, --pr",
+            "aco start: error: name exactly one of <item>, --branch, --pr, or <item> with --pr",
             id="branch-and-pull-request",
         ),
         pytest.param(
@@ -40,17 +52,17 @@ pytestmark = pytest.mark.integration
         ),
         pytest.param(
             ["--branch", "fix/x", "--scope", "a", "--out-of-order", "why"],
-            "aco start: error: --out-of-order goes only with <item>",
+            "aco start: error: --out-of-order goes only with <item> or <item> with --pr",
             id="out-of-order-with-a-branch",
         ),
         pytest.param(
             ["--pr", "45", "--no-item", "deps", "--out-of-order", "why"],
-            "aco start: error: --out-of-order goes only with <item>",
+            "aco start: error: --out-of-order goes only with <item> or <item> with --pr",
             id="out-of-order-with-a-pull-request",
         ),
         pytest.param(
             ["--pr", "45", "--no-item", "deps", "--scope", "a"],
-            "aco start: error: --scope goes only with <item> or --branch",
+            "aco start: error: --scope goes only with <item> or --branch or <item> with --pr",
             id="scope-with-a-pull-request",
         ),
         pytest.param(
@@ -65,7 +77,7 @@ pytestmark = pytest.mark.integration
         ),
         pytest.param(
             ["--pr", "45"],
-            "aco start: error: --pr requires --no-item",
+            "aco start: error: --pr requires <item> or --no-item",
             id="pull-request-without-a-kind",
         ),
         pytest.param(
@@ -90,8 +102,8 @@ pytestmark = pytest.mark.integration
         ),
         pytest.param(
             ["--pr", "45", "46", "--no-item", "deps"],
-            "aco start: error: name exactly one of <item>, --branch, --pr",
-            id="two-pull-requests",
+            "aco start: error: --no-item goes only with --pr",
+            id="an-item-and-a-pull-request-with-a-kind",
         ),
     ],
 )

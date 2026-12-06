@@ -20,26 +20,28 @@ _MOVED_REFUSAL = "the trunk moved after start checked it; run start again"
 _START_COMMAND = "start"
 _LANE_BRANCH_REFUSAL = "--branch must be fix/<slug> or docs/<slug>"
 _START_DESCRIPTION = (
-    "Opens a lane in one command: an item's, an issue-less fix or docs branch's, or an open "
-    "pull request's. Creates the linked worktree and branch from the canonical remote's own "
-    "trunk when neither exists yet, then claims it; a second call against the same worktree "
-    "only claims, or reports the live claim."
+    "Opens a lane in one command: an item's, an issue-less fix or docs branch's, an open "
+    "pull request's, or an item's on an open pull request's own head branch. Creates the "
+    "linked worktree and branch from the canonical remote's own trunk when neither exists "
+    "yet, then claims it; a second call against the same worktree only claims, or reports "
+    "the live claim."
 )
 
 
 class Form(StrEnum):
-    """The three lanes `start` opens, each named by the argument that selects it."""
+    """The four lanes `start` opens, each named by the arguments that select it."""
 
     ITEM = "<item>"
     BRANCH = "--branch"
     PULL_REQUEST = "--pr"
+    ITEM_ON_PULL_REQUEST = "<item> with --pr"
 
 
 # Each option that only some forms take: its flag, its parsed attribute, and the forms it goes with.
 _FORM_OPTIONS = (
     ("--slug", "slug", (Form.ITEM,)),
-    ("--out-of-order", "out_of_order", (Form.ITEM,)),
-    ("--scope", "scope", (Form.ITEM, Form.BRANCH)),
+    ("--out-of-order", "out_of_order", (Form.ITEM, Form.ITEM_ON_PULL_REQUEST)),
+    ("--scope", "scope", (Form.ITEM, Form.BRANCH, Form.ITEM_ON_PULL_REQUEST)),
     ("--no-item", "no_item", (Form.PULL_REQUEST,)),
 )
 
@@ -62,7 +64,10 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         dest="pull_request",
         type=usage.positive_int,
         metavar="N",
-        help="open a lane on this open pull request's head branch; needs --no-item",
+        help=(
+            "open a lane on this open pull request's head branch; needs --no-item, or an item "
+            "whose Work-Item: line the pull request declares"
+        ),
     )
     start.add_argument(
         "--no-item",
@@ -95,7 +100,8 @@ def _given_forms(parsed: argparse.Namespace) -> list[Form]:
         Form.BRANCH: parsed.branch,
         Form.PULL_REQUEST: parsed.pull_request,
     }
-    return [form for form, value in selected.items() if value is not None]
+    given = [form for form, value in selected.items() if value is not None]
+    return [Form.ITEM_ON_PULL_REQUEST] if given == [Form.ITEM, Form.PULL_REQUEST] else given
 
 
 def form(parsed: argparse.Namespace) -> Form:
@@ -108,13 +114,14 @@ def refused_combination(parsed: argparse.Namespace) -> str | None:
     """The parser's refusal of arguments that name no single lane or carry an option the
     lane's form does not take (START-32)."""
     if len(_given_forms(parsed)) != 1:
-        return f"name exactly one of {', '.join(Form)}"
+        *listed, last = Form
+        return f"name exactly one of {', '.join(listed)}, or {last}"
     named = form(parsed)
     for flag, attribute, forms in _FORM_OPTIONS:
         if getattr(parsed, attribute) is not None and named not in forms:
             return f"{flag} goes only with {' or '.join(forms)}"
     if named is Form.PULL_REQUEST and parsed.no_item is None:
-        return f"{Form.PULL_REQUEST} requires --no-item"
+        return f"{Form.PULL_REQUEST} requires {Form.ITEM} or --no-item"
     return None
 
 
