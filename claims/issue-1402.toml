@@ -1,0 +1,7 @@
+claim_id = "f268c77a1ac948abb0697dfe79cdbfc5"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "446c6afeff7cab449a8fd8c3a8a2c909046aa044"
+branch = "claude/issue-1402-architecture-board-exit"
+scope = ["docs/ARCHITECTURE.md"]
+opened_commit = "fe3e244ce587485c5d6b11bf2e7028c307c63f02"
