@@ -1,0 +1,8 @@
+claim_id = "585f26e9008b4c9395ff3677639b1836"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "10baab7357752fc2a75ec1eaa3a93f8b6d973aa3"
+branch = "claude/issue-1442-board-config-lives-in-board-config-brief"
+scope = ["pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco", "tests"]
+opened_commit = "cffa07ac6f0f988ab272f616cc0850d27c26403f"
+whole_reason = "A pure move of the two config owners touches every module that reads board or brief config; splitting it by caller would leave a re-export between slices, which #1429's rules forbid."
