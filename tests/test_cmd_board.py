@@ -17,7 +17,7 @@ from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
 
 from aco import body, cmd_board, forge_records
-from aco.workboard import BoardConfig
+from aco.board_config import BoardConfig
 
 pytestmark = pytest.mark.integration
 

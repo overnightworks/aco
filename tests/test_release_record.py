@@ -17,7 +17,7 @@ from lane_record_fixtures import (
 )
 from lane_run_entries import added, begun
 
-from aco import lane_record_file, lane_runs, protocol, release_record, store, workboard
+from aco import board_config, lane_record_file, lane_runs, protocol, release_record, store
 
 pytestmark = pytest.mark.integration
 
@@ -63,7 +63,7 @@ def release(
     claim = standing_active_claim(lane=lane)
     written = release_written_of(
         toplevel=repository,
-        config=workboard.BoardConfig(),
+        config=board_config.BoardConfig(),
         tip=None,
         now=FROZEN_CLI_NOW,
         claim=claim,

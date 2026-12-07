@@ -15,7 +15,7 @@ from cli_fixtures import (
 from github_fixtures import MERGE_COMMIT_SHA, FakeForge
 from run_contexts import run_context_over
 
-from aco import body, forge, github, policy, protocol, workboard
+from aco import board_config, body, forge, github, policy, protocol, workboard
 
 pytestmark = pytest.mark.integration
 
@@ -91,7 +91,7 @@ def test_dependency_paths_cover_only_canonical_paths_up_to_a_slash(
     entry: str, path: str, expected: str
 ) -> None:
     """PIN-44, PIN-48: an entry covers a path exactly or below its slash, no other."""
-    config = workboard.BoardConfig(dependency_paths=(entry,))
+    config = board_config.BoardConfig(dependency_paths=(entry,))
     defect = policy.dependency_rule_defect(config, lambda: frozenset({path}))
     assert defect == workboard.ClassificationDefect(expected)
 
@@ -326,7 +326,7 @@ def test_adoption_preflight_refuses_or_plans_in_precedence_order(row: PreflightR
         issue_references={ADOPTED_PULL_REQUEST: forge.ItemReference(row.reference_state, "", "")},
     )
     run = run_context_over(pull_request_forge)
-    run.config = workboard.BoardConfig(dependency_paths=row.dependency_paths)
+    run.config = board_config.BoardConfig(dependency_paths=row.dependency_paths)
     claim_reads: list[None] = []
 
     def claims_provider() -> protocol.ClaimState:

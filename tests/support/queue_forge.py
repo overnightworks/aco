@@ -7,7 +7,7 @@ from dataclasses import dataclass, field, replace
 from github_fixtures import FakeForge
 from landing_world_parts import merge_on_the_forge
 
-from aco import forge, workboard
+from aco import board_config, forge
 
 # GitHub appends this paragraph to a squash whose commits another author wrote.
 CO_AUTHOR_PARAGRAPH = "Co-authored-by: Ada <ada@example.com>"
@@ -80,7 +80,7 @@ class QueueForge(FakeForge):
                 self.default_branch_name,
                 landing.source_branch,
                 message,
-                workboard.MergeMethod.SQUASH,
+                board_config.MergeMethod.SQUASH,
             )
         self.landings[number] = replace(landing, merge_commit=sha)
         return forge.MergedPullRequest(sha)

@@ -1,13 +1,15 @@
 """The `brief` command (`docs/specs/brief.spec.md`)."""
 
 import argparse
-from dataclasses import dataclass
+import tomllib
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
 from . import (
+    board_config,
     checkout,
     claim_json,
     claim_overlap,
@@ -27,6 +29,117 @@ from .session import (
     RunContext,
     trunk_lane_shared_reading,
 )
+
+# The repository-owned rules a lane step's dispatch brief prints:
+# a repository would otherwise carry these ~25 lines by hand in every
+# dispatch, pasted fresh each time. `.aco/brief.toml` gives it one
+# tracked owner instead, read only when `aco brief --step` asks for it.
+BRIEF_CONFIG_PATH = Path(".aco/brief.toml")
+
+
+class BriefStep(StrEnum):
+    """The four lane steps a dispatch brief can print rules and checks for --
+    `aco brief --step`'s own choices, and `.aco/brief.toml`'s four section names."""
+
+    BUILD = "build"
+    REVIEW = "review"
+    FIX = "fix"
+    LAND = "land"
+
+
+@dataclass(frozen=True)
+class BriefStepRules:
+    """One `.aco/brief.toml` section's own content: the repository's
+    conduct sentences for this step (`rules`) and the exact commands that
+    verify it (`checks`). Either list is empty, never absent, when the
+    section names none -- a step no repository has opinions about yet is not
+    a parse defect."""
+
+    rules: tuple[str, ...] = ()
+    checks: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class BriefConfig:
+    """`.aco/brief.toml`'s own four sections, one `BriefStepRules`
+    each -- the file `load_brief_config` reads and `for_step` indexes by the
+    same `BriefStep` `aco brief --step` accepts."""
+
+    build: BriefStepRules = field(default_factory=BriefStepRules)
+    review: BriefStepRules = field(default_factory=BriefStepRules)
+    fix: BriefStepRules = field(default_factory=BriefStepRules)
+    land: BriefStepRules = field(default_factory=BriefStepRules)
+
+    def for_step(self, step: BriefStep) -> BriefStepRules:
+        return {
+            BriefStep.BUILD: self.build,
+            BriefStep.REVIEW: self.review,
+            BriefStep.FIX: self.fix,
+            BriefStep.LAND: self.land,
+        }[step]
+
+
+# Every top-level section `.aco/brief.toml` defines; anything else is
+# a typo, refused by name the way an unknown key in `board.toml` is.
+BRIEF_CONFIG_STEPS = frozenset(step.value for step in BriefStep)
+# The only two keys a `[build]`/`[review]`/`[fix]`/`[land]` table may carry.
+BRIEF_STEP_KEYS = frozenset({"rules", "checks"})
+
+
+def _validated_brief_string_list(
+    raw: dict[str, object], path: Path, section: str, key: str
+) -> tuple[str, ...]:
+    values = raw.get(key)
+    if values is None:
+        return ()
+    if not isinstance(values, list) or not all(
+        isinstance(value, str) and value.strip() == value and value for value in values
+    ):
+        raise protocol.ClaimError(
+            f"brief configuration {path} [{section}] {key} must be a list of non-empty strings"
+        )
+    return tuple(values)
+
+
+def _validated_brief_step_rules(
+    raw: dict[str, object], path: Path, step: BriefStep
+) -> BriefStepRules:
+    section = step.value
+    section_raw = raw.get(section)
+    if section_raw is None:
+        return BriefStepRules()
+    if not isinstance(section_raw, dict):
+        raise protocol.ClaimError(f"brief configuration {path} [{section}] must be a table")
+    unknown = sorted(set(section_raw) - BRIEF_STEP_KEYS)
+    if unknown:
+        named = protocol.terminal_text(", ".join(unknown))
+        raise protocol.ClaimError(f"brief configuration {path} [{section}] has unknown key {named}")
+    return BriefStepRules(
+        rules=_validated_brief_string_list(section_raw, path, section, "rules"),
+        checks=_validated_brief_string_list(section_raw, path, section, "checks"),
+    )
+
+
+def load_brief_config(path: Path = BRIEF_CONFIG_PATH) -> BriefConfig | None:
+    """The repository's own `.aco/brief.toml`, or `None`
+    when it does not exist at `path` at all. Unlike `board_config.load_config`, absence
+    is not a default to fall back on: `aco brief --step` refuses on it, so
+    an agent asking for rules that were never written learns that instead
+    of silently seeing none. Plain `aco brief` never calls this at all."""
+    if not path.exists():
+        return None
+    try:
+        with path.open("rb") as stream:
+            raw = tomllib.load(stream)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise protocol.ClaimError(f"cannot read brief configuration {path}: {error}") from error
+    protocol.refuse_unknown_top_level_keys(raw, BRIEF_CONFIG_STEPS, "brief", path)
+    return BriefConfig(
+        build=_validated_brief_step_rules(raw, path, BriefStep.BUILD),
+        review=_validated_brief_step_rules(raw, path, BriefStep.REVIEW),
+        fix=_validated_brief_step_rules(raw, path, BriefStep.FIX),
+        land=_validated_brief_step_rules(raw, path, BriefStep.LAND),
+    )
 
 
 def _brief_claim(
@@ -83,7 +196,7 @@ def _print_brief_claim(
         terminal.say(f"  {shared}")
 
 
-def _print_brief_step_rules(step_rules: workboard.BriefStepRules) -> None:
+def _print_brief_step_rules(step_rules: BriefStepRules) -> None:
     """`RULES` and `CHECKS`: two more sections after the four
     `_print_brief` always prints, only under `--step` -- the repository's own
     `.aco/brief.toml` entries for that lane step, one per line,
@@ -112,7 +225,7 @@ class _BriefComposition:
     tip: str | None
     touched: tuple[str, ...]
     touched_surfaces: tuple[str, ...]
-    step_rules: workboard.BriefStepRules | None
+    step_rules: BriefStepRules | None
     lane_shared: LaneSharedReading
 
 
@@ -175,7 +288,7 @@ def _touched_surfaces(touched: tuple[str, ...], surface_paths: tuple[str, ...]) 
     return tuple(
         path
         for path in touched
-        if any(workboard.repository_path_entry_covers(entry, path) for entry in surface_paths)
+        if any(board_config.repository_path_entry_covers(entry, path) for entry in surface_paths)
     )
 
 
@@ -198,21 +311,19 @@ def _brief_json(composition: _BriefComposition) -> int:
     return 0
 
 
-def _brief_config(toplevel: Path) -> workboard.BriefConfig | None:
+def _brief_config(toplevel: Path) -> BriefConfig | None:
     """`.aco/brief.toml`'s own content, read only when the file is
     actually tracked by git -- the same tracked-file
     requirement `session.board_config` enforces for `board.toml`'s storage pin, so
     an ignored or not-yet-added file never quietly answers for the
-    repository. `None` either when it is untracked or when `workboard.load_brief_config`
+    repository. `None` either when it is untracked or when `load_brief_config`
     finds no such file at all."""
-    if not checkout.path_is_tracked(workboard.BRIEF_CONFIG_PATH.as_posix(), directory=toplevel):
+    if not checkout.path_is_tracked(BRIEF_CONFIG_PATH.as_posix(), directory=toplevel):
         return None
-    return workboard.load_brief_config(toplevel / workboard.BRIEF_CONFIG_PATH)
+    return load_brief_config(toplevel / BRIEF_CONFIG_PATH)
 
 
-def _brief_step_rules_or_refusal(
-    step: str | None, context: RunContext
-) -> workboard.BriefStepRules | None:
+def _brief_step_rules_or_refusal(step: str | None, context: RunContext) -> BriefStepRules | None:
     """`--step`'s own rules and checks, or `None` when the brief carries no
     `--step` at all -- the one branch that must stay untouched by
     `.aco/brief.toml`'s presence or content (BRIEF-16)."""
@@ -220,8 +331,8 @@ def _brief_step_rules_or_refusal(
         return None
     config = _brief_config(context.toplevel)
     if config is None:
-        raise protocol.ClaimError(f"no {workboard.BRIEF_CONFIG_PATH} in the repository")
-    return config.for_step(workboard.BriefStep(step))
+        raise protocol.ClaimError(f"no {BRIEF_CONFIG_PATH} in the repository")
+    return config.for_step(BriefStep(step))
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:

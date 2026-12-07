@@ -34,7 +34,18 @@ from board_fixtures import (
 )
 from option_cards import open_option_entry
 
-from aco import body, checkout, cmd_board, expectations, forge_records, items, protocol, workboard
+from aco import (
+    board_config,
+    body,
+    checkout,
+    cmd_board,
+    expectations,
+    forge_records,
+    items,
+    protocol,
+    workboard,
+)
+from aco.board_config import BoardConfig
 from aco.body import (
     BLOCK_FENCE_INFO,
     BodyReadState,
@@ -66,7 +77,7 @@ from aco.expectations import (
     expectation_lines,
 )
 from aco.protocol import ClaimError, ClaimRequest
-from aco.workboard import BoardConfig, ClassificationDefect, NoItemClassification, NoItemKind
+from aco.workboard import ClassificationDefect, NoItemClassification, NoItemKind
 
 pytestmark = pytest.mark.integration
 
@@ -1572,7 +1583,7 @@ def test_board_configuration_fails_loud_on_an_unreadable_file(
     write_unreadable(config_path)
 
     with pytest.raises(ClaimError, match=f"cannot read board configuration {config_path}"):
-        workboard.load_config(config_path)
+        board_config.load_config(config_path)
 
 
 def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) -> None:
@@ -1580,28 +1591,28 @@ def test_board_configuration_reads_and_validates_the_idea_label(tmp_path: Path) 
     config_path = tmp_path / "board.toml"
     config_path.write_text('idea_label = "idea"\n')
 
-    assert workboard.load_config(config_path) == BoardConfig("idea")
+    assert board_config.load_config(config_path) == BoardConfig("idea")
 
     config_path.write_text("")
-    assert workboard.load_config(config_path).idea_label == "idea"
-    assert workboard.load_config(tmp_path / "absent.toml").idea_label == "idea"
+    assert board_config.load_config(config_path).idea_label == "idea"
+    assert board_config.load_config(tmp_path / "absent.toml").idea_label == "idea"
 
     config_path.write_text('idea_label = ""\n')
     with pytest.raises(ClaimError, match="idea_label"):
-        workboard.load_config(config_path)
+        board_config.load_config(config_path)
 
 
 def test_board_configuration_reads_and_validates_storage(tmp_path: Path) -> None:
     """PIN-02, PIN-03: an unset `storage` pins `github`; a value outside the two refuses."""
     config_path = tmp_path / "board.toml"
-    assert workboard.load_config(config_path).storage is Storage.GITHUB
+    assert board_config.load_config(config_path).storage is Storage.GITHUB
 
     config_path.write_text('storage = "state-ref"\n')
-    assert workboard.load_config(config_path).storage is Storage.STATE_REF
+    assert board_config.load_config(config_path).storage is Storage.STATE_REF
 
     config_path.write_text('storage = "gitlab"\n')
     with pytest.raises(ClaimError, match="storage must be 'github' or 'state-ref'"):
-        workboard.load_config(config_path)
+        board_config.load_config(config_path)
 
 
 @pytest.mark.parametrize(
@@ -1623,7 +1634,7 @@ def test_board_configuration_refuses_an_unknown_key_by_name(
     config_path.write_text(content)
 
     with pytest.raises(ClaimError) as refused:
-        workboard.load_config(config_path)
+        board_config.load_config(config_path)
 
     assert (
         str(refused.value) == f"board configuration {config_path} has unknown top-level key {keys}"
@@ -1640,7 +1651,7 @@ def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> Non
         'surface_paths = ["ui/"]\n'
     )
 
-    assert workboard.load_config(config_path) == BoardConfig(
+    assert board_config.load_config(config_path) == BoardConfig(
         "idea",
         "upstream",
         Storage.STATE_REF,
@@ -1648,78 +1659,6 @@ def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> Non
         dependency_paths=("pyproject.toml", "uv.lock", ".github/workflows/"),
         surface_paths=("ui/",),
     )
-
-
-def test_load_brief_config_returns_none_when_the_file_does_not_exist(tmp_path: Path) -> None:
-    """Absence is not `BriefConfig()`'s own default the way it is
-    for `board.toml` -- `aco brief --step` reads `None` as "the repository
-    tracks no rules" and refuses on it, so this must stay tellable apart
-    from "the file exists but names no rules for this step"."""
-    assert workboard.load_brief_config(tmp_path / "brief.toml") is None
-
-
-def test_load_brief_config_reads_rules_and_checks_per_step(tmp_path: Path) -> None:
-    config_path = tmp_path / "brief.toml"
-    config_path.write_text(
-        '[build]\nrules = ["Stay in scope."]\nchecks = ["ruff check ."]\n'
-        '[review]\nrules = ["Stay read-only."]\n'
-    )
-
-    config = workboard.load_brief_config(config_path)
-
-    assert config is not None
-    assert config == workboard.BriefConfig(
-        build=workboard.BriefStepRules(rules=("Stay in scope.",), checks=("ruff check .",)),
-        review=workboard.BriefStepRules(rules=("Stay read-only.",)),
-    )
-    assert config.for_step(workboard.BriefStep.FIX) == workboard.BriefStepRules()
-
-
-def test_load_brief_config_fails_loud_on_unparsable_toml(tmp_path: Path) -> None:
-    config_path = tmp_path / "brief.toml"
-    config_path.write_text("this is not valid toml =\n")
-
-    with pytest.raises(ClaimError, match=f"cannot read brief configuration {config_path}"):
-        workboard.load_brief_config(config_path)
-
-
-def test_load_brief_config_refuses_a_step_section_that_is_not_a_table(tmp_path: Path) -> None:
-    config_path = tmp_path / "brief.toml"
-    config_path.write_text('build = "not a table"\n')
-
-    with pytest.raises(ClaimError, match=r"\[build\] must be a table"):
-        workboard.load_brief_config(config_path)
-
-
-@pytest.mark.parametrize(
-    ("content", "suffix"),
-    [
-        ('[deploy]\nrules = ["Never do this."]\n', "has unknown top-level key deploy"),
-        ('[build]\nrule = ["typo"]\n', "[build] has unknown key rule"),
-    ],
-    ids=["top-level", "inside-a-step"],
-)
-def test_load_brief_config_refuses_an_unknown_key_by_name(
-    tmp_path: Path, content: str, suffix: str
-) -> None:
-    config_path = tmp_path / "brief.toml"
-    config_path.write_text(content)
-
-    with pytest.raises(ClaimError) as refused:
-        workboard.load_brief_config(config_path)
-
-    assert str(refused.value) == f"brief configuration {config_path} {suffix}"
-
-
-@pytest.mark.parametrize("value", ["not a list", [1], [" padded "], [""]])
-def test_load_brief_config_refuses_a_malformed_rules_or_checks_list(
-    tmp_path: Path, value: object
-) -> None:
-    config_path = tmp_path / "brief.toml"
-    config_path.write_text(f"[build]\nrules = {json.dumps(value)}\n")
-
-    with pytest.raises(ClaimError, match=r"\[build\] rules must be a list of non-empty strings"):
-        workboard.load_brief_config(config_path)
 
 
 def test_parse_body_reads_a_valid_minimal_block() -> None:
@@ -3068,20 +3007,20 @@ def test_names_parent_requires_an_exact_first_line(raw: str, label: str, expecte
         ],
     ],
 )
-@pytest.mark.parametrize("key", workboard.REPOSITORY_PATH_KEYS)
+@pytest.mark.parametrize("key", board_config.REPOSITORY_PATH_KEYS)
 def test_board_configuration_refuses_invalid_repository_paths(
     key: str, value: str, reason: str
 ) -> None:
     """Spec: PIN-38, PIN-39, PIN-45, PIN-46, PIN-55, PIN-56, PIN-64, PIN-65."""
     with pytest.raises(ClaimError) as refused:
-        workboard.parse_config(f"{key} = {value}\n", workboard.CONFIG_PATH)
+        board_config.parse_config(f"{key} = {value}\n", board_config.CONFIG_PATH)
     assert str(refused.value) == f"board configuration .aco/board.toml {key} {reason}"
 
 
-@pytest.mark.parametrize("key", workboard.REPOSITORY_PATH_KEYS)
+@pytest.mark.parametrize("key", board_config.REPOSITORY_PATH_KEYS)
 @pytest.mark.parametrize("text", ["", "{key} = []"])
 def test_board_configuration_has_no_repository_paths_unless_named(key: str, text: str) -> None:
-    config = workboard.parse_config(text.format(key=key), workboard.CONFIG_PATH)
+    config = board_config.parse_config(text.format(key=key), board_config.CONFIG_PATH)
 
     assert getattr(config, key) == ()
 

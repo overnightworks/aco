@@ -20,7 +20,7 @@ from github_fixtures import assert_github_world, serve_forge
 from reader_only_forge import ReaderOnlyForge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone, state_ref_tip
 
-from aco import forge, forge_records, github, protocol, workboard
+from aco import board_config, forge, forge_records, github, protocol
 from aco.github import GitHubForge
 
 pytestmark = pytest.mark.integration
@@ -219,7 +219,7 @@ def check_number(
         number = int(case.arguments[-1])
         if world.config:
             track_board_config(clone, world.config)
-        assert real_git(clone, "show", f"HEAD:{workboard.CONFIG_PATH}").stdout == world.config
+        assert real_git(clone, "show", f"HEAD:{board_config.CONFIG_PATH}").stdout == world.config
         if world.reference_failure is None:
             reference = forge.ItemReference(
                 world.state, "Work", world.body, world.names_a_pull_request
@@ -482,7 +482,7 @@ def assert_trunk_arranged(clone: Path, world: TrunkWorld) -> None:
     reachable = real_git(clone, "rev-list", "main").stdout.split()
     side = real_git(clone, "rev-parse", "side").stdout.strip()
     pushed = real_git(clone, "rev-parse", "origin/main").stdout.strip()
-    tracked = real_git(clone, "show", f"HEAD:{workboard.CONFIG_PATH}").stdout
+    tracked = real_git(clone, "show", f"HEAD:{board_config.CONFIG_PATH}").stdout
     expected_length = len(world.trailers) + (2 if world.config else 1)
     assert (len(trunk), side in trunk, side in reachable, pushed, tracked) == (
         expected_length,

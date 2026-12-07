@@ -39,7 +39,13 @@ from . import (
     protocol,
     state_board,
     store,
-    workboard,
+)
+from .board_config import (
+    CONFIG_PATH,
+    BoardConfig,
+    load_config,
+    parse_config,
+    repository_path_entry_covers,
 )
 
 ForgeBuilder = Callable[["RunContext"], forge.ForgeReader]
@@ -175,9 +181,9 @@ class RepoMeaninglessUnderStateRefError(protocol.ClaimUnavailableError):
     generic `unavailable` bucket for every other forge-resolution refusal."""
 
 
-def board_config(toplevel: Path) -> workboard.BoardConfig:
+def board_config(toplevel: Path) -> BoardConfig:
     """The repository's board configuration, refused before
-    `workboard.load_config` ever runs when `.aco/board.toml` is not
+    `load_config` ever runs when `.aco/board.toml` is not
     actually tracked by git: a `.gitignore` that ignores every
     dot-directory keeps a freshly written pin off every worktree unless it
     is force-added, and the prior silent `storage = github` default then
@@ -188,14 +194,14 @@ def board_config(toplevel: Path) -> workboard.BoardConfig:
     wrongly deny a valid config or bless an untracked one. A file absent
     altogether is no repair `git add -f` could make:
     `_absent_board_config_refusal` names the repair instead."""
-    if not checkout.path_is_tracked(workboard.CONFIG_PATH.as_posix(), directory=toplevel):
-        if not (toplevel / workboard.CONFIG_PATH).exists():
+    if not checkout.path_is_tracked(CONFIG_PATH.as_posix(), directory=toplevel):
+        if not (toplevel / CONFIG_PATH).exists():
             raise protocol.ClaimUnavailableError(_absent_board_config_refusal(toplevel))
         raise protocol.ClaimUnavailableError(
-            f"{workboard.CONFIG_PATH} is not tracked in this checkout, so its "
-            f"storage pin cannot be trusted: git add -f {workboard.CONFIG_PATH}"
+            f"{CONFIG_PATH} is not tracked in this checkout, so its "
+            f"storage pin cannot be trusted: git add -f {CONFIG_PATH}"
         )
-    return workboard.load_config(toplevel / workboard.CONFIG_PATH)
+    return load_config(toplevel / CONFIG_PATH)
 
 
 @dataclass(frozen=True)
@@ -205,8 +211,8 @@ class _TrunkBoardConfiguration:
     trunk: str
     text: str
 
-    def parsed(self) -> workboard.BoardConfig:
-        return workboard.parse_config(self.text, Path(f"{self.trunk}:{workboard.CONFIG_PATH}"))
+    def parsed(self) -> BoardConfig:
+        return parse_config(self.text, Path(f"{self.trunk}:{CONFIG_PATH}"))
 
 
 def _trunk_board_configuration(
@@ -223,9 +229,7 @@ def _trunk_board_configuration(
             trunk = checkout.trunk_ref(remote, directory=toplevel)
         except checkout.TrunkUnknownError:
             return None
-    text = checkout.file_at_revision(
-        workboard.CONFIG_PATH.as_posix(), revision=trunk, directory=toplevel
-    )
+    text = checkout.file_at_revision(CONFIG_PATH.as_posix(), revision=trunk, directory=toplevel)
     if text is None:
         return None
     return _TrunkBoardConfiguration(trunk, text)
@@ -280,8 +284,7 @@ def lane_shared_covers(reading: LaneSharedReading, path: str) -> bool:
     if isinstance(reading, LaneSharedUnavailable):
         return False
     return any(
-        entry.tracked and workboard.repository_path_entry_covers(entry.path, path)
-        for entry in reading
+        entry.tracked and repository_path_entry_covers(entry.path, path) for entry in reading
     )
 
 
@@ -319,14 +322,14 @@ def _lane_shared_entries(
     entries: tuple[str, ...], *, trunk: str, toplevel: Path
 ) -> tuple[LaneSharedEntry, ...]:
     """Each `lane_shared` entry beside whether `trunk` tracks a path it names
-    in the checkout at `toplevel`, as `workboard.repository_path_entry_covers` decides."""
+    in the checkout at `toplevel`, as `repository_path_entry_covers` decides."""
     if not entries:
         return ()
     trunk_files = checkout.versioned_paths(directory=toplevel, revision=trunk)
     return tuple(
         LaneSharedEntry(
             entry,
-            any(workboard.repository_path_entry_covers(entry, tracked) for tracked in trunk_files),
+            any(repository_path_entry_covers(entry, tracked) for tracked in trunk_files),
         )
         for entry in entries
     )
@@ -343,25 +346,25 @@ def _absent_board_config_refusal(toplevel: Path) -> str:
     the adoption and only needs the trunk merged in. Otherwise --
     including a trunk that does not resolve, which tracks nothing -- the
     repository was never adopted."""
-    remote = workboard.BoardConfig().canonical_remote
+    remote = BoardConfig().canonical_remote
     unconfigured = checkout.unconfigured_remote_refusal(remote, directory=toplevel)
     if unconfigured is not None:
         return unconfigured
     trunk = _trunk_tracking_board_config(remote, toplevel)
     if trunk is None:
         return (
-            f"{workboard.CONFIG_PATH} does not exist in this checkout; merge a pull request "
-            f"adding only {workboard.CONFIG_PATH} into the default branch first, without aco "
+            f"{CONFIG_PATH} does not exist in this checkout; merge a pull request "
+            f"adding only {CONFIG_PATH} into the default branch first, without aco "
             "(fetch first if the default branch may already carry it)"
         )
     trunk_name = trunk.removeprefix("refs/remotes/")
     if _branch_removed_board_config(trunk, toplevel):
         return (
-            f"{workboard.CONFIG_PATH} was removed on this branch; restore it with "
-            f"git checkout {trunk_name} -- :/{workboard.CONFIG_PATH}"
+            f"{CONFIG_PATH} was removed on this branch; restore it with "
+            f"git checkout {trunk_name} -- :/{CONFIG_PATH}"
         )
     return (
-        f"{workboard.CONFIG_PATH} does not exist in this checkout, but {trunk_name} "
+        f"{CONFIG_PATH} does not exist in this checkout, but {trunk_name} "
         f"tracks it; merge {trunk_name} into this branch"
     )
 
@@ -371,7 +374,7 @@ def _branch_removed_board_config(trunk: str, toplevel: Path) -> bool:
     `trunk`: their merge base tracks it."""
     base = checkout.merge_base("HEAD", trunk, directory=toplevel)
     return base is not None and checkout.path_is_tracked(
-        workboard.CONFIG_PATH.as_posix(), directory=toplevel, revision=base
+        CONFIG_PATH.as_posix(), directory=toplevel, revision=base
     )
 
 
@@ -383,9 +386,7 @@ def _trunk_tracking_board_config(remote: str, toplevel: Path) -> str | None:
         trunk = checkout.trunk_ref(remote, directory=toplevel)
     except checkout.TrunkUnknownError:
         return None
-    if checkout.path_is_tracked(
-        workboard.CONFIG_PATH.as_posix(), directory=toplevel, revision=trunk
-    ):
+    if checkout.path_is_tracked(CONFIG_PATH.as_posix(), directory=toplevel, revision=trunk):
         return trunk
     return None
 
@@ -527,12 +528,12 @@ class RunContext:
         except protocol.ClaimError as error:
             raise protocol.ClaimUnavailableError(
                 "this command reads the repository's configuration from "
-                f"{workboard.CONFIG_PATH} and needs a checkout (a shallow one is "
+                f"{CONFIG_PATH} and needs a checkout (a shallow one is "
                 f"enough): {error}"
             ) from error
 
     @cached_property
-    def config(self) -> workboard.BoardConfig:
+    def config(self) -> BoardConfig:
         return board_config(self.toplevel)
 
     @property

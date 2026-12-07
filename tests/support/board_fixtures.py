@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from aco import forge, forge_records, github_probe, protocol, workboard
+from aco import board_config, forge, forge_records, github_probe, protocol, workboard
 from aco.body import (
     BLOCK_FENCE_INFO,
     ItemKind,
@@ -126,7 +126,7 @@ def projected_board(
     open_pull_requests: tuple[forge_records.PullRequest, ...],
     recent_merged_pull_requests: tuple[forge_records.PullRequest, ...],
     claims: tuple[protocol.ScopedClaim, ...],
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     *,
     repository: str = REPOSITORY,
     now: datetime | None = None,
@@ -344,10 +344,10 @@ def container_with_children(
 
 
 def write_repository_config(
-    toplevel: Path, content: str = "", *, path: Path = workboard.CONFIG_PATH
+    toplevel: Path, content: str = "", *, path: Path = board_config.CONFIG_PATH
 ) -> None:
     """`content` written as the repository configuration file `path` under
-    `toplevel` -- the board's by default, `workboard.BRIEF_CONFIG_PATH` for the
+    `toplevel` -- the board's by default, `cmd_brief.BRIEF_CONFIG_PATH` for the
     brief's -- its directory created when missing."""
     config = toplevel / path
     config.parent.mkdir(parents=True, exist_ok=True)

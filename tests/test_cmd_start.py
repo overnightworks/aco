@@ -15,7 +15,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import refuse_every_state_write
 
-from aco import agent_identity, checkout, forge, store, workboard
+from aco import agent_identity, board_config, checkout, forge, store
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -30,7 +30,7 @@ def _start_scenario(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Pa
     repo, remote = real_repository_with_bare_remote(tmp_path)
     (repo / "base.txt").write_text("base\n")
     write_repository_config(repo)
-    real_git(repo, "add", "base.txt", workboard.CONFIG_PATH.as_posix())
+    real_git(repo, "add", "base.txt", board_config.CONFIG_PATH.as_posix())
     real_git(repo, "commit", "-q", "-m", "initial")
     push_repository_trunk(repo, "origin")
     store.bootstrap(worktree=repo, remote=str(remote))

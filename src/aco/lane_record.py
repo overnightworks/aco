@@ -11,7 +11,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import cast
 
-from . import body, checkout, protocol, workboard
+from . import board_config, body, checkout, protocol
 from .routing_line import (
     EXPERIMENT_TAG,
     RoutingLine,
@@ -272,7 +272,7 @@ class ReleasedLane:
 
 def compute_record(
     toplevel: Path,
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     released: ReleasedLane,
     lane_shared: LaneSharedAt,
 ) -> LaneRecord:
@@ -301,7 +301,7 @@ def compute_record(
 
 def _measured_record(
     toplevel: Path,
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     released: ReleasedLane,
     lane_shared: LaneSharedAt,
 ) -> LaneRecord:
@@ -403,7 +403,7 @@ def _merge_changes(toplevel: Path, merge: str) -> tuple[_Change, ...]:
 
 
 def _production_size(
-    config: workboard.BoardConfig, changes: tuple[_Change, ...]
+    config: board_config.BoardConfig, changes: tuple[_Change, ...]
 ) -> ProductionSize | None:
     if not config.production_paths:
         return None
@@ -456,9 +456,9 @@ def _numstat_changes(raw: str) -> Iterator[_Change]:
             yield _Change(added, deleted, next(records), previous_path)
 
 
-def _is_production(config: workboard.BoardConfig, path: str) -> bool:
+def _is_production(config: board_config.BoardConfig, path: str) -> bool:
     return not config.covers_dependency_path(path) and any(
-        workboard.repository_path_entry_covers(entry, path) for entry in config.production_paths
+        board_config.repository_path_entry_covers(entry, path) for entry in config.production_paths
     )
 
 

@@ -13,7 +13,7 @@ from github_fixtures import serve_forge
 from item_base import edit_with_base
 from item_lock_witness import LockWitnessForge
 
-from aco import forge, workboard
+from aco import board_config, forge
 
 pytestmark = [pytest.mark.usefixtures("github_world"), pytest.mark.integration]
 
@@ -40,7 +40,7 @@ def test_an_idea_body_with_no_block_is_written_against_its_base(
     serve_item: ServeItem, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: ITEM-79."""
-    client = serve_item((workboard.DEFAULT_IDEA_LABEL,))
+    client = serve_item((board_config.DEFAULT_IDEA_LABEL,))
     arguments = edit_with_base(str(NUMBER), capsys)
     replacement = "A reworded idea.\n"
 
@@ -54,7 +54,7 @@ def test_an_idea_body_edited_from_a_stale_base_refuses_and_writes_nothing(
     serve_item: ServeItem, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: ITEM-79, ITEM-72."""
-    client = serve_item((workboard.DEFAULT_IDEA_LABEL,))
+    client = serve_item((board_config.DEFAULT_IDEA_LABEL,))
     arguments = edit_with_base(str(NUMBER), capsys)
     client.item_bodies[NUMBER] = "Reworded meanwhile.\n"
 
@@ -69,7 +69,7 @@ def test_an_idea_body_edited_from_a_stale_base_refuses_and_writes_nothing(
     [
         pytest.param((), "No block.\n", NO_BLOCK_DEFECT, id="no-label-no-block"),
         pytest.param(
-            (workboard.DEFAULT_IDEA_LABEL,),
+            (board_config.DEFAULT_IDEA_LABEL,),
             "```aco\nversion = \n```\n",
             None,
             id="idea-with-malformed-block",
@@ -100,7 +100,7 @@ def test_an_idea_body_with_a_valid_block_is_written_as_any_body(
     serve_item: ServeItem, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: ITEM-80 -- a body carrying a block is checked as ever, labelled or not."""
-    client = serve_item((workboard.DEFAULT_IDEA_LABEL,))
+    client = serve_item((board_config.DEFAULT_IDEA_LABEL,))
     arguments = edit_with_base(str(NUMBER), capsys)
     replacement = block_body(MINIMAL_BLOCK_TOML)
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from aco import recurring_audit, workboard
+from aco import board_config, recurring_audit
 from aco.protocol import ClaimError
 from aco.recurring_audit import Reason
 
@@ -204,14 +204,14 @@ def entry_with(key: str, value: str) -> str:
 
 def test_configuration_without_an_audit_entry_has_none() -> None:
     """PIN-58: aco has no default entry."""
-    assert workboard.parse_config("", CONFIG_PATH).audit == ()
+    assert board_config.parse_config("", CONFIG_PATH).audit == ()
 
 
 def test_configuration_reads_every_entry_as_written() -> None:
     """PIN-58."""
     second = VALID_ENTRY.replace("tests", "other").replace("50", "9")
 
-    parsed = workboard.parse_config(f"[[audit]]\n{VALID_ENTRY}[[audit]]\n{second}", CONFIG_PATH)
+    parsed = board_config.parse_config(f"[[audit]]\n{VALID_ENTRY}[[audit]]\n{second}", CONFIG_PATH)
 
     assert [
         (entry.name, entry.label, entry.landings, entry.days, entry.run) for entry in parsed.audit
@@ -303,6 +303,6 @@ REFUSALS = {
 def test_configuration_refuses_each_malformed_audit_entry(text: str, refusal: str) -> None:
     """PIN-58, PIN-59, PIN-60, PIN-61, PIN-62 (E-PIN-43)."""
     with pytest.raises(ClaimError) as refused:
-        workboard.parse_config(text, CONFIG_PATH)
+        board_config.parse_config(text, CONFIG_PATH)
 
     assert str(refused.value) == f"board configuration {CONFIG_PATH} {refusal}"

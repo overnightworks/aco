@@ -18,7 +18,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge
 from option_cards import open_option_entry
 
-from aco import forge, forge_records, github, protocol, workboard
+from aco import board_config, forge, forge_records, github, protocol
 
 FORGE_DOWN = "the forge is down"
 
@@ -169,7 +169,7 @@ def unreadable_checkout(directory: Path, remote_url: str) -> Path:
     real_git(directory, "init", "--quiet")
     real_git(directory, "remote", "add", "origin", remote_url)
     write_repository_config(directory, 'unknown_key = "x"\n')
-    real_git(directory, "add", workboard.CONFIG_PATH.as_posix())
+    real_git(directory, "add", board_config.CONFIG_PATH.as_posix())
     return directory
 
 

@@ -12,7 +12,7 @@ from lane_record_fixtures import land_arguments_with_record
 from store_fixtures import lineage_observation
 
 from aco import forge
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 if TYPE_CHECKING:
     from github_fixtures import FakeForge

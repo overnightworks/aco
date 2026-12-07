@@ -24,7 +24,7 @@ from github_fixtures import FakeForge, LandedWorld, landed_world, landing_readin
 from queue_forge import QueueForge
 
 from aco import cmd_land_door, forge, store
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 

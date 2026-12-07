@@ -39,7 +39,7 @@ from release_cleanup_world import (
     rendered,
 )
 
-from aco import workboard
+from aco import board_config
 
 pytestmark = pytest.mark.integration
 
@@ -68,11 +68,11 @@ DELETE_ARGV = (("update-ref", "-d", "refs/heads/{lane}", "{head}"),)
     [
         pytest.param(PAST_HEAD, id="land-with-the-lane-past-the-pinned-head"),
         pytest.param(
-            CleanupCase(command=RELEASE_COMMAND, premerge=workboard.MergeMethod.SQUASH),
+            CleanupCase(command=RELEASE_COMMAND, premerge=board_config.MergeMethod.SQUASH),
             id="release-rerun-on-the-recorded-head",
         ),
         pytest.param(
-            replace(PAST_HEAD, command=RELEASE_COMMAND, premerge=workboard.MergeMethod.SQUASH),
+            replace(PAST_HEAD, command=RELEASE_COMMAND, premerge=board_config.MergeMethod.SQUASH),
             id="release-rerun-past-the-recorded-head",
         ),
     ],
@@ -339,7 +339,7 @@ NO_LINKED_WORKTREE = (
             replace(
                 PAST_HEAD,
                 command=RELEASE_COMMAND,
-                premerge=workboard.MergeMethod.MERGE,
+                premerge=board_config.MergeMethod.MERGE,
                 worktree_exists=True,
             ),
         ),

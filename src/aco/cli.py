@@ -386,9 +386,9 @@ def _add_brief_parser(commands: usage.Subcommands, name: str) -> None:
     brief.add_argument("item", type=items.parse_item_reference, help="the work item to brief")
     brief.add_argument(
         "--step",
-        choices=[step.value for step in workboard.BriefStep],
+        choices=[step.value for step in cmd_brief.BriefStep],
         default=None,
-        help=f"also print this lane step's own rules and checks from {workboard.BRIEF_CONFIG_PATH}",
+        help=f"also print this lane step's own rules and checks from {cmd_brief.BRIEF_CONFIG_PATH}",
     )
     report.add_json_flag(brief)
 

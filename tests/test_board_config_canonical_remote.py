@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from aco import workboard
+from aco import board_config
 from aco.protocol import ClaimError
 
 
@@ -11,10 +11,10 @@ def test_canonical_remote_defaults_to_origin_and_takes_a_named_one_as_written(
 ) -> None:
     """PIN-50."""
     config_path = tmp_path / "board.toml"
-    assert workboard.load_config(config_path).canonical_remote == "origin"
+    assert board_config.load_config(config_path).canonical_remote == "origin"
 
     config_path.write_text('canonical_remote = "upstream"\n')
-    assert workboard.load_config(config_path).canonical_remote == "upstream"
+    assert board_config.load_config(config_path).canonical_remote == "upstream"
 
 
 @pytest.mark.parametrize(
@@ -32,5 +32,5 @@ def test_canonical_remote_that_names_no_plain_remote_refuses(
         "remote name not starting with '-'"
     )
     with pytest.raises(ClaimError) as refusal:
-        workboard.load_config(config_path)
+        board_config.load_config(config_path)
     assert str(refusal.value) == expected

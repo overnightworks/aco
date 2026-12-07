@@ -69,6 +69,7 @@ from store_fixtures import (
 
 from aco import (
     agent_identity,
+    board_config,
     board_read,
     checkout,
     cmd_cut,
@@ -660,7 +661,9 @@ def _store_item_writer(remote: Path, worktree_path: Path) -> ItemWriter:
 
     real_git(worktree_path, "config", "remote.canonical.url", str(remote))
     context = searchless(None, build_forge=no_forge).for_directory(worktree_path, is_toplevel=True)
-    context.config = workboard.BoardConfig(canonical_remote="canonical", storage=Storage.STATE_REF)
+    context.config = board_config.BoardConfig(
+        canonical_remote="canonical", storage=Storage.STATE_REF
+    )
     return session.StoreItemWriter(context)
 
 
@@ -1198,7 +1201,7 @@ def _projected(
         client.list_open_board_pull_requests(),
         client.list_recent_merged_board_pull_requests(OBSERVED_AT),
         claims,
-        workboard.BoardConfig(storage=storage),
+        board_config.BoardConfig(storage=storage),
         repository=REPOSITORY_PATH,
         now=OBSERVED_AT,
         children=children,
