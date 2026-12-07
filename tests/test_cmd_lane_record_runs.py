@@ -24,7 +24,7 @@ from lane_record_runs_world import (
     stale_runs_sentence,
 )
 
-from aco import checkout, lane_runs, protocol, store
+from aco import agent_identity, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -285,7 +285,7 @@ def test_an_add_of_a_file_that_check_refuses_refuses_with_the_same_sentence(
 
 
 def become_the_other_agent(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: OTHER_AGENT})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: OTHER_AGENT})
 
 
 def assert_a_non_holder_is_refused_naming(

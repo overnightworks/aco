@@ -13,7 +13,7 @@ from store_fixtures import (
     state_ref_listing,
 )
 
-from aco import checkout, items
+from aco import agent_identity, items
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -42,7 +42,7 @@ def _lane_over(
     set_git_identity(monkeypatch)
     seed_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, files)
     enter_claim_lane(monkeypatch, worktree)
-    monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+    monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
 
 
 def _start_second_item() -> int:

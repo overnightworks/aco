@@ -68,6 +68,7 @@ from store_fixtures import (
 )
 
 from aco import (
+    agent_identity,
     board_read,
     checkout,
     cmd_cut,
@@ -1870,7 +1871,7 @@ class TestCliStateRefForge:
     def _start_proof_lane(monkeypatch: pytest.MonkeyPatch, item: str, *flags: str) -> int:
         """`aco start` on `item` over `README` as Codex Sol, the lane a proof needs only a
         live claim from."""
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
         return issue_claim.main(["start", item, "--slug", "proof", "--scope", "README", *flags])
 
     def _enter_pinned_checkout(
@@ -1963,7 +1964,7 @@ class TestCliStateRefForge:
             monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": valid}
         )
         enter_claim_lane(monkeypatch, worktree, "codex/whole")
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
         remote = f"file://{bare_remote}"
         start = ["start", MALFORMED_ID, "--slug", "whole"]
         claim = [
@@ -2116,7 +2117,7 @@ class TestCliStateRefForge:
             monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": content}
         )
         enter_claim_lane(monkeypatch, worktree, "codex/b")
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
         remote = f"file://{bare_remote}"
         before = store.fetch_state(worktree=worktree, remote=remote)
         checkout_before = worktrees_and_branches(worktree)
@@ -3667,7 +3668,7 @@ class TestCliStateRefForge:
         over it -- a minted id, a fresh claim -- `--not-a-twin` included."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
         enter_claim_lane(monkeypatch, worktree, "codex/unreadable")
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
         stdin_source = closed_stdin if piped_body is None else piping(piped_body)
         remote_url = f"file://{bare_remote}"
         before = store.fetch_state(worktree=worktree, remote=remote_url)
@@ -3827,7 +3828,7 @@ class TestCliStateRefForge:
         item_files = {**_item_files(), **foreign}
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, item_files)
         enter_claim_lane(monkeypatch, worktree)
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
         before = state_ref_listing(bare_remote)
 
         status = issue_claim.main(["start", item_id, "--slug", "s", "--scope", "README"])
@@ -4983,7 +4984,7 @@ class TestCliStateRefForge:
             monkeypatch, tmp_path, bare_remote, worktree, _close_scenario_item_files()
         )
         enter_claim_lane(monkeypatch, worktree)
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
         claimed = issue_claim.main(
             ["start", str(CLOSE_BLOCKER_NUMBER), "--slug", "blocker", "--scope", "README"]
         )
@@ -5142,7 +5143,7 @@ class TestCliStateRefForge:
         `aco-ffffff` refuses by PIN-31 before any lookup, and
         no output ever prints an id wider than six hex digits."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
         fresh_title = f"Fresh work (#{items.item_number(CONTAINER_ID)} slice 2)"
         item_id = run_cli(["item", "new", "--title", fresh_title], capsys).expect_success().strip()
         named = {"item": item_id, "seeded": CHILD_A_ID}
@@ -5168,7 +5169,7 @@ class TestCliStateRefForge:
         state-ref item -- six hex digits end at 16777215 -- so `start` has no
         parent to warn about and never prints an id it cannot take back."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
         item_id = run_cli(
             ["item", "new", "--title", "Fresh work (#16777216 slice 2)"], capsys
         ).expect_success()
@@ -5278,7 +5279,7 @@ class TestCliStateRefForge:
         """A standing claim on the seeded actionable `CHILD_A`, scoped to
         `README`, made from its own linked worktree -- the one claim the
         overlap, refusal and rescope proofs share."""
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
         started = run_cli(["start", CHILD_A_ID, "--scope", "README"], capsys).expect_success()
         self._enter_pinned_checkout(monkeypatch, started_worktree(started))
 
@@ -5354,7 +5355,7 @@ class TestCliStateRefForge:
         assert child_id in next_out
         assert f"#{child_number}" not in next_out
 
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
         head = enter_claim_lane(monkeypatch, worktree)
         claim_out = run_cli(
             [

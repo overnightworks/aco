@@ -15,7 +15,7 @@ from cli_fixtures import (
 )
 from rescope_fixtures import rescope_json_refusal, rescope_refusal
 
-from aco import checkout
+from aco import agent_identity
 
 pytestmark = pytest.mark.integration
 
@@ -99,7 +99,7 @@ def _environment_selected_repository(
     `.git`, a `commondir` file naming the directory holding `objects/` and
     `refs/`, or a `HEAD` symlink naming an unborn branch. Returns
     `(git_directory, work_tree)`."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     return request.param(monkeypatch, tmp_path)
 
 
@@ -380,7 +380,7 @@ def test_rescope_names_a_git_directory_when_a_branch_read_fails_in_an_environmen
     """Spec: RESC-31. A path inside the git directory refuses with `not a
     checkout: ...`, never git's own error text, even when the read after
     discovery fails."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     git_directory, _ = _select_git_directory_and_work_tree(monkeypatch, tmp_path)
     injected = inject_exit_128(monkeypatch, ["branch", "--show-current"])
 
@@ -397,7 +397,7 @@ def test_rescope_judges_a_git_directory_the_environment_selects_when_no_git_read
     """Spec: RESC-31, RESC-32. The git-directory sentence names a refusal
     only: where every git read succeeds in a valid `GIT_DIR` with its
     `GIT_WORK_TREE`, `rescope` judges the path as it does any other."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     git_directory, _ = _select_git_directory_and_work_tree(monkeypatch, tmp_path)
 
     outcome = rescope_json_refusal(capsys, git_directory / "objects" / "widget")
@@ -421,7 +421,7 @@ def test_rescope_resolves_a_relative_object_directory_from_the_directory_git_run
     """Spec: RESC-31. A relative `GIT_OBJECT_DIRECTORY` is relative to the
     directory `git -C` runs in -- the path's -- whichever directory rescope
     runs in."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     git_directory, _ = _select_external_objects(monkeypatch, tmp_path)
     (tmp_path / "elsewhere").mkdir()
     monkeypatch.chdir(tmp_path / rescope_directory)
@@ -450,7 +450,7 @@ def test_rescope_names_a_directory_a_git_directory_when_git_or_plain_layout_take
     directory for a git directory; where neither does, the path is outside
     every repository or the environment's own variable makes git's text the
     refusal."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     directory = _git_directory_layout(tmp_path / "git-directory")
     arrange_layout(directory)
     for name, value in environment.items():

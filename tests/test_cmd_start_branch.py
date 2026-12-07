@@ -19,7 +19,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, refuse_every_state_write
 
-from aco import checkout, protocol, store
+from aco import agent_identity, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -166,13 +166,13 @@ def test_start_branch_claims_a_worktree_that_stands_without_a_claim(
         pytest.param(
             "fix/Bad_Slug",
             "README.md",
-            f"--branch slug must be {checkout.SLUG_SHAPE_RULE}",
+            f"--branch slug must be {agent_identity.SLUG_SHAPE_RULE}",
             id="a-slug-off-the-slug-shape",
         ),
         pytest.param(
             "fix/a/b",
             "README.md",
-            f"--branch slug must be {checkout.SLUG_SHAPE_RULE}",
+            f"--branch slug must be {agent_identity.SLUG_SHAPE_RULE}",
             id="a-nested-slug",
         ),
     ],
@@ -214,13 +214,13 @@ def test_start_branch_refuses_a_missing_identity_with_the_branch_prefix_sentence
 ) -> None:
     """Spec: START-03 (every form)."""
     before = lane_world.effects(capsys)
-    monkeypatch.delenv(checkout.ACO_AGENT_ENV)
+    monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
 
     result = start_lane(capsys)
 
     assert (result.status, result.stdout) == (2, "")
     assert result.stderr == (
-        f"ERROR: branch prefix is required: set {checkout.IDENTITY_ENVIRONMENT_ORDER}\n"
+        f"ERROR: branch prefix is required: set {agent_identity.IDENTITY_ENVIRONMENT_ORDER}\n"
     )
     assert lane_world.effects(capsys) == before
 
@@ -351,7 +351,7 @@ def test_start_branch_claims_for_the_acting_agent(
     lane_world: LaneWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: START-33 -- the claim names this session's agent as builder."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     start_lane(capsys).expect_success()
 
     state = store.fetch_state(worktree=lane_world.clone, remote=str(lane_world.remote))

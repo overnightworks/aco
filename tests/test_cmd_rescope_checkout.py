@@ -28,7 +28,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge
 from rescope_fixtures import rescope_json_refusal, rescope_refusal
 
-from aco import body, checkout, forge, github, protocol, store, workboard
+from aco import agent_identity, body, checkout, forge, github, protocol, store, workboard
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -189,7 +189,7 @@ def _isolate_home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
 
 
 @pytest.mark.parametrize(

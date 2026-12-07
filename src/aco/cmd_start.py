@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from enum import StrEnum
 
 from . import (
+    agent_identity,
     body,
     checkout,
     claim_overlap,
@@ -160,7 +161,9 @@ def _resumable_start_claim(
     with the store's own "is claimed by ..." conflict."""
     if (
         live is not None
-        and protocol.held_by(live, checkout.resolved_agent(None), cmd_claim.DEFAULT_CLAIM_ROLE)
+        and protocol.held_by(
+            live, agent_identity.resolved_agent(None), cmd_claim.DEFAULT_CLAIM_ROLE
+        )
         and live.branch == branch
     ):
         return live
@@ -232,13 +235,13 @@ def _start_branch_and_slug(parsed: argparse.Namespace, context: RunContext) -> t
     if item.state is forge.ItemState.CLOSED:
         raise protocol.ClaimUnavailableError(f"issue {label} is closed")
     slug = (
-        checkout.validate_slug(parsed.slug)
+        agent_identity.validate_slug(parsed.slug)
         if parsed.slug is not None
-        else checkout.slug_from_title(item.title or "")
+        else agent_identity.slug_from_title(item.title or "")
     )
-    prefix = checkout.branch_prefix_for_identity()
+    prefix = agent_identity.branch_prefix_for_identity()
     branch = f"{prefix}/issue-{number}-{slug}"
-    checkout.refuse_unsafe_start_branch(branch, prefix=prefix)
+    agent_identity.refuse_unsafe_start_branch(branch, prefix=prefix)
     return branch, slug
 
 
@@ -260,10 +263,10 @@ def _branch_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
     if not protocol.is_issueless_lane_branch(branch):
         raise protocol.ClaimUnavailableError(_LANE_BRANCH_REFUSAL)
     prefix, _separator, slug = branch.partition("/")
-    checkout.validate_slug(slug, subject="--branch slug")
+    agent_identity.validate_slug(slug, subject="--branch slug")
     if parsed.scope is None:
         raise protocol.ClaimUnavailableError(cmd_claim.LANE_CLAIM_SCOPE_REQUIRED)
-    checkout.required_session_agent()
+    agent_identity.required_session_agent()
     path = checkout.sibling_worktree_path(context.toplevel, f"{prefix}-{slug}")
     return _Lane(
         protocol.LaneIdentity(), cmd_claim.LaneWorktree(path, branch), checkout.BRANCH_NAMING

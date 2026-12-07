@@ -102,6 +102,7 @@ from store_fixtures import (
 
 from aco import (
     __version__,
+    agent_identity,
     board_read,
     body,
     checkout,
@@ -1192,7 +1193,7 @@ def _start_scenario(
     push_repository_trunk(repo, "origin")
     _serve_start_board(monkeypatch, _start_item())
     _patch_store_write(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: agent})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     return repo
 
@@ -1386,7 +1387,9 @@ def test_start_refuses_a_slug_the_derived_rule_would_never_produce(
     status = issue_claim.main(["--repo", REPOSITORY, "start", "314", "--slug", "Bad_Slug"])
 
     assert status == 2
-    assert capsys.readouterr().err == "ERROR: --slug must be " + checkout.SLUG_SHAPE_RULE + "\n"
+    assert (
+        capsys.readouterr().err == "ERROR: --slug must be " + agent_identity.SLUG_SHAPE_RULE + "\n"
+    )
     assert not (repo.parent / f"{repo.name}-worktrees").exists()
 
 
@@ -2140,7 +2143,7 @@ def test_start_resumes_a_wide_claim_without_repeating_whole(
     )
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _patch_store_write(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     assert (
         issue_claim.main(["--repo", REPOSITORY, "start", "314", "--whole", "the whole thing"]) == 0
@@ -2230,7 +2233,7 @@ def test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item(
     client.issue_references[72] = forge.ItemReference(forge.ItemState.OPEN, issue.title, issue.body)
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _patch_store_write(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     assert issue_claim.main(["--repo", REPOSITORY, "start", "72"]) == 0
     first_claim_id = _claimed_line_id(capsys.readouterr().out, "issue #72")
@@ -2412,7 +2415,7 @@ def _real_state_ref_repository(
         number: _seed_state_ref_item(repo, remote, number, content)
         for number, content in item_bodies.items()
     }
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     return repo, remote, seeded
 
@@ -2738,7 +2741,7 @@ def test_rescope_outside_every_repository_names_the_entry_that_located_no_checko
     checkout to be read against and an absolute one locates none; each
     refusal names the entry, and the cwd fallback keeps RESC-26's sentence."""
     monkeypatch.chdir(tmp_path)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     flags, reason = scenario(tmp_path)
 
     status = issue_claim.main(["rescope", "72", *flags])
@@ -3112,7 +3115,7 @@ def test_a_github_claim_lands_though_a_stale_ledger_item_changes_under_its_rejec
     store.bootstrap(worktree=repo, remote=str(bare_remote))
     open_oid = _land_real_item(repo, bare_remote, issue=314, content=b"open\n")
     _serve_start_board(monkeypatch, _start_item())
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     argv = _claim_in_lane_worktree(monkeypatch, repo, tmp_path)
     _close_under_the_claims_push(
         monkeypatch, lambda: _close_real_item(repo, bare_remote, issue=314, open_oid=open_oid)
@@ -3407,7 +3410,7 @@ def test_release_ignores_body_contract_defects(
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     standing = request("held", issue=10, scope=("src/work.py",))
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
 
     assert (
         issue_claim.main(
@@ -6166,7 +6169,7 @@ def _landing_scenario(
     `unrelated_blocked_by`, when given, seeds one further unclaimed item
     carrying exactly those stored blockers; `foreign_entry`,
     one further `items/` entry whose file name names no item."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
@@ -6386,7 +6389,7 @@ def _real_landing_scenario(
     below drives the exact git commits and CAS its own atomicity claim is
     about."""
     _use_real_store(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
@@ -6550,7 +6553,7 @@ def test_start_under_state_ref_refuses_a_failed_head_read_and_keeps_the_standing
     with git's text and leaves the live claim, the lane's worktree and
     branch, and `refs/aco/state` as they stood."""
     repo, remote = _real_landing_scenario(monkeypatch, tmp_path, numbers=(10,))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     lane_worktree = checkout.sibling_worktree_path(repo, "issue-10-claims")
     branch = "codex/issue-10-claims"
     if lane_stands:
@@ -6642,7 +6645,7 @@ def test_release_merged_rerun_under_state_ref_writes_nothing_and_names_its_own_r
     assert issue_claim.main(release) == 0
     assert capsys.readouterr().out.splitlines()[-1] == f"worktree: {kept}"
     tip_after_release = _state_ref_tip(repo, remote)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     if branch_here:
         real_git(repo, "branch", branch, "main")
 
@@ -7074,7 +7077,7 @@ def test_release_merged_under_the_state_ref_pin_requires_an_issue(
     """LAND-56: An issue-less lane has no state-ref item to close, so
     `--merged` under `storage = "state-ref"` refuses it by name rather than
     resolving a trunk walk that could never apply."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
     monkeypatch.chdir(repo)
@@ -7106,7 +7109,7 @@ def _patch_release_session(
     branch: str | None = "lane-72",
     forbid_git: bool = False,
 ) -> None:
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: agent})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
     _patch_store_write(monkeypatch, *(store_claim_from_request(claimed) for claimed in standing))
     trunk_head = RECORDED_ORIGIN_HEAD_READ
@@ -7921,7 +7924,7 @@ def _prepare_identity_or_release_branch_refusal(
     Supply an identity unless the case is about a missing one, and a checkout
     branch only where the refusal may read one -- `None` forbids git outright."""
     if agent:
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: agent})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
     forbid_github_construction(monkeypatch)
     if branch is None:
 
@@ -8012,7 +8015,9 @@ def test_cli_repository_refusals_preserve_pin_and_handler_error_order(
 ) -> None:
     """PIN-31 precedes identity resolution; handler errors keep their plain report."""
     _write_state_ref_pin(empty_checkout)
-    set_agent_identity_env(monkeypatch, {} if agent is None else {checkout.ACO_AGENT_ENV: agent})
+    set_agent_identity_env(
+        monkeypatch, {} if agent is None else {agent_identity.ACO_AGENT_ENV: agent}
+    )
 
     def refuse_handler(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimError(sentence)
@@ -8538,7 +8543,7 @@ def test_release_merged_refuses_a_non_numeric_pull_request_under_github(
     18 digits, never the sha grammar that pin's own `<sha|empty>` form
     reads; the refusal reaches no forge and leaves the live claim, and the
     state ref it sits on, exactly as they were."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     worktree, bare_remote = _reset_repository(monkeypatch, tmp_path)
     _use_real_store(monkeypatch)
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -8578,7 +8583,7 @@ def test_release_merged_unauthorized_makes_no_forge_call_close_or_comment(
     asked in the first place (`client.requests == 0`). An issue with no live
     claim at all has nothing to authorize; its landing still has to verify."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Other"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Other"})
 
     status = issue_claim.main(["--repo", REPOSITORY, "release", "72", "--merged", "12"])
 
@@ -8703,7 +8708,7 @@ def test_release_merged_by_sha_refuses_a_contradictory_trailer(
     refuses the same contradictory trailer by the same defect sentence,
     exit `2`, before any write -- `checkout._landed_commit_by_sha`'s own
     `workboard.ClassificationDefect` branch."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     repo = _refused_trailer_repository(monkeypatch, tmp_path, trailer)
     _write_state_ref_pin(repo)
     sha = real_git(repo, "rev-parse", "main").stdout.strip()
@@ -8816,7 +8821,7 @@ def _release_cleanup_scenario(
         ),
     )
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     return worktree
 
@@ -9326,7 +9331,7 @@ def _land_scenario(
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
     monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     return repo, client
 
@@ -9890,7 +9895,7 @@ def test_an_untrusted_board_config_refuses_every_store_command_by_name(
     if config_on_disk:
         _write_untracked_board_config(repository)
     _stand_in_with_the_live_trunk(monkeypatch, repository)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     monkeypatch.setattr(checkout, "path_is_tracked", lambda _path, **_kwargs: False)
 
     status = issue_claim.main(arguments)
@@ -10024,7 +10029,7 @@ def test_a_checkout_without_the_pin_is_told_its_pin_32_repair(
     if lane_history.trunk_moved_on:
         _advance_origin_main(repository, lane)
     _stand_in_with_the_live_trunk(monkeypatch, lane)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     monkeypatch.setattr(checkout, "path_is_tracked", _LIVE_PATH_IS_TRACKED)
     _ask_git_which_remotes_are_configured(monkeypatch)
 

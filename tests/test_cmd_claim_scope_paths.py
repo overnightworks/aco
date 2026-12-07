@@ -19,7 +19,7 @@ from claim_worktrees import (
 )
 from cli_fixtures import forbid_forge_resolution, set_agent_identity_env
 
-from aco import checkout, protocol
+from aco import agent_identity, protocol
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -82,7 +82,7 @@ def test_a_lane_claim_refuses_a_missing_or_display_control_scope_by_name(
     scope grammar's own sentence; both before any write, forge-free."""
     place = make_stand_in(monkeypatch, tmp_path, clone, bare_remote, TRUNK_FILES)
     standpoint = place(at_main=True)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     forbid_forge_resolution(monkeypatch)
 
     status = issue_claim.main(["start", "--branch", LANE_MODE_BRANCH, *scope_arguments])
