@@ -1,7 +1,0 @@
-claim_id = "d2aa7bb43fcf49598bc0929573c4bd25"
-agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
-role = "builder"
-base = "0ccb08ae490cdb62d1520e12ccdcad4e7c21165e"
-branch = "dependabot/npm_and_yarn/frontend/knip-6.50.0"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
-opened_commit = "546f2b628cacc7144b4fe91256c7796223aa7a14"
