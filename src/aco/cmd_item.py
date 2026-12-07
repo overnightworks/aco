@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from . import (
     board_read,
     body,
+    claim_names,
     cmd_cut,
     cmd_item_edit,
     decide,
@@ -319,7 +320,7 @@ def _cmd_item_close(parsed: argparse.Namespace, context: RunContext) -> int:
         _print_item_close_result(result, as_json=as_json)
         return 0
     except protocol.ClaimError as error:
-        named = workboard.named_refusal(error, body.Storage.STATE_REF)
+        named = claim_names.named_refusal(error, body.Storage.STATE_REF)
         return report.refuse(ItemReason.PRECONDITION_FAILED, named, as_json=as_json)
 
 

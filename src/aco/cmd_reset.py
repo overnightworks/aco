@@ -8,15 +8,16 @@ from enum import StrEnum
 from pathlib import Path
 
 from . import (
+    advice,
     agent_identity,
     body,
+    claim_names,
     item_handover,
     items,
     protocol,
     state_export,
     store,
     terminal,
-    workboard,
 )
 from .session import RunContext
 
@@ -127,7 +128,7 @@ def _abandoned_release_command(
         if isinstance(claim.identity, protocol.LaneIdentity)
         else (items.item_argument(claim.identity.issue, storage),)
     )
-    command = workboard.advice_command("release", *item, "--branch", claim.branch)
+    command = advice.advice_command("release", *item, "--branch", claim.branch)
     release = f"{command} {_ABANDONED_PLACEHOLDER}"
     if running_agent == claim.agent:
         return release
@@ -154,7 +155,7 @@ def _reset_live_claims_sentence(
 ) -> str:
     """The refusal naming every live claim with its release advice."""
     named = [
-        f"{workboard.claim_subject(claim, storage)} by {claim.agent} ({claim.role}) "
+        f"{claim_names.claim_subject(claim, storage)} by {claim.agent} ({claim.role}) "
         f"branch={claim.branch} claim={claim.claim_id}, release: "
         + _abandoned_release_command(claim, storage, running_agent)
         for claim in claims

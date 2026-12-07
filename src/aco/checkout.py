@@ -9,7 +9,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from . import process, workboard
+from . import advice, process
 from .protocol import (
     ClaimError,
     ClaimRequest,
@@ -1354,7 +1354,7 @@ def _attach_command(path: Path, branch: str) -> str:
     `switch -c` creates a branch that does not exist yet, plain `switch`
     checks out one that does."""
     create = () if branch_exists(branch) else ("-c",)
-    return workboard.shell_command("git", "-C", str(path), "switch", *create, branch)
+    return advice.shell_command("git", "-C", str(path), "switch", *create, branch)
 
 
 def worktree_on_branch(paths: tuple[Path, ...], branch: str) -> Path | None:

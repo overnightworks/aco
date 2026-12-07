@@ -1,7 +1,6 @@
 """Pure derivation and rendering for the read-only work board."""
 
 import re
-import shlex
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
@@ -9,6 +8,7 @@ from enum import StrEnum
 from typing import Any
 
 from . import board_priority, forge_records, items, protocol
+from .advice import WHOLE_PLACEHOLDER, AdviceOption, cut_command, pull_command, quoted_prose
 from .board_caller import EffectiveCaller, effective_callers
 from .board_config import BoardConfig
 
@@ -32,6 +32,7 @@ from .body import (
     parse_body,
 )
 from .body_fence import walk_fences
+from .claim_names import claim_holder_key, claim_is_old, format_claim_age
 from .container_verdict import (
     ChildlessContainerVerdict,
     CloseVerdict,
@@ -125,7 +126,6 @@ RECOVERY_STEP = "close it if its work is done; to keep it open, close and reopen
 TOUCHES_WITHOUT_CLOSING_LINE_PATTERN = re.compile(
     r"(?im)^(?:Refs?|References?|Part of|Teil von)\b[:\s].*$"
 )
-CLAIM_OLD_AFTER = timedelta(hours=1)
 # The three slice-title forms: a parenthetical after the real title
 # (`(#962 Scheibe 4)`, `(#962 slice 4)`) or a leading German phrase
 # (`Scheibe 4 von #962`).
@@ -419,7 +419,7 @@ class BoardItem:
     closes_ended_attempt: bool
     # `actionable_reason` as `next`'s text prints it under `SKIPPED`:
     # through `protocol.terminal_text`. The prose itself, a cut slice's title
-    # quoted by `_quoted_prose` included, is one reason
+    # quoted by `quoted_prose` included, is one reason
     # text and `--json` share; JSON and the HTML board escape on their own.
     terminal_actionable_reason: str | None
     read_state: BodyReadState
@@ -722,19 +722,6 @@ def _ruling_freshness_from(
 
 def _references(text: str) -> frozenset[int]:
     return frozenset(int(number) for number in REFERENCE_PATTERN.findall(text))
-
-
-def _floored_claim_minutes(age: timedelta) -> int:
-    return max(0, int(age.total_seconds())) // 60
-
-
-def format_claim_age(age: timedelta) -> str:
-    hours, minutes = divmod(_floored_claim_minutes(age), 60)
-    return f"{hours}h {minutes}m"
-
-
-def claim_is_old(age: timedelta) -> bool:
-    return age > CLAIM_OLD_AFTER
 
 
 def oldest_created_at(issues: tuple[Issue, ...]) -> datetime | None:
@@ -1391,7 +1378,7 @@ def work_item_start_command(number: int, storage: Storage, slug: str, pull: Pull
     naming `slug` so the worktree and branch it builds are the ones the
     advice shows."""
     arguments = ("start", items.item_argument(number, storage), AdviceOption("--slug", slug))
-    return _pull_command(arguments, pull.advised_paths(), pull.placeholders())
+    return pull_command(arguments, pull.advised_paths(), pull.placeholders())
 
 
 def _qualifying_actions(board: Board) -> Iterator[NextAction]:
@@ -1465,11 +1452,6 @@ class ParallelOverlap:
     paths: tuple[str, ...] = ()
 
 
-def _claim_holder(claim: protocol.ScopedClaim) -> int | str:
-    identity = claim.identity
-    return claim.branch if isinstance(identity, protocol.LaneIdentity) else identity.issue
-
-
 @dataclass(frozen=True)
 class ParallelCandidate:
     """One free item `parallel_set` placed beside the first action: its number,
@@ -1506,7 +1488,7 @@ def parallel_set(
         return ParallelSet((), (), True)
     first_number = next_action_item(action).number
     occupied = [
-        (claim.scope, ParallelOverlap(_claim_holder(claim), claim.claim_id))
+        (claim.scope, ParallelOverlap(claim_holder_key(claim), claim.claim_id))
         for claim in live_claims
     ]
     occupied.append((first_scope, ParallelOverlap(first_number)))
@@ -1625,83 +1607,6 @@ def item_headline(item: BoardItem, storage: Storage) -> str:
     )
 
 
-# What an advice line names where it knows no paths to claim, no reason to
-# claim out of order, or no reason to claim a wide scope: an agent reads it
-# as "fill these in", which is why it stays outside `advice_command`'s
-# quoting rather than becoming one quoted `'<paths>'` argument.
-SCOPE_PLACEHOLDER = "--scope <paths>"
-WHOLE_PLACEHOLDER = "--whole <reason>"
-
-
-@dataclass(frozen=True)
-class AdviceOption:
-    """One option and its value in an advice command, printed attached as
-    `--name=<quoted value>`: argparse then takes the value
-    whatever it starts with, where a scope path written apart from its
-    option, `--scope -notes.md`, refuses with `expected one argument`."""
-
-    name: str
-    value: str
-
-    def rendered(self) -> str:
-        return f"{self.name}={shlex.quote(self.value)}"
-
-
-def shell_command(program: str, *arguments: str | AdviceOption) -> str:
-    """The one rendering of a command a piece of advice names:
-    every argument quoted for a POSIX shell, so the line runs unchanged in
-    the agent's real shell -- a scope path such as `docs/my $HOME notes.md`
-    reaches the command as written, never split or expanded."""
-    return " ".join(
-        argument.rendered() if isinstance(argument, AdviceOption) else shlex.quote(argument)
-        for argument in (program, *arguments)
-    )
-
-
-def advice_command(*arguments: str | AdviceOption) -> str:
-    """The `aco` command a piece of advice names, rendered by
-    `shell_command`."""
-    return shell_command("aco", *arguments)
-
-
-_DISPLAY_NAME_LENGTH_LIMIT = 40
-
-
-def truncated_display_name(name: str) -> str:
-    """Cap names at 40 characters so three fit the 200-character budget."""
-    if len(name) <= _DISPLAY_NAME_LENGTH_LIMIT:
-        return name
-    return name[: _DISPLAY_NAME_LENGTH_LIMIT - 1] + "…"
-
-
-def _quoted_prose(text: str) -> str:
-    """`text` inside prose as one double-quoted span:
-    its own `\\` and `"` are escaped first, so a
-    title such as `x"; run aco claim 9` cannot close the quote and fake a command."""
-    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
-    return f'"{escaped}"'
-
-
-def _pull_command(
-    arguments: Sequence[str | AdviceOption],
-    scope: tuple[str, ...] | None,
-    placeholders: tuple[str, ...],
-) -> str:
-    """A `claim` or `start` advice: one `--scope` per
-    path of `scope`, none at all for `()` -- the item's own body scope,
-    which both derive themselves -- and `SCOPE_PLACEHOLDER` when no paths
-    are known (`None`), ahead of every further `placeholders`."""
-    scope_options = (AdviceOption("--scope", path) for path in scope or ())
-    unknown = placeholders if scope is not None else (SCOPE_PLACEHOLDER, *placeholders)
-    return " ".join((advice_command(*arguments, *scope_options), *unknown))
-
-
-def cut_command(number: int, storage: Storage) -> str:
-    """The `cut` advice for container `number`'s first uncut row: `next`'s own action line and a
-    `SKIPPED` container's reason print this one command, which takes that row's own title."""
-    return advice_command("cut", items.item_argument(number, storage))
-
-
 @dataclass(frozen=True)
 class _ActionabilityFacts:
     """Everything `_actionable_reason` decides on -- one owner for why an
@@ -1752,8 +1657,8 @@ def _childless_container_reason(
 def _cut_slice_reason(number: int, storage: Storage, title: str) -> str:
     """The `SKIPPED` reason of a cuttable container `number` that is not
     `next`'s first action: its first uncut row `title`, quoted
-    by `_quoted_prose`, and the `cut` that row takes."""
-    return f"cut slice {_quoted_prose(title)}; run {cut_command(number, storage)}"
+    by `quoted_prose`, and the `cut` that row takes."""
+    return f"cut slice {quoted_prose(title)}; run {cut_command(number, storage)}"
 
 
 def _claim_or_completeness_reason(facts: _ActionabilityFacts) -> str | None:
@@ -1845,29 +1750,6 @@ def _held_children_reason(
     return "; ".join(("container", *filter(None, held))) if any(held) else None
 
 
-def holder_subject(holder: int | str, storage: Storage) -> str:
-    if isinstance(holder, str):
-        return f"lane {protocol.terminal_text(holder)}"
-    return f"issue {items.item_label(holder, storage)}"
-
-
-def claim_subject(claim: protocol.ScopedClaim, storage: Storage) -> str:
-    return holder_subject(_claim_holder(claim), storage)
-
-
-def claim_age_fields(opened_at: datetime, now: datetime) -> tuple[str, bool]:
-    """The rendered age and old-ness of a claim opened at `opened_at` (a
-    commit's committer date -- not a ledger comment
-    timestamp)."""
-    age = now.astimezone(UTC) - opened_at.astimezone(UTC)
-    return format_claim_age(age), claim_is_old(age)
-
-
-def claim_age_suffix(opened_at: datetime, now: datetime) -> str:
-    rendered, old = claim_age_fields(opened_at, now)
-    return f" {rendered} old" if old else f" {rendered}"
-
-
 def next_action_item(action: NextAction) -> BoardItem:
     """The `BoardItem` `action` targets, whichever action kind it is -- a
     plain claim target for `WorkItemAction`, the container itself for
@@ -1899,40 +1781,3 @@ def merged_pull_request_floor(issues: tuple[Issue, ...], now: datetime) -> datet
     silently reverts.
     """
     return oldest_created_at(issues) or now
-
-
-def selected_store_claim(
-    observed: protocol.ClaimState,
-    identity: protocol.ClaimIdentity,
-    branch: str | None,
-    storage: Storage,
-) -> protocol.ActiveClaim:
-    """The one live store claim `rescope`/`release` names: at most one claim
-    is ever live per identity (the store's own invariant), so this is a
-    direct key lookup, never the ledger's filter-then-disambiguate walk.
-    A refusal names the
-    item in `storage`'s form.
-    """
-    if isinstance(identity, protocol.LaneIdentity) and not branch:
-        raise protocol.ClaimUnavailableError(
-            "lane release requires a non-empty current branch; check out the "
-            "docs/ or fix/ lane branch, or pass an issue number"
-        )
-    selected = observed.claims.get(protocol.claim_key(identity, branch or ""))
-    if selected is None:
-        raise no_active_build_claim(identity, branch or "", storage)
-    return selected
-
-
-def no_active_build_claim(
-    identity: protocol.ClaimIdentity, branch: str, storage: Storage
-) -> protocol.ClaimUnavailableError:
-    """REL-09's refusal, naming the item in `storage`'s form."""
-    subject = protocol.identity_summary(identity, branch, items.item_labeller(storage))
-    return protocol.ClaimUnavailableError(f"{subject} has no active build claim")
-
-
-def named_refusal(error: protocol.ClaimError, storage: Storage) -> protocol.ClaimError:
-    """`error` as a report prints it: naming its item the way `storage`'s
-    board does."""
-    return protocol.ClaimError(error.named(items.item_labeller(storage)))

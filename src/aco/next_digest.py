@@ -11,6 +11,7 @@ from . import (
     body,
     checkout,
     claim_json,
+    claim_names,
     cmd_land_checks,
     forge_records,
     github,
@@ -148,7 +149,7 @@ def _runs_lines(stored: lane_runs.RunsFile | RunsUnavailable) -> list[str]:
 
 def _claim_lines(digest: Digest, entry: ClaimDigest, storage: body.Storage) -> list[str]:
     claim = entry.claim
-    subject = workboard.claim_subject(claim, storage)
+    subject = claim_names.claim_subject(claim, storage)
     session_part = ", this session" if entry.this_session else ""
     branch_part = (
         f", branch {protocol.terminal_text(claim.branch)}"

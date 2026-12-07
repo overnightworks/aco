@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
-from . import body, checkout, protocol, workboard
+from . import body, checkout, claim_names, protocol, refusal_text
 from .session import (
     LaneSharedReading,
     RunContext,
@@ -90,7 +90,7 @@ def held_claims(
 
 def unread_branch_warning(claim: protocol.ActiveClaim, detail: str, storage: body.Storage) -> str:
     return (
-        f"WARNING: {workboard.claim_subject(claim, storage)}'s branch is unread, "
+        f"WARNING: {claim_names.claim_subject(claim, storage)}'s branch is unread, "
         f"so it overlaps on its scope alone: {protocol.terminal_text(detail)}"
     )
 
@@ -164,7 +164,7 @@ def named_paths(paths: Iterable[str]) -> str:
     """`paths` as the first three names and a count of the rest, each name escaped
     and cut to 40 characters (LAND-77, CLAIM-34)."""
     return protocol.named_with_overflow_count(
-        tuple(workboard.truncated_display_name(protocol.terminal_text(path)) for path in paths)
+        tuple(refusal_text.truncated_display_name(protocol.terminal_text(path)) for path in paths)
     )
 
 
@@ -180,7 +180,7 @@ def _touch_line(overlap: ClaimOverlap, claim: protocol.ActiveClaim, storage: bod
             )
         )
     )
-    return f"{workboard.claim_subject(claim, storage)} on {paths}"
+    return f"{claim_names.claim_subject(claim, storage)} on {paths}"
 
 
 def _overlap_summary(overlap: ClaimOverlap, storage: body.Storage) -> str:

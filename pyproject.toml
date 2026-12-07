@@ -132,6 +132,7 @@ layers = [
     "board_config",
     "recurring_audit",
     "forge_records",
+    "advice | claim_names",
     "items | expectations",
     "body",
     "item_tables",
@@ -313,6 +314,7 @@ type = "forbidden"
 # `__main__` is forbidden because it loads `cli` by name, which the import
 # graph cannot see; the `aco.board` package holds its adapter-bound `aco_source`.
 source_modules = [
+    "aco.advice",
     "aco.agent_identity",
     "aco.board.static",
     "aco.board_caller",
@@ -327,6 +329,7 @@ source_modules = [
     "aco.card_rules",
     "aco.claim_conflicts",
     "aco.claim_json",
+    "aco.claim_names",
     "aco.cmd_land_checks",
     "aco.container_verdict",
     "aco.earlier_rulings",

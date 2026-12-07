@@ -13,6 +13,7 @@ from . import (
     body,
     checkout,
     claim_json,
+    claim_names,
     claim_overlap,
     forge,
     forge_records,
@@ -756,7 +757,7 @@ def refuse_claim_error(
             # `protocol.ClaimError` and falls to `unavailable` below (CLM-27).
             return report.refuse(
                 ClaimReason.CLAIM_CONFLICT,
-                workboard.named_refusal(error, context.config.storage),
+                claim_names.named_refusal(error, context.config.storage),
                 as_json=as_json,
             )
         case _:
@@ -897,7 +898,7 @@ def checked_lane_claim(
     try:
         plan = checked_claim(requested, context, revision=revision)
     except protocol.ClaimConflictError as error:
-        raise workboard.named_refusal(error, context.config.storage) from error
+        raise claim_names.named_refusal(error, context.config.storage) from error
     if plan.refused:
         refuse_claim(False, plan.target_issue, plan.checks)
         return 2
@@ -949,7 +950,7 @@ def print_claimed(
     that could not read a branch or the trunk."""
     for warning in overlap.warnings:
         terminal.say(warning)
-    terminal.say(f"CLAIMED {workboard.claim_subject(claimed, storage)}: {claimed.claim_id}")
+    terminal.say(f"CLAIMED {claim_names.claim_subject(claimed, storage)}: {claimed.claim_id}")
     terminal.say(
         claim_overlap.claim_cost_line(
             versioning.versioned_files, versioning.versioned_files_total, overlap, storage
@@ -1088,9 +1089,13 @@ def claim_in_new_worktree(
         return committed_claim(plan, context.for_lane_worktree(worktree.path))
     except protocol.UncertainWriteError as error:
         return report_uncertain_worktree_claim(
-            workboard.named_refusal(error, context.config.storage), worktree, command=build.command
+            claim_names.named_refusal(error, context.config.storage),
+            worktree,
+            command=build.command,
         )
     except protocol.ClaimError as error:
         return refuse_built_worktree(
-            workboard.named_refusal(error, context.config.storage), worktree, command=build.command
+            claim_names.named_refusal(error, context.config.storage),
+            worktree,
+            command=build.command,
         )

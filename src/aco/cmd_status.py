@@ -12,12 +12,12 @@ from . import (
     checkout,
     claim_conflicts,
     claim_json,
+    claim_names,
     claim_overlap,
     items,
     protocol,
     report,
     terminal,
-    workboard,
 )
 from .session import (
     LaneSharedReading,
@@ -72,7 +72,7 @@ def _overlap_note(
     if not peers:
         return None
     return "overlaps " + ", ".join(
-        f"{workboard.claim_subject(claim, storage)} ({claim.claim_id})" for claim in peers
+        f"{claim_names.claim_subject(claim, storage)} ({claim.claim_id})" for claim in peers
     )
 
 
@@ -95,10 +95,10 @@ def _print_claim_status_lines(
 ) -> None:
     state = "CONFLICT" if claim.claim_id in context.index.conflict_ids else "CLAIMED"
     terminal.say(
-        f"{state} {workboard.claim_subject(claim, context.storage)}: "
+        f"{state} {claim_names.claim_subject(claim, context.storage)}: "
         f"{claim_json.claim_holder(claim)} "
         f"base={claim.base} branch={protocol.terminal_text(claim.branch)} claim={claim.claim_id}"
-        f"{workboard.claim_age_suffix(opened_at, observed_at)}"
+        f"{claim_names.claim_age_suffix(opened_at, observed_at)}"
     )
     for path in claim.scope:
         terminal.say(f"  {path}")
@@ -178,7 +178,7 @@ def _status_claim_json(
     ages: Mapping[str, datetime],
     observed_at: datetime,
 ) -> dict[str, object]:
-    age, old = workboard.claim_age_fields(ages[claim.claim_id], observed_at)
+    age, old = claim_names.claim_age_fields(ages[claim.claim_id], observed_at)
     return {
         **claim_json.claim_identity_fields(claim),
         **({"whole": claim.whole_reason} if claim.whole_reason is not None else {}),

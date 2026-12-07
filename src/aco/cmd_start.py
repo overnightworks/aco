@@ -8,6 +8,7 @@ from . import (
     agent_identity,
     body,
     checkout,
+    claim_names,
     claim_overlap,
     cmd_claim,
     forge,
@@ -359,7 +360,7 @@ def _claim_in_start_worktree(
         claim_command = argparse.Namespace(**asdict(_start_claim_arguments(parsed)), json=False)
         return cmd_claim.claim_write(claim_command, context, worktree=target.path)
     except protocol.UncertainWriteError as error:
-        named = workboard.named_refusal(error, context.config.storage)
+        named = claim_names.named_refusal(error, context.config.storage)
         return cmd_claim.report_uncertain_worktree_claim(named, target, command=_START_COMMAND)
     except protocol.ClaimError as error:
         return cmd_claim.refuse_claim_error(error, context, as_json=False)

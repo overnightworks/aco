@@ -13,6 +13,7 @@ from . import (
     board_read,
     body,
     checkout,
+    claim_names,
     cmd_land_checks,
     cmd_land_door,
     cmd_land_merge,
@@ -301,7 +302,7 @@ def _land_authorized_claim(
         if isinstance(structural, workboard.WorkItemClassification)
         else protocol.LaneIdentity()
     )
-    selected = workboard.selected_store_claim(
+    selected = claim_names.selected_store_claim(
         observed, identity, detail.source_branch, context.storage
     )
     cmd_release.authorize_releaser(parsed, selected, items.item_labeller(context.storage))
