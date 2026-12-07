@@ -1,0 +1,58 @@
+"""The peer address of this session (`docs/specs/peer.spec.md`, PEER-02): the one rule that names
+both the mailbox a session reads and the sender of the messages it writes."""
+
+import os
+from collections.abc import Callable
+from pathlib import Path
+
+from . import agent_identity, peer_mailbox, protocol, repositories
+
+
+class NoAddressError(protocol.ClaimError):
+    """The session names no address."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            f"this session has no peer address: set {agent_identity.ACO_AGENT_ENV} "
+            "to your head's name"
+        )
+
+
+class NotAnAddressError(protocol.ClaimError):
+    """`ACO_AGENT` names the session, but not in the shape of an address."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(
+            f"{agent_identity.ACO_AGENT_ENV} {name} is no peer address: "
+            f"use {peer_mailbox.AGENT_NAME_RULE}"
+        )
+
+
+def session_address(discover: Callable[[], repositories.Discovery]) -> str:
+    """A set `ACO_AGENT` is the address. Otherwise a Claude or Grok session in a main checkout
+    under aco's root takes that checkout's `owner/name`; the scan `discover` makes is read only
+    then. Any other session has none."""
+    configured = agent_identity.configured_agent()
+    if configured is not None:
+        if not peer_mailbox.is_agent_name(configured):
+            raise NotAnAddressError(configured)
+        return configured
+    if agent_identity.session_agent() is None:
+        raise NoAddressError
+    holding = repositories.repository_holding(discover(), Path.cwd())
+    if holding is None:
+        raise NoAddressError
+    return holding.label
+
+
+def watched_address(discover: Callable[[], repositories.Discovery]) -> str | None:
+    """The address a wait that merely watches takes: `None` for a session with no address or no
+    config file, whose waiting is the board's alone; every other failure is raised."""
+    try:
+        return session_address(discover)
+    except NoAddressError:
+        return None
+    except repositories.RootConfigError:
+        if repositories.config_path(os.environ, Path.home()).exists():
+            raise
+        return None

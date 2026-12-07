@@ -18,7 +18,10 @@ from . import (
     decide,
     expectations,
     forge,
+    inbox,
     items,
+    peer_mailbox,
+    peer_session,
     protocol,
     report,
     repositories,
@@ -51,18 +54,26 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         lines_help="the 1-based expectation line index, as rulings prints it; "
         "repeat it to wait on several lines of the item",
     )
+    parser.add_argument(
+        "--peer",
+        action="store_true",
+        help="wait on this session's peer mailbox alone, also outside a checkout",
+    )
 
 
 class _WaitReason(StrEnum):
     """`aco wait`'s own `--json` `reason` vocabulary (`docs/specs/wait.spec.md`):
-    `changed` and `actionable` are the successes."""
+    `changed`, `actionable` and `peer` are the successes."""
 
     CHANGED = "changed"
     ACTIONABLE = "actionable"
     AUDIT_DUE = "audit_due"
+    PEER = "peer"
     INVALID_ITEM = "invalid_item"
     LINE_OUT_OF_RANGE = "line_out_of_range"
     INVALID_USAGE = "invalid_usage"
+    NO_ADDRESS = "no_address"
+    UNREADABLE_MESSAGE = "unreadable_message"
     UNAVAILABLE = "unavailable"
 
 
@@ -74,6 +85,10 @@ class HalfATargetError(protocol.ClaimError):
     """WAIT-21: `--line` without an item, or an item without `--line`."""
 
 
+class PeerWaitTargetError(protocol.ClaimError):
+    """WAIT-36: `--peer` with an item, `--line` or `--repo`."""
+
+
 # Each refusal's `--json` `reason`, by its type; any other refusal is a forge
 # that failed, `unavailable`.
 _REFUSAL_REASONS: report.RefusalReasons[_WaitReason] = (
@@ -82,6 +97,10 @@ _REFUSAL_REASONS: report.RefusalReasons[_WaitReason] = (
     (expectations.ExpectationOutOfRangeError, _WaitReason.LINE_OUT_OF_RANGE),
     (RepoMeaninglessUnderStateRefError, _WaitReason.INVALID_USAGE),
     (HalfATargetError, _WaitReason.INVALID_USAGE),
+    (PeerWaitTargetError, _WaitReason.INVALID_USAGE),
+    (peer_session.NoAddressError, _WaitReason.NO_ADDRESS),
+    (peer_session.NotAnAddressError, _WaitReason.NO_ADDRESS),
+    (peer_mailbox.UnreadableMessageError, _WaitReason.UNREADABLE_MESSAGE),
 )
 
 
@@ -217,19 +236,35 @@ def _wait_for_lines(
     return 0
 
 
+def _peer_line(mail: board_wait.Mail) -> str:
+    return f"PEER {protocol.terminal_text(mail.id)} from {protocol.terminal_text(mail.sender)}"
+
+
+def _mail_json(messages: Sequence[board_wait.Mail]) -> list[dict[str, str]]:
+    return [{"id": mail.id, "from": mail.sender} for mail in messages]
+
+
 def _emit_board_end_json(
     end: board_wait.BoardEnd, storage: body.Storage, changed: list[dict[str, object]]
 ) -> None:
     """`reason` is `actionable` with an item named, else `audit_due` when an audit is due,
-    else `changed`; `lines` is carried when lines changed, and always with `changed`."""
+    else `changed` when lines changed, else `peer`; `lines` is carried when lines changed, and
+    always with `changed`, `messages` when messages wait."""
     lines = {"lines": changed} if changed else {}
+    messages = {"messages": _mail_json(end.messages)} if end.messages else {}
     if end.actionable_item is not None:
         item = items.item_json_reference(end.actionable_item, storage)
-        report.emit_json(True, _WaitReason.ACTIONABLE, item=item, **lines, audits=end.audits_due)
+        report.emit_json(
+            True, _WaitReason.ACTIONABLE, item=item, **lines, **messages, audits=end.audits_due
+        )
     elif end.audits_due:
-        report.emit_json(True, _WaitReason.AUDIT_DUE, **lines, audits=end.audits_due)
+        report.emit_json(True, _WaitReason.AUDIT_DUE, **lines, **messages, audits=end.audits_due)
+    elif changed:
+        report.emit_json(
+            True, _WaitReason.CHANGED, lines=changed, **messages, audits=end.audits_due
+        )
     else:
-        report.emit_json(True, _WaitReason.CHANGED, lines=changed, audits=end.audits_due)
+        report.emit_json(True, _WaitReason.PEER, **messages, audits=end.audits_due)
 
 
 def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json: bool) -> None:
@@ -244,6 +279,8 @@ def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json:
     if as_json:
         _emit_board_end_json(end, storage, changed)
         return
+    for mail in end.messages:
+        terminal.say(_peer_line(mail))
     for name in end.audits_due:
         terminal.say(f"AUDIT {name}")
     if end.actionable_item is not None:
@@ -254,6 +291,62 @@ def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json:
         )
 
 
+def _mailbox_directory(address: str) -> Path:
+    return peer_mailbox.mailbox_directory(
+        repositories.state_directory(os.environ, Path.home()), address
+    )
+
+
+def _mail_of(messages: Sequence[peer_mailbox.Message]) -> tuple[board_wait.Mail, ...]:
+    return tuple(board_wait.Mail(message.id, message.sender) for message in messages)
+
+
+def _waiting_mail(directory: Path) -> tuple[board_wait.Mail, ...]:
+    """The messages in the mailbox `directory`, in the order they were sent, or the refusal a
+    mailbox that cannot be read, or an entry that is no message, brings."""
+    held = peer_mailbox.contents(directory)
+    if held.unreadable:
+        raise held.unreadable[0]
+    return _mail_of(held.messages)
+
+
+def _bare_wait_mail() -> board_wait.MailCheck:
+    """WAIT-32 to WAIT-34, WAIT-38: the messages waiting for this session, for the wait on the
+    board. A session with no address, or no config file, watches the board alone; any other
+    trouble with the mailbox is said once, skipping what cannot be read, and never ends the
+    wait or refuses it."""
+    said: set[str] = set()
+
+    def say_once(sentence: str) -> None:
+        if sentence not in said:
+            said.add(sentence)
+            terminal.warn(f"WARNING: {sentence}")
+
+    def no_mail() -> tuple[board_wait.Mail, ...]:
+        return ()
+
+    try:
+        address = peer_session.watched_address(inbox.discovered)
+    except protocol.ClaimError as error:
+        say_once(f"peer mail is not watched: {error}")
+        return no_mail
+    if address is None:
+        return no_mail
+    directory = _mailbox_directory(address)
+
+    def waiting() -> tuple[board_wait.Mail, ...]:
+        try:
+            held = peer_mailbox.contents(directory)
+        except protocol.ClaimError as error:
+            say_once(f"peer mail is not watched: {error}")
+            return ()
+        for unreadable in held.unreadable:
+            say_once(str(unreadable))
+        return _mail_of(held.messages)
+
+    return waiting
+
+
 def _wait_on_the_board(
     parsed: argparse.Namespace,
     context: RunContext,
@@ -261,9 +354,27 @@ def _wait_on_the_board(
     now: Callable[[], float],
 ) -> int:
     """WAIT-14: the repository's board, until `aco next` names an action or a line
-    that waited on the operator stops."""
-    end = board_wait.wait_for_board(context, board_wait.WaitClock(pause, now, SIGNAL_POLL_SECONDS))
+    that waited on the operator stops, or a message arrives for this session."""
+    end = board_wait.wait_for_board(
+        context, board_wait.WaitClock(pause, now, SIGNAL_POLL_SECONDS), _bare_wait_mail()
+    )
     _emit_board_end(end, context.config.storage, as_json=parsed.json)
+    return 0
+
+
+def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], None]) -> int:
+    """WAIT-35: this session's mailbox alone, with no board and no forge, until a message is
+    in it."""
+    directory = _mailbox_directory(peer_session.session_address(inbox.discovered))
+    messages = _waiting_mail(directory)
+    while not messages:
+        pause(SIGNAL_POLL_SECONDS)
+        messages = _waiting_mail(directory)
+    if parsed.json:
+        report.emit_json(True, _WaitReason.PEER, messages=_mail_json(messages))
+        return 0
+    for mail in messages:
+        terminal.say(_peer_line(mail))
     return 0
 
 
@@ -273,7 +384,14 @@ def _wait(
     pause: Callable[[float], None],
     now: Callable[[], float],
 ) -> int:
-    """The board without an item, the item's lines with one; either without the other refuses."""
+    """The board without an item, the item's lines with one, the mailbox with `--peer`; either
+    the item or its lines without the other refuses, and `--peer` takes neither."""
+    if parsed.peer:
+        if parsed.item is not None or parsed.lines is not None or parsed.repo is not None:
+            raise PeerWaitTargetError(
+                "--peer waits on this session's mailbox alone: drop the item, --line and --repo"
+            )
+        return _wait_on_the_mailbox(parsed, pause)
     if (parsed.item is None) != (parsed.lines is None):
         raise HalfATargetError("wait needs an item together with --line, or neither of them")
     if parsed.item is None:
