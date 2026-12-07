@@ -1,0 +1,8 @@
+claim_id = "77be95d00af2481fb8fc9519a5ccd90f"
+agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
+role = "builder"
+base = "060657f8bb52f8ece2034594c3de79df6b2f3f48"
+branch = "claude/issue-1428-peer-mailbox"
+scope = ["README.md", "docs/ARCHITECTURE.md", "docs/VISION.md", "docs/specs/peer.spec.md", "docs/specs/wait.spec.md", "pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/agent_identity.py", "src/aco/board_wait.py", "src/aco/cli.py", "src/aco/cmd_peer.py", "src/aco/cmd_wait.py", "src/aco/peer_mailbox.py", "src/aco/peer_session.py", "tests/conftest.py", "tests/support/discovery_fixtures.py", "tests/support/wait_fixtures.py", "tests/test_cmd_peer.py", "tests/test_cmd_wait.py", "tests/test_cmd_wait_peer.py", "tests/test_peer_mailbox.py"]
+opened_commit = "8684304dd80048bc7a0dee72168da349a8ff6583"
+whole_reason = "One vertical slice: the store, its two commands, the wake in aco wait, their specs and the VISION preview are one contract that no part proves alone."
