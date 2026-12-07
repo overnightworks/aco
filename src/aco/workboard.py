@@ -76,7 +76,7 @@ RULING_OLD_AFTER_LANDINGS = 10
 STALE_IDLE_DAYS = 7
 # The number is bounded so `int()` of a match can never meet Python's digit
 # limit: a longer one is no reference, whether a pattern below or
-# `parse_item_reference` reads it. The lookahead keeps an in-bound prefix of a
+# `items.parse_item_reference` reads it. The lookahead keeps an in-bound prefix of a
 # longer number from matching.
 ISSUE_NUMBER = rf"[1-9]\d{{0,{protocol.MAXIMUM_ISSUE_NUMBER_DIGITS - 1}}}(?!\d)"
 REFERENCE_PATTERN = re.compile(rf"(?<!\w)#({ISSUE_NUMBER})", re.ASCII)
@@ -159,7 +159,7 @@ def open_blocker_label(
     reference: IssueReference, repository: str, storage: Storage = Storage.GITHUB
 ) -> str:
     """How one entry of `BoardItem.open_blockers` (or `ChildItem.blocked_by`) is named against
-    the board's own `repository`: a same-repository blocker prints `item_label`'s own id under
+    the board's own `repository`: a same-repository blocker prints `items.item_label`'s own id under
     `storage` -- unchanged `#n` under the default `Storage.GITHUB`; a foreign one is always the
     qualified `owner/repo#n` (`IssueReference.__str__`), since a foreign reference is never local
     to this repository's own storage pin."""
@@ -217,7 +217,7 @@ def land_trunk_trailer(classification: Classification) -> str:
     (`trunk_commit_classification`'s counterpart), never the pull
     request body's qualified `owner/repo#n` form `WorkItemClassification.__str__`
     prints: a git trailer is always local to the repository whose history
-    it lands on (see `parse_item_reference`'s own
+    it lands on (see `items.parse_item_reference`'s own
     docstring)."""
     if isinstance(classification, WorkItemClassification):
         return f"Work-Item: #{classification.item.number}"
