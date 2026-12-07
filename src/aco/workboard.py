@@ -313,7 +313,7 @@ class ClassificationDefect:
 class TrunkLandingItem:
     """One item a trunk commit's own trailer names as landed:
     `sha`/`committed_at` identify that commit. Read once by the caller from
-    `checkout.trunk_landings` (a layer this module may never import) and
+    `trunk_history.trunk_landings` (a layer this module may never import) and
     handed in as plain data -- one entry per named item, since a trailer
     block may repeat `Work-Item:` (`TrunkWorkItemClassification`). The one
     source `landing_rows` below drives the board's Landungen view from,

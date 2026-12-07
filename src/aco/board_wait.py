@@ -15,7 +15,6 @@ from pathlib import Path
 from . import (
     board_read,
     body,
-    checkout,
     decide,
     expectations,
     forge,
@@ -25,6 +24,7 @@ from . import (
     repositories,
     store,
     terminal,
+    trunk_history,
     workboard,
 )
 from .session import RunContext
@@ -225,7 +225,7 @@ def _foreign_blockers(board: workboard.Board, repository: str) -> tuple[forge.Pr
 
 
 def audits_due(
-    context: RunContext, landings: tuple[checkout.TrunkLanding, ...], kept: KeptAudits
+    context: RunContext, landings: tuple[trunk_history.TrunkLanding, ...], kept: KeptAudits
 ) -> tuple[str, ...]:
     """The names of the due audits, in entry order: `board_read.recurring_audit_reading`'s
     listing, made only when the key (the newest landing, the day) differs from the one `kept`

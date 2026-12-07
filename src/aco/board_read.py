@@ -19,6 +19,7 @@ from . import (
     recurring_audit,
     state_history,
     terminal,
+    trunk_history,
     workboard,
 )
 from .session import RunContext
@@ -181,7 +182,7 @@ class ClaimHistory:
     walk a caller that counts landings itself already made (`None`: the build walks)."""
 
     ages: Mapping[str, datetime] = field(default_factory=dict)
-    trunk_landings: tuple[checkout.TrunkLanding, ...] | None = None
+    trunk_landings: tuple[trunk_history.TrunkLanding, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -239,7 +240,7 @@ def fetch_open_listings(client: forge.BoardSource) -> OpenListings:
 
 
 def trunk_landing_items(
-    trunk_landings: tuple[checkout.TrunkLanding, ...],
+    trunk_landings: tuple[trunk_history.TrunkLanding, ...],
 ) -> tuple[workboard.TrunkLandingItem, ...]:
     """Sha and date of every item a trunk commit's trailer lands: the Landungen
     view and `Stage.CODE_LANDED` read these, while `trunk_landings` keeps the
@@ -292,7 +293,7 @@ def build_board(
     trunk_ref = context.trunk_ref if landing is None else landing.trunk_ref
     trunk_landings = history.trunk_landings
     if trunk_landings is None:
-        trunk_landings = checkout.trunk_landings(
+        trunk_landings = trunk_history.trunk_landings(
             trunk_ref, TRUNK_LANDING_DEPTH, directory=context.toplevel
         )
     reopened_at = client.reopened_at(
@@ -341,7 +342,7 @@ class _ObservedBoard:
 
     board: workboard.Board
     live_claims: tuple[protocol.ScopedClaim, ...]
-    trunk_landings: tuple[checkout.TrunkLanding, ...]
+    trunk_landings: tuple[trunk_history.TrunkLanding, ...]
 
 
 @dataclass(frozen=True)
@@ -390,7 +391,7 @@ def observed_board(
         # nothing left to overlap the state fetch with.
         observed = context.observation
     live_claims = tuple(observed.claims.values())
-    trunk_landings = checkout.trunk_landings(
+    trunk_landings = trunk_history.trunk_landings(
         context.trunk_ref, TRUNK_LANDING_DEPTH, directory=context.toplevel
     )
     projected = build_board(
@@ -475,14 +476,16 @@ class _AuditTrunk:
     anchor names a commit it lacks, then the walk of the freshly fetched trunk,
     read once for every entry."""
 
-    def __init__(self, context: RunContext, landings: tuple[checkout.TrunkLanding, ...]) -> None:
+    def __init__(
+        self, context: RunContext, landings: tuple[trunk_history.TrunkLanding, ...]
+    ) -> None:
         self._context = context
         self._landings = landings
         self._fetched = False
 
-    def holding(self, anchor: recurring_audit.Anchor) -> tuple[checkout.TrunkLanding, ...]:
+    def holding(self, anchor: recurring_audit.Anchor) -> tuple[trunk_history.TrunkLanding, ...]:
         if not self._fetched and recurring_audit.is_off_trunk(anchor, self._landings):
-            self._landings = checkout.trunk_landings(
+            self._landings = trunk_history.trunk_landings(
                 self._context.fetched_trunk_ref(),
                 TRUNK_LANDING_DEPTH,
                 directory=self._context.toplevel,
@@ -506,7 +509,7 @@ def _audit_finding(
 
 
 def recurring_audit_reading(
-    context: RunContext, trunk_landings: tuple[checkout.TrunkLanding, ...]
+    context: RunContext, trunk_landings: tuple[trunk_history.TrunkLanding, ...]
 ) -> tuple[recurring_audit.Finding, ...]:
     """The due or unavailable audits of the configuration, one anchor listing per
     entry and none without an entry; `trunk_landings` is the walk the board was built
