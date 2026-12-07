@@ -49,8 +49,6 @@ Ruled by the operator.
 | no item, a failure that is not transient | WAIT-20 | WAIT-20 |
 | `--line` without an item, or an item without `--line` | WAIT-21 | WAIT-21 |
 
-The mailbox row records the operator's later word that the one `aco wait` a head runs wakes on a new message; every other row stands as it was.
-
 - WAIT-01: `aco wait ITEM --line N` ends, exit `0`, as soon as one named line is no longer open, printing `CHANGED <label> line <k>: <state>` for each such named line (see E-WAIT-01).
   - The lines come in the item's order; a line named twice counts once.
   - `<state>` is the text `aco rulings` prints after the index (RUL-02, RUL-18, RUL-22): `ruled <ruling> <date>`, `with head <date>` or `withdrawn <date>`.
