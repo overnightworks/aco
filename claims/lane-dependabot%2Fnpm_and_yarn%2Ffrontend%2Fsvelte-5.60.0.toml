@@ -3,5 +3,6 @@ agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
 role = "builder"
 base = "c62d7fef4c63d6335026dc250e8c4c3cb7775052"
 branch = "dependabot/npm_and_yarn/frontend/svelte-5.60.0"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
+scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static"]
 opened_commit = "74cb90f2c4f767b64c2a9eb659f6f762b5dad7f3"
+whole_reason = "A dependency bump whose build output must be rebuilt into the committed board assets in the same change."
