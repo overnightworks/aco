@@ -10,7 +10,12 @@ already validates that table's shape before this module ever sees it; this
 module turns the validated raw values into `ItemRecord`, and turns an item
 file's own name into its id and number.
 
-This module sits below `workboard.py` and `body.py` in the Layers contract
+This module also owns how an item is named: `parse_item_reference`, the
+`item_label`/`item_argument`/`item_json_reference` storage switch,
+`names_no_item`/`NAMES_NO_ITEM`, and the `located_block_or_refuse`/
+`refuse_malformed_block` gate.
+
+This module sits above `body.py` and below `workboard.py` in the Layers contract
 (`items` may import `body`, never `workboard`, and never the reverse of either).
 `state_board.py`, the adapter that assembles `forge_records.Issue`/`IssueDependency`/
 `ChildItem`/`ParentIssue` from several `ItemRecord`s at once, sits above all
