@@ -372,6 +372,78 @@ class ReleaseEnding(StrEnum):
     NOTHING_LEFT = "nothing-left"
 
 
+@dataclass(frozen=True)
+class _CommittedLanding:
+    """A landed release's lane and trunk refs for post-release reporting and cleanup."""
+
+    lane: landed_worktree.LandedLane
+    trunk_ref: str
+    fetched_trunk_ref: Callable[[], str]
+
+
+@dataclass(frozen=True)
+class _CommittedRelease:
+    """A release transition's committed state ready for reporting and optional cleanup."""
+
+    selected: protocol.ActiveClaim
+    outcome: protocol.ReleaseOutcome
+    new_state: protocol.ClaimState
+    storage: body.Storage
+    landing: _CommittedLanding | None
+
+
+def _finish_release(
+    parsed: argparse.Namespace,
+    context: RunContext,
+    committed: _CommittedRelease,
+) -> ReleaseEnding:
+    landing = worktree_cleanup = None
+    if committed.landing is not None:
+        landing = _landing_report(
+            context,
+            committed.landing.lane.identity,
+            committed.new_state,
+            committed.storage,
+            committed.landing.trunk_ref,
+        )
+        worktree_cleanup = landed_worktree.cleanup_landed_worktree(
+            parsed, committed.landing.lane, context, committed.landing.fetched_trunk_ref
+        )
+    _print_release_result(
+        _ReleaseReport(
+            committed.selected,
+            parsed.agent,
+            committed.outcome,
+            landing,
+            committed.storage,
+            worktree_cleanup,
+        ),
+        as_json=parsed.json,
+    )
+    return ReleaseEnding.RELEASED
+
+
+def _commit_release_transition(
+    parsed: argparse.Namespace,
+    context: RunContext,
+    selected: protocol.ActiveClaim,
+    outcome: protocol.ReleaseOutcome,
+    lane: landed_worktree.LandedLane | None,
+) -> protocol.ClaimState:
+    intent = protocol.ReleaseIntent(
+        claim_id=selected.claim_id,
+        agent=parsed.agent,
+        role=selected.role,
+        outcome=outcome,
+        operation_id=uuid.uuid4().hex,
+    )
+    merge_commit, item = (None, None) if lane is None else (lane.merge_commit, lane.item)
+    evidence = release_record.ReleaseEvidence(merge_commit, item, parsed.record)
+    return context.transition(
+        *release_record.release_write(context, selected, outcome, evidence, intent)
+    )
+
+
 def release_transition(
     parsed: argparse.Namespace, context: RunContext, release_branch: str | None
 ) -> ReleaseEnding:
@@ -404,39 +476,22 @@ def release_transition(
         if isinstance(outcome, protocol.MergedRelease)
         else None
     )
-    intent = protocol.ReleaseIntent(
-        claim_id=selected.claim_id,
-        agent=parsed.agent,
-        role=selected.role,
-        outcome=outcome,
-        operation_id=uuid.uuid4().hex,
-    )
-    merge_commit, item = (None, None) if lane is None else (lane.merge_commit, lane.item)
-    evidence = release_record.ReleaseEvidence(merge_commit, item, parsed.record)
-    new_state = context.transition(
-        *release_record.release_write(context, selected, outcome, evidence, intent)
-    )
-    # Verifying the merge already fetched this ref, so reading it costs nothing.
-    landing = worktree_cleanup = None
-    if lane is not None:
-        landing = _landing_report(
-            context, identity, new_state, storage, context.fetched_default_branch_ref()
+    new_state = _commit_release_transition(parsed, context, selected, outcome, lane)
+    committed_landing = (
+        None
+        if lane is None
+        else _CommittedLanding(
+            lane,
+            # Verifying the merge already fetched this ref, so reading it costs nothing.
+            context.fetched_default_branch_ref(),
+            context.fetched_default_branch_ref,
         )
-        worktree_cleanup = landed_worktree.cleanup_landed_worktree(
-            parsed, lane, context, context.fetched_default_branch_ref
-        )
-    _print_release_result(
-        _ReleaseReport(
-            selected,
-            parsed.agent,
-            outcome,
-            landing,
-            storage,
-            worktree_cleanup,
-        ),
-        as_json=parsed.json,
     )
-    return ReleaseEnding.RELEASED
+    return _finish_release(
+        parsed,
+        context,
+        _CommittedRelease(selected, outcome, new_state, storage, committed_landing),
+    )
 
 
 def _verify_and_close_merged_release(
@@ -561,6 +616,75 @@ def _cleanup_unless_claimed_again(
     return landed_worktree.cleanup_landed_worktree(parsed, lane, context, fetched_trunk_ref)
 
 
+@dataclass(frozen=True)
+class _VerifiedStateRefLanding:
+    """What `_verify_state_ref_landing` proved about a `state-ref` landing commit:
+    its board client, its item reference, the verified commit SHA, the trunk ref walked,
+    and the first-parent trunk commits from that landing onward."""
+
+    client: state_board.StateRefBoard
+    item: forge.ItemReference
+    commit: str
+    trunk_ref: str
+    trunk_since_landing: frozenset[str]
+
+
+def _verify_state_ref_landing(
+    context: RunContext,
+    identity: protocol.IssueIdentity,
+    merged: str,
+    storage: body.Storage,
+) -> _VerifiedStateRefLanding:
+    trunk_ref = context.trunk_ref
+    landings = trunk_history.trunk_landings(
+        trunk_ref, board_read.TRUNK_LANDING_DEPTH, directory=context.toplevel
+    )
+    commit = trunk_history.landed_commit(landings, identity.issue, merged, storage)
+    # `storage` is already proven `state-ref` by `release_transition`, so
+    # this cast is honest: `session.build_forge` builds exactly a `StateRefBoard`.
+    client = cast(state_board.StateRefBoard, context.forge)
+    item = client.item_reference(identity.issue)
+    if item.state is forge.ItemState.MISSING:
+        raise protocol.ClaimUnavailableError(
+            board_read.missing_item_refusal(identity.issue, client, storage)
+        )
+    return _VerifiedStateRefLanding(
+        client=client,
+        item=item,
+        commit=commit,
+        trunk_ref=trunk_ref,
+        trunk_since_landing=trunk_history.trunk_since(landings, commit),
+    )
+
+
+def _commit_state_ref_landing(
+    context: RunContext,
+    verified: _VerifiedStateRefLanding,
+    selected: protocol.ActiveClaim,
+    issue: int,
+    agent: str,
+) -> tuple[protocol.LandedRelease, protocol.ClaimState]:
+    write = verified.client.prepare_landing(issue)
+    new_oid = store.hash_blob(context.toplevel, write.content)
+    outcome = protocol.LandedRelease(commit=protocol.ObjectId(verified.commit))
+    intent = protocol.LandingIntent(
+        item_id=write.item_id,
+        item_expected=write.expected,
+        item_new_oid=new_oid,
+        claim_id=selected.claim_id,
+        agent=agent,
+        role=selected.role,
+        outcome=outcome,
+        operation_id=uuid.uuid4().hex,
+    )
+    evidence = release_record.ReleaseEvidence(item=verified.item)
+    new_state = context.transition(
+        *release_record.release_write(context, selected, outcome, evidence, intent)
+    )
+    verified.client.mark_landed(write, new_oid)
+    return outcome, new_state
+
+
 def _cmd_release_landed(
     parsed: argparse.Namespace,
     context: RunContext,
@@ -580,31 +704,17 @@ def _cmd_release_landed(
             "--merged under storage = state-ref requires an issue number; "
             "an issue-less lane has no item to close"
         )
-    trunk_ref = context.trunk_ref
-    landings = trunk_history.trunk_landings(
-        trunk_ref, board_read.TRUNK_LANDING_DEPTH, directory=context.toplevel
-    )
-    commit = trunk_history.landed_commit(
-        landings, identity.issue, cast(str, parsed.merged), context.config.storage
-    )
-    # `storage` is already proven `state-ref` by `release_transition`, so
-    # this cast is honest: `session.build_forge` builds exactly a `StateRefBoard`.
-    client = cast(state_board.StateRefBoard, context.forge)
-    item = client.item_reference(identity.issue)
-    if item.state is forge.ItemState.MISSING:
-        raise protocol.ClaimUnavailableError(
-            board_read.missing_item_refusal(identity.issue, client, context.config.storage)
-        )
+    verified = _verify_state_ref_landing(context, identity, cast(str, parsed.merged), storage)
     observed = context.observation
     protocol.require_state_ref(observed)
     unclaimed_branch = _unclaimed_rerun_branch(parsed, observed, identity, release_branch)
-    landing_label = f"commit {commit}"
+    landing_label = f"commit {verified.commit}"
     if unclaimed_branch is not None:
         _report_nothing_left_to_release(
             parsed,
             context,
             landing_label,
-            landed_worktree.landed_lane(identity, storage, commit, unclaimed_branch, ()),
+            landed_worktree.landed_lane(identity, storage, verified.commit, unclaimed_branch, ()),
             context.fetched_trunk_ref,
         )
         return ReleaseEnding.NOTHING_LEFT
@@ -613,46 +723,24 @@ def _cmd_release_landed(
         selected,
         landing_label,
         selected.branch if parsed.branch is None else parsed.branch,
-        trunk_history.trunk_since(landings, commit),
+        verified.trunk_since_landing,
         storage,
     )
-    write = client.prepare_landing(identity.issue)
-    new_oid = store.hash_blob(context.toplevel, write.content)
-    outcome = protocol.LandedRelease(commit=protocol.ObjectId(commit))
-    intent = protocol.LandingIntent(
-        item_id=write.item_id,
-        item_expected=write.expected,
-        item_new_oid=new_oid,
-        claim_id=selected.claim_id,
-        agent=parsed.agent,
-        role=selected.role,
-        outcome=outcome,
-        operation_id=uuid.uuid4().hex,
+    outcome, new_state = _commit_state_ref_landing(
+        context, verified, selected, identity.issue, parsed.agent
     )
-    evidence = release_record.ReleaseEvidence(item=item)
-    new_state = context.transition(
-        *release_record.release_write(context, selected, outcome, evidence, intent)
-    )
-    client.mark_landed(write, new_oid)
-    landing = _landing_report(context, identity, new_state, storage, trunk_ref)
-    worktree_cleanup = landed_worktree.cleanup_landed_worktree(
+    lane = landed_worktree.landed_lane(identity, storage, verified.commit, selected.branch, ())
+    return _finish_release(
         parsed,
-        landed_worktree.landed_lane(identity, storage, commit, selected.branch, ()),
         context,
-        context.fetched_trunk_ref,
-    )
-    _print_release_result(
-        _ReleaseReport(
+        _CommittedRelease(
             selected,
-            parsed.agent,
             outcome,
-            landing,
+            new_state,
             storage,
-            worktree_cleanup,
+            _CommittedLanding(lane, verified.trunk_ref, context.fetched_trunk_ref),
         ),
-        as_json=parsed.json,
     )
-    return ReleaseEnding.RELEASED
 
 
 def _landing_report(
