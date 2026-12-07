@@ -1,11 +1,12 @@
 """The peer address of this session (`docs/specs/peer.spec.md`, PEER-02 to PEER-04): the one rule
-that names both the mailbox a session reads and the sender of the messages it writes."""
+that names both the mailbox a session reads and the sender of the messages it writes, and where
+that mailbox lives on this machine."""
 
 import os
 from collections.abc import Callable
 from pathlib import Path
 
-from . import agent_identity, peer_mailbox, protocol, repositories
+from . import agent_identity, checkout, peer_mailbox, protocol, repositories
 
 
 class NoAddressError(protocol.ClaimError):
@@ -28,6 +29,13 @@ class NotAnAddressError(protocol.ClaimError):
         )
 
 
+def session_mailbox(address: str) -> Path:
+    """The mailbox of `address` on this machine, under aco's state directory."""
+    return peer_mailbox.mailbox_directory(
+        repositories.state_directory(os.environ, Path.home()), address
+    )
+
+
 def session_address(discover: Callable[[], repositories.Discovery]) -> str:
     """A set `ACO_AGENT` is the address. Otherwise a Claude or Grok session in a main checkout
     under aco's root takes that checkout's `owner/name`; the scan `discover` makes is read only
@@ -40,9 +48,16 @@ def session_address(discover: Callable[[], repositories.Discovery]) -> str:
     if agent_identity.session_agent() is None:
         raise NoAddressError
     holding = repositories.repository_holding(discover(), Path.cwd())
-    if holding is None:
+    if holding is None or not _stands_in_main_checkout(holding):
         raise NoAddressError
     return holding.label
+
+
+def _stands_in_main_checkout(repository: repositories.Repository) -> bool:
+    """Whether the working directory belongs to the checkout itself, not to a worktree nested
+    below it."""
+    toplevel = checkout.git_output(["rev-parse", "--show-toplevel"], directory=Path.cwd())
+    return Path(toplevel).resolve() == repository.directory.resolve()
 
 
 def watched_address(discover: Callable[[], repositories.Discovery]) -> str | None:
@@ -52,7 +67,5 @@ def watched_address(discover: Callable[[], repositories.Discovery]) -> str | Non
         return session_address(discover)
     except NoAddressError:
         return None
-    except repositories.RootConfigError:
-        if repositories.config_path(os.environ, Path.home()).exists():
-            raise
+    except repositories.MissingRootConfigError:
         return None

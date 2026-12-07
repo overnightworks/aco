@@ -3,13 +3,11 @@ this machine, and the read that shows it once and removes it."""
 
 import argparse
 import functools
-import os
 import secrets
 from collections.abc import Callable
 from datetime import datetime
 from enum import StrEnum
 from functools import partial
-from pathlib import Path
 
 from . import (
     inbox,
@@ -49,7 +47,7 @@ class RepoNotMeaningfulError(protocol.ClaimError):
 
 
 class InvalidTargetError(protocol.ClaimError):
-    """PEER-08: a target that is neither a repository label nor an agent name."""
+    """PEER-09, PEER-10: a target that is neither a repository label nor an agent name."""
 
 
 class UnprintableMessagesError(protocol.ClaimUnavailableError):
@@ -121,7 +119,7 @@ def _send(parsed: argparse.Namespace, now: Callable[[], datetime], token: Callab
     message = peer_mailbox.Message(
         peer_mailbox.message_id(sent_at, token()), sender, target, sent_at, body
     )
-    peer_mailbox.deliver(repositories.state_directory(os.environ, Path.home()), message)
+    peer_mailbox.deliver(peer_session.session_mailbox(target), message)
     if parsed.json:
         report.emit_json(True, _PeerReason.SENT, id=message.id, to=target)
     else:
@@ -133,7 +131,7 @@ def _message_lines(message: peer_mailbox.Message) -> tuple[str, ...]:
     """A message as `read` prints it: the header, then the body indented, so that no body line
     passes for a header."""
     header = (
-        f"PEER {protocol.terminal_text(message.id)} from {protocol.terminal_text(message.sender)} "
+        f"{peer_mailbox.heading(message.id, message.sender)} "
         f"at {message.sent_at.isoformat(timespec='seconds')}"
     )
     body = protocol.terminal_block(message.body.rstrip("\n")).split("\n")
@@ -182,16 +180,12 @@ def _print_messages(
 
 def _read(parsed: argparse.Namespace) -> int:
     address = peer_session.session_address(inbox.discovered)
-    directory = peer_mailbox.mailbox_directory(
-        repositories.state_directory(os.environ, Path.home()), address
-    )
-    held = peer_mailbox.contents(directory)
-    if held.unreadable:
-        raise held.unreadable[0]
-    if held.messages:
+    directory = peer_session.session_mailbox(address)
+    messages = peer_mailbox.readable_messages(directory)
+    if messages:
         peer_mailbox.require_removable(directory)
-    _print_messages(held.messages, address, as_json=parsed.json)
-    for message in held.messages:
+    _print_messages(messages, address, as_json=parsed.json)
+    for message in messages:
         try:
             peer_mailbox.remove(directory, message.id)
         except OSError as error:

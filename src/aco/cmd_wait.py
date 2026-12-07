@@ -241,7 +241,7 @@ def _wait_for_lines(
 
 
 def _peer_line(mail: board_wait.Mail) -> str:
-    return f"PEER {protocol.terminal_text(mail.id)} from {protocol.terminal_text(mail.sender)}"
+    return peer_mailbox.heading(mail.id, mail.sender)
 
 
 def _mail_json(messages: Sequence[board_wait.Mail]) -> list[dict[str, str]]:
@@ -295,12 +295,6 @@ def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json:
         )
 
 
-def _mailbox_directory(address: str) -> Path:
-    return peer_mailbox.mailbox_directory(
-        repositories.state_directory(os.environ, Path.home()), address
-    )
-
-
 def _mail_of(messages: Sequence[peer_mailbox.Message]) -> tuple[board_wait.Mail, ...]:
     return tuple(board_wait.Mail(message.id, message.sender) for message in messages)
 
@@ -308,14 +302,11 @@ def _mail_of(messages: Sequence[peer_mailbox.Message]) -> tuple[board_wait.Mail,
 def _waiting_mail(directory: Path) -> tuple[board_wait.Mail, ...]:
     """The messages in the mailbox `directory`, in the order they were sent, or the refusal a
     mailbox that cannot be read, or an entry that is no message, brings."""
-    held = peer_mailbox.contents(directory)
-    if held.unreadable:
-        raise held.unreadable[0]
-    return _mail_of(held.messages)
+    return _mail_of(peer_mailbox.readable_messages(directory))
 
 
 def _bare_wait_mail() -> board_wait.MailCheck:
-    """WAIT-32 to WAIT-38: the messages waiting for this session, for the wait on the
+    """WAIT-32 to WAIT-38, WAIT-45: the messages waiting for this session, for the wait on the
     board. A session with no address, or no config file, watches the board alone; any other
     trouble with the mailbox is said once, skipping what cannot be read, and never ends the
     wait or refuses it."""
@@ -336,7 +327,7 @@ def _bare_wait_mail() -> board_wait.MailCheck:
         return no_mail
     if address is None:
         return no_mail
-    directory = _mailbox_directory(address)
+    directory = peer_session.session_mailbox(address)
 
     def waiting() -> tuple[board_wait.Mail, ...]:
         try:
@@ -369,7 +360,7 @@ def _wait_on_the_board(
 def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], None]) -> int:
     """WAIT-39: this session's mailbox alone, with no board and no forge, until a message is
     in it."""
-    directory = _mailbox_directory(peer_session.session_address(inbox.discovered))
+    directory = peer_session.session_mailbox(peer_session.session_address(inbox.discovered))
     messages = _waiting_mail(directory)
     while not messages:
         pause(SIGNAL_POLL_SECONDS)

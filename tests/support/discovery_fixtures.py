@@ -2,7 +2,6 @@
 the config file, the root and one board checkout holding one open card."""
 
 import itertools
-import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -29,8 +28,8 @@ from aco import (
     forge_records,
     github,
     peer_mailbox,
+    peer_session,
     protocol,
-    repositories,
 )
 
 FORGE_DOWN = "the forge is down"
@@ -277,16 +276,15 @@ def peer_message(
 
 def peer_mailbox_of(address: str) -> Path:
     """The directory of `address`'s mailbox under this test's state directory."""
-    return peer_mailbox.mailbox_directory(
-        repositories.state_directory(os.environ, Path.home()), address
-    )
+    return peer_session.session_mailbox(address)
 
 
 def deliver_peer_message(message: peer_mailbox.Message) -> Path:
     """`message` in its address's mailbox, the way a sender leaves it; the mailbox's directory
     is returned."""
-    peer_mailbox.deliver(repositories.state_directory(os.environ, Path.home()), message)
-    return peer_mailbox_of(message.to)
+    directory = peer_mailbox_of(message.to)
+    peer_mailbox.deliver(directory, message)
+    return directory
 
 
 def arriving_peer_message(

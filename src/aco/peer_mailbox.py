@@ -117,6 +117,11 @@ def mailbox_directory(state: Path, address: str) -> Path:
     return state / _DIRECTORY / hashlib.sha256(address.lower().encode("utf-8")).hexdigest()
 
 
+def heading(identifier: str, sender: str) -> str:
+    """How a message is named where it is listed: `PEER <id> from <sender>`, safe to print."""
+    return f"PEER {protocol.terminal_text(identifier)} from {protocol.terminal_text(sender)}"
+
+
 def _record_name(identifier: str) -> str:
     return f"{identifier}{_RECORD_SUFFIX}"
 
@@ -166,10 +171,19 @@ def contents(directory: Path) -> Contents:
     return Contents(tuple(messages), tuple(unreadable))
 
 
-def deliver(state: Path, message: Message) -> None:
-    """`message` in the mailbox of its address, refused when that holds `MAXIMUM_UNREAD` already;
-    the count and the write are not atomic, so senders racing at the limit may pass it."""
-    directory = mailbox_directory(state, message.to)
+def readable_messages(directory: Path) -> tuple[Message, ...]:
+    """The messages of the mailbox `directory`, in the order they were sent; the first entry that
+    is no message is raised, so that a strict reader refuses rather than skips it."""
+    held = contents(directory)
+    if held.unreadable:
+        raise held.unreadable[0]
+    return held.messages
+
+
+def deliver(directory: Path, message: Message) -> None:
+    """`message` in the mailbox `directory` of its address, refused when that holds
+    `MAXIMUM_UNREAD` already; the count and the write are not atomic, so senders racing at the
+    limit may pass it."""
     if len(_entry_names(directory)) >= MAXIMUM_UNREAD:
         raise MailboxFullError(message.to)
     try:
