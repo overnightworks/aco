@@ -1,0 +1,8 @@
+claim_id = "ac8f3bca0a09403ca315b93109568cdd"
+agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
+role = "builder"
+base = "73bace698ff5b4723ec7d486582e39e91729364d"
+branch = "fix/pin-quality-v0-36-0"
+scope = [".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml", "quality/baseline.toml"]
+opened_commit = "4c6a6ff321b2986fb162eb853578eead6b442b49"
+whole_reason = "One pin: the four quality workflow references move together and the baseline follows the pinned release."
