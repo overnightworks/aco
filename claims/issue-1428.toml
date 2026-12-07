@@ -1,8 +1,0 @@
-claim_id = "0ade0acfef0c47bb947e7dc65cf569e0"
-agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
-role = "builder"
-base = "060657f8bb52f8ece2034594c3de79df6b2f3f48"
-branch = "claude/issue-1428-a-claude-head-and-the-antigravity-head-w"
-scope = ["README.md", "docs/ARCHITECTURE.md", "docs/VISION.md", "docs/specs/peer.spec.md", "docs/specs/wait.spec.md", "pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/agent_identity.py", "src/aco/board_wait.py", "src/aco/cli.py", "src/aco/cmd_peer.py", "src/aco/cmd_wait.py", "src/aco/peer_mailbox.py", "src/aco/peer_session.py", "tests/conftest.py", "tests/support/discovery_fixtures.py", "tests/support/wait_fixtures.py", "tests/test_cmd_peer.py", "tests/test_cmd_wait.py", "tests/test_cmd_wait_peer.py", "tests/test_peer_mailbox.py"]
-opened_commit = "f6bbf400357c5b2d1eed3ec06c7036fd1b979156"
-whole_reason = "One vertical slice: the store, its two commands, the wake in aco wait, their specs and the VISION preview are one contract that no part proves alone."
