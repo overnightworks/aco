@@ -20,14 +20,14 @@ Decided by the head.
 | a mailbox that cannot be listed or removed from, messages that cannot be printed | PEER-15 | PEER-15, PEER-19, PEER-20, PEER-21 | PEER-23 |
 
 - PEER-01: `--repo` before `peer` refuses `peer takes no --repo: a mailbox belongs to the session`, exit `2`, `reason: "invalid_usage"` (see E-PEER-02).
-- PEER-02: `ACO_AGENT` of up to 64 letters, digits, `.`, `_` and `-`, starting alphanumeric, is the address; another value refuses `ACO_AGENT <value> is no peer address: <that rule>`, `reason: "no_address"`.
+- PEER-02: `ACO_AGENT` of up to 64 letters, digits, `.`, `_` and `-`, starting alphanumeric, is the address; another value refuses `ACO_AGENT <value> is no peer address: use <that rule>`, `reason: "no_address"`.
 - PEER-03: Without `ACO_AGENT`, a session that names itself by `CLAUDE_CODE_SESSION_ID` or `GROK_SESSION_ID` and stands in a main checkout under the configured root has that checkout's `owner/name`.
 - PEER-04: Any other session refuses `this session has no peer address: set ACO_AGENT to your head's name`, `reason: "no_address"`: a lane worktree, the root itself, no identity (see E-PEER-02).
 - PEER-05: A root that cannot be read refuses with the scan's own sentence, `reason: "unavailable"`.
-- PEER-06: The body is the whole of stdin, UTF-8 text, not blank; a blank, absent or non-UTF-8 one refuses `the body is empty: pipe the message on stdin`, `reason: "invalid_usage"`.
+- PEER-06: The body is stdin's whole text; a blank or absent one refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
 - PEER-07: A body over 4096 bytes refuses `the body is <n> bytes; at most 4096 are sent`, `reason: "too_large"`.
 - PEER-08: `ADDRESS` with a `/` is the `owner/name` of a repository found under the root, else `no repository <label> found`, `reason: "not_found"`.
-- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`.
+- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`.
 - PEER-10: An address equal to a found repository's short name in any case refuses `address the head of <label> as <label>`, `reason: "invalid_usage"`.
 - PEER-11: The sender is the session's own address; no flag names it.
 - PEER-12: A mailbox holds at most 64 unread messages; the 65th refuses `<address>'s mailbox holds 64 unread messages; send again once its head has read them`, `reason: "mailbox_full"`, writing nothing.

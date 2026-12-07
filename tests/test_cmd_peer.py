@@ -4,20 +4,29 @@ configured root, with the clock and the token an id is made of replaced."""
 import json
 import os
 import stat
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from datetime import timedelta
 from pathlib import Path
 from typing import cast
 
 import pytest
-from cli_fixtures import CliRun, real_git, run_cli
+from cli_fixtures import (
+    CliRun,
+    closed_stdin,
+    devnull_on_stdin,
+    empty_harness_socket_on_stdin,
+    real_git,
+    run_cli,
+    terminal_on_stdin,
+)
 from discovery_fixtures import (
     ALPHA,
     BETA,
     PEER_SENT_AT,
     Heads,
     deliver_peer_message,
+    peer_mailbox_of,
     peer_message,
 )
 
@@ -129,6 +138,13 @@ class TestTheAddress:
                 "has no peer address",
                 id="a-lane-worktree",
             ),
+            pytest.param(
+                {CLAUDE_SESSION: "s"},
+                "nested",
+                "no_address",
+                "has no peer address",
+                id="a-worktree-nested-in-the-main-checkout",
+            ),
             pytest.param({}, "alpha", "no_address", "has no peer address", id="no-identity"),
             pytest.param(
                 {"ACO_AGENT": "probe agy"},
@@ -159,10 +175,13 @@ class TestTheAddress:
     ) -> None:
         """Spec: PEER-04 -- no address is refused as `no_address`."""
         lane = tmp_path / "lane"
+        nested = heads.alpha / ".claude" / "worktrees" / "nested"
         real_git(heads.alpha, "worktree", "add", "-q", str(lane), "-b", "lane")
+        real_git(heads.alpha, "worktree", "add", "-q", str(nested), "-b", "nested")
         for name, value in environment.items():
             monkeypatch.setenv(name, value)
-        monkeypatch.chdir({"root": heads.alpha.parent, "lane": lane, "alpha": heads.alpha}[place])
+        places = {"root": heads.alpha.parent, "lane": lane, "nested": nested, "alpha": heads.alpha}
+        monkeypatch.chdir(places[place])
 
         result, payload = run_json(["peer", "read"], capsys)
 
@@ -324,7 +343,7 @@ class TestSending:
             reason,
             True,
         )
-        assert not (Path(os.environ["XDG_STATE_HOME"]) / "aco" / "peer").exists()
+        assert not peer_mailbox_of(BETA).parent.exists()
 
     @pytest.mark.parametrize("target", [ALPHA, "probe-agy"], ids=["own-address", "an-agent-name"])
     def test_a_message_may_go_to_oneself_or_an_agent_name(
@@ -342,28 +361,57 @@ class TestSending:
         assert (result.status, result.stdout) == (0, f"SENT {sent_id()} to {target}\n")
 
     @pytest.mark.parametrize(
-        ("body", "reason"),
+        ("body", "reason", "sentence"),
         [
-            pytest.param(b"", "invalid_usage", id="empty"),
-            pytest.param(b" \n\t", "invalid_usage", id="blank"),
-            pytest.param(b"\xff\xfe", "invalid_usage", id="not-utf-8"),
-            pytest.param(b"a" * (peer_mailbox.MAXIMUM_BODY_BYTES + 1), "too_large", id="too-large"),
+            pytest.param(
+                b"", "invalid_usage", "the body is empty: pipe the message on stdin", id="empty"
+            ),
+            pytest.param(
+                b" \n\t",
+                "invalid_usage",
+                "the body is empty: pipe the message on stdin",
+                id="blank",
+            ),
+            pytest.param(
+                b"\xff\xfe",
+                "invalid_usage",
+                "stdin is not valid UTF-8: ",
+                id="not-utf-8",
+            ),
+            pytest.param(
+                b"a" * (peer_mailbox.MAXIMUM_BODY_BYTES + 1),
+                "too_large",
+                f"at most {peer_mailbox.MAXIMUM_BODY_BYTES} are sent",
+                id="one-byte-over",
+            ),
+            pytest.param(
+                "ü".encode() * (peer_mailbox.MAXIMUM_BODY_BYTES // 2 + 1),
+                "too_large",
+                f"at most {peer_mailbox.MAXIMUM_BODY_BYTES} are sent",
+                id="bytes-not-characters",
+            ),
         ],
     )
-    def test_a_body_that_cannot_be_sent_is_refused(
+    def test_a_body_that_cannot_be_sent_is_refused_and_nothing_is_written(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
         body: bytes,
         reason: str,
+        sentence: str,
     ) -> None:
-        """Spec: PEER-06 -- the body is UTF-8, not blank, at most the limit in bytes."""
+        """Spec: PEER-06, PEER-07 -- the body is UTF-8, not blank, at most the limit in bytes."""
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", BETA], capsys, stdin=body)
 
-        assert (result.status, payload["reason"]) == (2, reason)
+        assert (result.status, payload["reason"], sentence in str(payload["message"])) == (
+            2,
+            reason,
+            True,
+        )
+        assert not peer_mailbox_of(BETA).parent.exists()
 
     def test_a_body_of_the_limit_is_sent(
         self,
@@ -380,34 +428,73 @@ class TestSending:
 
         assert result.status == 0
 
-    def test_no_piped_body_is_an_empty_one(
+    @pytest.mark.parametrize(
+        "stdin_source",
+        [
+            pytest.param(terminal_on_stdin, id="a-terminal"),
+            pytest.param(empty_harness_socket_on_stdin, id="a-harness-socket-that-sends-nothing"),
+            pytest.param(devnull_on_stdin, id="devnull"),
+            pytest.param(closed_stdin, id="a-closed-stdin"),
+        ],
+    )
+    def test_a_stdin_that_carries_no_body_is_an_empty_one(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
+        tmp_path: Path,
         heads: Heads,
+        stdin_source: Callable[[Path], AbstractContextManager[object]],
     ) -> None:
         """Spec: PEER-06 -- a stdin that carries no body, as a terminal or a socket, is empty."""
         as_head_of(monkeypatch, heads.alpha)
-        monkeypatch.setattr("aco.report.stdin_carries_a_body", lambda: False)
 
-        result, payload = run_json(["peer", "send", BETA], capsys)
+        with stdin_source(tmp_path) as stdin:
+            monkeypatch.setattr("sys.stdin", stdin)
+            result, payload = run_json(["peer", "send", BETA], capsys)
 
         assert (result.status, payload["reason"]) == (2, "invalid_usage")
 
-    def test_the_sixty_fifth_unread_message_is_refused(
+    @pytest.mark.parametrize(
+        ("held", "status", "reason", "stored"),
+        [
+            pytest.param(
+                peer_mailbox.MAXIMUM_UNREAD - 1,
+                0,
+                "sent",
+                peer_mailbox.MAXIMUM_UNREAD,
+                id="the-last-message-that-fits-is-sent",
+            ),
+            pytest.param(
+                peer_mailbox.MAXIMUM_UNREAD,
+                2,
+                "mailbox_full",
+                peer_mailbox.MAXIMUM_UNREAD,
+                id="the-message-after-it-is-refused-and-not-written",
+            ),
+        ],
+    )
+    def test_a_mailbox_takes_unread_messages_up_to_its_limit(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
+        held: int,
+        status: int,
+        reason: str,
+        stored: int,
     ) -> None:
-        """Spec: PEER-12 -- a full mailbox refuses `mailbox_full`."""
-        for number in range(peer_mailbox.MAXIMUM_UNREAD):
+        """Spec: PEER-12 -- a mailbox that holds the limit refuses `mailbox_full`."""
+        for number in range(held):
             deliver_peer_message(peer_message(BETA, token=f"{number:08x}"))
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", BETA], capsys, stdin="one more")
 
-        assert (result.status, payload["reason"]) == (2, "mailbox_full")
+        assert (result.status, payload["reason"], len(os.listdir(peer_mailbox_of(BETA)))) == (
+            status,
+            reason,
+            stored,
+        )
 
     def test_a_mailbox_that_cannot_be_written_is_unavailable_and_keeps_no_file(
         self,
@@ -416,7 +503,7 @@ class TestSending:
         heads: Heads,
     ) -> None:
         """Spec: PEER-15 -- an unwritable state directory refuses `unavailable`."""
-        peers = Path(os.environ["XDG_STATE_HOME"]) / "aco" / "peer"
+        peers = peer_mailbox_of(BETA).parent
         peers.mkdir(parents=True)
         as_head_of(monkeypatch, heads.alpha)
 

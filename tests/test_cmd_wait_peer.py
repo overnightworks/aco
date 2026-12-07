@@ -25,7 +25,7 @@ from github_fixtures import FakeForge, serve_forge
 from option_cards import group_body
 from wait_fixtures import ITEM, OTHER_ITEM, Ticks, free_item, install, open_reference, reads_of
 
-from aco import board_wait, cmd_wait, forge, peer_mailbox
+from aco import board_wait, cmd_wait, forge, peer_mailbox, whole_file
 
 pytestmark = pytest.mark.integration
 
@@ -249,6 +249,21 @@ class TestTheBareWait:
         assert (result.status, result.stdout, result.stderr) == (0, ACTIONABLE, "")
         assert len(waiting.ticks.pauses) == POLLS_PER_PROBE
 
+    def test_a_session_at_the_root_keeps_the_refusal_a_wait_outside_a_checkout_has_and_says_no_more(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        waiting: Waiting,
+        heads: Heads,
+    ) -> None:
+        """Spec: WAIT-36, WAIT-37 -- a Claude session at the root has no address; mail adds no
+        refusal and no warning to the wait's own."""
+        as_session(monkeypatch, heads.alpha.parent)
+
+        result = run_cli(["wait"], capsys)
+
+        assert (result.status, result.stdout, "peer mail" in result.stderr) == (2, "", False)
+
     def test_a_session_in_a_lane_worktree_waits_on_the_board_alone_and_silently(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -406,19 +421,27 @@ class TestWaitingOnTheMailboxAlone:
             [0, 0],
         )
 
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            pytest.param(["wait"], id="the-bare-wait"),
+            pytest.param(["wait", "--peer"], id="the-wait-on-the-mailbox-alone"),
+        ],
+    )
     def test_a_message_held_at_the_start_ends_it_without_a_pause_and_leaves_the_file_as_it_was(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         waiting: Waiting,
         heads: Heads,
+        arguments: list[str],
     ) -> None:
         """Spec: WAIT-39, WAIT-46 -- no wait removes or changes a message."""
         mailbox = deliver_peer_message(peer_message(ALPHA))
         before = snapshot(mailbox)
         as_session(monkeypatch, heads.alpha)
 
-        result = run_cli(["wait", "--peer"], capsys)
+        result = run_cli(arguments, capsys)
 
         assert (result.status, waiting.ticks.pauses, snapshot(mailbox)) == (0, [], before)
 
@@ -432,7 +455,7 @@ class TestWaitingOnTheMailboxAlone:
         """Spec: PEER-22 -- an `.incoming-` file is no entry."""
         mailbox = peer_mailbox_of(ALPHA)
         mailbox.mkdir(parents=True)
-        (mailbox / ".incoming-x").write_text("half", encoding="utf-8")
+        (mailbox / f"{whole_file.TEMPORARY_PREFIX}x").write_text("half", encoding="utf-8")
         message, arrive = arriving_peer_message(ALPHA)
         waiting.ticks.afterwards[2] = arrive
         as_session(monkeypatch, heads.alpha)
