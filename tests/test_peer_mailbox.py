@@ -1,4 +1,4 @@
-"""The peer mailbox (`docs/specs/peer.spec.md`, PEER-03 to PEER-10) over a temporary directory."""
+"""The peer mailbox (`docs/specs/peer.spec.md`) over a temporary directory."""
 
 import json
 import os
@@ -78,6 +78,7 @@ def test_a_mailbox_directory_ignores_the_case_of_its_address_and_differs_per_add
 
 
 def test_a_delivered_message_is_read_back_whole(tmp_path: Path) -> None:
+    """Spec: PEER-16 -- a record holds the id, the sender, the target, the time and the body."""
     message = a_message(body="line one\nüber 日本\n")
 
     peer_mailbox.deliver(tmp_path, message)

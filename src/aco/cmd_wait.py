@@ -54,6 +54,10 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         lines_help="the 1-based expectation line index, as rulings prints it; "
         "repeat it to wait on several lines of the item",
     )
+    _add_peer_flag(parser)
+
+
+def _add_peer_flag(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--peer",
         action="store_true",
@@ -86,7 +90,7 @@ class HalfATargetError(protocol.ClaimError):
 
 
 class PeerWaitTargetError(protocol.ClaimError):
-    """WAIT-36: `--peer` with an item, `--line` or `--repo`."""
+    """WAIT-41: `--peer` with an item, `--line` or `--repo`."""
 
 
 # Each refusal's `--json` `reason`, by its type; any other refusal is a forge
@@ -311,7 +315,7 @@ def _waiting_mail(directory: Path) -> tuple[board_wait.Mail, ...]:
 
 
 def _bare_wait_mail() -> board_wait.MailCheck:
-    """WAIT-32 to WAIT-34, WAIT-38: the messages waiting for this session, for the wait on the
+    """WAIT-32 to WAIT-38: the messages waiting for this session, for the wait on the
     board. A session with no address, or no config file, watches the board alone; any other
     trouble with the mailbox is said once, skipping what cannot be read, and never ends the
     wait or refuses it."""
@@ -363,7 +367,7 @@ def _wait_on_the_board(
 
 
 def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], None]) -> int:
-    """WAIT-35: this session's mailbox alone, with no board and no forge, until a message is
+    """WAIT-39: this session's mailbox alone, with no board and no forge, until a message is
     in it."""
     directory = _mailbox_directory(peer_session.session_address(inbox.discovered))
     messages = _waiting_mail(directory)

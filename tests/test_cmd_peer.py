@@ -88,7 +88,7 @@ class TestTheAddress:
         mailbox: str,
         other: str,
     ) -> None:
-        """Spec: PEER-02 -- a set `ACO_AGENT` is the address, else the main checkout's label."""
+        """Spec: PEER-02, PEER-03 -- a set `ACO_AGENT` is the address, else the main checkout's label."""
         deliver_peer_message(peer_message(mailbox, "for this session"))
         other_directory = deliver_peer_message(peer_message(other, "for the other address"))
         as_head_of(monkeypatch, heads.alpha, agent=agent)
@@ -157,7 +157,7 @@ class TestTheAddress:
         reason: str,
         sentence: str,
     ) -> None:
-        """Spec: PEER-02 -- no address is refused as `no_address`."""
+        """Spec: PEER-04 -- no address is refused as `no_address`."""
         lane = tmp_path / "lane"
         real_git(heads.alpha, "worktree", "add", "-q", str(lane), "-b", "lane")
         for name, value in environment.items():
@@ -179,7 +179,7 @@ class TestTheAddress:
         heads: Heads,
         config_file: Path,
     ) -> None:
-        """Spec: PEER-02 -- a root that cannot be scanned refuses with the scan's sentence."""
+        """Spec: PEER-05 -- a root that cannot be scanned refuses with the scan's sentence."""
         as_head_of(monkeypatch, heads.alpha)
         config_file.unlink()
 
@@ -212,7 +212,7 @@ class TestSending:
         flags: list[str],
         printed: str,
     ) -> None:
-        """Spec: PEER-04, PEER-06, PEER-08, PEER-09 -- the sender is the sender's address, the
+        """Spec: PEER-11, PEER-13, PEER-14, PEER-17, PEER-19 -- the sender is the sender's address, the
         message shows once, and the second read finds the mailbox empty."""
         as_head_of(monkeypatch, heads.alpha)
         sent = run_cli(["peer", "send", BETA, *flags], capsys, stdin="Hallo\nzweite Zeile\n")
@@ -232,7 +232,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-08 -- `--json` gives `reason` read and the messages with their bodies."""
+        """Spec: PEER-18 -- `--json` gives `reason` read and the messages with their bodies."""
         as_head_of(monkeypatch, heads.alpha)
         run_cli(["peer", "send", BETA], capsys, stdin="Hallo")
         as_head_of(monkeypatch, heads.beta)
@@ -258,7 +258,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-08 -- an empty mailbox prints its address, and `messages` is empty."""
+        """Spec: PEER-17, PEER-18 -- an empty mailbox prints its address, and `messages` is empty."""
         as_head_of(monkeypatch, heads.alpha)
         text = run_cli(["peer", "read"], capsys)
         _result, payload = run_json(["peer", "read"], capsys)
@@ -271,7 +271,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-08 -- no body line passes for a header, and no control character reaches
+        """Spec: PEER-17 -- no body line passes for a header, and no control character reaches
         the terminal."""
         as_head_of(monkeypatch, heads.alpha, agent="probe-agy")
         body = "PEER x from y at z\ttab\x1b[2Jclear"
@@ -314,7 +314,7 @@ class TestSending:
         reason: str,
         sentence: str,
     ) -> None:
-        """Spec: PEER-04 -- a label must be one the scan found, a name must not be a short name."""
+        """Spec: PEER-08, PEER-09, PEER-10 -- a label must be one the scan found, a name must not be a short name."""
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", target], capsys, stdin="hello")
@@ -334,7 +334,7 @@ class TestSending:
         heads: Heads,
         target: str,
     ) -> None:
-        """Spec: PEER-04 -- the own label and a well-formed agent name are targets."""
+        """Spec: PEER-08, PEER-09 -- the own label and a well-formed agent name are targets."""
         as_head_of(monkeypatch, heads.alpha)
 
         result = run_cli(["peer", "send", target], capsys, stdin="hello")
@@ -358,7 +358,7 @@ class TestSending:
         body: bytes,
         reason: str,
     ) -> None:
-        """Spec: PEER-03 -- the body is UTF-8, not blank, at most the limit in bytes."""
+        """Spec: PEER-06 -- the body is UTF-8, not blank, at most the limit in bytes."""
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", BETA], capsys, stdin=body)
@@ -371,7 +371,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-03 -- a body of exactly the limit in bytes is sent."""
+        """Spec: PEER-07 -- a body of exactly the limit in bytes is sent."""
         as_head_of(monkeypatch, heads.alpha)
 
         result = run_cli(
@@ -386,7 +386,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-03 -- a stdin that carries no body, as a terminal or a socket, is empty."""
+        """Spec: PEER-06 -- a stdin that carries no body, as a terminal or a socket, is empty."""
         as_head_of(monkeypatch, heads.alpha)
         monkeypatch.setattr("aco.report.stdin_carries_a_body", lambda: False)
 
@@ -400,7 +400,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-05 -- a full mailbox refuses `mailbox_full`."""
+        """Spec: PEER-12 -- a full mailbox refuses `mailbox_full`."""
         for number in range(peer_mailbox.MAXIMUM_UNREAD):
             deliver_peer_message(peer_message(BETA, token=f"{number:08x}"))
         as_head_of(monkeypatch, heads.alpha)
@@ -415,7 +415,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-06 -- an unwritable state directory refuses `unavailable`."""
+        """Spec: PEER-15 -- an unwritable state directory refuses `unavailable`."""
         peers = Path(os.environ["XDG_STATE_HOME"]) / "aco" / "peer"
         peers.mkdir(parents=True)
         as_head_of(monkeypatch, heads.alpha)
@@ -433,7 +433,7 @@ class TestSending:
         heads: Heads,
         subcommand: list[str],
     ) -> None:
-        """Spec: PEER-01 -- a mailbox belongs to the session, not to a repository."""
+        """Spec: PEER-01, PEER-23 -- a mailbox belongs to the session, not to a repository."""
         as_head_of(monkeypatch, heads.alpha)
 
         result = run_cli(["--repo", BETA, "peer", *subcommand, "--json"], capsys, stdin="hello")
@@ -448,7 +448,7 @@ class TestReading:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-10 -- nothing is printed or removed while an entry is no message."""
+        """Spec: PEER-22 -- nothing is printed or removed while an entry is no message."""
         directory = deliver_peer_message(peer_message(ALPHA))
         (directory / "junk.json").write_text("not json", encoding="utf-8")
         before = mailbox_files(directory)
@@ -469,7 +469,7 @@ class TestReading:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-09 -- the check comes first, so the message is shown at a later read."""
+        """Spec: PEER-19 -- the check comes first, so the message is shown at a later read."""
         directory = deliver_peer_message(peer_message(ALPHA))
         as_head_of(monkeypatch, heads.alpha)
 
@@ -488,7 +488,7 @@ class TestReading:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-09 -- the messages were delivered, so the exit stays 0; the failure is
+        """Spec: PEER-21 -- the messages were delivered, so the exit stays 0; the failure is
         said, and the message shows again under its id."""
         message = peer_message(ALPHA)
         directory = deliver_peer_message(message)
@@ -513,7 +513,7 @@ class TestReading:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-09 -- a failed print or flush removes nothing."""
+        """Spec: PEER-20 -- a failed print or flush removes nothing."""
         message = peer_message(ALPHA)
         directory = deliver_peer_message(message)
         as_head_of(monkeypatch, heads.alpha)
@@ -533,7 +533,7 @@ class TestReading:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-08 -- the ids sort by time, and so do the messages."""
+        """Spec: PEER-17 -- the ids sort by time, and so do the messages."""
         as_head_of(monkeypatch, heads.alpha)
         for body in ("first", "second"):
             run_cli(["peer", "send", ALPHA], capsys, stdin=body)

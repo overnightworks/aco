@@ -49,11 +49,11 @@ class RepoNotMeaningfulError(protocol.ClaimError):
 
 
 class InvalidTargetError(protocol.ClaimError):
-    """PEER-04: a target that is neither a repository label nor an agent name."""
+    """PEER-08: a target that is neither a repository label nor an agent name."""
 
 
 class UnprintableMessagesError(protocol.ClaimUnavailableError):
-    """PEER-09: the messages could not be written out, so none was removed."""
+    """PEER-20: the messages could not be written out, so none was removed."""
 
 
 # Each refusal's `--json` `reason`, by its type; any other refusal is `unavailable`.
@@ -75,16 +75,14 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         name, help="send a short message to another head on this machine, or read the ones sent"
     )
     command.subcommands = usage.Subcommands(command, "peer_command")
-    send = command.subcommands.add_parser(
-        "send",
-        help="send the message on stdin to a repository's head (owner/name) or an agent's name",
-    )
-    send.add_argument("address", metavar="ADDRESS", help="who the message is for")
-    report.add_json_flag(send)
-    read = command.subcommands.add_parser(
-        "read", help="print this session's messages once and remove them"
-    )
-    report.add_json_flag(read)
+    helps = {
+        "send": "send the message on stdin to a repository's head (owner/name) or an agent's name",
+        "read": "print this session's messages once and remove them",
+    }
+    verbs = {verb: command.subcommands.add_parser(verb, help=text) for verb, text in helps.items()}
+    verbs["send"].add_argument("address", metavar="ADDRESS", help="who the message is for")
+    for verb in verbs.values():
+        report.add_json_flag(verb)
 
 
 def _target(label: str, discover: Callable[[], repositories.Discovery]) -> str:

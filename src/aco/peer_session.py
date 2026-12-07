@@ -1,5 +1,5 @@
-"""The peer address of this session (`docs/specs/peer.spec.md`, PEER-02): the one rule that names
-both the mailbox a session reads and the sender of the messages it writes."""
+"""The peer address of this session (`docs/specs/peer.spec.md`, PEER-02 to PEER-04): the one rule
+that names both the mailbox a session reads and the sender of the messages it writes."""
 
 import os
 from collections.abc import Callable

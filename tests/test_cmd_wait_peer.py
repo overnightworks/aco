@@ -1,4 +1,4 @@
-"""`aco wait` and the peer mailbox (`docs/specs/wait.spec.md`, WAIT-32 to WAIT-39) through the
+"""`aco wait` and the peer mailbox (`docs/specs/wait.spec.md`, WAIT-32 to WAIT-46) through the
 real entry, over two checkouts under a configured root, injecting only the forge, its probe and
 the pause and clock the command takes."""
 
@@ -125,7 +125,7 @@ class TestTheBareWait:
         flags: list[str],
         end: Callable[[peer_mailbox.Message], str],
     ) -> None:
-        """Spec: WAIT-32 -- a message in the session's mailbox ends the board wait."""
+        """Spec: WAIT-32, WAIT-33 -- a message in the session's mailbox ends the board wait."""
         message, arrive = arriving_peer_message(ALPHA)
         waiting.ticks.afterwards[1] = arrive
         as_session(monkeypatch, heads.alpha)
@@ -142,7 +142,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-33 -- the mailbox is looked at before the board's first read."""
+        """Spec: WAIT-35 -- the mailbox is looked at before the board's first read."""
         message = peer_message(ALPHA)
         deliver_peer_message(message)
         as_session(monkeypatch, heads.alpha)
@@ -205,7 +205,7 @@ class TestTheBareWait:
         flags: list[str],
         end: Callable[[peer_mailbox.Message], str],
     ) -> None:
-        """Spec: WAIT-32 -- the message comes first, the board's own reason stays."""
+        """Spec: WAIT-34 -- the message comes first, the board's own reason stays."""
         message, arrive = arriving_peer_message(ALPHA)
 
         def both() -> None:
@@ -236,7 +236,7 @@ class TestTheBareWait:
         claude: bool,
         drop_config: Callable[[Path], None],
     ) -> None:
-        """Spec: WAIT-34 -- no address, or no config file to find one by, is no mail watched
+        """Spec: WAIT-36 -- no address, or no config file to find one by, is no mail watched
         and no word said."""
         _message, arrive = arriving_peer_message(ALPHA)
         waiting.ticks.afterwards[1] = arrive
@@ -257,7 +257,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-34 -- a lane worktree is in no main checkout, so it has no address."""
+        """Spec: WAIT-36 -- a lane worktree is in no main checkout, so it has no address."""
         lane = tmp_path / "lane"
         real_git(heads.alpha, "worktree", "add", "-q", str(lane), "-b", "lane")
         _message, arrive = arriving_peer_message(ALPHA)
@@ -276,7 +276,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-36 -- the address belongs to the session, so `--repo` leaves it alone."""
+        """Spec: WAIT-42 -- the address belongs to the session, so `--repo` leaves it alone."""
         message = peer_message(ALPHA)
         deliver_peer_message(message)
         as_session(monkeypatch, heads.alpha)
@@ -292,7 +292,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-34 -- bare wait never newly refuses because of mail."""
+        """Spec: WAIT-37 -- bare wait never newly refuses because of mail."""
         waiting.ticks.afterwards[10] = waiting.gain_an_action
         as_session(monkeypatch, heads.alpha, agent="probe agy")
 
@@ -306,7 +306,7 @@ class TestTheBareWait:
         heads: Heads,
         config_file: Path,
     ) -> None:
-        """Spec: WAIT-34 -- a config file that exists but names no root is no mail watched."""
+        """Spec: WAIT-37 -- a config file that exists but names no root is no mail watched."""
         waiting.ticks.afterwards[10] = waiting.gain_an_action
         write_config(config_file, "root = ")
         as_session(monkeypatch, heads.alpha)
@@ -320,7 +320,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-37 -- the message stays, and the exit is the board outcome's."""
+        """Spec: WAIT-38 -- the message stays, and the exit is the board outcome's."""
         mailbox = deliver_peer_message(peer_message(ALPHA))
         waiting.ticks.afterwards[10] = waiting.gain_an_action
         as_session(monkeypatch, heads.alpha)
@@ -337,7 +337,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-38 -- one junk file must not deafen the wait."""
+        """Spec: WAIT-45 -- one junk file must not deafen the wait."""
         mailbox = peer_mailbox_of(ALPHA)
         mailbox.mkdir(parents=True)
         junk = mailbox / "junk.json"
@@ -360,7 +360,7 @@ class TestTheBareWait:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-39 -- `aco wait ITEM --line N` looks at no mailbox."""
+        """Spec: WAIT-46 -- `aco wait ITEM --line N` looks at no mailbox."""
         deliver_peer_message(peer_message(ALPHA))
         waiting.client.issue_references[ITEM] = open_reference(group_body())
         closed = forge.ItemReference(forge.ItemState.CLOSED, "Karte", group_body())
@@ -392,7 +392,7 @@ class TestWaitingOnTheMailboxAlone:
         flags: list[str],
         end: Callable[[peer_mailbox.Message], str],
     ) -> None:
-        """Spec: WAIT-35 -- no board, no board configuration and no forge are read."""
+        """Spec: WAIT-39, WAIT-40 -- no board, no board configuration and no forge are read."""
         message, arrive = arriving_peer_message("probe-agy", sender=ALPHA)
         waiting.ticks.afterwards[2] = arrive
         as_session(monkeypatch, heads.alpha.parent, claude=False, agent="probe-agy")
@@ -413,7 +413,7 @@ class TestWaitingOnTheMailboxAlone:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-35, WAIT-39 -- no wait removes or changes a message."""
+        """Spec: WAIT-39, WAIT-46 -- no wait removes or changes a message."""
         mailbox = deliver_peer_message(peer_message(ALPHA))
         before = snapshot(mailbox)
         as_session(monkeypatch, heads.alpha)
@@ -429,7 +429,7 @@ class TestWaitingOnTheMailboxAlone:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: PEER-06 -- an `.incoming-` file is no entry."""
+        """Spec: PEER-22 -- an `.incoming-` file is no entry."""
         mailbox = peer_mailbox_of(ALPHA)
         mailbox.mkdir(parents=True)
         (mailbox / ".incoming-x").write_text("half", encoding="utf-8")
@@ -457,7 +457,7 @@ class TestWaitingOnTheMailboxAlone:
         heads: Heads,
         arguments: list[str],
     ) -> None:
-        """Spec: WAIT-36 -- `--peer` takes no item, no `--line` and no `--repo`."""
+        """Spec: WAIT-41 -- `--peer` takes no item, no `--line` and no `--repo`."""
         as_session(monkeypatch, heads.alpha)
 
         result = run_cli([*arguments, "--json"], capsys)
@@ -471,7 +471,7 @@ class TestWaitingOnTheMailboxAlone:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-37 -- a Claude session at the root has no address."""
+        """Spec: WAIT-43 -- a Claude session at the root has no address."""
         as_session(monkeypatch, heads.alpha.parent)
 
         result = run_cli(["wait", "--peer", "--json"], capsys)
@@ -485,7 +485,7 @@ class TestWaitingOnTheMailboxAlone:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-37 -- only `--peer` refuses on a mailbox failure."""
+        """Spec: WAIT-43 -- only `--peer` refuses on a mailbox failure."""
         mailbox = deliver_peer_message(peer_message(ALPHA))
         as_session(monkeypatch, heads.alpha)
 
@@ -501,7 +501,7 @@ class TestWaitingOnTheMailboxAlone:
         waiting: Waiting,
         heads: Heads,
     ) -> None:
-        """Spec: WAIT-38 -- only `--peer` refuses on a file that is no message."""
+        """Spec: WAIT-44 -- only `--peer` refuses on a file that is no message."""
         mailbox = deliver_peer_message(peer_message(ALPHA))
         junk = mailbox / "junk.json"
         junk.write_text("not json", encoding="utf-8")
