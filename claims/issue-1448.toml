@@ -1,5 +1,5 @@
 claim_id = "cd73599967884212823ecb6e8334f1ca"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
 role = "builder"
 base = "f37af91545049f0a921547dc09880606e29f9c74"
 branch = "claude/issue-1448-command-advice-and-claim-names-leave-wor"
