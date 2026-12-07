@@ -1,5 +1,5 @@
 claim_id = "91b1031ae2da4d6c9b37ea24e1da250d"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
 role = "builder"
 base = "b50aa93963e4cefb2d58b00aa7af4907f5d62821"
 branch = "claude/issue-1446-trunk-history-lives-in-trunk-history"
