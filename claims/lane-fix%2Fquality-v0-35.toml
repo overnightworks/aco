@@ -1,8 +1,0 @@
-claim_id = "323601052f964b228b2f632a6e099c7a"
-agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
-role = "builder"
-base = "67958e7949211b0bc0d194e85cc46627023de552"
-branch = "fix/quality-v0-35"
-scope = [".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml", "quality/baseline.toml", "quality/config.toml"]
-opened_commit = "4ae2bf4142fb7a7cf5b63fc0f4e3688906499217"
-whole_reason = "One gate pin moves in every workflow that calls quality, and the baseline and loosened entries it re-measures move with it."
