@@ -9,12 +9,12 @@ from . import (
     body,
     forge,
     forge_records,
+    items,
     protocol,
     report,
     rulings,
     terminal,
     usage,
-    workboard,
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
@@ -78,7 +78,7 @@ def _one_item(
 def _refuse_named_item(
     reason: _RulingsReason, number: int, repository: str, storage: body.Storage, *, as_json: bool
 ) -> int:
-    label = workboard.item_label(number, storage)
+    label = items.item_label(number, storage)
     if reason is _RulingsReason.MISSING:
         finding = f"does not exist in {repository}"
         if as_json:
@@ -95,7 +95,7 @@ def _add_item_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "item",
         nargs="?",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         help="list this one item, open or closed, instead of every open item",
     )
 

@@ -10,7 +10,18 @@ from enum import StrEnum
 from pathlib import Path
 from typing import cast
 
-from . import board_read, body, decide, forge, forge_records, protocol, report, terminal, workboard
+from . import (
+    board_read,
+    body,
+    decide,
+    forge,
+    forge_records,
+    items,
+    protocol,
+    report,
+    terminal,
+    workboard,
+)
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY
 from .cmd_item_common import PartialWriteError, refuse_partial_write
 from .session import RunContext
@@ -30,11 +41,11 @@ def open_container(
     target = next((issue for issue in open_issues if issue.number == number), None)
     if target is None:
         raise protocol.ClaimUnavailableError(
-            f"{workboard.item_label(number, storage)} is not an open container"
+            f"{items.item_label(number, storage)} is not an open container"
         )
     if target.kind not in accepted_kinds:
         raise protocol.ClaimUnavailableError(
-            f"{workboard.item_label(number, storage)} is not a container"
+            f"{items.item_label(number, storage)} is not a container"
         )
     return target
 
@@ -90,8 +101,8 @@ class _CheckedWriteError(protocol.ClaimError):
         super().__init__(
             _CUT_BODY_CHECKED.format(
                 check=answer,
-                child=workboard.item_label(child, storage),
-                container=workboard.item_label(removal.container, storage),
+                child=items.item_label(child, storage),
+                container=items.item_label(removal.container, storage),
                 number=removal.container,
                 row=removal.row_index,
                 fence=body.BLOCK_FENCE_INFO,
@@ -174,10 +185,8 @@ def _print_cut_result(outcome: _CutOutcome, storage: body.Storage, *, as_json: b
         return
     suffix = "" if outcome.row_index is None else f" row {outcome.row_index}"
     verb = "ADOPTED" if outcome.adopted else "CUT"
-    container_label = workboard.item_label(outcome.container, storage)
-    terminal.say(
-        f"{verb} {container_label}{suffix} -> {workboard.item_label(outcome.child, storage)}"
-    )
+    container_label = items.item_label(outcome.container, storage)
+    terminal.say(f"{verb} {container_label}{suffix} -> {items.item_label(outcome.child, storage)}")
 
 
 def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:
@@ -210,7 +219,7 @@ def _cut_child_body(
     (`body.names_parent`) to tell `container`'s own orphan apart from
     an unrelated open issue that merely shares the row's title."""
     fields: dict[str, object] = {
-        "now": f"Cut from {workboard.item_label(container, storage)}",
+        "now": f"Cut from {items.item_label(container, storage)}",
         "next": _CUT_CHILD_NEXT,
     }
     if done_when is not None:
@@ -218,7 +227,7 @@ def _cut_child_body(
     if scope is not None:
         fields["scope"] = list(scope)
     return body.prose_above_fresh_block(
-        body.parent_line(workboard.item_label(container, storage)), fields
+        body.parent_line(items.item_label(container, storage)), fields
     )
 
 
@@ -265,13 +274,13 @@ def _adopt_existing_child(
         and issue.number != container
         and issue.kind is body.ItemKind.TASK
         and not forge_records.has_label(issue.labels, config.idea_label)
-        and body.names_parent(issue.body, workboard.item_label(container, config.storage))
+        and body.names_parent(issue.body, items.item_label(container, config.storage))
         and client.parent_issue(issue.number) is None
     ]
     open_matches = open_linked + orphans
-    container_label = workboard.item_label(container, config.storage)
+    container_label = items.item_label(container, config.storage)
     if len(open_matches) > 1:
-        named = ", ".join(workboard.item_label(number, config.storage) for number in open_matches)
+        named = ", ".join(items.item_label(number, config.storage) for number in open_matches)
         raise protocol.ClaimUnavailableError(
             f"{container_label}'s row {title!r} matches more than one open issue ({named}); "
             "adopt the right one by hand and remove the row"
@@ -288,7 +297,7 @@ def _adopt_existing_child(
         return None
     raise protocol.ClaimUnavailableError(
         f"{container_label} already has a closed child "
-        f"{workboard.item_label(closed.number, config.storage)} titled {title!r}; "
+        f"{items.item_label(closed.number, config.storage)} titled {title!r}; "
         "reopen it or remove the row by hand"
     )
 
@@ -358,7 +367,7 @@ def refuse_possible_twin(
     twin = _possible_twin(title, (entry for entry in candidates if entry[0] != parent))
     if twin is not None:
         raise protocol.ClaimUnavailableError(
-            f"possible twin {workboard.item_label(twin, storage)}; pass --not-a-twin"
+            f"possible twin {items.item_label(twin, storage)}; pass --not-a-twin"
         )
 
 
@@ -430,7 +439,7 @@ def _cut_row_done_when(
         return None
     defect = body.slice_done_when_defect(located, link)
     if defect is not None:
-        workboard.refuse_malformed_block(number, defect, "cut", storage)
+        items.refuse_malformed_block(number, defect, "cut", storage)
     return link.done_when
 
 
@@ -467,8 +476,8 @@ def _cut_slice(
 ) -> int:
     number = target.number
     storage = config.storage
-    label = workboard.item_label(number, storage)
-    located = workboard.located_block_or_refuse(number, target.body, command="cut", storage=storage)
+    label = items.item_label(number, storage)
+    located = items.located_block_or_refuse(number, target.body, command="cut", storage=storage)
     link = _cut_link(label, located, parsed.row)
     title = _child_title(label, link, parsed.title)
     child_scope = _cut_row_scope(link, requested_body_scope(parsed.scope))

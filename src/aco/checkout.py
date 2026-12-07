@@ -11,7 +11,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
-from . import body, process, protocol, trunk_message, workboard
+from . import body, items, process, protocol, trunk_message, workboard
 from .protocol import (
     AGENT_MAX_LENGTH,
     ClaimError,
@@ -1932,7 +1932,7 @@ def _newest_landed_commit(
         ):
             return landing.sha
     raise protocol.ClaimUnavailableError(
-        f"no trunk commit carries a Work-Item: trailer naming {workboard.item_label(item, storage)}"
+        f"no trunk commit carries a Work-Item: trailer naming {items.item_label(item, storage)}"
     )
 
 
@@ -1963,7 +1963,7 @@ def _trunk_landing_defect(
         not isinstance(classification, workboard.TrunkWorkItemClassification)
         or number not in classification.numbers
     ):
-        return f"does not name work item {workboard.item_label(number, storage)}"
+        return f"does not name work item {items.item_label(number, storage)}"
     return None
 
 
@@ -1998,7 +1998,7 @@ def _verify_merge_commit_authority(
     if defect == NO_WORK_ITEM_TRAILER_DEFECT:
         refusal += (
             f'; release it with --abandoned "landed as PR #{pull_request} without a '
-            f'Work-Item: trailer" and close {workboard.item_label(number, storage)} by hand'
+            f'Work-Item: trailer" and close {items.item_label(number, storage)} by hand'
         )
     raise protocol.ClaimUnavailableError(refusal)
 

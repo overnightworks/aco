@@ -10,6 +10,7 @@ from . import (
     claim_overlap,
     cmd_claim,
     forge,
+    items,
     protocol,
     usage,
     workboard,
@@ -52,9 +53,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         help="open a lane: create its linked worktree and branch, then claim it",
         description=_START_DESCRIPTION,
     )
-    start.add_argument(
-        "item", type=workboard.parse_item_reference, nargs="?", help=usage.ITEM_REF_HELP
-    )
+    start.add_argument("item", type=items.parse_item_reference, nargs="?", help=usage.ITEM_REF_HELP)
     start.add_argument(
         "--branch",
         help="open an issue-less lane on this fix/<slug> or docs/<slug> branch; needs --scope",
@@ -227,7 +226,7 @@ def _start_branch_and_slug(parsed: argparse.Namespace, context: RunContext) -> t
     git write."""
     number = parsed.item
     item = context.forge.item_reference(number)
-    label = workboard.item_label(number, context.config.storage)
+    label = items.item_label(number, context.config.storage)
     if item.state is forge.ItemState.MISSING:
         raise protocol.ClaimUnavailableError(f"issue {label} does not exist here")
     if item.state is forge.ItemState.CLOSED:

@@ -15,11 +15,11 @@ from . import (
     decide,
     expectation_grammar,
     expectations,
+    items,
     protocol,
     report,
     terminal,
     usage,
-    workboard,
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
@@ -60,7 +60,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         name, help="rule one proposed expectation line, transcribing the operator's word"
     )
     parser.add_argument(
-        "item", type=workboard.parse_item_reference, help="the item whose expectation line is ruled"
+        "item", type=items.parse_item_reference, help="the item whose expectation line is ruled"
     )
     parser.add_argument(
         _LINE,
@@ -300,7 +300,7 @@ def _emit_rule_result(
     noun = "line" if len(rulings) == 1 else "lines"
     named = ", ".join(f"{index} {ruling}" for index, ruling in rulings)
     terminal.say(
-        f"RULED {workboard.item_label(number, storage)} {noun} {named}; "
+        f"RULED {items.item_label(number, storage)} {noun} {named}; "
         f"{open_remaining} line(s) still open"
     )
 
@@ -332,7 +332,7 @@ def _emit_returned_result(
         return
     noun = "line" if len(indexes) == 1 else "lines"
     terminal.say(
-        f"RETURNED {workboard.item_label(number, storage)} {noun} "
+        f"RETURNED {items.item_label(number, storage)} {noun} "
         f"{', '.join(map(str, indexes))} to its head; {open_remaining} line(s) still open"
     )
 

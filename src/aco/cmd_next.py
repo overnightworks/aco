@@ -12,6 +12,7 @@ from . import (
     checkout,
     expectations,
     forge_records,
+    items,
     next_digest,
     policy,
     protocol,
@@ -77,7 +78,7 @@ def _advised_slug(number: int, title: str, storage: body.Storage) -> str:
     try:
         return checkout.slug_from_title(title)
     except protocol.ClaimError:
-        return checkout.slug_from_title(workboard.item_argument(number, storage))
+        return checkout.slug_from_title(items.item_argument(number, storage))
 
 
 @dataclass(frozen=True)
@@ -126,7 +127,7 @@ def _next_action_payload(
 ) -> dict[str, object]:
     """The action-specific fields `_next_json` adds beyond `recovery`/`skipped`
     -- `_next_action_reason` names the action, so no `"action"` key is needed."""
-    number = workboard.item_json_reference(workboard.next_action_item(action).number, storage)
+    number = items.item_json_reference(workboard.next_action_item(action).number, storage)
     if isinstance(action, workboard.WorkItemAction):
         item = action.item
         payload: dict[str, object] = {
@@ -174,7 +175,7 @@ def _parallel_overlap_note(overlap: workboard.ParallelOverlap, storage: body.Sto
 
 
 def _parallel_candidate_label(candidate: workboard.ParallelCandidate, storage: body.Storage) -> str:
-    label = workboard.item_label(candidate.number, storage)
+    label = items.item_label(candidate.number, storage)
     count = len(candidate.scope)
     unit = "path" if count == 1 else "paths"
     notes = ", ".join(_parallel_overlap_note(overlap, storage) for overlap in candidate.overlaps)
@@ -201,18 +202,18 @@ def _parallel_line(parallel: workboard.ParallelSet, storage: body.Storage) -> st
 def _scope_unknown_line(parallel: workboard.ParallelSet, storage: body.Storage) -> str:
     if not parallel.scope_unknown:
         return "scope unknown: none"
-    named = ", ".join(workboard.item_label(number, storage) for number in parallel.scope_unknown)
+    named = ", ".join(items.item_label(number, storage) for number in parallel.scope_unknown)
     return f"scope unknown: {named}"
 
 
 def _close_line(close: tuple[int, ...], storage: body.Storage) -> str:
     if not close:
         return "close: none"
-    return "close: " + ", ".join(workboard.item_label(number, storage) for number in close)
+    return "close: " + ", ".join(items.item_label(number, storage) for number in close)
 
 
 def _next_json_numbers(numbers: Iterable[int], storage: body.Storage) -> list[int | str]:
-    return [workboard.item_json_reference(number, storage) for number in numbers]
+    return [items.item_json_reference(number, storage) for number in numbers]
 
 
 def _parallel_overlap_json(
@@ -220,9 +221,7 @@ def _parallel_overlap_json(
 ) -> dict[str, object]:
     holder = overlap.holder
     return {
-        "issue": workboard.item_json_reference(holder, storage)
-        if isinstance(holder, int)
-        else None,
+        "issue": items.item_json_reference(holder, storage) if isinstance(holder, int) else None,
         "lane": holder if isinstance(holder, str) else None,
         "claim_id": overlap.claim_id,
         "paths": list(overlap.paths),
@@ -234,7 +233,7 @@ def _parallel_json(parallel: workboard.ParallelSet, storage: body.Storage) -> di
         "first_scope_unknown": parallel.first_scope_unknown,
         "candidates": [
             {
-                "number": workboard.item_json_reference(candidate.number, storage),
+                "number": items.item_json_reference(candidate.number, storage),
                 "scope": list(candidate.scope),
                 "overlaps": [
                     _parallel_overlap_json(overlap, storage) for overlap in candidate.overlaps
@@ -293,7 +292,7 @@ def _audit_headline(finding: recurring_audit.Finding, storage: body.Storage, tru
     sentence = _AUDIT_SENTENCES[finding.reason].format(
         landings=finding.landings_since,
         days=finding.days_since,
-        issue="" if anchor is None else workboard.item_label(anchor.issue, storage),
+        issue="" if anchor is None else items.item_label(anchor.issue, storage),
         sha7="" if anchor is None else anchor.named[:7],
         label=finding.entry.label,
         phrase=recurring_audit.ANCHOR_PHRASE,
@@ -328,7 +327,7 @@ def _audits_json(
                 "anchor": (
                     None
                     if finding.anchor is None
-                    else workboard.item_json_reference(finding.anchor.issue, storage)
+                    else items.item_json_reference(finding.anchor.issue, storage)
                 ),
                 "sha": (
                     finding.anchor.named
@@ -347,7 +346,7 @@ def _audits_json(
 
 def _ahead_item_name(target: ahead_of_caller.ItemTarget, storage: body.Storage) -> str:
     if target.repository is None:
-        return workboard.item_argument(target.number, storage)
+        return items.item_argument(target.number, storage)
     return f"{target.repository.path}#{target.number}"
 
 
@@ -390,7 +389,7 @@ def _ahead_json(
             {
                 "path": judged.entry.path,
                 "item": (
-                    workboard.item_json_reference(judged.entry.item.number, storage)
+                    items.item_json_reference(judged.entry.item.number, storage)
                     if judged.entry.item.repository is None
                     else _ahead_item_name(judged.entry.item, storage)
                 ),
@@ -415,7 +414,7 @@ def _next_json(next_report: _NextReport, storage: body.Storage) -> None:
     payload: dict[str, object] = {
         "recovery": [
             {
-                "number": workboard.item_json_reference(recovery_item.number, storage),
+                "number": items.item_json_reference(recovery_item.number, storage),
                 "title": recovery_item.title,
                 "step": workboard.RECOVERY_STEP,
             }
@@ -423,7 +422,7 @@ def _next_json(next_report: _NextReport, storage: body.Storage) -> None:
         ],
         "skipped": [
             {
-                "number": workboard.item_json_reference(skipped_item.number, storage),
+                "number": items.item_json_reference(skipped_item.number, storage),
                 "reason": skipped_item.actionable_reason,
             }
             for skipped_item in next_report.skipped
@@ -434,7 +433,7 @@ def _next_json(next_report: _NextReport, storage: body.Storage) -> None:
         "ideas": _next_json_numbers(next_report.ideas, storage),
         "with_head": [
             {
-                "number": workboard.item_json_reference(number, storage),
+                "number": items.item_json_reference(number, storage),
                 "lines": list(line_indexes),
             }
             for number, line_indexes in next_report.with_head
@@ -465,7 +464,7 @@ def _next_action_lines(
         if hint is not None:
             lines.append(hint)
         return lines
-    container_label = workboard.item_label(action.container.number, storage)
+    container_label = items.item_label(action.container.number, storage)
     if isinstance(action, workboard.CutSliceAction):
         return [
             f"cut_slice {container_label}: {protocol.terminal_text(action.cut_title)}",
@@ -490,7 +489,7 @@ def _next(next_report: _NextReport, storage: body.Storage) -> None:
     if next_report.recovery:
         lines.append("RECOVERY")
         lines.extend(
-            f"{workboard.item_label(recovery_item.number, storage)}: {workboard.RECOVERY_STEP}"
+            f"{items.item_label(recovery_item.number, storage)}: {workboard.RECOVERY_STEP}"
             for recovery_item in next_report.recovery
         )
         lines.append("")
@@ -505,14 +504,14 @@ def _next(next_report: _NextReport, storage: body.Storage) -> None:
         lines.append(_scope_unknown_line(next_report.parallel, storage))
     lines.append(_close_line(next_report.close, storage))
     if next_report.waiting:
-        named = ", ".join(workboard.item_label(number, storage) for number in next_report.waiting)
+        named = ", ".join(items.item_label(number, storage) for number in next_report.waiting)
         lines.append(f"{workboard.WAITING_ON_OPERATOR}: {named}")
     if next_report.ideas:
-        named = ", ".join(workboard.item_label(number, storage) for number in next_report.ideas)
+        named = ", ".join(items.item_label(number, storage) for number in next_report.ideas)
         lines.append(f"ideas: {named}")
     if next_report.with_head:
         named = ", ".join(
-            f"{workboard.item_label(number, storage)} line {index}"
+            f"{items.item_label(number, storage)} line {index}"
             for number, line_indexes in next_report.with_head
             for index in line_indexes
         )
@@ -520,7 +519,7 @@ def _next(next_report: _NextReport, storage: body.Storage) -> None:
     lines.extend(_ahead_lines(next_report.ahead, storage))
     if next_report.skipped:
         skipped_lines = (
-            f"{workboard.item_label(skipped_item.number, storage)}: "
+            f"{items.item_label(skipped_item.number, storage)}: "
             f"{skipped_item.terminal_actionable_reason}"
             for skipped_item in next_report.skipped
         )

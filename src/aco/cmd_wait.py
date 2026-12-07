@@ -18,12 +18,12 @@ from . import (
     decide,
     expectations,
     forge,
+    items,
     protocol,
     report,
     repositories,
     terminal,
     usage,
-    workboard,
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
@@ -111,7 +111,7 @@ def _changed_lines(fresh: decide.FreshItem, named: Sequence[int]) -> tuple[Chang
 
 def _refuse_a_closed_item(fresh: decide.FreshItem) -> None:
     if fresh.state is not forge.ItemState.OPEN:
-        label = workboard.item_label(fresh.number, fresh.storage)
+        label = items.item_label(fresh.number, fresh.storage)
         raise ItemClosedError(f"{label} is closed; there is nothing to wait for")
 
 
@@ -122,7 +122,7 @@ def _emit_changed(
         lines = [{"index": line.index, "state": line.state} for line in changed]
         report.emit_json(True, _WaitReason.CHANGED, item=number, lines=lines)
         return
-    label = workboard.item_label(number, storage)
+    label = items.item_label(number, storage)
     for line in changed:
         terminal.say(f"CHANGED {label} line {line.index}: {line.state}")
 
@@ -224,7 +224,7 @@ def _emit_board_end_json(
     else `changed`; `lines` is carried when lines changed, and always with `changed`."""
     lines = {"lines": changed} if changed else {}
     if end.actionable_item is not None:
-        item = workboard.item_json_reference(end.actionable_item, storage)
+        item = items.item_json_reference(end.actionable_item, storage)
         report.emit_json(True, _WaitReason.ACTIONABLE, item=item, **lines, audits=end.audits_due)
     elif end.audits_due:
         report.emit_json(True, _WaitReason.AUDIT_DUE, **lines, audits=end.audits_due)
@@ -235,7 +235,7 @@ def _emit_board_end_json(
 def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json: bool) -> None:
     changed = [
         {
-            "item": workboard.item_json_reference(line.item, storage),
+            "item": items.item_json_reference(line.item, storage),
             "index": line.index,
             "state": line.state,
         }
@@ -247,10 +247,10 @@ def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json:
     for name in end.audits_due:
         terminal.say(f"AUDIT {name}")
     if end.actionable_item is not None:
-        terminal.say(f"ACTIONABLE {workboard.item_label(end.actionable_item, storage)}")
+        terminal.say(f"ACTIONABLE {items.item_label(end.actionable_item, storage)}")
     for line in end.changed:
         terminal.say(
-            f"CHANGED {workboard.item_label(line.item, storage)} line {line.index}: {line.state}"
+            f"CHANGED {items.item_label(line.item, storage)} line {line.index}: {line.state}"
         )
 
 

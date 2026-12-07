@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePosixPath
 
-from . import forge, github, protocol, workboard
+from . import forge, github, items, protocol
 
 LIST_PATH = ".aco/ahead-of-caller.toml"
 
@@ -71,7 +71,7 @@ def state_of(reference: forge.ItemReference) -> ItemState:
 def _item_target(item: str) -> ItemTarget:
     repository_text, separator, number_text = item.rpartition("#")
     if "/" not in repository_text:
-        return ItemTarget(None, workboard.parse_item_reference(item))
+        return ItemTarget(None, items.parse_item_reference(item))
     number = protocol.decimal_number_or_none(number_text)
     if not separator or number is None:
         raise protocol.ClaimError(f"{item!r} is not OWNER/REPO#n")

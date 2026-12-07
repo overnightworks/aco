@@ -11,7 +11,18 @@ from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from . import body, decide, item_handover, protocol, report, store, terminal, usage, workboard
+from . import (
+    body,
+    decide,
+    item_handover,
+    items,
+    protocol,
+    report,
+    store,
+    terminal,
+    usage,
+    workboard,
+)
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 _COMMAND = "handover"
@@ -50,7 +61,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
     parser.add_argument(
         "item",
         nargs="?",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         help="the item whose claim is taken over; give it or --branch",
     )
     parser.add_argument(
@@ -121,7 +132,7 @@ def _handed_over_claim(
     try:
         _hand_over_claim(context, holder, record)
     except protocol.ClaimError as error:
-        label = workboard.item_label(fresh.number, fresh.storage)
+        label = items.item_label(fresh.number, fresh.storage)
         raise protocol.ClaimUnavailableError(
             f"{label} records the handover, but the claim was not handed over: {error}; "
             "run the same command again"
@@ -181,7 +192,7 @@ def _take_over_item(
         afresh, number, command=_COMMAND, environment=os.environ, home=Path.home()
     ) as fresh:
         holder = _live_claim(afresh, protocol.IssueIdentity(number), None)
-        label = workboard.item_label(number, fresh.storage)
+        label = items.item_label(number, fresh.storage)
         existing = item_handover.parse_handover(fresh.located.data)
         record = _handover_record(existing, wanted)
         if holder.agent == wanted.to_agent:

@@ -17,11 +17,11 @@ from . import (
     expectation_grammar,
     forge,
     forge_records,
+    items,
     protocol,
     report,
     state_board,
     terminal,
-    workboard,
 )
 from .cmd_item_common import (
     ItemReason,
@@ -170,7 +170,7 @@ def _cmd_item_edit_body(parsed: argparse.Namespace, context: RunContext) -> int:
         replaced = _replace_whole_body(
             context, number, new_body, base=parsed.base, unless_idea=defects
         )
-        item_id = workboard.item_label(number, storage)
+        item_id = items.item_label(number, storage)
         _print_item_edit_result(item_id, number, replaced, as_json=as_json)
         return 0
     except _BodyInvalidError as error:
@@ -198,8 +198,8 @@ def _read_item_edit_body(number: int, storage: body.Storage, *, base: str | None
     read only when stdin carries one (`report.stdin_carries_a_body`) -- an idle
     socket, a terminal, `/dev/null` or a closed stdin refuses at once, naming the
     redirect, rather than hanging on a read or replacing the body with nothing."""
-    item_id = workboard.item_label(number, storage)
-    item_argument = workboard.item_argument(number, storage)
+    item_id = items.item_label(number, storage)
+    item_argument = items.item_argument(number, storage)
     if base is None:
         raise protocol.ClaimUnavailableError(
             f"item edit {item_id} needs --base <hash>; "
@@ -250,8 +250,8 @@ def _replace_whole_body(
     defects of a body with no aco block: under `github` the live item's own labels
     excuse them when it carries the idea label, else they refuse `body_invalid`."""
     storage = context.config.storage
-    item_id = workboard.item_label(number, storage)
-    item_argument = workboard.item_argument(number, storage)
+    item_id = items.item_label(number, storage)
+    item_argument = items.item_argument(number, storage)
     with decide.item_lock(context, number, environment=os.environ, home=Path.home()):
         if storage is body.Storage.STATE_REF:
             board = state_ref_board(context)
@@ -296,7 +296,7 @@ def _cmd_item_edit_restore(parsed: argparse.Namespace, context: RunContext) -> i
         _refuse_a_body_on_stdin(_RESTORE_COMMAND)
         restored = _restore_newest_revision(context, number)
         _print_item_edit_result(
-            workboard.item_label(number, storage), number, restored, as_json=as_json
+            items.item_label(number, storage), number, restored, as_json=as_json
         )
         return 0
     except forge.ForgeBodyCheckError as error:
@@ -313,7 +313,7 @@ def _restore_newest_revision(context: RunContext, number: int) -> _WholeBodyEdit
     no usable revision and one transferred after it: GitHub rewrote its references then,
     and the revision predates that."""
     storage = context.config.storage
-    item_id = workboard.item_label(number, storage)
+    item_id = items.item_label(number, storage)
     with decide.item_lock(context, number, environment=os.environ, home=Path.home()):
         client = context.forge_writer
         reference = board_read.item_or_refuse(client, number, command="item edit", storage=storage)
@@ -451,9 +451,7 @@ def _print_item_edit_field_result(
         fields = " ".join(
             f"{key}={protocol.terminal_text(value)}" for key, value in written.items()
         )
-        terminal.say(
-            f"{_narrow_edit_word(outcome)} {workboard.item_label(number, storage)} {fields}"
-        )
+        terminal.say(f"{_narrow_edit_word(outcome)} {items.item_label(number, storage)} {fields}")
 
 
 _ITEM_EDIT_KIND_COMMAND = "item edit --kind"
@@ -483,7 +481,7 @@ def _cmd_item_edit_kind(parsed: argparse.Namespace, context: RunContext) -> int:
                 (issue for issue in client.list_open_board_issues() if issue.number == number),
                 None,
             )
-        label = workboard.item_label(number, storage)
+        label = items.item_label(number, storage)
         if target is None:
             raise protocol.ClaimUnavailableError(f"{label} is not an open item")
         # The retype decides with the item and its children alone,
@@ -508,7 +506,7 @@ def _cmd_item_edit_kind(parsed: argparse.Namespace, context: RunContext) -> int:
 def _print_item_edit_kind_result(
     number: int, kind: body.ItemKind, storage: body.Storage, outcome: ItemReason, *, as_json: bool
 ) -> None:
-    label = workboard.item_label(number, storage)
+    label = items.item_label(number, storage)
     if as_json:
         report.emit_json(True, outcome, item=label, number=number, kind=kind.value)
     else:

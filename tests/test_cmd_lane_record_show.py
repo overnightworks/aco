@@ -35,7 +35,7 @@ from lane_record_runs_world import (
     record_stating,
 )
 
-from aco import lane_runs, protocol, store, workboard
+from aco import items, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -137,7 +137,7 @@ def test_a_claim_without_runs_shows_none_and_a_null_lane(
     assert json.loads(as_json[1]) == {
         "ok": True,
         "reason": "shown",
-        "item": workboard.parse_item_reference(lane_record_runs_world.item),
+        "item": items.parse_item_reference(lane_record_runs_world.item),
         "branch": lane_record_runs_world.claim().branch,
         "claim_id": lane_record_runs_world.claim().claim_id,
         "runs": [],
@@ -158,7 +158,7 @@ def test_one_run_that_ran_build_and_review_shows_its_record_and_the_lane_compute
     assert shown == {
         "ok": True,
         "reason": "shown",
-        "item": workboard.parse_item_reference(lane_record_runs_world.item),
+        "item": items.parse_item_reference(lane_record_runs_world.item),
         "branch": lane_record_runs_world.claim().branch,
         "claim_id": lane_record_runs_world.claim().claim_id,
         "runs": [

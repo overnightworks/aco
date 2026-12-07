@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from . import body, expectation_grammar, expectations, forge_records, protocol, workboard
+from . import body, expectation_grammar, expectations, forge_records, items, protocol
 from .card_rules import ASKED_BY
 
 
@@ -172,7 +172,7 @@ def row_json(row: Row) -> dict[str, object]:
 
 
 def row_text(row: Row, storage: body.Storage) -> str:
-    label = workboard.item_label(row.number, storage)
+    label = items.item_label(row.number, storage)
     title = protocol.terminal_text(row.title)
     header = f"{label} {row.progress.open}/{row.progress.total}: {title}"
     return "\n".join((header, *(_line_text(line) for line in row.lines)))

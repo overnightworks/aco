@@ -17,7 +17,7 @@ from lane_record_runs_world import (
     begin_arguments,
 )
 
-from aco import cli, usage, workboard
+from aco import cli, items, usage
 
 pytestmark = pytest.mark.integration
 
@@ -88,7 +88,7 @@ def test_every_json_success_of_an_issue_claim_names_its_item_and_branch(
 ) -> None:
     """Spec: LANREC-69, LANREC-84, LANREC-89."""
     world = lane_record_runs_world
-    item = workboard.parse_item_reference(world.item)
+    item = items.parse_item_reference(world.item)
 
     assert reported_branches(world, capsys) == [(item, world.claim().branch)] * 3
 

@@ -12,6 +12,7 @@ from pathlib import Path
 from . import (
     checkout,
     item_handover,
+    items,
     lane_record_file,
     lane_runs,
     protocol,
@@ -172,7 +173,7 @@ class _ItemAndFileAction(argparse.Action):
             namespace.item = None
             namespace.file = first
         else:
-            namespace.item = workboard.parse_item_reference(first)
+            namespace.item = items.parse_item_reference(first)
             namespace.file = values
 
 
@@ -187,7 +188,7 @@ def _add_item_argument(command: argparse.ArgumentParser) -> None:
     command.add_argument(
         "item",
         nargs="?",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         help="the claimed item; give it or --branch",
     )
     _add_branch_argument(command)
@@ -330,7 +331,7 @@ def _live_claim(parsed: argparse.Namespace, context: RunContext) -> _LiveClaim:
         claim,
         label,
         context.observation.runs.get(claim.claim_id),
-        workboard.item_labeller(storage),
+        items.item_labeller(storage),
     )
 
 

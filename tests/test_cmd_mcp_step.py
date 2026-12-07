@@ -16,7 +16,7 @@ from discovery_fixtures import BoardUnit
 from fail_once import fail_once
 from mcp_lines import STEP, call_line, result_text, serve_mcp, step_line
 
-from aco import body, forge, item_step, protocol, workboard
+from aco import body, forge, item_step, items, protocol, workboard
 
 TITLE = "Rotate the deploy key"
 _LABEL = workboard.NEEDS_OPERATOR_LABEL
@@ -339,7 +339,7 @@ def test_a_refused_target_is_a_tool_error_with_its_sentence_and_writes_nothing(
 @pytest.mark.parametrize(
     ("changes", "item_reference"),
     [
-        pytest.param({}, workboard.item_label(1, body.Storage.STATE_REF), id="item"),
+        pytest.param({}, items.item_label(1, body.Storage.STATE_REF), id="item"),
         pytest.param({"item": None, "title": TITLE}, "<item>", id="title"),
     ],
 )

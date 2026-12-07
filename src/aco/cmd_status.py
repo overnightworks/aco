@@ -13,6 +13,7 @@ from . import (
     claim_conflicts,
     claim_json,
     claim_overlap,
+    items,
     protocol,
     report,
     terminal,
@@ -151,7 +152,7 @@ def _status(
         if shared is not None:
             terminal.say(shared)
         return exit_code
-    subject = "repository" if issue is None else f"issue {workboard.item_label(issue, storage)}"
+    subject = "repository" if issue is None else f"issue {items.item_label(issue, storage)}"
     terminal.say(f"UNCLAIMED {subject}")
     return 0
 

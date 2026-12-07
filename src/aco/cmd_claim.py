@@ -238,7 +238,7 @@ def _out_of_order_check(
     return _SliceCheck(
         "warning" if out_of_order_reason is not None else "error",
         _OUT_OF_ORDER_CHECK,
-        f"higher-priority actionable item {workboard.item_label(highest.number, storage)} "
+        f"higher-priority actionable item {items.item_label(highest.number, storage)} "
         f"(score {highest.score}) is free: {highest.title}; "
         "use --out-of-order REASON to proceed",
         issue=highest.number,
@@ -259,7 +259,7 @@ def _blocked_check(
     return _SliceCheck(
         "warning" if out_of_order_reason is not None else "error",
         _BLOCKED_CHECK,
-        f"{workboard.item_label(item.number, storage)} is blocked by {blockers} (open); "
+        f"{items.item_label(item.number, storage)} is blocked by {blockers} (open); "
         "pass --out-of-order REASON to claim it anyway",
         issue=item.number,
     )
@@ -273,14 +273,14 @@ def _parent_checks(
     if match is None:
         return None
     slice_number, parent_item = match
-    if workboard.names_no_item(parent_item, storage):
+    if items.names_no_item(parent_item, storage):
         return None
     parent = client.parent_issue(issue)
     if parent is not None and parent.reference == forge_records.IssueReference(
         repository, parent_item
     ):
         return None
-    parent_label = workboard.item_label(parent_item, storage)
+    parent_label = items.item_label(parent_item, storage)
     return _SliceCheck(
         "warning",
         "missing-parent",
@@ -322,7 +322,7 @@ def _body_checks(item: workboard.BoardItem, storage: body.Storage) -> tuple[_Sli
             _SliceCheck(
                 "error",
                 "body-incomplete",
-                f"{workboard.item_label(item.number, storage)} body incomplete: {missing}",
+                f"{items.item_label(item.number, storage)} body incomplete: {missing}",
                 issue=item.number,
             )
         )
@@ -351,7 +351,7 @@ def _slice_rule_checks(
     out_of_order = _out_of_order_check(projected, issue, out_of_order_reason, storage)
     if out_of_order is not None:
         checks.append(out_of_order)
-    label = workboard.item_label(issue, storage)
+    label = items.item_label(issue, storage)
     item = next((item for item in projected.items if item.number == issue), None)
     if item is not None and item.kind is body.ItemKind.CONTAINER:
         checks.append(
@@ -517,7 +517,7 @@ def _read_item_body(
     if parsed.read_state is body.BodyReadState.MALFORMED:
         defect = parsed.contract.defects[0]
         raise _ClaimBodyInvalidError(
-            f"{workboard.item_label(number, storage)} {body.body_defect_text(defect)}"
+            f"{items.item_label(number, storage)} {body.body_defect_text(defect)}"
         )
     return parsed
 
@@ -913,7 +913,7 @@ def print_claim_checks(plan: _ClaimPlan, *, as_json: bool) -> None:
         and isinstance(identity, protocol.IssueIdentity)
         and not any(check.check in _DOWNGRADABLE_CHECKS for check in plan.checks)
     ):
-        label = workboard.item_label(identity.issue, plan.storage)
+        label = items.item_label(identity.issue, plan.storage)
         terminal.note(
             f"hint: --out-of-order was not needed for {label}: nothing free ranks above it "
             "and nothing blocks it; aco refuses a start that needs one",

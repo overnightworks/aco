@@ -191,7 +191,7 @@ def test_an_adopted_orphan_is_not_counted_twice(
     """Spec: CUT-45"""
     orphan = 905
     fake = _forge(MINIMAL_BLOCK_TOML + _rows(3), ())
-    parent_line = body.parent_line(workboard.item_label(CONTAINER, workboard.Storage.GITHUB))
+    parent_line = body.parent_line(items.item_label(CONTAINER, workboard.Storage.GITHUB))
     fake.board_issues = (
         *fake.board_issues,
         forge_records.Issue(

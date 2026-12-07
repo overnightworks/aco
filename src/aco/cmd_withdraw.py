@@ -9,7 +9,7 @@ from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from . import body, decide, expectations, protocol, report, terminal, usage, workboard
+from . import body, decide, expectations, items, protocol, report, terminal, usage
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -20,7 +20,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
     )
     parser.add_argument(
         "item",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         help="the item whose expectation line or step is withdrawn",
     )
     form = parser.add_mutually_exclusive_group(required=True)
@@ -117,7 +117,7 @@ def _emit_withdrawn(
         return
     noun = "line" if len(indexes) == 1 else "lines"
     terminal.say(
-        f"WITHDRAWN {workboard.item_label(committed.number, storage)} {noun} "
+        f"WITHDRAWN {items.item_label(committed.number, storage)} {noun} "
         f"{', '.join(map(str, indexes))}; {committed.open_remaining} line(s) still open"
     )
 
@@ -169,7 +169,7 @@ def _emit_step_withdrawn(
             **note,
         )
         return
-    terminal.say(f"WITHDRAWN {workboard.item_label(number, storage)} step")
+    terminal.say(f"WITHDRAWN {items.item_label(number, storage)} step")
 
 
 def _withdraw_step(parsed: argparse.Namespace, context: RunContext) -> int:

@@ -14,6 +14,7 @@ from . import (
     forge,
     forge_records,
     github,
+    items,
     protocol,
     recurring_audit,
     state_history,
@@ -131,7 +132,7 @@ def missing_item_refusal(number: int, client: forge.ForgeReader, storage: body.S
     than typing it out again. The repository slot is the canonical remote's
     own path: `owner/repo` on a forge host, the bare remote's local path
     for a forge-less remote under `state-ref` (PIN-28)."""
-    return f"{workboard.item_label(number, storage)} does not exist in {client.repository.path}"
+    return f"{items.item_label(number, storage)} does not exist in {client.repository.path}"
 
 
 @dataclass(frozen=True)
@@ -415,9 +416,7 @@ def item_or_refuse(
     keeps the forge's own `#n`."""
     reference = client.item_reference(number)
     if reference.state is forge.ItemState.MISSING:
-        raise protocol.ClaimUnavailableError(
-            f"{workboard.item_label(number, storage)} does not exist"
-        )
+        raise protocol.ClaimUnavailableError(f"{items.item_label(number, storage)} does not exist")
     if reference.is_landing:
         raise protocol.ClaimUnavailableError(pull_request_sentence(number, command=command))
     return reference

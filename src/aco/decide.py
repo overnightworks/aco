@@ -27,6 +27,7 @@ from . import (
     item_said_twice,
     item_step,
     item_wait,
+    items,
     protocol,
     recordings,
     repositories,
@@ -126,7 +127,7 @@ def fresh_item(context: RunContext, number: int, *, command: str) -> FreshItem:
     try:
         reference = board_read.item_or_refuse(client, number, command=command, storage=storage)
         current_body = reference.body or ""
-        located = workboard.located_block_or_refuse(
+        located = items.located_block_or_refuse(
             number, current_body, command=command, storage=storage
         )
     except forge.ForgeError:
@@ -507,7 +508,7 @@ def withdraw_step(context: RunContext, fresh: FreshItem, reason: str) -> StepWit
     wait = item_wait.parse_wait(fresh.located.data)
     if not item_wait.waits_on_operator(wait):
         raise NoStepError(
-            f"{workboard.item_label(fresh.number, fresh.storage)} waits on no step of the operator"
+            f"{items.item_label(fresh.number, fresh.storage)} waits on no step of the operator"
         )
     now = item_step.withdrawn_now(wait.step, context.today(), reason)
     withdrawn = {**_without_step(fresh), "now": now}

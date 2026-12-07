@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import cast
 
-from . import board_link, board_read, protocol, report, terminal, workboard
+from . import board_link, board_read, items, protocol, report, terminal, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -175,7 +175,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "item",
         nargs="?",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         help="with --url, an item, as aco-xxxxxx, #n, or the bare number n",
     )
     parser.add_argument(

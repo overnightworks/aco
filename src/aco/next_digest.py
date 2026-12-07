@@ -13,6 +13,7 @@ from . import (
     cmd_land_checks,
     forge_records,
     github,
+    items,
     lane_record,
     lane_runs,
     protocol,
@@ -177,7 +178,7 @@ def digest_lines(digest: Digest, storage: body.Storage) -> list[str]:
         where = "detached" if entry.branch is None else f"on {protocol.terminal_text(entry.branch)}"
         lines.append(f"unclaimed worktree {protocol.terminal_text(str(entry.path))} {where}")
     if digest.untyped:
-        named = ", ".join(workboard.item_label(number, storage) for number in digest.untyped)
+        named = ", ".join(items.item_label(number, storage) for number in digest.untyped)
         lines.append(
             f"untyped: {len(digest.untyped)} open work item(s) name no caller kind: {named}"
         )

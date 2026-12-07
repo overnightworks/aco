@@ -34,7 +34,7 @@ from board_fixtures import (
 )
 from option_cards import open_option_entry
 
-from aco import body, checkout, cmd_board, expectations, forge_records, protocol, workboard
+from aco import body, checkout, cmd_board, expectations, forge_records, items, protocol, workboard
 from aco.body import (
     BLOCK_FENCE_INFO,
     BodyReadState,
@@ -1026,7 +1026,7 @@ def test_board_shows_a_container_child_blocked_by_another_open_issue() -> None:
     ("storage", "blocker_label"),
     [
         pytest.param(Storage.GITHUB, "#9", id="github"),
-        pytest.param(Storage.STATE_REF, workboard.item_label(9, Storage.STATE_REF), id="state-ref"),
+        pytest.param(Storage.STATE_REF, items.item_label(9, Storage.STATE_REF), id="state-ref"),
     ],
 )
 def test_a_blocked_items_reason_names_the_blocker_by_the_id_under_the_pin(
@@ -2818,7 +2818,7 @@ def test_a_trunk_trailer_past_the_digit_bound_is_a_classification_defect(value: 
     ["#" + "7" * protocol.MAXIMUM_ISSUE_NUMBER_DIGITS, "7" * protocol.MAXIMUM_ISSUE_NUMBER_DIGITS],
 )
 def test_parse_item_reference_accepts_a_number_at_the_digit_bound(value: str) -> None:
-    assert workboard.parse_item_reference(value) == int("7" * protocol.MAXIMUM_ISSUE_NUMBER_DIGITS)
+    assert items.parse_item_reference(value) == int("7" * protocol.MAXIMUM_ISSUE_NUMBER_DIGITS)
 
 
 def test_body_defect_text_is_the_shared_renderer() -> None:
@@ -2849,7 +2849,7 @@ def test_parse_item_reference_accepts_every_reference_syntax(value: str, number:
     `aco-xxxxxx` (hex-decoded), `#n`, and the bare number `n` are all one
     item reference -- the one grammar every CLI argparse slot that means an
     item shares with a trunk commit's `Work-Item:` trailer value."""
-    assert workboard.parse_item_reference(value) == number
+    assert items.parse_item_reference(value) == number
 
 
 @pytest.mark.parametrize("value", ["foo", "aco-xyz", "#"])
@@ -2857,7 +2857,7 @@ def test_parse_item_reference_refuses_anything_else(value: str) -> None:
     """Anything that is none of the three forms refuses
     by name rather than guessing."""
     with pytest.raises(protocol.ClaimUnavailableError, match="is not an item reference"):
-        workboard.parse_item_reference(value)
+        items.parse_item_reference(value)
 
 
 def test_trunk_commit_classification_reads_a_single_work_item_trailer() -> None:
@@ -2990,7 +2990,7 @@ def test_cuttable_rows_preserves_validated_order_and_raw_text_with_canonical_sco
         MINIMAL_BLOCK_TOML + '[[slice]]\nindex = 7\ntitle = " Later "\nscope = ["z", "a"]\n'
         'done_when = " Proven "\n[[slice]]\nindex = 2\ntitle = "Earlier"\n'
     )
-    located = workboard.located_block_or_refuse(121, raw, command="cut")
+    located = items.located_block_or_refuse(121, raw, command="cut")
 
     assert cuttable_rows(located) == (
         SliceRow(7, " Later ", ("a", "z"), " Proven "),
