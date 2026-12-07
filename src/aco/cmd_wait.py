@@ -367,9 +367,9 @@ def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], No
         messages = _waiting_mail(directory)
     if parsed.json:
         report.emit_json(True, _WaitReason.PEER, messages=_mail_json(messages))
-        return
-    for mail in messages:
-        terminal.say(_peer_line(mail))
+    else:
+        for mail in messages:
+            terminal.say(_peer_line(mail))
 
 
 def _wait(
