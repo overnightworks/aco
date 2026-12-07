@@ -88,7 +88,7 @@ class TestTheAddress:
         mailbox: str,
         other: str,
     ) -> None:
-        """Spec: PEER-02, PEER-03 -- a set `ACO_AGENT` is the address, else the main checkout's label."""
+        """Spec: PEER-02, PEER-03 -- a set `ACO_AGENT` is the address, else the checkout's label."""
         deliver_peer_message(peer_message(mailbox, "for this session"))
         other_directory = deliver_peer_message(peer_message(other, "for the other address"))
         as_head_of(monkeypatch, heads.alpha, agent=agent)
@@ -212,8 +212,8 @@ class TestSending:
         flags: list[str],
         printed: str,
     ) -> None:
-        """Spec: PEER-11, PEER-13, PEER-14, PEER-17, PEER-19 -- the sender is the sender's address, the
-        message shows once, and the second read finds the mailbox empty."""
+        """Spec: PEER-11, PEER-13, PEER-14, PEER-17, PEER-19 -- the sender is the sender's address,
+        the message shows once, and the second read finds the mailbox empty."""
         as_head_of(monkeypatch, heads.alpha)
         sent = run_cli(["peer", "send", BETA, *flags], capsys, stdin="Hallo\nzweite Zeile\n")
         as_head_of(monkeypatch, heads.beta)
@@ -258,7 +258,7 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-17, PEER-18 -- an empty mailbox prints its address, and `messages` is empty."""
+        """Spec: PEER-17, PEER-18 -- an empty mailbox prints its address; `messages` is empty."""
         as_head_of(monkeypatch, heads.alpha)
         text = run_cli(["peer", "read"], capsys)
         _result, payload = run_json(["peer", "read"], capsys)
@@ -314,7 +314,7 @@ class TestSending:
         reason: str,
         sentence: str,
     ) -> None:
-        """Spec: PEER-08, PEER-09, PEER-10 -- a label must be one the scan found, a name must not be a short name."""
+        """Spec: PEER-08, PEER-09, PEER-10 -- a label is one the scan found, never a short name."""
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", target], capsys, stdin="hello")
