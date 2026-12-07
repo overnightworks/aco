@@ -14,7 +14,7 @@ Decided by the head.
 | a target that is no head | PEER-08, PEER-09, PEER-10 | — | PEER-23 |
 | 64 unread messages in the target's mailbox | PEER-12 | — | PEER-23 |
 | a message sent | PEER-11, PEER-13, PEER-16 | — | PEER-14 |
-| messages waiting | — | PEER-17, PEER-19 | PEER-18 |
+| messages waiting | — | PEER-17, PEER-19, PEER-24 | PEER-18 |
 | no message waiting | — | PEER-17 | PEER-18 |
 | an entry of the mailbox that is no message | — | PEER-22 | PEER-23 |
 | a mailbox that cannot be listed or removed from, messages that cannot be printed | PEER-15 | PEER-15, PEER-19, PEER-20, PEER-21 | PEER-23 |
@@ -35,13 +35,14 @@ Decided by the head.
 - PEER-14: `send --json` prints `reason: "sent"`, `"id": "<id>"` and `"to": "<address>"`.
 - PEER-15: A mailbox that cannot be written or listed refuses `cannot use the mailbox at <path>: <detail>`, `reason: "unavailable"`, and writes nothing.
 - PEER-16: A record is a JSON object with `version` `1`, `id`, `from`, `to`, `sent_at` and `body`; `<id>` is thirteen digits of epoch milliseconds, `-` and eight hex characters.
-- PEER-17: `read` prints per message in id order `PEER <id> from <from> at <sent_at>` and the body, each line indented two spaces, each display control but the line feed shown as its escape (NEXT-37), line breaks and TAB as is; none prints `NO PEER MESSAGES for <address>`.
+- PEER-17: `read` prints per message in id order `PEER <id> from <from> at <sent_at>` and the body as PEER-24 shows it; none prints `NO PEER MESSAGES for <address>`.
 - PEER-18: `read --json` prints `reason: "read"` and `"messages": [{"id", "from", "sent_at", "body"}, …]`, `[]` when none (see E-PEER-03).
 - PEER-19: `read` prints, then removes; a mailbox that does not allow removal refuses `cannot use the mailbox at <path>: it is not writable`, `reason: "unavailable"`, before printing, and the message stays.
 - PEER-20: A print or flush that fails removes nothing: `cannot print the messages: <detail>; none was removed`, `reason: "unavailable"`.
 - PEER-21: A removal that fails after printing prints `WARNING: <id> stays in the mailbox and shows again on the next read: <detail>` to stderr per message; the exit stays `0`.
 - PEER-22: A non-record entry refuses `<path> is no peer message: <detail>; remove it by hand`, `reason: "unreadable_message"`, before printing or removing; `.incoming-` files are no entries (see E-PEER-04).
 - PEER-23: `--json` on a refusal prints the envelope with the `reason` named above and the sentence as `message`, exit `2`.
+- PEER-24: A body prints with each line indented two spaces and each display control but line breaks and TAB shown as its escape (NEXT-37).
 
 ## Never
 
