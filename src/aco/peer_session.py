@@ -48,16 +48,19 @@ def session_address(discover: Callable[[], repositories.Discovery]) -> str:
     if agent_identity.session_agent() is None:
         raise NoAddressError
     holding = repositories.repository_holding(discover(), Path.cwd())
-    if holding is None or not _stands_in_main_checkout(holding):
+    if holding is None or not _stands_in_checkout_itself(holding):
         raise NoAddressError
     return holding.label
 
 
-def _stands_in_main_checkout(repository: repositories.Repository) -> bool:
+def _stands_in_checkout_itself(repository: repositories.Repository) -> bool:
     """Whether the working directory belongs to the checkout itself, not to a worktree nested
-    below it."""
-    toplevel = checkout.git_output(["rev-parse", "--show-toplevel"], directory=Path.cwd())
-    return Path(toplevel).resolve() == repository.directory.resolve()
+    below it nor to a git directory."""
+    try:
+        resolved = checkout.resolve_path_checkout(Path.cwd())
+    except protocol.ClaimError:
+        return False
+    return resolved is not None and resolved.toplevel.resolve() == repository.directory.resolve()
 
 
 def watched_address(discover: Callable[[], repositories.Discovery]) -> str | None:

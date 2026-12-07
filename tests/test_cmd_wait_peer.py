@@ -436,7 +436,7 @@ class TestWaitingOnTheMailboxAlone:
         heads: Heads,
         arguments: list[str],
     ) -> None:
-        """Spec: WAIT-39, WAIT-46 -- no wait removes or changes a message."""
+        """Spec: WAIT-35, WAIT-39, WAIT-46 -- no wait removes or changes a message."""
         mailbox = deliver_peer_message(peer_message(ALPHA))
         before = snapshot(mailbox)
         as_session(monkeypatch, heads.alpha)

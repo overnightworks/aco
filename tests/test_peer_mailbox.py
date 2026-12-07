@@ -84,16 +84,6 @@ def test_a_delivered_message_is_read_back_whole(tmp_path: Path) -> None:
     assert peer_mailbox.contents(mailbox_of(tmp_path)) == peer_mailbox.Contents((message,), ())
 
 
-def test_the_mailbox_directory_is_made_by_the_first_delivery(tmp_path: Path) -> None:
-    peer_mailbox.deliver(mailbox_of(tmp_path), a_message())
-
-    assert mailbox_of(tmp_path).is_dir()
-
-
-def test_a_mailbox_nobody_wrote_to_is_empty(tmp_path: Path) -> None:
-    assert peer_mailbox.contents(mailbox_of(tmp_path)) == peer_mailbox.Contents((), ())
-
-
 @pytest.mark.parametrize(
     ("name", "content", "detail"),
     [

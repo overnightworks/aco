@@ -145,6 +145,13 @@ class TestTheAddress:
                 "has no peer address",
                 id="a-worktree-nested-in-the-main-checkout",
             ),
+            pytest.param(
+                {CLAUDE_SESSION: "s"},
+                "git",
+                "no_address",
+                "has no peer address",
+                id="the-git-directory-of-the-main-checkout",
+            ),
             pytest.param({}, "alpha", "no_address", "has no peer address", id="no-identity"),
             pytest.param(
                 {"ACO_AGENT": "probe agy"},
@@ -181,6 +188,7 @@ class TestTheAddress:
         for name, value in environment.items():
             monkeypatch.setenv(name, value)
         places = {"root": heads.alpha.parent, "lane": lane, "nested": nested, "alpha": heads.alpha}
+        places["git"] = heads.alpha / ".git"
         monkeypatch.chdir(places[place])
 
         result, payload = run_json(["peer", "read"], capsys)
