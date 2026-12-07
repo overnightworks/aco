@@ -1,8 +1,0 @@
-claim_id = "4dffebee68414154ba30b89c4e419769"
-agent = "antigravity-e7a98c23"
-role = "builder"
-base = "2ed37e0717a89c09a08d0d8a6a3c9d0a71f00193"
-branch = "antigravity-e7a98c23/issue-1450-clear-prod-ccn-size"
-scope = ["quality/baseline.toml", "src/aco/cmd_claim.py", "src/aco/cmd_cut.py", "src/aco/cmd_release.py"]
-opened_commit = "43802c100765b060a386d3e6087cb9148c0567f4"
-whole_reason = "One pure internal decomposition of the three remaining non-workboard production command modules and their cleared baseline entries."
