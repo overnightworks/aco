@@ -26,6 +26,7 @@ from . import (
     state_board,
     store,
     terminal,
+    trunk_history,
     workboard,
 )
 from .session import RunContext
@@ -203,18 +204,18 @@ def _verify_merged_release(
             f"pull request #{detail.number} merged into {detail.target_branch!r}, "
             f"not the default branch {default_branch!r}"
         )
-    landings = checkout.trunk_landings(
+    landings = trunk_history.trunk_landings(
         context.fetched_default_branch_ref(),
         board_read.TRUNK_LANDING_DEPTH,
         directory=context.toplevel,
     )
-    checkout.verify_landing_authority(
+    trunk_history.verify_landing_authority(
         identity, landings, detail.number, detail.merge_commit, context.config.storage
     )
     return _VerifiedMerge(
         landed_head=detail.head_sha,
         source_branch=detail.source_branch,
-        trunk_since_landing=checkout.trunk_since(landings, detail.merge_commit),
+        trunk_since_landing=trunk_history.trunk_since(landings, detail.merge_commit),
         merge_commit=detail.merge_commit,
     )
 
@@ -567,7 +568,7 @@ def _cmd_release_landed(
     release_branch: str | None,
 ) -> ReleaseEnding:
     """`release --merged <sha|empty>` under `storage = "state-ref"` (LAND-47/LAND-52): the trunk
-    walk (`checkout.trunk_landings`) names, or verifies, the landing commit; one
+    walk (`trunk_history.trunk_landings`) names, or verifies, the landing commit; one
     `protocol.LandingIntent` then closes the item and releases the claim in one commit, one CAS
     -- `run`'s own `ReleaseIntent` path never runs for this storage pin's `--merged`. With no
     live claim left to release (REL-47) it writes nothing and only cleans up, and a claim the
@@ -579,10 +580,10 @@ def _cmd_release_landed(
             "an issue-less lane has no item to close"
         )
     trunk_ref = context.trunk_ref
-    landings = checkout.trunk_landings(
+    landings = trunk_history.trunk_landings(
         trunk_ref, board_read.TRUNK_LANDING_DEPTH, directory=context.toplevel
     )
-    commit = checkout.landed_commit(
+    commit = trunk_history.landed_commit(
         landings, identity.issue, cast(str, parsed.merged), context.config.storage
     )
     # `storage` is already proven `state-ref` by `release_transition`, so
@@ -611,7 +612,7 @@ def _cmd_release_landed(
         selected,
         landing_label,
         selected.branch if parsed.branch is None else parsed.branch,
-        checkout.trunk_since(landings, commit),
+        trunk_history.trunk_since(landings, commit),
         storage,
     )
     write = client.prepare_landing(identity.issue)

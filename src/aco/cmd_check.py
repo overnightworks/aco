@@ -8,7 +8,6 @@ from typing import Literal, NamedTuple, cast
 from . import (
     board_read,
     body,
-    checkout,
     forge,
     forge_records,
     items,
@@ -16,6 +15,7 @@ from . import (
     protocol,
     report,
     terminal,
+    trunk_history,
     workboard,
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
@@ -374,7 +374,7 @@ def _trailer_number_past_the_id_space(
 
 
 def _trunk_commit_outcome(
-    sha: str, landing: checkout.TrunkLanding | None, storage: body.Storage
+    sha: str, landing: trunk_history.TrunkLanding | None, storage: body.Storage
 ) -> _CheckOutcome:
     """`sha`'s own answer (LAND-48): the same three answers
     `check <pr>` reads from a pull request body's classification
@@ -383,7 +383,7 @@ def _trunk_commit_outcome(
     holds no such commit at all."""
     if landing is None:
         return _refused_trunk_commit(
-            sha, checkout.SHA_NOT_ON_TRUNK_DEFECT, _CheckReason.NOT_ON_TRUNK
+            sha, trunk_history.SHA_NOT_ON_TRUNK_DEFECT, _CheckReason.NOT_ON_TRUNK
         )
     classification = landing.classification
     if classification is None:
@@ -417,7 +417,7 @@ def _check_trunk_commit(parsed: argparse.Namespace, context: RunContext) -> int:
     `storage = "state-ref"` (LAND-47/LAND-52), reused rather than re-derived
     here. Needs no forge at all: a trunk commit's trailer is local history."""
     sha = cast(str, parsed.number)
-    landings = checkout.trunk_landings(
+    landings = trunk_history.trunk_landings(
         context.trunk_ref, board_read.TRUNK_LANDING_DEPTH, directory=context.toplevel
     )
     landing = next((entry for entry in landings if entry.sha == sha), None)

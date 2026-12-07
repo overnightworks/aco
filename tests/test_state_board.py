@@ -2979,7 +2979,7 @@ class TestCliStateRefForge:
     ) -> None:
         """LAND-01, LAND-42: The trunk-derived landed set applies under
         `storage = state-ref` exactly as under GitHub --
-        `checkout.trunk_landings` reads the real `main` history independent
+        `trunk_history.trunk_landings` reads the real `main` history independent
         of which forge names the item, so a trailer-carrying commit lands a
         state-ref item with no merged pull request in the picture at all."""
         item_id = "aco-000005"
@@ -3008,7 +3008,7 @@ class TestCliStateRefForge:
     ) -> None:
         """LAND-44, LAND-54: Two trailer-carrying trunk commits each land
         their own item under `storage = state-ref` -- `board --json`'s
-        `landings` array reads `checkout.trunk_landings` directly, one row
+        `landings` array reads `trunk_history.trunk_landings` directly, one row
         per item with its own sha and no `pull_request`, independent of any
         pull-request listing this storage can never perform."""
         first_id, second_id = "aco-000005", "aco-000006"

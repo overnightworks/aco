@@ -33,14 +33,14 @@ from cli_fixtures import (
     stub_one_git_call,
 )
 
-from aco import agent_identity, checkout, process, store, workboard
+from aco import agent_identity, checkout, process, store, trunk_history, workboard
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
 
 pytestmark = pytest.mark.integration
 
 _LIVE_VERSIONED_PATHS = checkout.versioned_paths
-_LIVE_TRUNK_LANDINGS = checkout.trunk_landings
+_LIVE_TRUNK_LANDINGS = trunk_history.trunk_landings
 
 
 @pytest.mark.parametrize(
@@ -1029,10 +1029,10 @@ def test_file_at_revision_refuses_a_file_git_cannot_read(
 
 def _fake_trunk_log_record(*fields: str) -> str:
     """One fake `git log -z` trunk-landing record: `fields` joined by
-    `checkout.TRUNK_LANDING_FIELD_SEPARATOR`, terminated by that same
+    `trunk_history.TRUNK_LANDING_FIELD_SEPARATOR`, terminated by that same
     separator -- real `git log -z` framing, where the record terminator and
     the field separator are the same NUL byte."""
-    separator = checkout.TRUNK_LANDING_FIELD_SEPARATOR
+    separator = trunk_history.TRUNK_LANDING_FIELD_SEPARATOR
     return separator.join(fields) + separator
 
 
@@ -1046,12 +1046,12 @@ def test_trunk_landings_walk_the_trunk_ref_they_are_given_not_the_work_branch(
             "sha1", "2026-08-29T00:00:00+00:00", "", "", ""
         ) + _fake_trunk_log_record("sha2", "2026-08-30T00:00:00Z", "#10", "", "")
 
-    monkeypatch.setattr(checkout, "git_output", git_output)
+    monkeypatch.setattr(trunk_history, "git_output", git_output)
     landings = _LIVE_TRUNK_LANDINGS("refs/remotes/hub/main", 20, directory=tmp_path)
 
     assert landings == (
-        checkout.TrunkLanding("sha1", datetime(2026, 8, 29, tzinfo=UTC), None, ()),
-        checkout.TrunkLanding(
+        trunk_history.TrunkLanding("sha1", datetime(2026, 8, 29, tzinfo=UTC), None, ()),
+        trunk_history.TrunkLanding(
             "sha2",
             datetime(2026, 8, 30, tzinfo=UTC),
             workboard.TrunkWorkItemClassification((10,)),
@@ -1186,7 +1186,7 @@ def test_resolve_checkout_reads_an_unborn_branch_as_no_commit(tmp_path: Path) ->
 def test_trunk_landings_is_empty_when_trunk_has_no_first_parent_landings(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(checkout, "git_output", lambda _arguments, **_kwargs: "")
+    monkeypatch.setattr(trunk_history, "git_output", lambda _arguments, **_kwargs: "")
     assert _LIVE_TRUNK_LANDINGS("refs/remotes/origin/main", 20, directory=tmp_path) == ()
 
 
@@ -1205,7 +1205,7 @@ def test_trunk_landings_fails_loud_on_a_malformed_commit_timestamp(
     ruling age; both fail loud with the same diagnostic."""
 
     monkeypatch.setattr(
-        checkout,
+        trunk_history,
         "git_output",
         lambda _arguments, **_kwargs: _fake_trunk_log_record("sha1", raw_commit_time, "", "", ""),
     )
@@ -1222,7 +1222,7 @@ def test_trunk_landings_fails_loud_on_a_log_stream_that_is_not_nul_framed_record
     the fake) misbehaving, not a shape this reads silently."""
 
     monkeypatch.setattr(
-        checkout, "git_output", lambda _arguments, **_kwargs: "sha1\x00not-nul-terminated"
+        trunk_history, "git_output", lambda _arguments, **_kwargs: "sha1\x00not-nul-terminated"
     )
     with pytest.raises(ClaimError, match="git returned a malformed trunk landing log"):
         _LIVE_TRUNK_LANDINGS("refs/remotes/origin/main", 20, directory=tmp_path)
@@ -1272,7 +1272,7 @@ def test_trunk_landings_classifies_a_control_byte_inside_a_trailer_value_as_one_
     real_git(repo, "commit", "-q", "-m", "change", "-m", f"Work-Item: {value}")
     _push_to_hub(repo)
 
-    [landing] = checkout.trunk_landings("refs/remotes/hub/main", 20, directory=repo)
+    [landing] = trunk_history.trunk_landings("refs/remotes/hub/main", 20, directory=repo)
 
     assert landing.classification == workboard.ClassificationDefect(
         f"carries `Work-Item: {value}`; a trunk trailer names #n, aco-xxxxxx, or the bare number n"
@@ -1351,7 +1351,7 @@ def test_trunk_landings_classify_merge_squash_and_rebase_commits_from_their_trai
     repo = _trunk_history_repository(tmp_path)
     trunk = "refs/remotes/hub/main"
 
-    landings = checkout.trunk_landings(trunk, 20, directory=repo)
+    landings = trunk_history.trunk_landings(trunk, 20, directory=repo)
 
     assert [landing.classification for landing in landings] == [
         None,  # the plain initial commit
@@ -1364,7 +1364,7 @@ def test_trunk_landings_classify_merge_squash_and_rebase_commits_from_their_trai
     assert side_sha not in {landing.sha for landing in landings}  # proof 3
 
     # `depth` bounds the walk to the most recent commits, oldest of those first.
-    walked = checkout.trunk_landings(trunk, 2, directory=repo)
+    walked = trunk_history.trunk_landings(trunk, 2, directory=repo)
     assert [landing.classification for landing in walked] == [
         workboard.NoItemClassification(workboard.NoItemKind.DOCS),
         None,

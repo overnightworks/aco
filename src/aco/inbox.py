@@ -26,7 +26,6 @@ from typing import cast
 from . import (
     board_read,
     body,
-    checkout,
     expectations,
     forge,
     forge_records,
@@ -42,6 +41,7 @@ from . import (
     rulings,
     session,
     store,
+    trunk_history,
     workboard,
 )
 from .progress import Progress, ProgressUnavailable
@@ -287,7 +287,7 @@ def _progress(
     """The progress view of `listed`, whose landed items the trunk's trailers
     name; a failed trunk read leaves it unknown."""
     try:
-        landings = checkout.trunk_landings(
+        landings = trunk_history.trunk_landings(
             context.trunk_ref, board_read.TRUNK_LANDING_DEPTH, directory=context.toplevel
         )
     except protocol.ClaimError as error:

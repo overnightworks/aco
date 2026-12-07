@@ -121,6 +121,7 @@ from aco import (
     session,
     state_board,
     store,
+    trunk_history,
     workboard,
 )
 from aco import cli as issue_claim
@@ -138,12 +139,12 @@ pytestmark = pytest.mark.integration
 GitHubForge = github.GitHubForge
 
 # Captured before the autouse `_stub_trunk` fixture (below) ever
-# monkeypatches `checkout.trunk_landings` to `()`: the atomic-landing tests
+# monkeypatches `trunk_history.trunk_landings` to `()`: the atomic-landing tests
 # need the real first-parent walk against a real repository,
 # the same way `test_checkout.py`'s own `_LIVE_TRUNK_LANDINGS` does. A test
 # on a real repository (`_stand_in_with_the_live_trunk`) resolves and fetches
 # its trunk for real as well.
-_LIVE_TRUNK_LANDINGS = checkout.trunk_landings
+_LIVE_TRUNK_LANDINGS = trunk_history.trunk_landings
 _LIVE_TRUNK_REF_AFTER = checkout.trunk_ref_after
 _LIVE_FETCH_REMOTE = checkout.fetch_remote
 _LIVE_UNCONFIGURED_REMOTE_REFUSAL = checkout.unconfigured_remote_refusal
@@ -229,7 +230,7 @@ def test_read_only_commands_never_write_through_a_reader_only_forge(
     client.landings[12] = landing_pull_request(body="Work-Item: #72\n\nCloses #72")
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
     monkeypatch.setattr(checkout, "git_output", lambda _arguments, **_kwargs: "")
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     for argv in (
         ["status"],
@@ -475,7 +476,7 @@ def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     client.board_issues = (board_issue(10, "Plain item", complete_contract("Ship #10.")),)
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
     _patch_store_write(monkeypatch)
     return client
 
@@ -490,10 +491,10 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
     the trailer alone never puts the open item into `recovery`."""
     _single_item_board_environment(monkeypatch, tmp_path)
     monkeypatch.setattr(
-        checkout,
+        trunk_history,
         "trunk_landings",
         lambda *_args, **_kwargs: (
-            checkout.TrunkLanding(
+            trunk_history.TrunkLanding(
                 "trailersha",
                 datetime(2026, 8, 29, tzinfo=UTC),
                 TrunkWorkItemClassification((10,)),
@@ -538,13 +539,15 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
             merged_at="2026-08-18T00:00:00Z",
         ),
     )
-    trailer_landing = checkout.TrunkLanding(
+    trailer_landing = trunk_history.TrunkLanding(
         "a" * 40,
         datetime(2026, 8, 29, tzinfo=UTC),
         TrunkWorkItemClassification((10,)),
         ("#10",),
     )
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: (trailer_landing,))
+    monkeypatch.setattr(
+        trunk_history, "trunk_landings", lambda *_args, **_kwargs: (trailer_landing,)
+    )
     board_command = ["--repo", REPOSITORY, "board"]
 
     assert issue_claim.main([*board_command, "--json"]) == 0
@@ -607,7 +610,7 @@ def test_board_asks_for_the_relations_only_of_items_whose_listing_counts_one(
     monkeypatch.setattr(client, "board_relations", spy_board_relations)
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
     _patch_store_write(monkeypatch)
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
@@ -646,7 +649,7 @@ def test_board_shows_open_and_total_instead_of_proposed(
     monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
     items = {item["number"]: item for item in json.loads(capsys.readouterr().out)["items"]}
@@ -674,7 +677,7 @@ def _configured_board_client(
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     if lane_worktree:
         _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
     _patch_store_write(monkeypatch)
     return client
 
@@ -1108,7 +1111,7 @@ def test_next_reports_expectation_state(
     monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out == expected_output
@@ -1140,7 +1143,7 @@ def test_next_pulls_an_unruled_item_and_names_only_unworkable_ones_as_skipped(
     monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
@@ -2263,7 +2266,7 @@ def test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item(
     )
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
 
     assert issue_claim.main(["--repo", REPOSITORY, "release", "72", "--merged", "12"]) == 0
     assert not worktree.exists()
@@ -4092,7 +4095,7 @@ def test_next_skips_a_frozen_item_and_names_it_as_such(
     monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
     _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out == (
@@ -4141,7 +4144,7 @@ def test_board_reads_the_idea_label_from_the_checkout_root(
         )
     )
     monkeypatch.setattr(checkout, "git_output", git_output)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     projected = board_read.build_board(run_context_over(client), ())
 
@@ -5553,7 +5556,7 @@ def test_board_queries_merged_pull_requests_back_to_the_oldest_open_issue(
     recent_issue = board_issue(71, "Recently filed work", complete_contract("Ship it."))
     client = _MinimalForgeReader(open_issues=(old_epic, recent_issue))
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     board_read.build_board(run_context_over(client), ())
 
@@ -5583,7 +5586,7 @@ def test_board_fetches_children_only_for_container_kinded_issues(
         children_by_number={90: (ChildItem(92, ChildState.OPEN, "Child"),)},
     )
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
 
     projected = board_read.build_board(run_context_over(client), ())
 
@@ -6170,7 +6173,7 @@ def _landing_scenario(
     carrying exactly those stored blockers; `foreign_entry`,
     one further `items/` entry whose file name names no item."""
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
     _stand_in_with_the_live_trunk(monkeypatch, repo)
@@ -6390,7 +6393,7 @@ def _real_landing_scenario(
     about."""
     _use_real_store(monkeypatch)
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _landing_repository(tmp_path)
     _write_state_ref_pin(repo)
     _stand_in_with_the_live_trunk(monkeypatch, repo)
@@ -7437,7 +7440,7 @@ def _default_open_issue_reference(monkeypatch: pytest.MonkeyPatch) -> None:
 # a test of the lane-shared lines restores the live read.
 @pytest.fixture(autouse=True)
 def _stub_trunk(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
     monkeypatch.setattr(checkout, "file_at_revision", lambda _path, **_kwargs: None)
     monkeypatch.setattr(
         checkout,
@@ -7801,7 +7804,7 @@ def test_board_shows_a_claims_age_and_marks_it_old_after_sixty_minutes(
     client.board_issues = (board_issue(72, "Work", complete_contract("Claim #72.")),)
     _patch_status_cli(monkeypatch, client)
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
     _patch_store_write(monkeypatch, store_claim_from_request(claimed), ages={"mine": opened_at})
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
@@ -8074,18 +8077,20 @@ _MERGE_COMMIT_COMMITTED_AT = datetime(2026, 9, 1, tzinfo=UTC)
 
 def _trunk_landing(
     sha: str, classification: workboard.TrunkClassification | workboard.ClassificationDefect | None
-) -> checkout.TrunkLanding:
+) -> trunk_history.TrunkLanding:
     """One walked trunk commit: the shape
-    `merged_release_client`'s own `checkout.trunk_landings` stub returns,
+    `merged_release_client`'s own `trunk_history.trunk_landings` stub returns,
     and every test proving a merge-commit defect builds its own variant
     from -- the same reader and grammar `storage = state-ref` already
-    trusts (`checkout._trunk_landing_defect`)."""
+    trusts (the trunk history's landing authority check)."""
     work_item_values = (
         tuple(f"#{number}" for number in classification.numbers)
         if isinstance(classification, TrunkWorkItemClassification)
         else ()
     )
-    return checkout.TrunkLanding(sha, _MERGE_COMMIT_COMMITTED_AT, classification, work_item_values)
+    return trunk_history.TrunkLanding(
+        sha, _MERGE_COMMIT_COMMITTED_AT, classification, work_item_values
+    )
 
 
 def merged_release_client(monkeypatch: pytest.MonkeyPatch, *, body: str) -> FakeForge:
@@ -8103,7 +8108,7 @@ def merged_release_client(monkeypatch: pytest.MonkeyPatch, *, body: str) -> Fake
     )
     _patch_release_session(monkeypatch, client, standing, branch=LANDING_BRANCH)
     landing = _trunk_landing(MERGE_COMMIT_SHA, TrunkWorkItemClassification((WORK_ITEM_ISSUE,)))
-    monkeypatch.setattr(checkout, "trunk_landings", lambda *_args, **_kwargs: (landing,))
+    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: (landing,))
     return client
 
 
@@ -8686,7 +8691,7 @@ def _refused_trailer_repository(
     commit carries a trailer block `check <sha>` refuses: shared arrangement
     for both `check <sha>`'s and `release --merged <sha>`'s own refusal
     proofs, which read the identical classification."""
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo, _remote = real_repository_with_bare_remote(tmp_path)
     (repo / "work.txt").write_text("work\n")
     real_git(repo, "add", "work.txt")
@@ -8706,7 +8711,7 @@ def test_release_merged_by_sha_refuses_a_contradictory_trailer(
     """LAND-61/CI: `release --merged <sha>` under state-ref
     reads the exact same classification `check <sha>` does (LAND-60) and
     refuses the same contradictory trailer by the same defect sentence,
-    exit `2`, before any write -- `checkout._landed_commit_by_sha`'s own
+    exit `2`, before any write -- the landed-commit lookup's own
     `workboard.ClassificationDefect` branch."""
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     repo = _refused_trailer_repository(monkeypatch, tmp_path, trailer)
@@ -8725,7 +8730,7 @@ def test_release_merged_empty_refuses_when_no_trunk_commit_names_the_item(
 ) -> None:
     """LAND-47/CI: the empty `--merged` form under state-ref
     refuses by name when no trunk commit's own trailer names this item at
-    all -- `checkout._newest_landed_commit`'s own raise, reached before any claim or
+    all -- the landed-commit lookup's own raise, reached before any claim or
     forge read, so every standing claim `_landing_scenario` seeded is still
     exactly as live afterward."""
     _landing_scenario(monkeypatch, tmp_path)
@@ -8812,7 +8817,7 @@ def _release_cleanup_scenario(
     # `_CLEANUP_BRANCH` into `main` -- stubs the walked trunk to authorize
     # closing #72 regardless.
     monkeypatch.setattr(
-        checkout,
+        trunk_history,
         "trunk_landings",
         _LIVE_TRUNK_LANDINGS
         if landed_elsewhere
@@ -8994,7 +8999,7 @@ def _check_the_trunk_tip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> lis
 
 
 def _board_on_github(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     monkeypatch.chdir(_start_scenario(monkeypatch, tmp_path))
     return ["--repo", REPOSITORY, "board", "--json"]
 
@@ -9251,7 +9256,7 @@ def test_check_never_takes_a_local_branch_for_the_trunk_of_a_remote_with_branche
     the set-head repair instead of reporting an unpushed local `master`
     commit as landed; a remote with no branch at all still guesses `master`,
     while a canonical remote the clone never configured is named."""
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     _ask_git_which_remotes_are_configured(monkeypatch)
     repo, remote = real_repository_with_bare_remote(tmp_path)
     real_git(repo, "commit", "-q", "--allow-empty", "-m", "initial")
@@ -9329,7 +9334,7 @@ def _land_scenario(
     client.readiness_by_number[12] = landing_readiness()
     client.merge_remote = tmp_path / "remote.git"
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
@@ -9437,7 +9442,7 @@ def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(
             body="No-Item: docs", merged=True, base_ref_name="main", head_ref_name=branch
         )
         monkeypatch.setattr(
-            checkout,
+            trunk_history,
             "trunk_landings",
             lambda *_args, **_kwargs: (
                 _trunk_landing(MERGE_COMMIT_SHA, NoItemClassification(NoItemKind.DOCS)),
@@ -9769,7 +9774,7 @@ def _check_sha(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> tuple[Path, Callable[[str], str]]:
     """Real history and its resolver for trunk-tip and unpushed-commit checks."""
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     repo = _check_trunk_repository(tmp_path)
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     return repo, lambda ref: real_git(repo, "rev-parse", ref).stdout.strip()
@@ -11157,7 +11162,7 @@ def _state_ref_release_merged_command(
     landing_trailer = f"Work-Item: {items.format_item_id(314)}"
     real_git(repo, "commit", "-q", "--allow-empty", "-m", "Land", "-m", landing_trailer)
     push_repository_trunk(repo, "origin")
-    monkeypatch.setattr(checkout, "trunk_landings", _LIVE_TRUNK_LANDINGS)
+    monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     return _read_once(["release", "314", "--merged", "--keep-worktree"], toplevel=repo)
 
 

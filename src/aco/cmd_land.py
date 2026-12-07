@@ -27,6 +27,7 @@ from . import (
     report,
     store,
     terminal,
+    trunk_history,
     workboard,
 )
 from .session import RunContext
@@ -330,14 +331,14 @@ def _land_merge_body(
     if not without_classification:
         return f"{trailer}\n"
     joined = f"{without_classification}\n{trailer}"
-    body_trailers = checkout.message_trailers(
+    body_trailers = trunk_history.message_trailers(
         f"{title}\n\n{without_classification}\n", directory=directory
     )
     # Read as git reads it: a configured `trailer.<token>.key` renames it.
-    classification_trailers = checkout.message_trailers(
+    classification_trailers = trunk_history.message_trailers(
         f"{title}\n\n{trailer}\n", directory=directory
     )
-    joined_keeps_every_trailer = bool(body_trailers) and checkout.message_trailers(
+    joined_keeps_every_trailer = bool(body_trailers) and trunk_history.message_trailers(
         f"{title}\n\n{joined}\n", directory=directory
     ) == (*body_trailers, *classification_trailers)
     if joined_keeps_every_trailer:
@@ -476,7 +477,7 @@ def _land_release_routing(
         if isinstance(classification, workboard.WorkItemClassification):
             return classification.item.number
         return None
-    landings = checkout.trunk_landings(
+    landings = trunk_history.trunk_landings(
         context.fetched_default_branch_ref(),
         board_read.TRUNK_LANDING_DEPTH,
         directory=context.toplevel,

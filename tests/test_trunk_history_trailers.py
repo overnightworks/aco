@@ -1,11 +1,11 @@
-"""`checkout.trunk_landings` reading a landing's trailers through git's own configuration."""
+"""`trunk_history.trunk_landings` reading a landing's trailers through git's own configuration."""
 
 from pathlib import Path
 
 import pytest
 from cli_fixtures import push_repository_trunk, real_git, real_repository_with_bare_remote
 
-from aco import checkout, workboard
+from aco import trunk_history, workboard
 
 pytestmark = pytest.mark.integration
 
@@ -38,6 +38,6 @@ def test_trunk_landings_read_an_appended_coauthor_commit_with_the_walked_reposit
     real_git(elsewhere, "config", "trailer.work-item.ifexists", "replace")
     monkeypatch.chdir(elsewhere)
 
-    [landing] = checkout.trunk_landings("refs/remotes/hub/main", 1, directory=repo)
+    [landing] = trunk_history.trunk_landings("refs/remotes/hub/main", 1, directory=repo)
 
     assert landing.classification == workboard.TrunkWorkItemClassification((4,))

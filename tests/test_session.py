@@ -31,6 +31,7 @@ from aco import (
     process,
     session,
     store,
+    trunk_history,
 )
 from aco.protocol import ClaimError, ClaimState, ClaimUnavailableError
 from aco.session import RunContext
@@ -378,7 +379,7 @@ def test_every_trunk_read_names_the_canonical_remote_never_a_diverging_origin(
     context = _context().for_directory(repository)
 
     held, fetched = context.trunk_ref, context.fetched_trunk_ref()
-    walked = checkout.trunk_landings(fetched, 20, directory=context.toplevel)
+    walked = trunk_history.trunk_landings(fetched, 20, directory=context.toplevel)
 
     assert (held, fetched, len(walked), origin_reads) == (
         "refs/remotes/hub/main",
