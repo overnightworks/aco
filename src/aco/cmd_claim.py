@@ -817,6 +817,71 @@ class _ClaimPlan:
         return any(check.level == "error" for check in self.checks)
 
 
+@dataclass(frozen=True)
+class _PreparedClaimScope:
+    """`checked_claim`'s resolved, validated scope paired with the store observation
+    and open-board snapshot that resolving it produced."""
+
+    requested: protocol.ClaimRequest
+    observed: protocol.ClaimState
+    storage: body.Storage
+    versioning: ScopeVersioning
+    open_by_number: dict[int, forge_records.Issue] | None
+
+
+def _apply_scope_versioning(
+    requested: protocol.ClaimRequest,
+    context: session.RunContext,
+    *,
+    open_by_number: dict[int, forge_records.Issue] | None,
+    revision: str | None,
+) -> tuple[protocol.ClaimRequest, ScopeVersioning]:
+    versioning, effective_whole = scope_versioning(
+        requested.scope,
+        requested.whole_reason,
+        context=context,
+        whole_from_body=_whole_from_item_body(
+            context, requested.identity, open_by_number=open_by_number
+        ),
+        revision=revision,
+    )
+    return replace(requested, whole_reason=effective_whole), versioning
+
+
+def _prepare_claim_scope(
+    requested: protocol.ClaimRequest,
+    context: session.RunContext,
+    *,
+    revision: str | None,
+) -> _PreparedClaimScope:
+    """Resolve and validate the claim's scope alongside the store observation."""
+    if requested.scope or not isinstance(requested.identity, protocol.IssueIdentity):
+        # Scope already final: the local shape checks run first, so a comma
+        # or width refusal never touches the store or the toplevel -- unless
+        # the scope is wide and names no `--whole`, where the width gate
+        # resolves the toplevel itself.
+        requested, versioning = _apply_scope_versioning(
+            requested, context, open_by_number=None, revision=revision
+        )
+        observed = context.observation
+        protocol.require_state_ref(observed)
+        return _PreparedClaimScope(
+            requested, observed, context.config.storage, versioning, open_by_number=None
+        )
+    # `--scope` omitted in issue mode: the item's own scope comes from
+    # the store and usually the forge, each observed once, here.
+    observed = context.observation
+    protocol.require_state_ref(observed)
+    storage = context.config.storage
+    scope, open_by_number = _resolved_issue_scope(
+        requested.identity, requested.branch, observed, context, storage
+    )
+    requested, versioning = _apply_scope_versioning(
+        replace(requested, scope=scope), context, open_by_number=open_by_number, revision=revision
+    )
+    return _PreparedClaimScope(requested, observed, storage, versioning, open_by_number)
+
+
 def checked_claim(
     requested: protocol.ClaimRequest, context: session.RunContext, *, revision: str | None = None
 ) -> _ClaimPlan:
@@ -828,63 +893,30 @@ def checked_claim(
     session's own checkout is not the one claimed in; else that checkout."""
     if isinstance(requested.identity, protocol.LaneIdentity) and not requested.scope:
         raise protocol.ClaimUnavailableError(LANE_CLAIM_SCOPE_REQUIRED)
-    open_by_number: dict[int, forge_records.Issue] | None = None
-    if requested.scope or not isinstance(requested.identity, protocol.IssueIdentity):
-        # Scope already final: the local shape checks run first, so a comma
-        # or width refusal never touches the store or the toplevel -- unless
-        # the scope is wide and names no `--whole`, where the width gate
-        # resolves the toplevel itself.
-        versioning, effective_whole = scope_versioning(
-            requested.scope,
-            requested.whole_reason,
-            context=context,
-            whole_from_body=_whole_from_item_body(context, requested.identity, open_by_number=None),
-            revision=revision,
-        )
-        requested = replace(requested, whole_reason=effective_whole)
-        observed = context.observation
-        protocol.require_state_ref(observed)
-        storage = context.config.storage
-    else:
-        # `--scope` omitted in issue mode: the item's own scope comes from
-        # the store and usually the forge, each observed once, here.
-        observed = context.observation
-        protocol.require_state_ref(observed)
-        storage = context.config.storage
-        scope, open_by_number = _resolved_issue_scope(
-            requested.identity, requested.branch, observed, context, storage
-        )
-        requested = replace(requested, scope=scope)
-        versioning, effective_whole = scope_versioning(
-            requested.scope,
-            requested.whole_reason,
-            context=context,
-            whole_from_body=_whole_from_item_body(
-                context, requested.identity, open_by_number=open_by_number
-            ),
-            revision=revision,
-        )
-        requested = replace(requested, whole_reason=effective_whole)
+    prepared = _prepare_claim_scope(requested, context, revision=revision)
     worktree = context.toplevel
     checks, target_issue, replayed = _claim_target_checks(
-        context, requested, observed, _ClaimTargetContext(storage, worktree, open_by_number)
+        context,
+        prepared.requested,
+        prepared.observed,
+        _ClaimTargetContext(prepared.storage, worktree, prepared.open_by_number),
     )
     plan = _ClaimPlan(
-        requested=requested,
-        observed=observed,
-        storage=storage,
-        versioning=versioning,
+        requested=prepared.requested,
+        observed=prepared.observed,
+        storage=prepared.storage,
+        versioning=prepared.versioning,
         checks=checks,
         target_issue=target_issue,
         replayed=replayed,
         intent=_claim_intent_from_request(
-            requested,
+            prepared.requested,
             uuid.uuid4().hex,
-            _claimed_item_pin(requested.identity, observed, storage),
+            _claimed_item_pin(prepared.requested.identity, prepared.observed, prepared.storage),
         ),
     )
     if replayed is None and not plan.refused:
-        protocol.apply(observed, plan.intent)
+        protocol.apply(prepared.observed, plan.intent)
     return plan
 
 
