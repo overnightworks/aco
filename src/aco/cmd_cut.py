@@ -232,6 +232,40 @@ def _cut_child_body(
     )
 
 
+def _matching_linked_children(
+    client: forge.ForgeWriter, container: int, title: str
+) -> list[forge_records.ChildItem]:
+    """Local children already linked under `container` whose title is exactly `title`."""
+    return [
+        child
+        for child in forge_records.local_children(forge.item_relations(client, container).children)
+        if client.item_reference(child.number).title == title
+    ]
+
+
+def _is_adoptable_orphan(
+    issue: forge_records.Issue,
+    *,
+    container: int,
+    title: str,
+    config: board_config.BoardConfig,
+    client: forge.ForgeWriter,
+) -> bool:
+    """Whether `issue` is a recovery orphan for `container`'s slice `title`: a
+    `TASK` (never `container` itself, never idea-labelled) whose body still names
+    `container` as parent (`_cut_child_body`) and that has no recorded parent.
+    A title match alone is too weak because unrelated open issues can share it;
+    an untyped orphan (`ForgeIssueTypeNotSetError`) is left to the twin search."""
+    return (
+        issue.title == title
+        and issue.number != container
+        and issue.kind is body.ItemKind.TASK
+        and not forge_records.has_label(issue.labels, config.idea_label)
+        and body.names_parent(issue.body, items.item_label(container, config.storage))
+        and client.parent_issue(issue.number) is None
+    )
+
+
 def _adopt_existing_child(
     client: forge.ForgeWriter,
     container: int,
@@ -239,44 +273,20 @@ def _adopt_existing_child(
     config: board_config.BoardConfig,
     open_issues: Iterable[forge_records.Issue],
 ) -> forge_records.ChildItem | None:
-    """`container`'s already-open child titled exactly `title`, so a repeat
-    `cut` after a partial failure (`forge.ForgePartialChildCreationError`)
-    adopts the child GitHub already recorded instead of risking a second one.
-    Two sources can carry that child: already linked under
-    `container` (`board_relations`), or an orphan -- one of the caller's own
-    `open_issues` snapshot with no recorded parent at all, exactly the shape
-    a failed `link_child` POST leaves behind. A title match alone is too
-    weak to adopt an orphan: any unrelated open issue anywhere in the
-    repository -- including one a human filed -- could share it. An orphan
-    is adoptable only when it is also a `TASK` (never the container itself,
-    never an idea-labelled item) and its body still names `container` as the
-    parent `_cut_child_body` wrote for it; a recovery orphan is always
-    exactly that shape, and nothing else can fake it. An untyped orphan
-    (`forge.ForgeIssueTypeNotSetError`) is never adopted: the
-    twin search names it instead. An orphan match is linked under
-    `container` right here before it is returned, so the caller's remaining steps treat it exactly
-    like an already-linked child; the container's own issue is never created
-    twice for it. More than one open match refuses by name rather than guess
-    which one the failed cut actually created. A closed linked child with
-    that title refuses too -- adoption finishes an interrupted cut, it does
-    not reopen a closed one. `None` when nothing matches, so the caller
-    falls through to `create_child`.
-    """
-    linked = [
-        child
-        for child in forge_records.local_children(forge.item_relations(client, container).children)
-        if client.item_reference(child.number).title == title
-    ]
+    """`container`'s already-open child titled exactly `title`, so a repeat `cut`
+    after a partial failure (`forge.ForgePartialChildCreationError`) adopts the
+    child already recorded instead of creating a second one. Checks both linked
+    children and adoptable orphans (linking an orphan under `container` before
+    returning). Refuses multiple open matches or a closed linked child with that
+    title; returns `None` when nothing matches."""
+    linked = _matching_linked_children(client, container, title)
     open_linked = [child.number for child in linked if child.state is forge_records.ChildState.OPEN]
     orphans = [
         issue.number
         for issue in open_issues
-        if issue.title == title
-        and issue.number != container
-        and issue.kind is body.ItemKind.TASK
-        and not forge_records.has_label(issue.labels, config.idea_label)
-        and body.names_parent(issue.body, items.item_label(container, config.storage))
-        and client.parent_issue(issue.number) is None
+        if _is_adoptable_orphan(
+            issue, container=container, title=title, config=config, client=client
+        )
     ]
     open_matches = open_linked + orphans
     container_label = items.item_label(container, config.storage)
