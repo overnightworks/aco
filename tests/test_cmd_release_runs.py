@@ -34,7 +34,7 @@ from lane_run_entries import commit_runs_file
 from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 from store_fixtures import state_ref_tip
 
-from aco import checkout, lane_runs, protocol, store
+from aco import agent_identity, lane_runs, protocol, store
 from aco.routing_line import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -361,7 +361,7 @@ def test_the_new_holder_after_a_handover_releases_with_the_summed_trailers(
         )
     )
 
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: OTHER_AGENT})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: OTHER_AGENT})
 
     status, _stdout, stderr = abandon(world, capsys, "stopped")
 

@@ -10,6 +10,7 @@ from functools import partial
 from pathlib import Path
 
 from . import (
+    agent_identity,
     checkout,
     item_handover,
     items,
@@ -281,7 +282,7 @@ class _ClaimRuns:
 def _session_agent() -> str:
     """The acting agent's name; a command with none refuses before it reads anything."""
     try:
-        return checkout.resolved_agent(None)
+        return agent_identity.resolved_agent(None)
     except protocol.ClaimError as error:
         raise lane_runs.RunsRefusedError(str(error)) from error
 

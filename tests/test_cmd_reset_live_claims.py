@@ -10,7 +10,7 @@ from cli_fixtures import arguments_bash_hands_aco, fresh_observation, real_git, 
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, lineage_observation, state_ref_tip
 
-from aco import checkout, forge, protocol, store
+from aco import agent_identity, forge, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -117,11 +117,11 @@ def test_reset_refuses_live_claims_and_touches_nothing(
     store.bootstrap(worktree=clone, remote="origin")
     _claim_every_holder(clone)
     if identified:
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+        monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
         identity_lead, handovers = "", ("", HANDOVERS[1], HANDOVERS[2])
     else:
-        monkeypatch.delenv(checkout.ACO_AGENT_ENV)
-        order = checkout.IDENTITY_ENVIRONMENT_ORDER
+        monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
+        order = agent_identity.IDENTITY_ENVIRONMENT_ORDER
         identity_lead = f"agent identity is required: pass --agent or set {order}; "
         handovers = HANDOVERS
     expected_advice_results = [
@@ -143,7 +143,7 @@ def test_reset_refuses_live_claims_and_touches_nothing(
     lineage = lineage_observation(clone)
     real_git(clone, "checkout", "-q", "--detach")
     if not identified:
-        monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Claude Fix")
+        monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Claude Fix")
     printed = re.findall(r", release: ([^;\n]+)", result.stderr)
     advice_results = _run_the_printed_advice(printed, clone, capsys)
     subsequent = run_cli(["reset"], capsys)

@@ -14,7 +14,7 @@ from cli_fixtures import real_git, set_agent_identity_env, track_board_config
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import checkout, forge, protocol, store
+from aco import agent_identity, forge, protocol, store
 from aco import cli as issue_claim
 
 ISSUE = 72
@@ -159,7 +159,7 @@ def start(
     """`aco start` as an agent runs it: the item `issue`, `agent` as the
     environment names it and `scope`; the lane's worktree is built beside the
     checkout the scenario stands in."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: agent})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
     scope_flags = [part for path in scope for part in ("--scope", path)]
     return issue_claim.main(["--repo", REPOSITORY, "start", str(issue), *scope_flags, *flags])
 

@@ -9,7 +9,7 @@ from board_fixtures import REPOSITORY
 from claim_worktrees import ISSUE, StandIn, Standing, make_stand_in, serve_item
 from cli_fixtures import real_git, set_agent_identity_env, stub_one_git_call
 
-from aco import checkout
+from aco import agent_identity
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -25,7 +25,7 @@ def stand_in(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
 ) -> StandIn:
     monkeypatch.setenv("LC_ALL", "C")
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 

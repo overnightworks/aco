@@ -50,8 +50,17 @@ from store_fixtures import (
     unrelated_racer_commit,
 )
 
+from aco import checkout as git_checkout
 from aco import cli as issue_claim
-from aco import github, lineage_stamp, process, protocol, state_files, state_history, store
+from aco import (
+    github,
+    lineage_stamp,
+    process,
+    protocol,
+    state_files,
+    state_history,
+    store,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -1387,7 +1396,7 @@ def test_cli_bootstrap_creates_the_empty_state_ref_without_a_ledger(
     client = FakeForge()
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
     monkeypatch.setattr(
-        issue_claim.checkout,
+        git_checkout,
         "remote_url",
         lambda remote: "git@github.com:example/agent-coordination.git",
     )
@@ -1409,7 +1418,7 @@ def test_cli_bootstrap_is_idempotent_on_a_second_run(
     client = FakeForge()
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
     monkeypatch.setattr(
-        issue_claim.checkout,
+        git_checkout,
         "remote_url",
         lambda remote: "git@github.com:example/agent-coordination.git",
     )

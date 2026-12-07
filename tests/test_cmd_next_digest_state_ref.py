@@ -19,7 +19,7 @@ from lane_record_runs_world import (
     state_ref_runs_world,
 )
 
-from aco import checkout
+from aco import agent_identity
 
 pytestmark = pytest.mark.integration
 
@@ -37,7 +37,7 @@ def world(
 ) -> World:
     """Item claimed by Ada from the linked worktree, with a lane claim Bob holds on a branch no
     worktree has checked out."""
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
     scratch = tmp_path / "scratch"
     scratch.mkdir()

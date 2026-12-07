@@ -25,7 +25,7 @@ from claim_worktrees import (
 )
 from cli_fixtures import set_agent_identity_env, stub_one_git_call
 
-from aco import checkout, policy
+from aco import agent_identity, checkout, policy
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
 
@@ -274,7 +274,7 @@ def arrange(stand_in: StandIn, monkeypatch: pytest.MonkeyPatch, case: WidthCase)
         more_trunk_files=case.trunk,
     )
     if case.opens_with_start:
-        set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     for name in case.empty_directories:
         (standpoint.directory / name).mkdir()
     serve_body(monkeypatch, case.body or complete_contract("Claim #72."))

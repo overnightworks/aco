@@ -24,7 +24,15 @@ from lane_record_fixtures import lane_record_object, write_lane_record_file
 from lane_run_entries import commit_runs_file
 from store_fixtures import lane_trailers
 
-from aco import body, checkout, lane_record_file, lane_runs, protocol, state_runs, store
+from aco import (
+    agent_identity,
+    body,
+    lane_record_file,
+    lane_runs,
+    protocol,
+    state_runs,
+    store,
+)
 from aco.routing_line import RoutingStage
 
 TRUNK_FILES = ("src/widget.py",)
@@ -200,7 +208,7 @@ def state_ref_runs_world(
         stdin=complete_contract("Build it.", scope=["src"], whole="the scenario claims it as one"),
     )
     item = minted.stdout.strip()
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     started = run_cli(["start", item, "--scope", "src"], capsys)
     lane = started_worktree(started.expect_success())
     monkeypatch.chdir(lane)

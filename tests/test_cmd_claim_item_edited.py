@@ -13,7 +13,7 @@ from store_fixtures import (
     state_ref_body,
 )
 
-from aco import checkout, items, protocol, store
+from aco import agent_identity, items, protocol, store
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -61,7 +61,7 @@ def test_a_claim_whose_item_is_edited_after_its_checks_refuses_and_writes_no_cla
         monkeypatch, tmp_path, bare_remote, worktree, {f"{ITEM_ID}.md": _item_text("Item.")}
     )
     enter_claim_lane(monkeypatch, worktree)
-    monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Codex Sol")
+    monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
     _edit_item_under_the_claims_push(monkeypatch, worktree, bare_remote)
 
     status = issue_claim.main(["claim", ITEM_ID, "--scope", "src/work.py", "--json"])

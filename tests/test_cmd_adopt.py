@@ -39,7 +39,7 @@ from cli_fixtures import (
 from run_contexts import run_context_over
 from store_fixtures import RaceOnceTransport, claim_intent, fail_every_state_ref_push, state_ref_tip
 
-from aco import checkout, cmd_claim, forge, github, protocol, store
+from aco import agent_identity, checkout, cmd_claim, forge, github, protocol, store
 from aco.github import GitHubForge
 
 pytestmark = pytest.mark.integration
@@ -96,7 +96,7 @@ def test_adopt_judges_the_pull_request_before_it_reads_any_claim_state(
 
 
 def _no_agent_identity(world: AdoptionWorld, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(checkout.ACO_AGENT_ENV)
+    monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
 
 
 def _no_agent_identity_and_a_state_ref_pin(
@@ -108,7 +108,8 @@ def _no_agent_identity_and_a_state_ref_pin(
 
 def _assert_start_identity_required(message: str) -> None:
     assert (
-        message == f"ERROR: branch prefix is required: set {checkout.IDENTITY_ENVIRONMENT_ORDER}\n"
+        message
+        == f"ERROR: branch prefix is required: set {agent_identity.IDENTITY_ENVIRONMENT_ORDER}\n"
     )
 
 
@@ -128,7 +129,7 @@ def _assert_invalid_agent_message(message: str) -> None:
         ),
         pytest.param(
             lambda world, monkeypatch: (
-                monkeypatch.setenv(checkout.ACO_AGENT_ENV, "Ada\x1b"),
+                monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Ada\x1b"),
                 track_board_config(world.clone, 'storage = "state-ref"\n'),
             ),
             (),
@@ -165,7 +166,7 @@ def test_the_frozen_adopt_command_runs_the_adoption_of_start_pr_and_takes_its_ag
 ) -> None:
     """Spec: OUT-05, ADOPT-20 -- `aco adopt` stays beside `start --pr`: it refuses a missing
     identity naming `--agent`, and with the option adopts the pull request as `start --pr` does."""
-    monkeypatch.delenv(checkout.ACO_AGENT_ENV)
+    monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
     refused = run_cli(["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", "deps"], capsys)
 
     adopted = run_cli(

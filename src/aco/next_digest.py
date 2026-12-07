@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import cast
 
 from . import (
+    agent_identity,
     body,
     checkout,
     claim_json,
@@ -60,7 +61,7 @@ class Digest:
 def _this_session_agent() -> str | None:
     """CLAIM-75's agent; an environment that names none usable names none."""
     try:
-        return checkout.session_agent()
+        return agent_identity.session_agent()
     except protocol.ClaimError:
         return None
 
