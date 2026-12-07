@@ -1,0 +1,8 @@
+claim_id = "90bc121df1f549608e1dbdc57cba2d9f"
+agent = "Claude 64637404-41d1-49e9-a68a-81555f57e156"
+role = "builder"
+base = "3b2a8d6cf2b207bc54a905beb260aa9163b09efc"
+branch = "claude/issue-1440-item-names-live-in-items"
+scope = ["pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco", "tests"]
+opened_commit = "c25d8d8945e95b49e662af4bc987373cd083d2e7"
+whole_reason = "A pure move of the item-name functions touches every module that names an item; splitting it by caller would leave a re-export between slices, which #1429's rules forbid."
