@@ -11,8 +11,8 @@ from pathlib import Path
 
 from . import (
     __version__,
+    agent_identity,
     body,
-    checkout,
     cmd_adopt,
     cmd_board,
     cmd_bootstrap,
@@ -79,7 +79,7 @@ LANE_RELEASE_HELP = (
 )
 LONG_OPTION_PREFIX = "--"
 AGENT_HELP = (
-    f"the acting agent's name; filled from a non-empty {checkout.IDENTITY_ENVIRONMENT_ORDER} "
+    f"the acting agent's name; filled from a non-empty {agent_identity.IDENTITY_ENVIRONMENT_ORDER} "
     "when omitted"
 )
 
@@ -537,7 +537,7 @@ def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
     }.get(cmd_start.form(parsed))
     if adoption_run is None:
         return cmd_start.run(parsed, context)
-    parsed.agent = checkout.required_session_agent()
+    parsed.agent = agent_identity.required_session_agent()
     return adoption_run(parsed, context)
 
 
@@ -578,7 +578,7 @@ def _resolve_agent_or_refuse(parsed: argparse.Namespace) -> int | None:
     """Only identity failures own precondition_failed; handler failures do not. A command without
     an `--agent` flag takes its identity from the session alone."""
     try:
-        parsed.agent = checkout.resolved_agent(getattr(parsed, "agent", None))
+        parsed.agent = agent_identity.resolved_agent(getattr(parsed, "agent", None))
     except protocol.ClaimError as error:
         return report.refuse(
             PreDispatchReason.PRECONDITION_FAILED,

@@ -15,7 +15,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import refuse_every_state_write
 
-from aco import board_config, checkout, forge, store
+from aco import agent_identity, board_config, checkout, forge, store
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -41,7 +41,7 @@ def _start_scenario(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Pa
     monkeypatch.setattr(
         checkout, "remote_url", lambda _remote, **_kwargs: f"git@github.com:{REPOSITORY}.git"
     )
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     monkeypatch.chdir(repo)
     return repo, remote
 

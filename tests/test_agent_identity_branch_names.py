@@ -1,12 +1,9 @@
-"""The branch and worktree names `start` derives and refuses, against `checkout`."""
+"""The branch and worktree names `start` derives and refuses, against `agent_identity`."""
 
 import pytest
-from cli_fixtures import set_agent_identity_env
 
-from aco import checkout
+from aco import agent_identity
 from aco.protocol import ClaimError
-
-pytestmark = pytest.mark.integration
 
 
 @pytest.mark.parametrize(
@@ -17,23 +14,23 @@ pytestmark = pytest.mark.integration
     ],
 )
 def test_slug_from_title_lowercases_and_collapses_punctuation(title: str, slug: str) -> None:
-    assert checkout.slug_from_title(title) == slug
+    assert agent_identity.slug_from_title(title) == slug
 
 
 def test_slug_from_title_truncates_to_forty_characters_with_no_trailing_hyphen() -> None:
     title = "a" * 45 + " tail words that overflow the forty character limit"
 
-    assert checkout.slug_from_title(title) == "a" * 40
+    assert agent_identity.slug_from_title(title) == "a" * 40
 
 
 def test_slug_from_title_refuses_when_nothing_survives() -> None:
     """START-02: a title with no usable slug refuses."""
     with pytest.raises(ClaimError, match="no usable slug"):
-        checkout.slug_from_title("!!! ??? ...")
+        agent_identity.slug_from_title("!!! ??? ...")
 
 
 def test_validate_slug_accepts_a_value_matching_the_derived_shape() -> None:
-    assert checkout.validate_slug("fresh-slug-42") == "fresh-slug-42"
+    assert agent_identity.validate_slug("fresh-slug-42") == "fresh-slug-42"
 
 
 @pytest.mark.parametrize(
@@ -50,7 +47,7 @@ def test_validate_slug_accepts_a_value_matching_the_derived_shape() -> None:
 def test_validate_slug_refuses_a_value_the_derived_rule_would_never_produce(slug: str) -> None:
     """START-12: an explicit slug off the derived shape refuses."""
     with pytest.raises(ClaimError, match="--slug must be"):
-        checkout.validate_slug(slug)
+        agent_identity.validate_slug(slug)
 
 
 @pytest.mark.parametrize(
@@ -71,9 +68,10 @@ def test_validate_slug_refuses_a_value_the_derived_rule_would_never_produce(slug
 def test_branch_prefix_for_identity_reads_the_same_precedence_as_resolved_agent(
     monkeypatch: pytest.MonkeyPatch, environ: dict[str, str], prefix: str
 ) -> None:
-    set_agent_identity_env(monkeypatch, environ)
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
 
-    assert checkout.branch_prefix_for_identity() == prefix
+    assert agent_identity.branch_prefix_for_identity() == prefix
 
 
 @pytest.mark.parametrize(
@@ -91,20 +89,21 @@ def test_branch_prefix_for_identity_refuses_an_identity_claim_would_refuse(
     monkeypatch: pytest.MonkeyPatch, environ: dict[str, str], refusal: str
 ) -> None:
     """START-03: `start` refuses as `claim` would, with its sentence, before any worktree exists."""
-    set_agent_identity_env(monkeypatch, environ)
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
 
     with pytest.raises(ClaimError, match=refusal):
-        checkout.branch_prefix_for_identity()
+        agent_identity.branch_prefix_for_identity()
 
 
 def test_refuse_unsafe_start_branch_names_the_identity_word() -> None:
     """START-14: an unsafe branch prefix refuses naming the identity."""
     with pytest.raises(ClaimError, match="agent identity '-bad' is not usable"):
-        checkout.refuse_unsafe_start_branch("-bad/issue-1-widget", prefix="-bad")
+        agent_identity.refuse_unsafe_start_branch("-bad/issue-1-widget", prefix="-bad")
 
 
 def test_refuse_unsafe_start_branch_accepts_a_safe_branch() -> None:
-    checkout.refuse_unsafe_start_branch("codex/issue-1-widget", prefix="codex")
+    agent_identity.refuse_unsafe_start_branch("codex/issue-1-widget", prefix="codex")
 
 
 def test_refuse_unsafe_start_branch_refuses_an_overlong_identity_prefix() -> None:
@@ -113,4 +112,4 @@ def test_refuse_unsafe_start_branch_refuses_an_overlong_identity_prefix() -> Non
     branch = f"{prefix}/issue-1-widget"
 
     with pytest.raises(ClaimError, match=f"agent identity {prefix!r} is not usable"):
-        checkout.refuse_unsafe_start_branch(branch, prefix=prefix)
+        agent_identity.refuse_unsafe_start_branch(branch, prefix=prefix)

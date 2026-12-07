@@ -20,7 +20,7 @@ from claim_worktrees import (
 from cli_fixtures import forbid_forge_resolution, real_git, set_agent_identity_env
 from store_fixtures import state_ref_tip
 
-from aco import checkout, protocol, store
+from aco import agent_identity, protocol, store
 from aco import cli as issue_claim
 
 pytestmark = pytest.mark.integration
@@ -109,7 +109,7 @@ def test_a_lane_claim_rescope_and_release_resolve_no_forge_against_a_bare_path_r
     place = make_stand_in(monkeypatch, tmp_path, clone, bare_remote, TRUNK_FILES)
     standpoint = place(at_main=True)
     forbid_forge_resolution(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
 
     claimed = issue_claim.main(["start", "--branch", LANE_MODE_BRANCH, "--scope", "docs/guide.md"])
     lane = started_worktree(capsys.readouterr().out)

@@ -33,7 +33,7 @@ from cli_fixtures import (
     stub_one_git_call,
 )
 
-from aco import board_config, checkout, process, store, workboard
+from aco import agent_identity, board_config, checkout, process, store, workboard
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
 
@@ -551,7 +551,7 @@ def test_claim_judges_the_canonical_remotes_recorded_default_branch(
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     path = hub_canonical_worktree_file(
         tmp_path, canonical="hub", canonical_head=canonical_head, branch=branch
     )
@@ -580,7 +580,7 @@ def test_rescope_from_a_shared_checkout_names_the_known_branch(
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Codex Sol"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     linked_file = hub_canonical_worktree_file(
         tmp_path, canonical="origin", canonical_head="main", branch="codex/issue-73-other"
     )

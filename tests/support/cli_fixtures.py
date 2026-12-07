@@ -20,6 +20,7 @@ from board_fixtures import REPOSITORY, complete_contract, write_repository_confi
 from lane_record_fixtures import stub_lane_record
 
 from aco import (
+    agent_identity,
     board_config,
     board_read,
     checkout,
@@ -370,7 +371,7 @@ def clone(
 ) -> Path:
     """The spec world: tracked config, pushed main, and an isolated identity."""
     set_git_identity(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     repo = tmp_path / "clone"
     repo.mkdir()
     real_git(repo, "init", "-q", "-b", "main")
@@ -552,9 +553,9 @@ def stub_every_remote_configured(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 AGENT_IDENTITY_ENV_NAMES = (
-    checkout.ACO_AGENT_ENV,
-    checkout.GROK_SESSION_ID_ENV,
-    checkout.CLAUDE_CODE_SESSION_ID_ENV,
+    agent_identity.ACO_AGENT_ENV,
+    agent_identity.GROK_SESSION_ID_ENV,
+    agent_identity.CLAUDE_CODE_SESSION_ID_ENV,
 )
 
 
@@ -592,9 +593,9 @@ def forbid_git_fill(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def assert_missing_identity_message(message: str) -> None:
     assert "--agent" in message
-    assert checkout.ACO_AGENT_ENV in message
-    assert checkout.GROK_SESSION_ID_ENV in message
-    assert checkout.CLAUDE_CODE_SESSION_ID_ENV in message
+    assert agent_identity.ACO_AGENT_ENV in message
+    assert agent_identity.GROK_SESSION_ID_ENV in message
+    assert agent_identity.CLAUDE_CODE_SESSION_ID_ENV in message
     assert "GROK_AGENT" not in message
 
 

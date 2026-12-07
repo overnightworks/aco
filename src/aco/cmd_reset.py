@@ -8,8 +8,8 @@ from enum import StrEnum
 from pathlib import Path
 
 from . import (
+    agent_identity,
     body,
-    checkout,
     item_handover,
     items,
     protocol,
@@ -141,7 +141,7 @@ def _running_agent_and_lead() -> tuple[str | None, str]:
     """The session's identity and, when it names none, the identity sentence of OUT-05 that leads
     the refusal, since every advised command needs an identity."""
     try:
-        return checkout.resolved_agent(None), ""
+        return agent_identity.resolved_agent(None), ""
     except protocol.ClaimError as missing:
         return None, f"{missing}; "
 

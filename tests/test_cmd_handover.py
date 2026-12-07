@@ -33,7 +33,7 @@ from github_fixtures import (
 )
 from store_fixtures import fail_every_state_ref_push, state_ref_tip
 
-from aco import body, checkout, forge, item_handover, protocol, store
+from aco import agent_identity, body, forge, item_handover, protocol, store
 from aco.protocol import ClaimError
 
 pytestmark = pytest.mark.integration
@@ -150,7 +150,7 @@ def test_the_predecessor_is_refused_once_the_claim_has_moved(
     serve_body(monkeypatch, complete_contract("Build it."))
     run_cli(handover_arguments(), capsys)
 
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: PREDECESSOR})
     result = run_cli(rescope_arguments("--add", NEW_FILE), capsys)
 
     assert (result.status, result.stdout) == (2, "")
@@ -351,16 +351,16 @@ def test_a_handover_under_state_ref_storage_records_on_the_item_and_repeats(
         stdin=complete_contract("Build it.", scope=["src"], whole="the scenario claims it as one"),
     )
     item = minted.stdout.strip()
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: PREDECESSOR})
     started = run_cli(["start", item, "--scope", "src"], capsys).expect_success()
     monkeypatch.chdir(started_worktree(started))
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: SUCCESSOR})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: SUCCESSOR})
     handover = ["handover", item, "--from", PREDECESSOR, "--reason", REASON]
 
     taken = run_cli(handover, capsys)
     repeated = run_cli(handover, capsys)
     rescoped = run_cli(["rescope", item, "--add", NEW_FILE], capsys)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: PREDECESSOR})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: PREDECESSOR})
     refused = run_cli(["rescope", item, "--add", NEW_FILE], capsys)
     shown = run_cli(["item", "show", item], capsys)
 

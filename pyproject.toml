@@ -147,6 +147,7 @@ layers = [
     "state_files",
     "claim_conflicts | claim_json",
     "refusal_text",
+    "agent_identity",
     "protocol | process | routing_line | wide_scope | installed_code | worktree_list",
     "toml_text",
     "terminal | presence",
@@ -311,6 +312,7 @@ type = "forbidden"
 # `__main__` is forbidden because it loads `cli` by name, which the import
 # graph cannot see; the `aco.board` package holds its adapter-bound `aco_source`.
 source_modules = [
+    "aco.agent_identity",
     "aco.board.static",
     "aco.board_caller",
     "aco.board_config",

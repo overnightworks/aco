@@ -22,7 +22,7 @@ from github_pages import (
 )
 from store_fixtures import publish_claims_from_a_second_clone, state_ref_tip
 
-from aco import board_read, checkout, forge, forge_records, github
+from aco import agent_identity, board_read, forge, forge_records, github
 from aco import cli as issue_claim
 from aco.github import GitHubForge
 
@@ -219,7 +219,7 @@ def test_start_on_a_sub_issue_of_a_stale_clone_refuses_and_builds_nothing(
         parents_over_gh=over_gh,
     )
     serve_forge(monkeypatch, fake)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     monkeypatch.chdir(github_clone)
     publish_claims_from_a_second_clone(github_clone, bare_remote, ())
     tip_before = state_ref_tip(bare_remote)

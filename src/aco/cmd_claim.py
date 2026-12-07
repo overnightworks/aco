@@ -8,6 +8,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from . import (
+    agent_identity,
     board_read,
     body,
     checkout,
@@ -102,7 +103,7 @@ def claim_request(
     worktree exists). `adopted` claims a pull request's own head branch, whatever its
     prefix, as an issue-less lane (`aco adopt`); `aco claim` never passes it."""
     agent = protocol.outbound_text(
-        checkout.resolved_agent(arguments.agent), "agent", maximum=protocol.AGENT_MAX_LENGTH
+        agent_identity.resolved_agent(arguments.agent), "agent", maximum=protocol.AGENT_MAX_LENGTH
     )
     role = protocol.outbound_text(arguments.role, "role", maximum=protocol.ROLE_MAX_LENGTH)
     base = (

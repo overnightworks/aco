@@ -26,7 +26,7 @@ from lane_record_runs_world import (
     github_runs_world,
 )
 
-from aco import board_config, checkout, forge, forge_records, protocol, store
+from aco import agent_identity, board_config, forge, forge_records, protocol, store
 from aco.routing_line import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -110,7 +110,7 @@ def make_digest_world(
     """Builds the world of a scenario: Ada's session, item `ISSUE` and a free item on the board,
     the claims `standing` names (Ada's claim on `ISSUE` by default)."""
     freeze_cli_now(monkeypatch)
-    set_agent_identity_env(monkeypatch, {checkout.ACO_AGENT_ENV: "Ada"})
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
 
     def build(standing: tuple[Standing, ...] | None = None) -> DigestWorld:
         stand_in = make_stand_in(monkeypatch, tmp_path, github_world, bare_remote, TRUNK_FILES)
@@ -223,9 +223,9 @@ def test_two_live_claims_print_in_claim_id_order(
 @pytest.mark.parametrize(
     "session",
     [
-        pytest.param({checkout.ACO_AGENT_ENV: "Bea"}, id="another-agent"),
+        pytest.param({agent_identity.ACO_AGENT_ENV: "Bea"}, id="another-agent"),
         pytest.param({}, id="no-identity"),
-        pytest.param({checkout.ACO_AGENT_ENV: "A" * 500}, id="unusable-identity"),
+        pytest.param({agent_identity.ACO_AGENT_ENV: "A" * 500}, id="unusable-identity"),
     ],
 )
 def test_no_block_names_this_session_when_the_environment_names_another_or_no_usable_agent(
@@ -235,7 +235,7 @@ def test_no_block_names_this_session_when_the_environment_names_another_or_no_us
     session: dict[str, str],
 ) -> None:
     """Spec: NEXT-91."""
-    monkeypatch.delenv(checkout.ACO_AGENT_ENV)
+    monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
     set_agent_identity_env(monkeypatch, session)
 
     printed = digest_world.digest(capsys)

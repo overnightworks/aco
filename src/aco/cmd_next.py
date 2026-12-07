@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from . import (
+    agent_identity,
     ahead_of_caller,
     board_read,
     body,
@@ -76,9 +77,9 @@ def _advised_slug(number: int, title: str, storage: body.Storage) -> str:
     usable slug, the one item `number`'s own id yields -- a
     value `start --slug` accepts, so the advice runs as printed."""
     try:
-        return checkout.slug_from_title(title)
+        return agent_identity.slug_from_title(title)
     except protocol.ClaimError:
-        return checkout.slug_from_title(items.item_argument(number, storage))
+        return agent_identity.slug_from_title(items.item_argument(number, storage))
 
 
 @dataclass(frozen=True)
