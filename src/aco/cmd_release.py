@@ -17,6 +17,7 @@ from . import (
     github,
     item_attempt,
     item_handover,
+    items,
     landed_worktree,
     lane_record_file,
     protocol,
@@ -258,7 +259,7 @@ def _resolve_release_claimant(
     `run` so `_cmd_release_landed` (the `storage = "state-ref"` `--merged <sha>` path) shares
     the exact same selection and claimant check rather than a second copy of them."""
     selected = workboard.selected_store_claim(observed, identity, release_branch, storage)
-    authorize_releaser(parsed, selected, workboard.item_labeller(storage))
+    authorize_releaser(parsed, selected, items.item_labeller(storage))
     return selected
 
 
@@ -314,7 +315,7 @@ def _refuse_a_claim_the_landing_did_not_land(
     claim based off the trunk, such as START-11 or `aco claim` in a lane
     worktree still standing, passes both."""
     subject = protocol.identity_summary(
-        selected.identity, selected.branch, workboard.item_labeller(storage)
+        selected.identity, selected.branch, items.item_labeller(storage)
     )
     if selected.branch != landing_branch:
         raise protocol.ClaimUnavailableError(

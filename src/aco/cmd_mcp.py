@@ -25,6 +25,7 @@ from . import (
     item_said_twice,
     item_step,
     item_wait,
+    items,
     mcp_relay,
     mcp_server,
     protocol,
@@ -32,7 +33,6 @@ from . import (
     repositories,
     rulings,
     usage,
-    workboard,
 )
 from .session import RunContext
 
@@ -328,7 +328,7 @@ def step(label: str, text: str, target: int | str, card: item_step.StepCard) -> 
     context = _context_of(label)
     if context.config.storage is body.Storage.STATE_REF:
         item_argument = (
-            workboard.item_argument(target, context.config.storage)
+            items.item_argument(target, context.config.storage)
             if isinstance(target, int)
             else "<item>"
         )

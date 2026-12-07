@@ -113,7 +113,7 @@ def _add_status_parser(commands: usage.Subcommands, name: str) -> None:
     status = commands.add_parser(name, help="show repository-wide build claims")
     status.add_argument(
         "issue",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         nargs="?",
         help="show only this issue's claims and the ones they overlap",
     )
@@ -149,7 +149,7 @@ def _add_claim_parser(commands: usage.Subcommands, name: str) -> None:
     )
     claim.add_argument(
         "issue",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         nargs="?",
         help=LANE_ISSUE_HELP,
     )
@@ -191,7 +191,7 @@ def _add_release_parser(commands: usage.Subcommands, name: str) -> None:
     release = commands.add_parser(name, help="release a landed or abandoned claim")
     release.add_argument(
         "issue",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         nargs="?",
         help=LANE_RELEASE_HELP,
     )
@@ -293,7 +293,7 @@ def _add_rescope_parser(commands: usage.Subcommands, name: str) -> None:
     rescope = commands.add_parser(name, help="add or drop paths on a live claim without releasing")
     rescope.add_argument(
         "issue",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         nargs="?",
         help=LANE_LOOKUP_HELP,
     )
@@ -317,7 +317,7 @@ def _add_rescope_parser(commands: usage.Subcommands, name: str) -> None:
 
 def _add_cut_parser(commands: usage.Subcommands, name: str) -> None:
     cut = commands.add_parser(name, help="create a container's next slice as a fresh child issue")
-    cut.add_argument("issue", type=workboard.parse_item_reference, help="the container to cut")
+    cut.add_argument("issue", type=items.parse_item_reference, help="the container to cut")
     cut.add_argument(
         "--title",
         type=_nonblank_title,
@@ -345,7 +345,7 @@ def _add_cut_parser(commands: usage.Subcommands, name: str) -> None:
 
 
 def _parse_check_subject(value: str) -> int | str | cmd_check.CheckInput:
-    """`check`'s one positional: a pull/issue reference (`workboard.parse_item_reference`),
+    """`check`'s one positional: a pull/issue reference (`items.parse_item_reference`),
     or -- LAND-48 -- a full 40-character commit id, read as a trunk
     commit instead, or `-`, a body piped on stdin. The grammars never collide:
     an item reference (`aco-xxxxxx`, `#n`, or the bare `n`) is always far
@@ -354,7 +354,7 @@ def _parse_check_subject(value: str) -> int | str | cmd_check.CheckInput:
         return cmd_check.CheckInput.STDIN
     if protocol.COMMIT_PATTERN.fullmatch(value) is not None:
         return value
-    return workboard.parse_item_reference(value)
+    return items.parse_item_reference(value)
 
 
 def _add_check_parser(commands: usage.Subcommands, name: str) -> None:
@@ -383,7 +383,7 @@ def _add_brief_parser(commands: usage.Subcommands, name: str) -> None:
         name,
         help="print one item's body, live claim, lane tip and touched files for a dispatch",
     )
-    brief.add_argument("item", type=workboard.parse_item_reference, help="the work item to brief")
+    brief.add_argument("item", type=items.parse_item_reference, help="the work item to brief")
     brief.add_argument(
         "--step",
         choices=[step.value for step in workboard.BriefStep],
@@ -423,7 +423,7 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
     )
     new.add_argument(
         "--parent",
-        type=workboard.parse_item_reference,
+        type=items.parse_item_reference,
         metavar="ITEM",
         help=f"the fresh item's parent, {ITEM_REF_HELP}",
     )
@@ -450,7 +450,7 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         " (--json keeps the body as stored)",
     )
     show.add_argument(
-        "item", type=workboard.parse_item_reference, help=f"the item to show, {ITEM_REF_HELP}"
+        "item", type=items.parse_item_reference, help=f"the item to show, {ITEM_REF_HELP}"
     )
     report.add_json_flag(show)
     _add_item_edit_parser(item_commands)
@@ -458,7 +458,7 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         "close", help="close a state-ref item; the file stays, next and board let it go"
     )
     close.add_argument(
-        "item", type=workboard.parse_item_reference, help=f"the item to close, {ITEM_REF_HELP}"
+        "item", type=items.parse_item_reference, help=f"the item to close, {ITEM_REF_HELP}"
     )
     report.add_json_flag(close)
 
@@ -472,7 +472,7 @@ def _add_item_edit_parser(item_commands: usage.Subcommands) -> None:
         ),
     )
     edit.add_argument(
-        "item", type=workboard.parse_item_reference, help=f"the item to edit, {ITEM_REF_HELP}"
+        "item", type=items.parse_item_reference, help=f"the item to edit, {ITEM_REF_HELP}"
     )
     cmd_item_edit.add_edit_flags(edit)
     report.add_json_flag(edit)
@@ -496,7 +496,7 @@ def parser() -> usage.UsageErrorParser:
 BODY_TEMPLATE_KINDS = ("task", "feature", "container")
 DEFAULT_BODY_TEMPLATE_KIND = "task"
 
-STATE_REF_ITEM_PAST_THE_ID_SPACE = "{number} " + workboard.NAMES_NO_ITEM
+STATE_REF_ITEM_PAST_THE_ID_SPACE = "{number} " + items.NAMES_NO_ITEM
 
 
 class PreDispatchReason(StrEnum):
@@ -635,7 +635,7 @@ def _reached_levels(
 
 # Every argparse `type=` that reads an item reference. `check`'s subject also
 # reads a trunk commit id, which parses to a string and so names no item.
-ITEM_ARGUMENT_TYPES = frozenset({workboard.parse_item_reference, _parse_check_subject})
+ITEM_ARGUMENT_TYPES = frozenset({items.parse_item_reference, _parse_check_subject})
 
 
 def _item_arguments(
@@ -659,7 +659,7 @@ def _refuse_item_past_the_id_space(
 ) -> int | None:
     """PIN-31: under `storage = "state-ref"` a
     number past `aco-ffffff` names no item, and `items.format_item_id` would
-    print it as an id `workboard.parse_item_reference` refuses back -- so it
+    print it as an id `items.parse_item_reference` refuses back -- so it
     refuses here, before any command looks it up or names it. The storage
     pin is read only for such a number; a pin that cannot be read is left to
     the command, which meets the same refusal and reports it in its own
@@ -668,7 +668,7 @@ def _refuse_item_past_the_id_space(
         (
             number
             for number in _item_arguments(root, given, parsed)
-            if workboard.names_no_item(number, body.Storage.STATE_REF)
+            if items.names_no_item(number, body.Storage.STATE_REF)
         ),
         None,
     )

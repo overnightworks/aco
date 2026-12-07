@@ -16,7 +16,7 @@ import pytest
 from board_fixtures import request, standing_active_claim
 from store_fixtures import STATE_WITH_TIP, claim_intent
 
-from aco import protocol, state_files, workboard
+from aco import items, protocol, state_files
 from aco.body import Storage
 from aco.protocol import (
     ClaimError,
@@ -389,7 +389,7 @@ def test_a_claim_conflict_names_its_item_in_the_state_ref_form_the_cli_asks_for(
     with pytest.raises(protocol.ClaimConflictError) as refused:
         protocol.apply(claimed, second)
 
-    labeller = workboard.item_labeller(Storage.STATE_REF)
+    labeller = items.item_labeller(Storage.STATE_REF)
     assert (str(refused.value), refused.value.named(labeller)) == (forge_sentence, named_sentence)
 
 

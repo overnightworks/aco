@@ -11,6 +11,7 @@ from . import (
     checkout,
     forge,
     forge_records,
+    items,
     policy,
     protocol,
     report,
@@ -191,7 +192,7 @@ def _missing_number(repository: str, number: int, storage: body.Storage) -> _Che
     finding = f"does not exist in {repository}"
     return _CheckOutcome(
         _NumberSubject(_CheckKind.MISSING, number),
-        f"REFUSED: {workboard.item_label(number, storage)} {finding}",
+        f"REFUSED: {items.item_label(number, storage)} {finding}",
         _CheckReason.MISSING,
         finding,
     )
@@ -199,7 +200,7 @@ def _missing_number(repository: str, number: int, storage: body.Storage) -> _Che
 
 def _issue_line(number: int, finding: str, storage: body.Storage) -> str:
     """The one shape every issue-mode answer takes."""
-    return f"ISSUE {workboard.item_label(number, storage)} {finding}"
+    return f"ISSUE {items.item_label(number, storage)} {finding}"
 
 
 def _refused_issue(
@@ -346,7 +347,7 @@ def _trunk_classification_text(
     if isinstance(classification, workboard.NoItemClassification):
         return f"No-Item: {classification.kind.value}"
     return "Work-Item: " + ", ".join(
-        workboard.item_label(number, storage) for number in classification.numbers
+        items.item_label(number, storage) for number in classification.numbers
     )
 
 
@@ -354,9 +355,7 @@ def _refused_trunk_commit(sha: str, finding: str, reason: _CheckReason) -> _Chec
     return _CheckOutcome(_TrunkSubject(sha), f"REFUSED: {sha} {finding}", reason, finding)
 
 
-_STATE_REF_TRAILER_PAST_THE_ID_SPACE = (
-    "carries `Work-Item:` {number}, which " + workboard.NAMES_NO_ITEM
-)
+_STATE_REF_TRAILER_PAST_THE_ID_SPACE = "carries `Work-Item:` {number}, which " + items.NAMES_NO_ITEM
 
 
 def _trailer_number_past_the_id_space(
@@ -364,12 +363,12 @@ def _trailer_number_past_the_id_space(
 ) -> int | None:
     """LAND-68: under `storage = "state-ref"` a
     trailer number past `aco-ffffff` names no item, and its label would be
-    an id `workboard.parse_item_reference` refuses back -- the first such
+    an id `items.parse_item_reference` refuses back -- the first such
     number, or `None` when every number names an item."""
     if not isinstance(classification, workboard.TrunkWorkItemClassification):
         return None
     return next(
-        (number for number in classification.numbers if workboard.names_no_item(number, storage)),
+        (number for number in classification.numbers if items.names_no_item(number, storage)),
         None,
     )
 

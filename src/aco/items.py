@@ -21,14 +21,29 @@ import secrets
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import cast
+from functools import partial
+from typing import NoReturn, cast
 
-from .body import ORIGIN_GRAMMAR_HINT, ORIGIN_PATTERN, RecordState
+from .body import (
+    BLOCK_FENCE_INFO,
+    ORIGIN_GRAMMAR_HINT,
+    ORIGIN_PATTERN,
+    BodyReadState,
+    LocatedBlock,
+    RecordState,
+    Storage,
+    body_defect_text,
+    locate_block,
+    parse_body,
+)
 from .protocol import (
     ITEM_ID_PATTERN,
     RFC3339_TIMESTAMP_FORMAT,
     ClaimUnavailableError,
+    ItemLabel,
     MalformedStateTreeError,
+    decimal_number_or_none,
+    forge_item_label,
     item_id_of_filename,
 )
 
@@ -110,7 +125,7 @@ def format_item_id(number: int) -> str:
     """`number`, encoded the way `item_number` decodes it back: the one display id `aco item show`'s
     header prints under every
     storage pin, `github` included -- so an id this tool prints is always a
-    valid reference back into `workboard.parse_item_reference`, regardless of
+    valid reference back into `parse_item_reference`, regardless of
     which forge actually owns the number (an id is identity, not just
     display)."""
     return f"aco-{number:06x}"
@@ -138,7 +153,7 @@ def item_id_from_filename(filename: str) -> str:
 def parse_origin(value: str) -> str:
     """`--origin`'s argparse `type=`: `value` unchanged when it
     matches `ORIGIN_PATTERN`, a loud refusal before any write otherwise --
-    the same `protocol.ClaimError` `workboard.parse_item_reference` already
+    the same `protocol.ClaimError` `parse_item_reference` already
     raises from an argparse `type=`, so `main`'s existing `parse_args` guard
     catches this one too without a second exception class to catch."""
     if ORIGIN_PATTERN.fullmatch(value) is None:
@@ -222,3 +237,108 @@ def record_table(record: ItemRecord) -> dict[str, object]:
     if record.closed_at is not None:
         table["closed_at"] = record.closed_at
     return table
+
+
+def parse_item_reference(value: str) -> int:
+    """One item reference -- `aco-xxxxxx` (`item_number`'s own hex
+    decode), `#n`, or the bare integer `n` -- parsed to the number every
+    forge port keys by (an id is identity, not just
+    display, so a fresh id `item new` prints is something every other
+    command can claim right back). The one owner for both every argparse
+    slot that means an item (`cli`'s `type=`) and a trunk commit's
+    `Work-Item:` trailer value (`trunk_commit_classification`) --
+    a git trailer never carries the `OWNER/REPO#n` form `WORK_ITEM_VALUE_PATTERN`
+    accepts for a pull request body, since a commit is always local to the
+    repository whose history it lands on."""
+    if ITEM_ID_PATTERN.fullmatch(value) is not None:
+        return item_number(value)
+    number = decimal_number_or_none(value.removeprefix("#"))
+    if number is not None:
+        return number
+    raise ClaimUnavailableError(
+        f"{value!r} is not an item reference; use aco-xxxxxx, #n, or the bare number n"
+    )
+
+
+# The forge form an item takes under `GITHUB`: text for a label or a
+# command argument, a bare number for a `--json` field.
+def _storage_item_name[ForgeName: (int, str)](
+    number: int, storage: Storage, forge_name: ForgeName
+) -> str | ForgeName:
+    """The one storage switch every item name below asks: under
+    `storage = STATE_REF` `format_item_id`'s `aco-xxxxxx` -- an id
+    `parse_item_reference` accepts right back, so what a command prints is
+    what the next command takes -- and under `GITHUB` the caller's own
+    forge form, byte-identical to the name the forge prints.
+    A number past `aco-ffffff` (`names_no_item`) -- a stored claim may
+    still carry one -- keeps the forge form under either pin, since no id
+    names it and a dressed-up `aco-1000000` would not parse back."""
+    if storage is Storage.STATE_REF and not names_no_item(number, storage):
+        return format_item_id(number)
+    return forge_name
+
+
+def item_label(number: int, storage: Storage) -> str:
+    """The display form of `number` any narrative output prints under
+    `storage`: `#n` under `GITHUB`."""
+    return _storage_item_name(number, storage, forge_item_label(number))
+
+
+def item_labeller(storage: Storage) -> ItemLabel:
+    """`item_label` under `storage` -- the form a claim-ledger refusal from
+    `protocol` is named in (`protocol.ClaimError.named`)."""
+    return partial(item_label, storage=storage)
+
+
+def located_block_or_refuse(
+    number: int, raw_body: str, *, command: str, storage: Storage = Storage.GITHUB
+) -> LocatedBlock:
+    """`raw_body`'s located `aco` block, or a by-name refusal before
+    any write: `cut`, `rescope`, `rule`, `ask`, and `item edit --size` /
+    `--whole` need a body `parse_body` reads as VALID before they rewrite
+    its block, and share this one gate so their refusal has one shape.
+    `storage` is forwarded to `parse_body` unchanged: a state-ref item's own `[record]`
+    table must read as a known key, not a malformed one."""
+    parsed = parse_body(raw_body, storage=storage)
+    if parsed.read_state is BodyReadState.MALFORMED:
+        refuse_malformed_block(
+            number, body_defect_text(parsed.contract.defects[0]), command, storage
+        )
+    return locate_block(raw_body)
+
+
+def refuse_malformed_block(
+    number: int, defect_text: str, command: str, storage: Storage
+) -> NoReturn:
+    raise ClaimUnavailableError(
+        f"{item_label(number, storage)} {defect_text}; "
+        f"{command} needs a valid {BLOCK_FENCE_INFO} block"
+    )
+
+
+NAMES_NO_ITEM = "names no state-ref item; an item id ends at aco-ffffff"
+
+
+def names_no_item(number: int, storage: Storage) -> bool:
+    """Whether `number` names no item under `storage`: under
+    `storage = STATE_REF` a number past `aco-ffffff`, whose `item_label`
+    would be an id `parse_item_reference` refuses back; under `GITHUB` every
+    number stays a forge number. `NAMES_NO_ITEM` is the refusal's tail."""
+    return storage is Storage.STATE_REF and not is_item_number(number)
+
+
+def item_argument(number: int, storage: Storage) -> str:
+    """`number` as a bare item reference -- a printed command's positional
+    argument or a string-typed `--json` field: the bare number
+    under `storage = GITHUB`, byte-identical to every such value before the
+    state-ref pin existed, and `item_label`'s own id under `STATE_REF`, so
+    a person or agent can paste it back in."""
+    return _storage_item_name(number, storage, str(number))
+
+
+def item_json_reference(number: int, storage: Storage) -> int | str:
+    """`number` as a `--json` item field: `item_label`'s own id
+    under `storage = STATE_REF`, the form the text beside it prints rather
+    than the internal integer behind it, and the bare number under
+    `GITHUB`, unchanged."""
+    return _storage_item_name(number, storage, number)

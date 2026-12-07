@@ -17,7 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
-from . import forge_records, workboard
+from . import forge_records, items, workboard
 from .body import ItemKind, Storage
 from .protocol import ClaimError, terminal_text
 
@@ -154,7 +154,7 @@ class ForgePartialChildCreationError(ForgePartialCreationError):
         self.parent = parent
         self.cause = cause
         super().__init__(
-            f"created {workboard.item_label(child, storage)} but failed to {step}: {cause}",
+            f"created {items.item_label(child, storage)} but failed to {step}: {cause}",
             created=child,
             step=step,
         )

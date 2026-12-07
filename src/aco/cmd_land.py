@@ -19,6 +19,7 @@ from . import (
     cmd_release,
     forge,
     github,
+    items,
     lane_record_file,
     policy,
     protocol,
@@ -301,7 +302,7 @@ def _land_authorized_claim(
     selected = workboard.selected_store_claim(
         observed, identity, detail.source_branch, context.storage
     )
-    cmd_release.authorize_releaser(parsed, selected, workboard.item_labeller(context.storage))
+    cmd_release.authorize_releaser(parsed, selected, items.item_labeller(context.storage))
     release_record.require_lane_record(
         context.run.toplevel, observed, selected, parsed.record, parsed.head
     )

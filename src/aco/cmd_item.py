@@ -167,7 +167,7 @@ def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
     number = _create_github_item(client, parsed, new_body)
     label_as_an_attempt(context, number, new_body)
     _print_item_new_result(
-        workboard.item_label(number, body.Storage.GITHUB), number, as_json=parsed.json
+        items.item_label(number, body.Storage.GITHUB), number, as_json=parsed.json
     )
     return 0
 
@@ -207,7 +207,7 @@ def _retype_task_parent(
     if parent is None or parent.kind is not body.ItemKind.TASK:
         return
     client.set_item_kind(parent.number, body.ItemKind.CONTAINER)
-    label = workboard.item_label(parent.number, storage)
+    label = items.item_label(parent.number, storage)
     terminal.warn(f"retyped {label} to Container for its first child")
 
 
@@ -232,9 +232,7 @@ def _item_new_on_state_ref(parsed: argparse.Namespace, context: RunContext) -> i
     storage = context.config.storage
     new_body = _item_new_body(parsed, storage)
     if parent is not None and client.item_reference(parent).state is forge.ItemState.MISSING:
-        raise protocol.ClaimUnavailableError(
-            f"{workboard.item_label(parent, storage)} does not exist"
-        )
+        raise protocol.ClaimUnavailableError(f"{items.item_label(parent, storage)} does not exist")
     if not parsed.not_a_twin:
         cmd_cut.refuse_possible_twin(
             client, parsed.title, client.open_item_titles(), parent=parsed.parent, storage=storage

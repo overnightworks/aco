@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable, Sequence
 from enum import StrEnum
 
-from . import forge, protocol, refusal_text, terminal, workboard
+from . import forge, items, protocol, refusal_text, terminal
 
 CLI_ERROR_PREFIX = refusal_text.CLI_ERROR_PREFIX
 REFUSAL_LINE_LENGTH_LIMIT = refusal_text.REFUSAL_LINE_LENGTH_LIMIT
@@ -33,7 +33,7 @@ def add_lines_arguments(
 ) -> None:
     """The optional item, the repeatable `--line N` and `--json` of `parser`:
     `wait`'s board form names neither the item nor the lines."""
-    parser.add_argument("item", nargs="?", type=workboard.parse_item_reference, help=item_help)
+    parser.add_argument("item", nargs="?", type=items.parse_item_reference, help=item_help)
     parser.add_argument(
         "--line", dest="lines", action="append", type=int, metavar="N", help=lines_help
     )

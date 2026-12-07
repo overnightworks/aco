@@ -7,9 +7,8 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from functools import partial
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any
 
 from . import board_priority, forge_records, items, protocol, recurring_audit
 from .board_caller import EffectiveCaller, effective_callers
@@ -18,20 +17,17 @@ from .board_caller import EffectiveCaller, effective_callers
 # below this module. Every reader imports the names it needs from `body` directly;
 # `workboard.py` itself imports only what its own board-builder code below calls.
 from .body import (
-    BLOCK_FENCE_INFO,
     BodyReadState,
     Contract,
     ContractDefect,
     ExpectationProgress,
     ExpectationState,
     ItemKind,
-    LocatedBlock,
     ParsedBody,
     Size,
     SliceRow,
     Storage,
     body_defect_text,
-    locate_block,
     malformed_parsed_body,
     missing_or_empty_sections,
     parse_body,
@@ -169,7 +165,7 @@ def open_blocker_label(
     to this repository's own storage pin."""
     if reference.repository != repository:
         return str(reference)
-    return item_label(reference.number, storage)
+    return items.item_label(reference.number, storage)
 
 
 class NoItemKind(StrEnum):
@@ -180,27 +176,6 @@ class NoItemKind(StrEnum):
 
 NO_ITEM_KINDS_TEXT = ", ".join(tuple(NoItemKind)[:-1]) + ", or " + tuple(NoItemKind)[-1]
 NO_ITEM_KINDS_TRAILER = "|".join(NoItemKind)
-
-
-def parse_item_reference(value: str) -> int:
-    """One item reference -- `aco-xxxxxx` (`items.item_number`'s own hex
-    decode), `#n`, or the bare integer `n` -- parsed to the number every
-    forge port keys by (an id is identity, not just
-    display, so a fresh id `item new` prints is something every other
-    command can claim right back). The one owner for both every argparse
-    slot that means an item (`cli`'s `type=`) and a trunk commit's
-    `Work-Item:` trailer value (`trunk_commit_classification`) --
-    a git trailer never carries the `OWNER/REPO#n` form `WORK_ITEM_VALUE_PATTERN`
-    accepts for a pull request body, since a commit is always local to the
-    repository whose history it lands on."""
-    if protocol.ITEM_ID_PATTERN.fullmatch(value) is not None:
-        return items.item_number(value)
-    number = protocol.decimal_number_or_none(value.removeprefix("#"))
-    if number is not None:
-        return number
-    raise protocol.ClaimUnavailableError(
-        f"{value!r} is not an item reference; use aco-xxxxxx, #n, or the bare number n"
-    )
 
 
 @dataclass(frozen=True)
@@ -317,7 +292,7 @@ def trunk_commit_classification(
         numbers: list[int] = []
         for value in work_item_values:
             try:
-                numbers.append(parse_item_reference(value))
+                numbers.append(items.parse_item_reference(value))
             except protocol.ClaimUnavailableError:
                 return ClassificationDefect(
                     f"carries `Work-Item: {value}`; "
@@ -1716,7 +1691,7 @@ def work_item_start_command(number: int, storage: Storage, slug: str, pull: Pull
     """The `start` advice for work item `number` (NEXT-03), scoped by `pull`,
     naming `slug` so the worktree and branch it builds are the ones the
     advice shows."""
-    arguments = ("start", item_argument(number, storage), AdviceOption("--slug", slug))
+    arguments = ("start", items.item_argument(number, storage), AdviceOption("--slug", slug))
     return _pull_command(arguments, pull.advised_paths(), pull.placeholders())
 
 
@@ -1941,100 +1916,14 @@ def container_next_action(item: BoardItem) -> NextAction | None:
             return None
 
 
-# The forge form an item takes under `GITHUB`: text for a label or a
-# command argument, a bare number for a `--json` field.
-def _storage_item_name[ForgeName: (int, str)](
-    number: int, storage: Storage, forge_name: ForgeName
-) -> str | ForgeName:
-    """The one storage switch every item name below asks: under
-    `storage = STATE_REF` `items.format_item_id`'s `aco-xxxxxx` -- an id
-    `parse_item_reference` accepts right back, so what a command prints is
-    what the next command takes -- and under `GITHUB` the caller's own
-    forge form, byte-identical to the name the forge prints.
-    A number past `aco-ffffff` (`names_no_item`) -- a stored claim may
-    still carry one -- keeps the forge form under either pin, since no id
-    names it and a dressed-up `aco-1000000` would not parse back. `board`
-    is the lowest layer that may import `items` (the Layers contract), so
-    command modules call its item-naming helpers here."""
-    if storage is Storage.STATE_REF and not names_no_item(number, storage):
-        return items.format_item_id(number)
-    return forge_name
-
-
 def item_headline(item: BoardItem, storage: Storage) -> str:
     """The line `next` and the landing's `next:` line print for `item`: its name, `first ` when
     its level is `first`, its score and its title."""
     first = "first " if item.priority_level is board_priority.Level.FIRST else ""
     return (
-        f"{item_label(item.number, storage)} {first}score {item.score}: "
+        f"{items.item_label(item.number, storage)} {first}score {item.score}: "
         f"{protocol.terminal_text(item.title)}"
     )
-
-
-def item_label(number: int, storage: Storage) -> str:
-    """The display form of `number` any narrative output prints under
-    `storage`: `#n` under `GITHUB`."""
-    return _storage_item_name(number, storage, protocol.forge_item_label(number))
-
-
-def item_labeller(storage: Storage) -> protocol.ItemLabel:
-    """`item_label` under `storage` -- the form a claim-ledger refusal from
-    `protocol` is named in (`protocol.ClaimError.named`)."""
-    return partial(item_label, storage=storage)
-
-
-def located_block_or_refuse(
-    number: int, raw_body: str, *, command: str, storage: Storage = Storage.GITHUB
-) -> LocatedBlock:
-    """`raw_body`'s located `aco` block, or a by-name refusal before
-    any write: `cut`, `rescope`, `rule`, `ask`, and `item edit --size` /
-    `--whole` need a body `parse_body` reads as VALID before they rewrite
-    its block, and share this one gate so their refusal has one shape.
-    `storage` is forwarded to `parse_body` unchanged: a state-ref item's own `[record]`
-    table must read as a known key, not a malformed one."""
-    parsed = parse_body(raw_body, storage=storage)
-    if parsed.read_state is BodyReadState.MALFORMED:
-        refuse_malformed_block(
-            number, body_defect_text(parsed.contract.defects[0]), command, storage
-        )
-    return locate_block(raw_body)
-
-
-def refuse_malformed_block(
-    number: int, defect_text: str, command: str, storage: Storage
-) -> NoReturn:
-    raise protocol.ClaimUnavailableError(
-        f"{item_label(number, storage)} {defect_text}; "
-        f"{command} needs a valid {BLOCK_FENCE_INFO} block"
-    )
-
-
-NAMES_NO_ITEM = "names no state-ref item; an item id ends at aco-ffffff"
-
-
-def names_no_item(number: int, storage: Storage) -> bool:
-    """Whether `number` names no item under `storage`: under
-    `storage = STATE_REF` a number past `aco-ffffff`, whose `item_label`
-    would be an id `parse_item_reference` refuses back; under `GITHUB` every
-    number stays a forge number. `NAMES_NO_ITEM` is the refusal's tail."""
-    return storage is Storage.STATE_REF and not items.is_item_number(number)
-
-
-def item_argument(number: int, storage: Storage) -> str:
-    """`number` as a bare item reference -- a printed command's positional
-    argument or a string-typed `--json` field: the bare number
-    under `storage = GITHUB`, byte-identical to every such value before the
-    state-ref pin existed, and `item_label`'s own id under `STATE_REF`, so
-    a person or agent can paste it back in."""
-    return _storage_item_name(number, storage, str(number))
-
-
-def item_json_reference(number: int, storage: Storage) -> int | str:
-    """`number` as a `--json` item field: `item_label`'s own id
-    under `storage = STATE_REF`, the form the text beside it prints rather
-    than the internal integer behind it, and the bare number under
-    `GITHUB`, unchanged."""
-    return _storage_item_name(number, storage, number)
 
 
 # What an advice line names where it knows no paths to claim, no reason to
@@ -2111,7 +2000,7 @@ def _pull_command(
 def cut_command(number: int, storage: Storage) -> str:
     """The `cut` advice for container `number`'s first uncut row: `next`'s own action line and a
     `SKIPPED` container's reason print this one command, which takes that row's own title."""
-    return advice_command("cut", item_argument(number, storage))
+    return advice_command("cut", items.item_argument(number, storage))
 
 
 @dataclass(frozen=True)
@@ -2249,7 +2138,7 @@ def _held_children_reason(
     if progress is None or not unreadable_numbers.issuperset(numbers):
         return None
     foreign = ", ".join(map(str, progress.foreign_children))
-    labels = ", ".join(item_label(number, storage) for number in numbers)
+    labels = ", ".join(items.item_label(number, storage) for number in numbers)
     held = (
         f"its open children do not read: {labels}" if numbers else "",
         f"waiting on {foreign}" if foreign else "",
@@ -2260,7 +2149,7 @@ def _held_children_reason(
 def holder_subject(holder: int | str, storage: Storage) -> str:
     if isinstance(holder, str):
         return f"lane {protocol.terminal_text(holder)}"
-    return f"issue {item_label(holder, storage)}"
+    return f"issue {items.item_label(holder, storage)}"
 
 
 def claim_subject(claim: protocol.ScopedClaim, storage: Storage) -> str:
@@ -2289,14 +2178,14 @@ def next_action_item(action: NextAction) -> BoardItem:
 
 def release_freed_line(freed: tuple[int, ...], storage: Storage) -> str:
     return "freed: " + (
-        ", ".join(item_label(number, storage) for number in freed) if freed else "none"
+        ", ".join(items.item_label(number, storage) for number in freed) if freed else "none"
     )
 
 
 def parent_closable_line(number: int | None, storage: Storage) -> str | None:
     if number is None:
         return None
-    return f"parent {item_label(number, storage)}: no open children — close it"
+    return f"parent {items.item_label(number, storage)}: no open children — close it"
 
 
 def merged_pull_request_floor(issues: tuple[Issue, ...], now: datetime) -> datetime:
@@ -2340,11 +2229,11 @@ def no_active_build_claim(
     identity: protocol.ClaimIdentity, branch: str, storage: Storage
 ) -> protocol.ClaimUnavailableError:
     """REL-09's refusal, naming the item in `storage`'s form."""
-    subject = protocol.identity_summary(identity, branch, item_labeller(storage))
+    subject = protocol.identity_summary(identity, branch, items.item_labeller(storage))
     return protocol.ClaimUnavailableError(f"{subject} has no active build claim")
 
 
 def named_refusal(error: protocol.ClaimError, storage: Storage) -> protocol.ClaimError:
     """`error` as a report prints it: naming its item the way `storage`'s
     board does."""
-    return protocol.ClaimError(error.named(item_labeller(storage)))
+    return protocol.ClaimError(error.named(items.item_labeller(storage)))

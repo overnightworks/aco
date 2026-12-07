@@ -7,7 +7,17 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
 
-from . import body, checkout, item_handover, protocol, state_export, store, terminal, workboard
+from . import (
+    body,
+    checkout,
+    item_handover,
+    items,
+    protocol,
+    state_export,
+    store,
+    terminal,
+    workboard,
+)
 from .session import RunContext
 
 # A short, still-practically-unique prefix of an `ObjectId`'s 40 hex
@@ -115,14 +125,14 @@ def _abandoned_release_command(
     item = (
         ()
         if isinstance(claim.identity, protocol.LaneIdentity)
-        else (workboard.item_argument(claim.identity.issue, storage),)
+        else (items.item_argument(claim.identity.issue, storage),)
     )
     command = workboard.advice_command("release", *item, "--branch", claim.branch)
     release = f"{command} {_ABANDONED_PLACEHOLDER}"
     if running_agent == claim.agent:
         return release
     route = item_handover.handover_route(
-        claim.identity, claim.branch, claim.agent, workboard.item_labeller(storage)
+        claim.identity, claim.branch, claim.agent, items.item_labeller(storage)
     )
     return f"{route} && {release}"
 

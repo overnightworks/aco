@@ -5711,7 +5711,7 @@ def test_start_labels_a_local_dependency_under_the_state_ref_pin(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """A same-repository blocker prints
-    `workboard.item_label`'s own `aco-...` id under `storage = STATE_REF`, the
+    `items.item_label`'s own `aco-...` id under `storage = STATE_REF`, the
     same as everywhere else that pin already changes narrative output --
     never the bare `#n` GitHub uses."""
     _real_state_ref_repository(
@@ -5727,7 +5727,7 @@ def test_start_labels_a_local_dependency_under_the_state_ref_pin(
 
     refusal = capsys.readouterr().err
     assert status == 2
-    assert workboard.item_label(9, body.Storage.STATE_REF) in refusal
+    assert items.item_label(9, body.Storage.STATE_REF) in refusal
     assert "#9" not in refusal
 
 
@@ -9786,8 +9786,8 @@ def test_check_labels_a_local_blocker_under_the_state_ref_pin(
 
     status = issue_claim.main(["check", str(CHECKED_ISSUE)])
 
-    checked_label = workboard.item_label(CHECKED_ISSUE, body.Storage.STATE_REF)
-    local_label = workboard.item_label(7, body.Storage.STATE_REF)
+    checked_label = items.item_label(CHECKED_ISSUE, body.Storage.STATE_REF)
+    local_label = items.item_label(7, body.Storage.STATE_REF)
     captured = capsys.readouterr()
     assert (status, captured.out, captured.err) == (
         3,
@@ -10070,7 +10070,7 @@ _REAL_PATH_IS_TRACKED = checkout.path_is_tracked
 )
 def test_rescope_parses_every_item_reference_syntax(value: str, number: int) -> None:
     """`rescope`'s `issue` argument is wired to
-    `workboard.parse_item_reference` (its grammar proof lives in `tests/test_board.py`)."""
+    `items.parse_item_reference` (its grammar proof lives in `tests/test_board.py`)."""
     rescoped = issue_claim.parser().parse_args(["rescope", value, "--add", "src"])
 
     assert rescoped.issue == number
@@ -10079,7 +10079,7 @@ def test_rescope_parses_every_item_reference_syntax(value: str, number: int) -> 
 def test_main_refuses_a_malformed_item_reference_before_ever_dispatching(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """`workboard.parse_item_reference` runs as an argparse `type=` inside
+    """`items.parse_item_reference` runs as an argparse `type=` inside
     `parse_args`, so its refusal must reach `cli.main`'s own error rendering
     rather than an argparse usage error or an unhandled exception."""
     status = issue_claim.main(["start", "not-an-item", "--scope", "README"])

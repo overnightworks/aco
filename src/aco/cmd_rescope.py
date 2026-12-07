@@ -16,6 +16,7 @@ from . import (
     decide,
     forge,
     item_handover,
+    items,
     policy,
     protocol,
     report,
@@ -291,7 +292,7 @@ def _rescope_item_and_claim(
     try:
         return context.transition(subject, intent)
     except protocol.ClaimError as error:
-        label = workboard.item_label(item.number, context.config.storage)
+        label = items.item_label(item.number, context.config.storage)
         raise protocol.ClaimUnavailableError(
             f"{label} body scope now reads {list(intent.scope)}, but the claim was not "
             f"rescoped: {error}; run the same rescope again"
@@ -343,7 +344,7 @@ def _judged_selection(
             selected.identity,
             selected.branch,
             selected.agent,
-            workboard.item_labeller(checkout_context.config.storage),
+            items.item_labeller(checkout_context.config.storage),
         )
         takeover = f"; take the claim over with `{route}`"
         raise _RescopePreconditionError(

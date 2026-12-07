@@ -13,6 +13,7 @@ from . import (
     claim_overlap,
     forge,
     forge_records,
+    items,
     protocol,
     refusal_text,
     wide_scope,
@@ -666,7 +667,7 @@ def adoption_holder(
         return HolderResume(holders[0])
     return AdoptionRefusal(
         protocol.claimed_by_sentence(
-            identity, foreign.branch, foreign, workboard.item_labeller(storage)
+            identity, foreign.branch, foreign, items.item_labeller(storage)
         )
     )
 

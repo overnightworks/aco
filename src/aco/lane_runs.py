@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import cast
 
-from . import lane_record, lane_record_file, protocol, state_runs, workboard
+from . import items, lane_record, lane_record_file, protocol, state_runs
 from .body import Storage
 from .routing_line import NO_STAGE, RoutingStage, stage_choice_fits
 
@@ -131,7 +131,7 @@ def stored_runs_label(
 ) -> str:
     """What the stored runs of a claim call it: its item label, or `lane <branch>`."""
     if isinstance(identity, protocol.IssueIdentity):
-        return workboard.item_label(identity.issue, storage)
+        return items.item_label(identity.issue, storage)
     return f"lane {branch}"
 
 

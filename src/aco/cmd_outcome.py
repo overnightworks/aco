@@ -7,7 +7,7 @@ from enum import StrEnum
 from functools import partial
 from pathlib import Path
 
-from . import body, decide, item_attempt, protocol, report, terminal, usage, workboard
+from . import body, decide, item_attempt, items, protocol, report, terminal, usage
 from .cmd_item_common import PartialWriteError, label_as_an_attempt, refuse_partial_write
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
@@ -36,7 +36,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
         name, help="record how an attempt ended: kept, taken back, dropped or replaced"
     )
     parser.add_argument(
-        "item", type=workboard.parse_item_reference, help="the item whose attempt ended"
+        "item", type=items.parse_item_reference, help="the item whose attempt ended"
     )
     parser.add_argument("outcome", choices=item_attempt.OUTCOMES, help="how the attempt ended")
     for flag, repeats, meaning in _ENDING_TEXT_FLAGS:
@@ -128,7 +128,7 @@ def _ending(parsed: argparse.Namespace, today: date) -> item_attempt.Ending:
 def _ended_data(fresh: decide.FreshItem, ending: item_attempt.Ending) -> dict[str, object]:
     """The fresh item's block with its attempt ended, refused when it holds no attempt, an
     ended one, or an ending the grammar refuses."""
-    label = workboard.item_label(fresh.number, fresh.storage)
+    label = items.item_label(fresh.number, fresh.storage)
     table = item_attempt.attempt_table(fresh.located.data)
     if table is None:
         raise NotAnAttemptError(f"{label} is no attempt: its block holds no attempt table")
@@ -158,7 +158,7 @@ def _emit_ended(
             ended_on=ended_on,
         )
         return
-    terminal.say(f"ENDED {workboard.item_label(number, storage)} {ending.outcome} {ended_on}")
+    terminal.say(f"ENDED {items.item_label(number, storage)} {ending.outcome} {ended_on}")
 
 
 def _end_the_attempt(parsed: argparse.Namespace, context: RunContext) -> int:

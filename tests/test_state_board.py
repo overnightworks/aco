@@ -2218,7 +2218,7 @@ class TestCliStateRefForge:
         """`next`'s own pick, its `Run:` command,
         `rulings`' row header, and `status`'s
         claimed-issue line print `aco-xxxxxx` under `storage = "state-ref"`
-        -- the same id `workboard.parse_item_reference` already accepts right
+        -- the same id `items.parse_item_reference` already accepts right
         back -- never `#n`. `board --json`'s own payload carries the same
         id-shaped pin too:
         `EXPECTED_STATE_REF_BOARD_PAYLOAD` above proves it against
@@ -2905,7 +2905,7 @@ class TestCliStateRefForge:
         """GitHub's own equivalent
         (`tests/test_cmd_cut.py::test_cut_requires_a_valid_block_for_the_row_it_cuts`
         with case `no-aco-block`) hits
-        `workboard.located_block_or_refuse`'s refusal only because a fetched GitHub
+        `items.located_block_or_refuse`'s refusal only because a fetched GitHub
         issue can carry any body at all. A state-ref item cannot: every
         item's `[record]` table is validated once, at read time, by
         `StateRefBoard`'s own decode -- so a container without
