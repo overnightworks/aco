@@ -167,6 +167,7 @@ def _print_messages(
 ) -> None:
     """Every message written out and flushed, or a refusal before any is removed."""
     try:
+        terminal.require_stdout()
         if as_json:
             _emit_json(messages)
         else:

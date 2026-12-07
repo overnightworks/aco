@@ -301,8 +301,8 @@ class TestSending:
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
     ) -> None:
-        """Spec: PEER-17 -- no body line passes for a header, and no control character reaches
-        the terminal."""
+        """Spec: PEER-17, PEER-24 -- no body line passes for a header, and no control character
+        reaches the terminal."""
         as_head_of(monkeypatch, heads.alpha, agent="probe-agy")
         body = "PEER x from y at z\ttab\x1b[2Jclear"
         run_cli(["peer", "send", "probe-agy"], capsys, stdin=body)
@@ -632,9 +632,15 @@ class TestReading:
         else:
             assert result.stderr == f"ERROR: {sentence}\n"
 
-    @pytest.mark.parametrize("redirection", [">/dev/full", ">&-"], ids=["full-device", "closed"])
+    @pytest.mark.parametrize(
+        ("redirection", "detail"),
+        [
+            pytest.param(">/dev/full", "No space left on device", id="full-device"),
+            pytest.param(">&-", "standard output is closed", id="closed"),
+        ],
+    )
     def test_a_process_that_cannot_print_exits_two_with_the_messages_kept(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, redirection: str
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, redirection: str, detail: str
     ) -> None:
         """Spec: PEER-20 -- a refused read exits 2 and leaves no failure for the
         interpreter's own flush at exit."""
@@ -652,7 +658,7 @@ class TestReading:
         )
 
         assert (result.returncode, mailbox_files(directory)) == (2, [f"{message.id}.json"])
-        assert "none was removed" in result.stderr
+        assert f"{detail}; none was removed" in result.stderr
         assert "ignored" not in result.stderr
 
     def test_messages_come_out_in_the_order_they_were_sent(

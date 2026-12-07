@@ -34,6 +34,12 @@ def flush() -> None:
     sys.stderr.flush()
 
 
+def require_stdout() -> None:
+    """Refuse when standard output is closed, where `print` drops its text without a word."""
+    if sys.stdout is None:
+        raise OSError("standard output is closed")
+
+
 def abandon_stdout() -> None:
     """Point standard output at the null device, so that a stream that failed leaves nothing
     for the interpreter's own flush at exit to fail on and change the exit status."""
