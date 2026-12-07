@@ -80,8 +80,7 @@ class BriefConfig:
 
 
 # Every top-level section `.aco/brief.toml` defines; anything else is
-# a typo, refused by name the same way `_refuse_unknown_config_keys` refuses
-# one in `board.toml`.
+# a typo, refused by name the way an unknown key in `board.toml` is.
 BRIEF_CONFIG_STEPS = frozenset(step.value for step in BriefStep)
 # The only two keys a `[build]`/`[review]`/`[fix]`/`[land]` table may carry.
 BRIEF_STEP_KEYS = frozenset({"rules", "checks"})
@@ -130,7 +129,7 @@ def _refuse_unknown_brief_config_keys(raw: dict[str, object], path: Path) -> Non
 
 def load_brief_config(path: Path = BRIEF_CONFIG_PATH) -> BriefConfig | None:
     """The repository's own `.aco/brief.toml`, or `None`
-    when it does not exist at `path` at all. Unlike `load_config`, absence
+    when it does not exist at `path` at all. Unlike `board_config.load_config`, absence
     is not a default to fall back on: `aco brief --step` refuses on it, so
     an agent asking for rules that were never written learns that instead
     of silently seeing none. Plain `aco brief` never calls this at all."""

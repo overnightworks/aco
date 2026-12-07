@@ -1335,8 +1335,8 @@ def test_start_from_a_linked_worktree_checks_against_the_main_checkouts_board_co
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
     lane = stand_in_a_lane(monkeypatch, repo, tmp_path)
-    (lane / board_config.CONFIG_PATH).parent.mkdir()
-    (lane / board_config.CONFIG_PATH).write_text('idea_label = "security"\n')
+    (lane / CONFIG_PATH).parent.mkdir()
+    (lane / CONFIG_PATH).write_text('idea_label = "security"\n')
     real_git(lane, "add", str(CONFIG_PATH))
     real_git(lane, "commit", "-q", "-m", "lane changes its board config")
     security = board_issue(

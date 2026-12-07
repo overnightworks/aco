@@ -10,11 +10,11 @@ from typing import Any
 
 from . import board_priority, forge_records, items, protocol
 from .board_caller import EffectiveCaller, effective_callers
+from .board_config import BoardConfig
 
 # The body-block codec: parsed, validated, and rendered in `body.py`, one layer
 # below this module. Every reader imports the names it needs from `body` directly;
 # `workboard.py` itself imports only what its own board-builder code below calls.
-from .board_config import BoardConfig
 from .body import (
     BodyReadState,
     Contract,

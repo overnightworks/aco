@@ -736,7 +736,9 @@ def test_load_brief_config_refuses_an_unknown_key_by_name(
     config_path = tmp_path / "brief.toml"
     config_path.write_text(content)
 
-    with pytest.raises(ClaimError, match=re.escape(f"brief configuration {config_path} {suffix}")):
+    with pytest.raises(
+        ClaimError, match=f"^{re.escape(f'brief configuration {config_path} {suffix}')}$"
+    ):
         cmd_brief.load_brief_config(config_path)
 
 
