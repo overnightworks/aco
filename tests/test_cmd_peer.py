@@ -605,31 +605,38 @@ class TestReading:
         )
         assert mailbox_files(directory) == [f"{message.id}.json"]
 
+    @pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])
     def test_messages_that_cannot_be_printed_are_refused_and_stay(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
+        as_json: bool,
     ) -> None:
-        """Spec: PEER-20 -- a failed print or flush removes nothing."""
+        """Spec: PEER-20, PEER-23 -- a failed print or flush removes nothing."""
         message = peer_message(ALPHA)
         directory = deliver_peer_message(message)
         as_head_of(monkeypatch, heads.alpha)
+        sentence = "cannot print the messages: [Errno 32] Broken pipe; none was removed"
 
         def closed_stream() -> None:
             raise BrokenPipeError(32, "Broken pipe")
 
         monkeypatch.setattr(terminal, "flush", closed_stream)
-        result = run_cli(["peer", "read"], capsys)
+        result = run_cli(["peer", "read", *(["--json"] if as_json else [])], capsys)
 
         assert (result.status, mailbox_files(directory)) == (2, [f"{message.id}.json"])
-        assert "none was removed" in result.stderr
+        if as_json:
+            payload = json.loads(result.stdout.splitlines()[-1])
+            assert (payload["reason"], payload["message"]) == ("unavailable", sentence)
+        else:
+            assert result.stderr == f"ERROR: {sentence}\n"
 
     @pytest.mark.parametrize("redirection", [">/dev/full", ">&-"], ids=["full-device", "closed"])
     def test_a_process_that_cannot_print_exits_two_with_the_messages_kept(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, redirection: str
     ) -> None:
-        """Spec: PEER-20, PEER-23 -- a refused read exits 2 and leaves no failure for the
+        """Spec: PEER-20 -- a refused read exits 2 and leaves no failure for the
         interpreter's own flush at exit."""
         message = peer_message("probe-reader")
         directory = deliver_peer_message(message)
