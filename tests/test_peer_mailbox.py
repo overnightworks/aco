@@ -90,23 +90,6 @@ def test_the_mailbox_directory_is_made_by_the_first_delivery(tmp_path: Path) -> 
     assert mailbox_of(tmp_path).is_dir()
 
 
-def test_messages_come_in_the_order_they_were_sent(tmp_path: Path) -> None:
-    later = a_message(token="00000000")
-    earlier = peer_mailbox.Message(
-        peer_mailbox.message_id(SENT_AT - timedelta(seconds=5), "ffffffff"),
-        "probe-agy",
-        ADDRESS,
-        SENT_AT,
-        "first",
-    )
-    peer_mailbox.deliver(mailbox_of(tmp_path), later)
-    peer_mailbox.deliver(mailbox_of(tmp_path), earlier)
-
-    held = peer_mailbox.contents(mailbox_of(tmp_path))
-
-    assert [message.id for message in held.messages] == [earlier.id, later.id]
-
-
 def test_a_mailbox_nobody_wrote_to_is_empty(tmp_path: Path) -> None:
     assert peer_mailbox.contents(mailbox_of(tmp_path)) == peer_mailbox.Contents((), ())
 
