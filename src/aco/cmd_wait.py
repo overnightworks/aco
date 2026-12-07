@@ -357,7 +357,7 @@ def _wait_on_the_board(
     return 0
 
 
-def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], None]) -> int:
+def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], None]) -> None:
     """WAIT-39: this session's mailbox alone, with no board and no forge, until a message is
     in it."""
     directory = peer_session.session_mailbox(peer_session.session_address(inbox.discovered))
@@ -367,10 +367,9 @@ def _wait_on_the_mailbox(parsed: argparse.Namespace, pause: Callable[[float], No
         messages = _waiting_mail(directory)
     if parsed.json:
         report.emit_json(True, _WaitReason.PEER, messages=_mail_json(messages))
-        return 0
+        return
     for mail in messages:
         terminal.say(_peer_line(mail))
-    return 0
 
 
 def _wait(
@@ -386,7 +385,8 @@ def _wait(
             raise PeerWaitTargetError(
                 "--peer waits on this session's mailbox alone: drop the item, --line and --repo"
             )
-        return _wait_on_the_mailbox(parsed, pause)
+        _wait_on_the_mailbox(parsed, pause)
+        return 0
     if (parsed.item is None) != (parsed.lines is None):
         raise HalfATargetError("wait needs an item together with --line, or neither of them")
     if parsed.item is None:
