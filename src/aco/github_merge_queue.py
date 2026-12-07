@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from enum import StrEnum
 
-from . import forge, protocol, workboard
+from . import board_config, forge, protocol
 
 MERGE_QUEUE_RULE = "merge_queue"
 
@@ -81,11 +81,11 @@ def has_merge_queue_rule(rules: Iterable[object]) -> bool:
     return MERGE_QUEUE_RULE in [_rule(rule).get(_TYPE_KEY) for rule in rules]
 
 
-def rule_merge_methods(rule: object) -> frozenset[workboard.MergeMethod] | None:
+def rule_merge_methods(rule: object) -> frozenset[board_config.MergeMethod] | None:
     """The methods one branch rule allows, or None where it restricts none."""
     values = _rule(rule)
     if values.get(_TYPE_KEY) == "required_linear_history":
-        return frozenset(workboard.MergeMethod) - {workboard.MergeMethod.MERGE}
+        return frozenset(board_config.MergeMethod) - {board_config.MergeMethod.MERGE}
     if values.get(_TYPE_KEY) != "pull_request":
         return None
     parameters = values.get("parameters")
@@ -94,12 +94,12 @@ def rule_merge_methods(rule: object) -> frozenset[workboard.MergeMethod] | None:
     methods = _object(parameters, _RULE_SUBJECT).get("allowed_merge_methods")
     if methods is None:
         return None
-    known = {method.value for method in workboard.MergeMethod}
+    known = {method.value for method in board_config.MergeMethod}
     if not isinstance(methods, list) or not all(
         isinstance(method, str) and method in known for method in methods
     ):
         raise _malformed(_RULE_SUBJECT)
-    return frozenset(workboard.MergeMethod(method) for method in methods)
+    return frozenset(board_config.MergeMethod(method) for method in methods)
 
 
 def _commit(value: object, subject: str) -> str:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import (
     ahead_of_caller,
+    board_config,
     body,
     checkout,
     claim_overlap,
@@ -196,12 +197,12 @@ def listed_paths(
 
 
 def dependency_rule_defect(
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     listed: Callable[[], workboard.ClassificationDefect | frozenset[str]],
 ) -> workboard.ClassificationDefect | None:
     if not config.dependency_paths:
         return workboard.ClassificationDefect(
-            f"declares No-Item: deps, but {workboard.CONFIG_PATH.as_posix()} "
+            f"declares No-Item: deps, but {board_config.CONFIG_PATH.as_posix()} "
             "names no dependency_paths"
         )
     paths = listed()
@@ -212,7 +213,7 @@ def dependency_rule_defect(
         named = claim_overlap.named_paths(outside)
         before = "changes "
         after = (
-            f", which dependency_paths in {workboard.CONFIG_PATH.as_posix()} does not name; "
+            f", which dependency_paths in {board_config.CONFIG_PATH.as_posix()} does not name; "
             "a bump that needs a code edit lands as No-Item: fix"
         )
         room = refusal_text.foreign_text_room(

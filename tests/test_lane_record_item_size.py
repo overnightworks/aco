@@ -14,7 +14,7 @@ from merged_release import (
     seed_open_item,
 )
 
-from aco import body, forge, protocol, store, workboard
+from aco import board_config, body, forge, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -38,7 +38,7 @@ def release_trailers(
     repository history is read."""
     return release_trailers_of(
         toplevel=tmp_path,
-        config=workboard.BoardConfig(),
+        config=board_config.BoardConfig(),
         tip=None,
         now=FROZEN_CLI_NOW,
         claim=standing_active_claim(lane=True),

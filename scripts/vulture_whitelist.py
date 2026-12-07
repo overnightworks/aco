@@ -68,6 +68,7 @@ import argparse
 
 from aco.board.server import BoardRequestHandler as _BoardApiRequestHandler
 from aco.board.server import BoardServer
+from aco.board_config import MergeMethod
 from aco.board_priority import Level
 from aco.body import Size
 from aco.card_contract import AskAnswer, AskArguments, ask_arguments_schema
@@ -81,7 +82,6 @@ from aco.workboard import (
     Contract,
     ExpectationProgress,
     ExpectationState,
-    MergeMethod,
     NoItemKind,
     Stage,
 )

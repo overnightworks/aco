@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from . import (
+    board_config,
     forge,
     forge_records,
     github_actions,
@@ -25,7 +26,6 @@ from . import (
     github_responses,
     process,
     protocol,
-    workboard,
 )
 from .body import ItemKind
 from .github_body_check import BodyEdit, read_newest_revision, write_body_checked
@@ -531,7 +531,7 @@ class GitHubForge:
             number, state == "open", draft, head_sha, mergeable_state, checks
         )
 
-    def allowed_merge_methods(self) -> frozenset[workboard.MergeMethod] | None:
+    def allowed_merge_methods(self) -> frozenset[board_config.MergeMethod] | None:
         """Which merge methods this repository allows, from its
         own `allow_merge_commit`/`allow_squash_merge`/`allow_rebase_merge`
         settings, or `None` where GitHub withholds them -- it reports them
@@ -547,7 +547,7 @@ class GitHubForge:
         values = github_paging.json_values(raw, "repository merge settings")
         if len(values) != 1 or not isinstance(values[0], dict):
             raise forge.ForgeMalformedResponseError(MALFORMED_MERGE_SETTINGS)
-        settings = {method: values[0].get(method.value) for method in workboard.MergeMethod}
+        settings = {method: values[0].get(method.value) for method in board_config.MergeMethod}
         if all(allowed is None for allowed in settings.values()):
             return None
         if not all(isinstance(allowed, bool) for allowed in settings.values()):
@@ -598,7 +598,7 @@ class GitHubForge:
         number: int,
         *,
         head_sha: str,
-        method: workboard.MergeMethod,
+        method: board_config.MergeMethod,
         title: str,
         body: str,
     ) -> str:

@@ -23,7 +23,7 @@ from github_fixtures import (
 )
 from store_fixtures import claim_intent, state_ref_tip
 
-from aco import checkout, forge, protocol, store, workboard
+from aco import board_config, checkout, forge, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -86,7 +86,7 @@ def separate_world(
     case: SeparateCase = request.param
 
     def arrange(client: FakeForge, _head: str) -> None:
-        client.allowed_methods = frozenset({workboard.MergeMethod.SQUASH})
+        client.allowed_methods = frozenset({board_config.MergeMethod.SQUASH})
         client.closes_on_merge = True
 
     original = landed_world(
@@ -146,7 +146,7 @@ def separate_world(
         "landing.user.email": "lander@example.com\n",
         "original.user.name": "Original\n",
         "original.user.email": "original@example.com\n",
-        "allowed.methods": frozenset({workboard.MergeMethod.SQUASH}),
+        "allowed.methods": frozenset({board_config.MergeMethod.SQUASH}),
         "closes-on-merge": True,
         "toplevel": clone,
         "cwd": clone,

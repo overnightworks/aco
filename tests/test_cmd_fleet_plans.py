@@ -11,7 +11,7 @@ from board_forge import BoardForge
 from cli_fixtures import CliRun, run_cli
 from option_cards import open_option_entry
 
-from aco import session, workboard
+from aco import board_config, session, workboard
 
 _MARK = workboard.FLEET_PLAN_LABEL
 
@@ -249,7 +249,7 @@ def test_repo_does_not_apply_because_the_command_finds_its_repositories(
 def test_a_state_ref_plan_carries_no_link(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """FLP-04: a state-ref plan carries a null url."""
     repository = board_checkout(root / "here")
-    (repository.directory / workboard.CONFIG_PATH).write_text(
+    (repository.directory / board_config.CONFIG_PATH).write_text(
         'storage = "state-ref"\ncanonical_remote = "origin"\n', encoding="utf-8"
     )
     _put(repository, 1, "Rename every repository")

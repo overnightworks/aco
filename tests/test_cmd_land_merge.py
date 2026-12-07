@@ -27,7 +27,7 @@ from github_fixtures import (
 from landing_refusals import RefusalLength, refusal_observations
 from landing_world_parts import landing_listing
 
-from aco import cmd_land, forge, forge_records, protocol, workboard
+from aco import board_config, cmd_land, forge, forge_records, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -55,7 +55,7 @@ class DefaultBranch(Enum):
 
 @dataclass(frozen=True)
 class Landed:
-    method: workboard.MergeMethod = workboard.MergeMethod.SQUASH
+    method: board_config.MergeMethod = board_config.MergeMethod.SQUASH
     title: str = "feat: land the lane (#12)"
     parents: int = 1
     trailer: str = "Work-Item: #72"
@@ -75,15 +75,15 @@ class MergeCase:
     trunk_config: str = ""
     head_config: str = ""
     quality_config: str | None = None
-    methods: frozenset[workboard.MergeMethod] | None = None
-    rules: tuple[frozenset[workboard.MergeMethod], ...] = ()
+    methods: frozenset[board_config.MergeMethod] | None = None
+    rules: tuple[frozenset[board_config.MergeMethod], ...] = ()
     error: forge.ForgeError | None = None
     oversized_foreign_text: bool = False
     distinct_detail: bool = False
     dependency_listing: bool = False
     invalid_configuration: bool = False
     default_branch: DefaultBranch = DefaultBranch.MAIN
-    decoy_rules: tuple[frozenset[workboard.MergeMethod], ...] = ()
+    decoy_rules: tuple[frozenset[board_config.MergeMethod], ...] = ()
     length: RefusalLength = RefusalLength.WITHIN_LIMIT
     unknown_reads_before_clean: int = 0
     merged_before_error: bool = False
@@ -117,7 +117,7 @@ def arrange_pending_merge(
     if case.merged_before_error:
 
         def merge_then_fail(
-            number: int, *, head_sha: str, method: workboard.MergeMethod, title: str, body: str
+            number: int, *, head_sha: str, method: board_config.MergeMethod, title: str, body: str
         ) -> str:
             error, client.merge_error = client.merge_error, None
             merge(number, head_sha=head_sha, method=method, title=title, body=body)
@@ -425,7 +425,9 @@ class TestLandMergeMethod:
                 MergeCase(
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset({workboard.MergeMethod.MERGE, workboard.MergeMethod.SQUASH}),
+                    methods=frozenset(
+                        {board_config.MergeMethod.MERGE, board_config.MergeMethod.SQUASH}
+                    ),
                 ),
                 id="both",
             ),
@@ -433,7 +435,9 @@ class TestLandMergeMethod:
                 MergeCase(
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                    methods=frozenset(
+                        {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                    ),
                 ),
                 id="squash-and-rebase-without-a-merge-commit",
             ),
@@ -442,7 +446,9 @@ class TestLandMergeMethod:
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "squash"\n',
-                    methods=frozenset({workboard.MergeMethod.MERGE, workboard.MergeMethod.SQUASH}),
+                    methods=frozenset(
+                        {board_config.MergeMethod.MERGE, board_config.MergeMethod.SQUASH}
+                    ),
                 ),
                 id="pinned-squash-lands-a-squash",
             ),
@@ -450,9 +456,11 @@ class TestLandMergeMethod:
                 MergeCase(
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset(workboard.MergeMethod),
+                    methods=frozenset(board_config.MergeMethod),
                     rules=(
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
                     ),
                 ),
                 id="ruleset-narrows-all-three-settings-to-a-squash",
@@ -462,19 +470,25 @@ class TestLandMergeMethod:
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
                     rules=(
-                        frozenset({workboard.MergeMethod.MERGE, workboard.MergeMethod.SQUASH}),
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
-                        frozenset({workboard.MergeMethod.MERGE, workboard.MergeMethod.SQUASH}),
+                        frozenset(
+                            {board_config.MergeMethod.MERGE, board_config.MergeMethod.SQUASH}
+                        ),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
+                        frozenset(
+                            {board_config.MergeMethod.MERGE, board_config.MergeMethod.SQUASH}
+                        ),
                     ),
                 ),
                 id="withheld-settings-narrowed-by-every-ruleset",
             ),
             pytest.param(
                 MergeCase(
-                    Landed(workboard.MergeMethod.MERGE, "Merge pull request #12", 2),
+                    Landed(board_config.MergeMethod.MERGE, "Merge pull request #12", 2),
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "merge"\n',
-                    methods=frozenset(workboard.MergeMethod),
+                    methods=frozenset(board_config.MergeMethod),
                 ),
                 id="pinned-merge-with-every-method-allowed",
             ),
@@ -482,15 +496,17 @@ class TestLandMergeMethod:
                 MergeCase(
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset(workboard.MergeMethod),
+                    methods=frozenset(board_config.MergeMethod),
                 ),
                 id="all-three-settings-and-no-rule-pick-a-squash",
             ),
             pytest.param(
                 MergeCase(
-                    Landed(workboard.MergeMethod.MERGE, "Merge pull request #12", 2),
+                    Landed(board_config.MergeMethod.MERGE, "Merge pull request #12", 2),
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset({workboard.MergeMethod.MERGE, workboard.MergeMethod.REBASE}),
+                    methods=frozenset(
+                        {board_config.MergeMethod.MERGE, board_config.MergeMethod.REBASE}
+                    ),
                 ),
                 id="merge-commit-where-no-squash-is-allowed",
             ),
@@ -499,9 +515,11 @@ class TestLandMergeMethod:
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
                     default_branch=DefaultBranch.TRUNK_WITHOUT_MAIN,
-                    methods=frozenset(workboard.MergeMethod),
+                    methods=frozenset(board_config.MergeMethod),
                     rules=(
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
                     ),
                 ),
                 id="trunk-rule-narrows-the-method",
@@ -511,9 +529,11 @@ class TestLandMergeMethod:
                     Landed(),
                     lane_worktree=LaneWorktree.PRESENT,
                     default_branch=DefaultBranch.TRUNK_WITH_REMOTE_MAIN,
-                    methods=frozenset(workboard.MergeMethod),
+                    methods=frozenset(board_config.MergeMethod),
                     decoy_rules=(
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
                     ),
                 ),
                 id="decoy-main-rule-is-ignored",
@@ -551,7 +571,7 @@ class TestLandMergeMethod:
                     "pull request #12 cannot land: this repository allows "
                     "neither a merge commit nor a squash merge",
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset({workboard.MergeMethod.REBASE}),
+                    methods=frozenset({board_config.MergeMethod.REBASE}),
                 ),
                 id="only-rebase-refuses-before-the-merge",
             ),
@@ -562,7 +582,9 @@ class TestLandMergeMethod:
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "merge"\n',
                     rules=(
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
                     ),
                 ),
                 id="pinned-merge-a-ruleset-excludes-refuses-before-the-merge",
@@ -572,7 +594,7 @@ class TestLandMergeMethod:
                     "board.toml merge_method merge is not allowed on main: GitHub allows squash",
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "merge"\n',
-                    methods=frozenset({workboard.MergeMethod.SQUASH}),
+                    methods=frozenset({board_config.MergeMethod.SQUASH}),
                 ),
                 id="pinned-merge-the-settings-exclude-refuses-before-the-merge",
             ),
@@ -581,8 +603,8 @@ class TestLandMergeMethod:
                     "board.toml merge_method merge is not allowed on main: GitHub allows rebase",
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "merge"\n',
-                    methods=frozenset(workboard.MergeMethod),
-                    rules=(frozenset({workboard.MergeMethod.REBASE}),),
+                    methods=frozenset(board_config.MergeMethod),
+                    rules=(frozenset({board_config.MergeMethod.REBASE}),),
                 ),
                 id="pinned-merge-a-rebase-only-ruleset-excludes-refuses-before-the-merge",
             ),
@@ -590,9 +612,11 @@ class TestLandMergeMethod:
                 MergeCase(
                     "GitHub allows no merge method aco can use on main",
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset({workboard.MergeMethod.MERGE}),
+                    methods=frozenset({board_config.MergeMethod.MERGE}),
                     rules=(
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
                     ),
                 ),
                 id="ruleset-leaving-no-usable-method-refuses-before-the-merge",
@@ -602,9 +626,11 @@ class TestLandMergeMethod:
                     "GitHub allows no merge method aco can use on main",
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "squash"\n',
-                    methods=frozenset({workboard.MergeMethod.MERGE}),
+                    methods=frozenset({board_config.MergeMethod.MERGE}),
                     rules=(
-                        frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
+                        frozenset(
+                            {board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}
+                        ),
                     ),
                 ),
                 id="pinned-squash-a-ruleset-leaving-no-method-refuses-before-the-merge",
@@ -615,7 +641,7 @@ class TestLandMergeMethod:
                     "neither a merge commit nor a squash merge",
                     lane_worktree=LaneWorktree.PRESENT,
                     trunk_config='merge_method = "merge"\n',
-                    methods=frozenset({workboard.MergeMethod.REBASE}),
+                    methods=frozenset({board_config.MergeMethod.REBASE}),
                 ),
                 id="pinned-merge-and-a-rebase-only-repository",
             ),
@@ -623,8 +649,8 @@ class TestLandMergeMethod:
                 MergeCase(
                     "GitHub allows no merge method aco can use on main",
                     lane_worktree=LaneWorktree.PRESENT,
-                    methods=frozenset(workboard.MergeMethod),
-                    rules=(frozenset({workboard.MergeMethod.REBASE}),),
+                    methods=frozenset(board_config.MergeMethod),
+                    rules=(frozenset({board_config.MergeMethod.REBASE}),),
                 ),
                 id="unpinned-land-a-rebase-only-ruleset",
             ),
@@ -734,7 +760,7 @@ class TestLandMergeForgeAnswer:
             {
                 "request.count": 1,
                 "request.head": world.head,
-                "request.method": workboard.MergeMethod.SQUASH,
+                "request.method": board_config.MergeMethod.SQUASH,
                 "entry.stamp": None,
                 "entry.anchor": None,
             }

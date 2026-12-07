@@ -6,7 +6,7 @@ import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import partial
-from pathlib import PurePosixPath, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
 from typing import Protocol
 
@@ -249,6 +249,18 @@ def terminal_text(text: str) -> str:
         character.encode("unicode_escape").decode() if is_display_control(character) else character
         for character in text
     )
+
+
+def refuse_unknown_top_level_keys(
+    raw: dict[str, object], known: frozenset[str], kind: str, path: Path
+) -> None:
+    """Refuse a configuration file `path` of `kind` that holds a top-level key
+    outside `known`, naming each as `terminal_text` shows it: a key is foreign
+    text, and reading past a typo would leave a default in force unseen."""
+    unknown = sorted(set(raw) - known)
+    if unknown:
+        named = terminal_text(", ".join(unknown))
+        raise ClaimError(f"{kind} configuration {path} has unknown top-level key {named}")
 
 
 def terminal_block(text: str) -> str:

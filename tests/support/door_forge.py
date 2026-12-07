@@ -8,7 +8,7 @@ from fake_quality import FakeQuality
 from github_fixtures import FakeForge
 from landing_world_parts import merge_on_the_forge
 
-from aco import forge, workboard
+from aco import board_config, forge
 
 
 @dataclass
@@ -43,6 +43,6 @@ class DoorForge(FakeForge):
                 self.default_branch_name,
                 landing.source_branch,
                 f"{landing.title} (#{number})\n\n{message}",
-                workboard.MergeMethod.SQUASH,
+                board_config.MergeMethod.SQUASH,
             )
         self.landings[number] = replace(landing, merge_commit=sha)

@@ -8,7 +8,7 @@ import pytest
 from cli_fixtures import real_git, run_cli
 from github_fixtures import FakeForge, LandedWorld, arrange_follow_up_failures, landed_world
 
-from aco import forge, protocol, store, workboard
+from aco import board_config, forge, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -24,7 +24,7 @@ class RerunCase:
     identity: protocol.ClaimIdentity = field(default_factory=lambda: protocol.IssueIdentity(72))
     branch: str = "codex/issue-72-claims"
     body: str = "Work-Item: #72\n\nCloses #72"
-    method: workboard.MergeMethod = workboard.MergeMethod.SQUASH
+    method: board_config.MergeMethod = board_config.MergeMethod.SQUASH
     title: str = "feat: land the lane (#12)"
     merge_body: str = "Work-Item: #72"
     merge_trailers: str = "Work-Item: #72\n"

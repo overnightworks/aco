@@ -12,7 +12,7 @@ from lane_record_fixtures import LANE_BRANCH
 from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
 from store_fixtures import lane_trailers
 
-from aco import protocol, workboard
+from aco import board_config, protocol
 from aco.lane_record import LaneOutcome, parse_record
 
 pytestmark = pytest.mark.integration
@@ -52,7 +52,7 @@ def test_a_release_after_a_merge_outside_land_counts_the_paths_its_claim_leaves_
     assert [line for line in lane_trailers(bare_remote) if "uncovered" in line] == [expected]
 
 
-BOARD = workboard.CONFIG_PATH.as_posix()
+BOARD = board_config.CONFIG_PATH.as_posix()
 LANDED = "lane_outcome: landed"
 
 

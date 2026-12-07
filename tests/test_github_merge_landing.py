@@ -4,7 +4,7 @@ import pytest
 from board_fixtures import REPOSITORY
 from github_fixtures import MERGE_COMMIT_SHA
 
-from aco import forge, github, workboard
+from aco import board_config, forge, github
 
 pytestmark = pytest.mark.integration
 
@@ -47,7 +47,7 @@ def test_github_adapter_tells_a_moved_head_from_a_refused_or_pending_merge(
         client.merge_landing(
             57,
             head_sha=MERGE_COMMIT_SHA,
-            method=workboard.MergeMethod.MERGE,
+            method=board_config.MergeMethod.MERGE,
             title="t",
             body="Work-Item: #42\n",
         )

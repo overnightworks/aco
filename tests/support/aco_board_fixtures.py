@@ -30,7 +30,7 @@ from board_fixtures import write_repository_config
 from board_forge import BoardForge
 from cli_fixtures import real_git
 
-from aco import expectations, inbox, item_step, rulings, workboard
+from aco import board_config, expectations, inbox, item_step, rulings
 from aco.board.aco_source import AcoSource
 from aco.board.board import Board, Boards, Found
 from aco.board.ports import (
@@ -58,7 +58,7 @@ def board_checkout(directory: Path) -> BoardForge:
     write_repository_config(directory)
     real_git(directory, "config", "user.name", "Board")
     real_git(directory, "config", "user.email", "board@example.com")
-    real_git(directory, "add", workboard.CONFIG_PATH.as_posix())
+    real_git(directory, "add", board_config.CONFIG_PATH.as_posix())
     real_git(directory, "commit", "-q", "-m", "track board configuration")
     return repository
 

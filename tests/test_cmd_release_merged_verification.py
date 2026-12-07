@@ -16,7 +16,7 @@ from github_fixtures import LANDING_BRANCH, MERGE_COMMIT_SHA, WORK_ITEM_ISSUE
 from merged_release import MergedPullRequest, arrange_merged_pull_request, state_ref_claims
 
 from aco import forge, github, protocol
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 
