@@ -120,13 +120,6 @@ def _validated_brief_step_rules(
     )
 
 
-def _refuse_unknown_brief_config_keys(raw: dict[str, object], path: Path) -> None:
-    unknown = sorted(set(raw) - BRIEF_CONFIG_STEPS)
-    if unknown:
-        named = protocol.terminal_text(", ".join(unknown))
-        raise protocol.ClaimError(f"brief configuration {path} has unknown top-level key {named}")
-
-
 def load_brief_config(path: Path = BRIEF_CONFIG_PATH) -> BriefConfig | None:
     """The repository's own `.aco/brief.toml`, or `None`
     when it does not exist at `path` at all. Unlike `board_config.load_config`, absence
@@ -140,7 +133,7 @@ def load_brief_config(path: Path = BRIEF_CONFIG_PATH) -> BriefConfig | None:
             raw = tomllib.load(stream)
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise protocol.ClaimError(f"cannot read brief configuration {path}: {error}") from error
-    _refuse_unknown_brief_config_keys(raw, path)
+    protocol.refuse_unknown_top_level_keys(raw, BRIEF_CONFIG_STEPS, "brief", path)
     return BriefConfig(
         build=_validated_brief_step_rules(raw, path, BriefStep.BUILD),
         review=_validated_brief_step_rules(raw, path, BriefStep.REVIEW),

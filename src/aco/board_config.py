@@ -56,7 +56,7 @@ class BoardConfig:
 
 
 # Every key `.aco/board.toml` defines; anything else is a typo, and
-# `_refuse_unknown_config_keys` names it rather than reading past it.
+# `protocol.refuse_unknown_top_level_keys` names it rather than reading past it.
 CONFIG_KEYS = frozenset({setting.name for setting in fields(BoardConfig)})
 REPOSITORY_PATH_KEYS = ("lane_shared", "dependency_paths", "production_paths", "surface_paths")
 
@@ -141,21 +141,6 @@ def _validated_repository_paths(raw: dict[str, object], path: Path, key: str) ->
     return tuple(entries)
 
 
-def _refuse_unknown_config_keys(raw: dict[str, object], path: Path) -> None:
-    """Name a key this file does not define, the way the block parser names
-    an unknown top-level key.
-
-    Silence here is expensive: `idea_lable = "..."` would leave the idea
-    label at its default, with nothing in any output saying the
-    repository's own was never read. A key is foreign text, so it is
-    named as `protocol.terminal_text` shows it.
-    """
-    unknown = sorted(set(raw) - CONFIG_KEYS)
-    if unknown:
-        named = protocol.terminal_text(", ".join(unknown))
-        raise protocol.ClaimError(f"board configuration {path} has unknown top-level key {named}")
-
-
 def _unreadable_config(path: Path, error: Exception) -> protocol.ClaimError:
     return protocol.ClaimError(f"cannot read board configuration {path}: {error}")
 
@@ -179,7 +164,7 @@ def parse_config(text: str, path: Path) -> BoardConfig:
         raw = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise _unreadable_config(path, error) from error
-    _refuse_unknown_config_keys(raw, path)
+    protocol.refuse_unknown_top_level_keys(raw, CONFIG_KEYS, "board", path)
     return BoardConfig(
         idea_label=_validated_idea_label(raw),
         canonical_remote=_validated_canonical_remote(raw, path),
