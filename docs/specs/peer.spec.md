@@ -42,7 +42,7 @@ Decided by the head.
 - PEER-21: A removal that fails after printing prints `WARNING: <id> stays in the mailbox and shows again on the next read: <detail>` to stderr per message; the exit stays `0`.
 - PEER-22: A non-record entry refuses `<path> is no peer message: <detail>; remove it by hand`, `reason: "unreadable_message"`, before printing or removing; `.incoming-` files are no entries (see E-PEER-04).
 - PEER-23: `--json` on a refusal prints the envelope with the `reason` named above and the sentence as `message`, exit `2`.
-- PEER-24: A body prints with each line indented two spaces and each display control but line breaks and TAB shown as its escape (NEXT-37).
+- PEER-24: A body prints with each line indented two spaces and each display control but the line feed and TAB shown as its escape (NEXT-37).
 
 ## Never
 

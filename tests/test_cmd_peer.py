@@ -242,8 +242,8 @@ class TestSending:
         flags: list[str],
         printed: str,
     ) -> None:
-        """Spec: PEER-11, PEER-13, PEER-14, PEER-17, PEER-19 -- the sender is the sender's address,
-        the message shows once, and the second read finds the mailbox empty."""
+        """Spec: PEER-11, PEER-13, PEER-14, PEER-17, PEER-19, PEER-24 -- the sender is the sender's
+        address, the message shows once, and the second read finds the mailbox empty."""
         as_head_of(monkeypatch, heads.alpha)
         sent = run_cli(["peer", "send", BETA, *flags], capsys, stdin="Hallo\nzweite Zeile\n")
         as_head_of(monkeypatch, heads.beta)

@@ -173,7 +173,7 @@ def _print_messages(
         else:
             _emit_text(messages, address)
         terminal.flush()
-    except (AttributeError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         terminal.abandon_stdout()
         raise UnprintableMessagesError(
             f"cannot print the messages: {error}; none was removed"
