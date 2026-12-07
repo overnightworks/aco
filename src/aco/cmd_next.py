@@ -6,11 +6,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from . import (
+    advice,
     agent_identity,
     ahead_of_caller,
     board_read,
     body,
     checkout,
+    claim_names,
     expectations,
     forge_records,
     items,
@@ -61,11 +63,11 @@ def _next_action_command(
     exactly those; only an item naming neither still prints the
     placeholder, alongside `_SCOPE_UNKNOWN_NOTE`. A scope the width gate
     calls wide in this checkout, with no `whole` in the body, adds
-    `--whole <reason>`. All render through `workboard.advice_command`, so the line
+    `--whole <reason>`. All render through `advice.advice_command`, so the line
     runs as printed.
     """
     if isinstance(action, workboard.CutSliceAction):
-        return workboard.cut_command(action.container.number, storage)
+        return advice.cut_command(action.container.number, storage)
     item = action.item
     pull = workboard.PullScope(item.scope, action.scope, item.whole, site.scope_is_wide)
     slug = _advised_slug(item.number, item.title, storage)
@@ -172,7 +174,7 @@ _PARALLEL_TEXT_LIMIT = 3
 def _parallel_overlap_note(overlap: workboard.ParallelOverlap, storage: body.Storage) -> str:
     """One overlap in CLAIM-31's grammar, its paths capped as CLAIM-34 caps them."""
     paths = protocol.named_with_overflow_count(overlap.paths)
-    return f"{workboard.holder_subject(overlap.holder, storage)} on {paths}"
+    return f"{claim_names.holder_subject(overlap.holder, storage)} on {paths}"
 
 
 def _parallel_candidate_label(candidate: workboard.ParallelCandidate, storage: body.Storage) -> str:

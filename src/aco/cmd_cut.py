@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 from . import (
+    advice,
     board_config,
     board_read,
     body,
@@ -21,7 +22,6 @@ from . import (
     protocol,
     report,
     terminal,
-    workboard,
 )
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY
 from .cmd_item_common import PartialWriteError, refuse_partial_write
@@ -200,7 +200,7 @@ def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:
 
 # Fixed text naming no child number, so the child is
 # written once, in the same create call that mints its number.
-_CUT_CHILD_NEXT = f"Build this slice; claim it with {workboard.advice_command('start')}."
+_CUT_CHILD_NEXT = f"Build this slice; claim it with {advice.advice_command('start')}."
 
 
 def _cut_child_body(

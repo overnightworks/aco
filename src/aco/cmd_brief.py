@@ -12,6 +12,7 @@ from . import (
     board_config,
     checkout,
     claim_json,
+    claim_names,
     claim_overlap,
     cmd_status,
     expectations,
@@ -20,7 +21,6 @@ from . import (
     report,
     state_history,
     terminal,
-    workboard,
 )
 from .body import Storage
 from .session import (
@@ -185,7 +185,7 @@ def _print_brief_claim(
     terminal.say(
         f"{claim_json.claim_holder(claim)} branch={protocol.terminal_text(claim.branch)} "
         f"base={claim.base}"
-        f"{workboard.claim_age_suffix(opened_at, observed_at)}"
+        f"{claim_names.claim_age_suffix(opened_at, observed_at)}"
     )
     for path in claim.scope:
         terminal.say(f"  {path}")
@@ -279,7 +279,7 @@ def _brief_claim_json(
         "base": claim.base,
         "scope": list(claim.scope),
         "whole": claim.whole_reason,
-        "age": workboard.claim_age_fields(live.opened_at, observed_at)[0],
+        "age": claim_names.claim_age_fields(live.opened_at, observed_at)[0],
         **cmd_status.lane_shared_json(lane_shared),
     }
 

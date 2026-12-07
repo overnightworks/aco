@@ -12,6 +12,7 @@ from . import (
     body,
     checkout,
     claim_json,
+    claim_names,
     forge,
     forge_records,
     github,
@@ -258,7 +259,7 @@ def _resolve_release_claimant(
     """The live claim `release` targets, once this session is proven its holder: factored out of
     `run` so `_cmd_release_landed` (the `storage = "state-ref"` `--merged <sha>` path) shares
     the exact same selection and claimant check rather than a second copy of them."""
-    selected = workboard.selected_store_claim(observed, identity, release_branch, storage)
+    selected = claim_names.selected_store_claim(observed, identity, release_branch, storage)
     authorize_releaser(parsed, selected, items.item_labeller(storage))
     return selected
 
@@ -356,7 +357,7 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
         # Only a refusal that names an item needs the storage, so a refusal that does not
         # still reaches the envelope when the board configuration cannot be read.
         if error.naming is not None:
-            error = workboard.named_refusal(error, context.config.storage)
+            error = claim_names.named_refusal(error, context.config.storage)
         return report.refuse(_ReleaseReason.PRECONDITION_FAILED, error, as_json=as_json)
     return 0
 
@@ -487,7 +488,7 @@ def _report_merged_pull_request_left_nothing(
     storage = context.config.storage
     verified = _verify_merged_release(context, client, identity, merged)
     if isinstance(identity, protocol.LaneIdentity) and unclaimed_branch != verified.source_branch:
-        raise workboard.no_active_build_claim(identity, unclaimed_branch, storage)
+        raise claim_names.no_active_build_claim(identity, unclaimed_branch, storage)
     _report_nothing_left_to_release(
         parsed,
         context,
@@ -701,7 +702,7 @@ def _print_release_result(result: _ReleaseReport, *, as_json: bool) -> None:
             board_read.print_board_read_hint(landing, as_json=True)
         return
     terminal.say(
-        f"RELEASED {workboard.claim_subject(selected, result.storage)}: {selected.claim_id}"
+        f"RELEASED {claim_names.claim_subject(selected, result.storage)}: {selected.claim_id}"
     )
     if isinstance(landing, str):
         board_read.print_board_read_hint(landing, as_json=False)

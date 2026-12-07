@@ -107,6 +107,7 @@ from aco import (
     board_read,
     body,
     checkout,
+    claim_names,
     claim_overlap,
     cmd_brief,
     cmd_claim,
@@ -7179,7 +7180,7 @@ def test_selected_store_claim_refuses_a_lane_identity_without_a_branch() -> None
     identity = protocol.LaneIdentity()
     storage = body.Storage.GITHUB
     with pytest.raises(ClaimUnavailableError, match="lane release requires a non-empty"):
-        workboard.selected_store_claim(protocol.EMPTY_STATE, identity, "", storage)
+        claim_names.selected_store_claim(protocol.EMPTY_STATE, identity, "", storage)
 
 
 def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:

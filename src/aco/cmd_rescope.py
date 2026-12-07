@@ -13,6 +13,7 @@ from . import (
     body,
     checkout,
     claim_json,
+    claim_names,
     decide,
     forge,
     item_handover,
@@ -23,7 +24,6 @@ from . import (
     session,
     store,
     terminal,
-    workboard,
 )
 
 
@@ -331,7 +331,7 @@ def _judged_selection(
     observed = checkout_context.observation
     protocol.require_state_ref(observed)
     try:
-        selected = workboard.selected_store_claim(
+        selected = claim_names.selected_store_claim(
             observed,
             requested.identity,
             requested.branch,
@@ -409,7 +409,7 @@ def _rescope_write(parsed: argparse.Namespace, run_context: session.RunContext) 
     if parsed.json:
         _rescope_json(rescoped)
         return
-    subject = workboard.claim_subject(rescoped, selection.context.config.storage)
+    subject = claim_names.claim_subject(rescoped, selection.context.config.storage)
     terminal.say(f"RESCOPED {subject}: {rescoped.claim_id}")
 
 

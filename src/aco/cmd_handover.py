@@ -13,6 +13,7 @@ from pathlib import Path
 
 from . import (
     body,
+    claim_names,
     decide,
     item_handover,
     items,
@@ -21,7 +22,6 @@ from . import (
     store,
     terminal,
     usage,
-    workboard,
 )
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
@@ -94,7 +94,7 @@ def _live_claim(
 ) -> protocol.ActiveClaim:
     protocol.require_state_ref(context.observation)
     try:
-        return workboard.selected_store_claim(
+        return claim_names.selected_store_claim(
             context.observation, identity, branch, context.config.storage
         )
     except protocol.ClaimError as error:

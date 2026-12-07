@@ -2478,18 +2478,6 @@ def test_highest_scored_actionable_accepts_a_scopeless_item_with_a_slice_row() -
     assert recommended.number == sliced.number
 
 
-def test_claim_age_old_compares_real_age_against_the_threshold() -> None:
-    just_over_an_hour = timedelta(seconds=3601)
-    exactly_one_hour = timedelta(hours=1)
-    sixty_one_minutes = timedelta(seconds=3660)
-
-    assert workboard.format_claim_age(just_over_an_hour) == "1h 0m"
-    assert workboard.claim_is_old(just_over_an_hour) is True
-    assert workboard.format_claim_age(sixty_one_minutes) == "1h 1m"
-    assert workboard.claim_is_old(sixty_one_minutes) is True
-    assert workboard.claim_is_old(exactly_one_hour) is False
-
-
 def test_proposed_expectations_have_neither_fresh_nor_old() -> None:
     issue = board_issue(
         10,

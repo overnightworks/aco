@@ -4,12 +4,14 @@ running, the first that failed, and the refusal their state earns (`docs/specs/l
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import forge, protocol, report, workboard
+from . import forge, protocol, refusal_text, report
 
 
 def pending_check_names(checks: tuple[forge.CheckRun, ...]) -> tuple[str, ...]:
     return tuple(
-        workboard.truncated_display_name(check.name) for check in checks if check.conclusion is None
+        refusal_text.truncated_display_name(check.name)
+        for check in checks
+        if check.conclusion is None
     )
 
 
@@ -100,7 +102,7 @@ def checks_refusal(number: int, checks: tuple[forge.CheckRun, ...]) -> str | Non
     if failed is not None:
         return report.bounded_refusal(
             f"pull request #{number} has non-successful checks: "
-            f"{workboard.truncated_display_name(failed.name)} ({failed.conclusion}); "
+            f"{refusal_text.truncated_display_name(failed.name)} ({failed.conclusion}); "
             "land only after every check succeeds"
         )
     return None

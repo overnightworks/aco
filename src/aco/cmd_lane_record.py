@@ -12,6 +12,7 @@ from pathlib import Path
 from . import (
     agent_identity,
     checkout,
+    claim_names,
     item_handover,
     items,
     lane_record_file,
@@ -22,7 +23,6 @@ from . import (
     store,
     terminal,
     usage,
-    workboard,
 )
 from .routing_line import RoutingStage
 from .session import RunContext
@@ -323,7 +323,7 @@ def _live_claim(parsed: argparse.Namespace, context: RunContext) -> _LiveClaim:
         else:
             identity = protocol.LaneIdentity()
         label = lane_runs.stored_runs_label(identity, parsed.branch, storage)
-        claim = workboard.selected_store_claim(
+        claim = claim_names.selected_store_claim(
             context.observation, identity, parsed.branch, storage
         )
     except protocol.ClaimError as error:

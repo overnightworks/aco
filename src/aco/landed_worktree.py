@@ -5,7 +5,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import partial
 
-from . import body, checkout, forge, items, protocol, store, submodule_stores, workboard
+from . import advice, body, checkout, forge, items, protocol, store, submodule_stores
 from .session import RunContext
 
 
@@ -42,7 +42,7 @@ def landed_lane(
         if isinstance(identity, protocol.LaneIdentity)
         else (items.item_argument(identity.issue, storage),)
     )
-    rerun = workboard.advice_command("release", *item, "--merged", landing, "--branch", branch)
+    rerun = advice.advice_command("release", *item, "--merged", landing, "--branch", branch)
     return LandedLane(identity, branch, frozenset(proven_tips), rerun)
 
 

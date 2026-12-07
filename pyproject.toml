@@ -131,6 +131,7 @@ layers = [
     "board_config",
     "recurring_audit",
     "forge_records",
+    "advice | claim_names",
     "items | expectations",
     "body",
     "item_tables",

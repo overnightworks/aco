@@ -244,7 +244,7 @@ def terminal_text(text: str) -> str:
     as its printable escape (ESC as `\\x1b`, U+202E as `\\u202e`), so a
     title can neither retitle the window, clear the screen, nor reorder the
     text around it; printable text, `Größe`, TAB and NBSP included, stays as
-    it is. Commands are `shell_command`'s to render, never `protocol`'s."""
+    it is. Commands are `advice.shell_command`'s to render, never `protocol`'s."""
     return "".join(
         character.encode("unicode_escape").decode() if is_display_control(character) else character
         for character in text

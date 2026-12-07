@@ -12,6 +12,7 @@ from pathlib import Path
 from . import (
     body,
     checkout,
+    claim_names,
     cmd_claim,
     forge,
     forge_records,
@@ -220,7 +221,7 @@ def _adopt_afresh(
 
 
 def _print_holders_claim(claim: protocol.ActiveClaim, storage: body.Storage) -> None:
-    terminal.say(f"CLAIMED {workboard.claim_subject(claim, storage)}: {claim.claim_id}")
+    terminal.say(f"CLAIMED {claim_names.claim_subject(claim, storage)}: {claim.claim_id}")
 
 
 def _resume(adoption: _Adoption, holder: policy.HolderResume) -> int:
