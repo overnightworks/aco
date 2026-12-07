@@ -1,8 +1,0 @@
-claim_id = "91b1031ae2da4d6c9b37ea24e1da250d"
-agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
-role = "builder"
-base = "b50aa93963e4cefb2d58b00aa7af4907f5d62821"
-branch = "claude/issue-1446-trunk-history-lives-in-trunk-history"
-scope = ["pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/board_read.py", "src/aco/board_wait.py", "src/aco/checkout.py", "src/aco/cmd_check.py", "src/aco/cmd_land.py", "src/aco/cmd_next.py", "src/aco/cmd_release.py", "src/aco/inbox.py", "src/aco/state_board.py", "src/aco/trunk_history.py", "src/aco/workboard.py", "tests/support/board_fixtures.py", "tests/test_board.py", "tests/test_checkout.py", "tests/test_checkout_trunk_message.py", "tests/test_checkout_trunk_trailers.py", "tests/test_cli.py", "tests/test_session.py", "tests/test_state_board.py", "tests/test_trunk_history_message.py", "tests/test_trunk_history_trailers.py"]
-opened_commit = "1c6334a3fadea7e242e9c35050cff645983332df"
-whole_reason = "A pure move of trunk history touches every module that reads landings from trunk; splitting it by caller would leave a re-export between slices, which #1429's rules forbid."
