@@ -1,4 +1,4 @@
-"""`checkout.trunk_landings` reads a landing's classification through git, also
+"""`trunk_history.trunk_landings` reads a landing's classification through git, also
 when GitHub's merge queue appended its co-author paragraph after it. Every case
 lands real commits on a real trunk."""
 
@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from cli_fixtures import push_repository_trunk, real_git, real_repository_with_bare_remote
 
-from aco import checkout, workboard
+from aco import trunk_history, workboard
 
 pytestmark = pytest.mark.integration
 
@@ -128,7 +128,7 @@ Co-authored-by: Drive Author <drive@example.invalid>
 """
 
 
-def landings_of(tmp_path: Path, message: bytes) -> tuple[checkout.TrunkLanding, ...]:
+def landings_of(tmp_path: Path, message: bytes) -> tuple[trunk_history.TrunkLanding, ...]:
     """The landings of a trunk whose one commit carries exactly `message`: the commit
     object is written byte for byte, so no porcelain re-encodes or cleans it."""
     repository, _remote = real_repository_with_bare_remote(tmp_path, remote_name="hub")
@@ -142,7 +142,7 @@ def landings_of(tmp_path: Path, message: bytes) -> tuple[checkout.TrunkLanding, 
     )
     real_git(repository, "update-ref", "refs/heads/main", commit.stdout.strip())
     push_repository_trunk(repository, "hub")
-    return checkout.trunk_landings(TRUNK, 20, directory=repository)
+    return trunk_history.trunk_landings(TRUNK, 20, directory=repository)
 
 
 @pytest.mark.parametrize(
