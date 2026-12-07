@@ -19,7 +19,7 @@ from landing_world_parts import merge_on_the_forge
 from store_fixtures import claim_intent, item_record, publish_claims_from_a_second_clone
 
 from aco import body, items, protocol, store
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 PULL_REQUEST = 12
 LANDING_TITLE = "feat: land the lane (#12)"

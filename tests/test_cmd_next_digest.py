@@ -26,7 +26,7 @@ from lane_record_runs_world import (
     github_runs_world,
 )
 
-from aco import checkout, forge, forge_records, protocol, store, workboard
+from aco import board_config, checkout, forge, forge_records, protocol, store
 from aco.routing_line import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -641,7 +641,9 @@ def add_items_naming_and_leaving_out_a_caller_kind(digest_world: DigestWorld) ->
         board_issue(51, "Child", typed_body("Ship.", None)),
         untyped_container_60,
         board_issue(61, "Child", typed_body("Ship.", None)),
-        board_issue(70, "Wish", typed_body("Ship.", None), labels=(workboard.DEFAULT_IDEA_LABEL,)),
+        board_issue(
+            70, "Wish", typed_body("Ship.", None), labels=(board_config.DEFAULT_IDEA_LABEL,)
+        ),
     )
     served.children = {50: children_50, 60: children_60}
 
@@ -675,7 +677,9 @@ def test_no_untyped_item_is_named_when_every_item_names_a_kind_or_is_an_idea(
 ) -> None:
     """Spec: NEXT-108, NEXT-109."""
     digest_world.served.board_issues += (
-        board_issue(70, "Wish", typed_body("Ship.", None), labels=(workboard.DEFAULT_IDEA_LABEL,)),
+        board_issue(
+            70, "Wish", typed_body("Ship.", None), labels=(board_config.DEFAULT_IDEA_LABEL,)
+        ),
     )
 
     if surface == "json":

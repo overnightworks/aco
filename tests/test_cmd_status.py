@@ -29,7 +29,7 @@ from store_fixtures import (
     twin_claim_key,
 )
 
-from aco import cmd_status, github, protocol, store, workboard
+from aco import board_config, cmd_status, github, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -537,7 +537,7 @@ def check_status(
             assert (
                 real_git(clone, "config", "--get", "remote.origin.url").stdout == f"{bare_remote}\n"
             )
-        assert real_git(clone, "show", f"HEAD:{workboard.CONFIG_PATH}").stdout == (
+        assert real_git(clone, "show", f"HEAD:{board_config.CONFIG_PATH}").stdout == (
             world.board_configuration
         )
         base = head_sha(clone)

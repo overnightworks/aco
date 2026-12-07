@@ -40,8 +40,8 @@ from aco import (
     session,
     store,
 )
+from aco.board_config import MergeMethod
 from aco.forge_records import IssueDependency
-from aco.workboard import MergeMethod
 
 WORK_ITEM_ISSUE = 72
 LANDING_BRANCH = f"codex/issue-{WORK_ITEM_ISSUE}-claims"

@@ -27,7 +27,7 @@ from github_fixtures import (
 )
 
 from aco import process, store
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 

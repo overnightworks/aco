@@ -19,7 +19,7 @@ from github_fixtures import (
 )
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import body, forge, forge_records, protocol, workboard
+from aco import board_config, body, forge, forge_records, protocol
 
 ITEM_CLAIM = claim_intent(
     identity=protocol.IssueIdentity(72), branch=LANDING_BRANCH, scope=("README.md",)
@@ -135,8 +135,8 @@ class WriteTrace:
     item_bodies: dict[int, str]
     body_writes: tuple[tuple[int, str], ...]
     retyped_items: tuple[tuple[int, body.ItemKind], ...]
-    merge_requests: tuple[tuple[str, workboard.MergeMethod], ...]
-    merge_calls: tuple[tuple[int, str, workboard.MergeMethod, str, str], ...]
+    merge_requests: tuple[tuple[str, board_config.MergeMethod], ...]
+    merge_calls: tuple[tuple[int, str, board_config.MergeMethod, str, str], ...]
     deleted_branches: tuple[str, ...]
     landing_comments: dict[int, str]
     closed_issues: frozenset[int]
@@ -346,8 +346,8 @@ def check_pull_request(
                 f"lane_shared = {json.dumps(list(case.world.lane_shared))}\n",
             )
             real_git(github_clone, "push", "-q", "origin", "main")
-        tracked = real_git(github_clone, "show", f"HEAD:{workboard.CONFIG_PATH}").stdout
-        configured = workboard.parse_config(tracked, workboard.CONFIG_PATH)
+        tracked = real_git(github_clone, "show", f"HEAD:{board_config.CONFIG_PATH}").stdout
+        configured = board_config.parse_config(tracked, board_config.CONFIG_PATH)
         assert configured.dependency_paths == case.world.dependency_paths
         assert configured.lane_shared == case.world.lane_shared
         seeded = publish_claims_from_a_second_clone(github_clone, bare_remote, case.world.claims)

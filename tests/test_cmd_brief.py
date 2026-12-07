@@ -1,6 +1,7 @@
 """`aco brief` on a real lane worktree and the real state ref. The forge is the only fake."""
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
@@ -23,7 +24,8 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import forge, protocol, workboard
+from aco import board_config, cmd_brief, forge, protocol
+from aco.protocol import ClaimError
 
 pytestmark = pytest.mark.integration
 
@@ -399,7 +401,7 @@ def test_brief_text_shows_no_surface(lane: Lane, capsys: pytest.CaptureFixture[s
     """Spec: BRIEF-33."""
     undeclared = brief(capsys)
     write_repository_config(lane.directory, 'surface_paths = ["README.md"]\n')
-    real_git(lane.directory, "add", workboard.CONFIG_PATH.as_posix())
+    real_git(lane.directory, "add", board_config.CONFIG_PATH.as_posix())
 
     declared = brief(capsys)
 
@@ -489,8 +491,8 @@ def test_brief_refuses_with_the_sentence_of_the_trunk_defect_it_found(
 
 
 def track_brief_config(directory: Path, content: str) -> None:
-    write_repository_config(directory, content, path=workboard.BRIEF_CONFIG_PATH)
-    real_git(directory, "add", workboard.BRIEF_CONFIG_PATH.as_posix())
+    write_repository_config(directory, content, path=cmd_brief.BRIEF_CONFIG_PATH)
+    real_git(directory, "add", cmd_brief.BRIEF_CONFIG_PATH.as_posix())
 
 
 @pytest.mark.parametrize(
@@ -597,7 +599,7 @@ def test_brief_step_refuses_before_reading_the_item_when_the_brief_config_is_not
 ) -> None:
     """Spec: BRIEF-15, BRIEF-17."""
     if on_disk:
-        write_repository_config(lane.directory, BRIEF_TOML, path=workboard.BRIEF_CONFIG_PATH)
+        write_repository_config(lane.directory, BRIEF_TOML, path=cmd_brief.BRIEF_CONFIG_PATH)
 
     result = brief(capsys, "--step", "build", "--json")
 
@@ -677,3 +679,73 @@ def test_brief_refuses_with_gits_text_when_reading_the_remote_head_fails(
 
     assert (result.status, result.stdout, result.stderr) == (2, "", f"ERROR: {detail}\n")
     assert injected
+
+
+def test_load_brief_config_returns_none_when_the_file_does_not_exist(tmp_path: Path) -> None:
+    """Absence is not `BriefConfig()`'s own default the way it is
+    for `board.toml` -- `aco brief --step` reads `None` as "the repository
+    tracks no rules" and refuses on it, so this must stay tellable apart
+    from "the file exists but names no rules for this step"."""
+    assert cmd_brief.load_brief_config(tmp_path / "brief.toml") is None
+
+
+def test_load_brief_config_reads_rules_and_checks_per_step(tmp_path: Path) -> None:
+    config_path = tmp_path / "brief.toml"
+    config_path.write_text(
+        '[build]\nrules = ["Stay in scope."]\nchecks = ["ruff check ."]\n'
+        '[review]\nrules = ["Stay read-only."]\n'
+    )
+
+    config = cmd_brief.load_brief_config(config_path)
+
+    assert config is not None
+    assert config == cmd_brief.BriefConfig(
+        build=cmd_brief.BriefStepRules(rules=("Stay in scope.",), checks=("ruff check .",)),
+        review=cmd_brief.BriefStepRules(rules=("Stay read-only.",)),
+    )
+    assert config.for_step(cmd_brief.BriefStep.FIX) == cmd_brief.BriefStepRules()
+
+
+def test_load_brief_config_fails_loud_on_unparsable_toml(tmp_path: Path) -> None:
+    config_path = tmp_path / "brief.toml"
+    config_path.write_text("this is not valid toml =\n")
+
+    with pytest.raises(ClaimError, match=f"cannot read brief configuration {config_path}"):
+        cmd_brief.load_brief_config(config_path)
+
+
+def test_load_brief_config_refuses_a_step_section_that_is_not_a_table(tmp_path: Path) -> None:
+    config_path = tmp_path / "brief.toml"
+    config_path.write_text('build = "not a table"\n')
+
+    with pytest.raises(ClaimError, match=r"\[build\] must be a table"):
+        cmd_brief.load_brief_config(config_path)
+
+
+@pytest.mark.parametrize(
+    ("content", "suffix"),
+    [
+        ('[deploy]\nrules = ["Never do this."]\n', "has unknown top-level key deploy"),
+        ('[build]\nrule = ["typo"]\n', "[build] has unknown key rule"),
+    ],
+    ids=["top-level", "inside-a-step"],
+)
+def test_load_brief_config_refuses_an_unknown_key_by_name(
+    tmp_path: Path, content: str, suffix: str
+) -> None:
+    config_path = tmp_path / "brief.toml"
+    config_path.write_text(content)
+
+    with pytest.raises(ClaimError, match=re.escape(f"brief configuration {config_path} {suffix}")):
+        cmd_brief.load_brief_config(config_path)
+
+
+@pytest.mark.parametrize("value", ["not a list", [1], [" padded "], [""]])
+def test_load_brief_config_refuses_a_malformed_rules_or_checks_list(
+    tmp_path: Path, value: object
+) -> None:
+    config_path = tmp_path / "brief.toml"
+    config_path.write_text(f"[build]\nrules = {json.dumps(value)}\n")
+
+    with pytest.raises(ClaimError, match=r"\[build\] rules must be a list of non-empty strings"):
+        cmd_brief.load_brief_config(config_path)

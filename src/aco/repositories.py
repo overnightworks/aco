@@ -13,7 +13,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import checkout, protocol, session, workboard
+from . import board_config, checkout, protocol, session
 
 _GIT_DIRECTORY = ".git"
 _CONFIG_FILE = Path("aco") / "config.toml"
@@ -33,7 +33,9 @@ class NoRepositoriesFoundError(protocol.ClaimError):
     """Nothing under the root tracks the board configuration."""
 
     def __init__(self, root: Path) -> None:
-        super().__init__(f"no repository tracking {workboard.CONFIG_PATH.as_posix()} under {root}")
+        super().__init__(
+            f"no repository tracking {board_config.CONFIG_PATH.as_posix()} under {root}"
+        )
 
 
 @dataclass(frozen=True)
@@ -213,7 +215,7 @@ def _unreadable(directory: Path, error: OSError) -> UnavailableCheckout:
 def _tracking_repository(directory: Path) -> Repository | None:
     """The forge repository `directory` is a checkout of, read from its remote
     URL, or None when it does not track the board configuration."""
-    if not checkout.path_is_tracked(workboard.CONFIG_PATH.as_posix(), directory=directory):
+    if not checkout.path_is_tracked(board_config.CONFIG_PATH.as_posix(), directory=directory):
         return None
     # Looked up on the module at every call, so a replaced `run_context` (the
     # board's test forge) reaches every scan.

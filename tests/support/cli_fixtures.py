@@ -20,6 +20,7 @@ from board_fixtures import REPOSITORY, complete_contract, write_repository_confi
 from lane_record_fixtures import stub_lane_record
 
 from aco import (
+    board_config,
     board_read,
     checkout,
     cli,
@@ -32,7 +33,6 @@ from aco import (
     process,
     session,
     store,
-    workboard,
 )
 from aco.protocol import ClaimState
 from aco.session import RunContext
@@ -354,10 +354,10 @@ def bare_remote(tmp_path: Path) -> Path:
 
 
 def track_board_config(repo: Path, text: str) -> None:
-    config = repo / workboard.CONFIG_PATH
+    config = repo / board_config.CONFIG_PATH
     config.parent.mkdir(parents=True, exist_ok=True)
     config.write_text(text)
-    real_git(repo, "add", str(workboard.CONFIG_PATH))
+    real_git(repo, "add", str(board_config.CONFIG_PATH))
     real_git(repo, "commit", "-q", "-m", "track board configuration")
 
 
@@ -612,7 +612,7 @@ def hub_canonical_worktree_file(
     real_git(main, "config", "user.name", "Test")
     real_git(main, "config", "user.email", "test@example.com")
     write_repository_config(main, f'canonical_remote = "{canonical}"\n')
-    real_git(main, "add", "-f", workboard.CONFIG_PATH.as_posix())
+    real_git(main, "add", "-f", board_config.CONFIG_PATH.as_posix())
     real_git(main, "commit", "-q", "-m", "initial")
     real_git(main, "branch", "trunk")
     for remote in ("origin", "hub"):
@@ -771,7 +771,7 @@ def count_context_reads(monkeypatch: pytest.MonkeyPatch) -> ContextReads:
     def counting_path_is_tracked(
         path: str, *, directory: Path | None = None, revision: str | None = None
     ) -> bool:
-        if path == workboard.CONFIG_PATH.as_posix() and revision is None:
+        if path == board_config.CONFIG_PATH.as_posix() and revision is None:
             reads.configs[directory] += 1
         return path_is_tracked(path, directory=directory, revision=revision)
 

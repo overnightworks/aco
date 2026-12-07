@@ -2,16 +2,16 @@
 
 import pytest
 
-from aco import workboard
+from aco import board_config
 
 
-@pytest.mark.parametrize("key", workboard.REPOSITORY_PATH_KEYS)
+@pytest.mark.parametrize("key", board_config.REPOSITORY_PATH_KEYS)
 @pytest.mark.parametrize("entry", ["frontend/*", "src/a?b.py"])
 def test_board_configuration_keeps_a_path_entry_holding_a_glob_character(
     key: str, entry: str
 ) -> None:
     """Only a claim scope refuses `*` and `?`; a board path entry is compared as text."""
-    config = workboard.parse_config(f'{key} = ["{entry}"]\n', workboard.CONFIG_PATH)
+    config = board_config.parse_config(f'{key} = ["{entry}"]\n', board_config.CONFIG_PATH)
 
     assert entry in getattr(config, key)
 
@@ -27,4 +27,4 @@ def test_board_configuration_keeps_a_path_entry_holding_a_glob_character(
 def test_a_path_entry_covers_a_tracked_file_named_with_a_glob_character(
     entry: str, path: str
 ) -> None:
-    assert workboard.repository_path_entry_covers(entry, path)
+    assert board_config.repository_path_entry_covers(entry, path)

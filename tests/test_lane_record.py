@@ -31,7 +31,7 @@ from lane_record_fixtures import (
 from merged_release import arrange_merged_pull_request
 from store_fixtures import claim_intent, lane_trailers, release_commit_message
 
-from aco import body, protocol, store, workboard
+from aco import board_config, body, protocol, store
 from aco.lane_record import (
     UNKNOWN_FIGURES,
     FindingStage,
@@ -269,7 +269,7 @@ def history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> LaneHistory:
     return LaneHistory(repository, monkeypatch)
 
 
-CONFIG = workboard.BoardConfig(production_paths=("src/",), dependency_paths=("src/gen/",))
+CONFIG = board_config.BoardConfig(production_paths=("src/",), dependency_paths=("src/gen/",))
 LANDED_TRAILERS = (
     "lane_outcome: landed",
     "lane_wall_seconds: 600",
@@ -285,7 +285,7 @@ def compute_for(
     outcome: protocol.ReleaseOutcome,
     *,
     merge_commit: str | None,
-    config: workboard.BoardConfig = CONFIG,
+    config: board_config.BoardConfig = CONFIG,
     opened_commit: str | None = None,
     state_tip_known: bool = True,
 ) -> tuple[str, ...]:
@@ -343,20 +343,20 @@ def test_a_renamed_production_file_is_one_file_with_only_its_changed_lines(
     ("config", "size_trailers"),
     [
         pytest.param(
-            workboard.parse_config("production_paths = []", Path("board.toml")),
+            board_config.parse_config("production_paths = []", Path("board.toml")),
             [],
             id="an-empty-list",
         ),
-        pytest.param(workboard.BoardConfig(), [], id="no-production-paths"),
+        pytest.param(board_config.BoardConfig(), [], id="no-production-paths"),
         pytest.param(
-            workboard.BoardConfig(production_paths=("src/",), dependency_paths=("src/",)),
+            board_config.BoardConfig(production_paths=("src/",), dependency_paths=("src/",)),
             ["lane_files: 0", "lane_added: 0", "lane_deleted: 0"],
             id="every-production-path-is-a-dependency-path",
         ),
     ],
 )
 def test_size_is_unknown_without_production_paths_and_zero_when_measured_empty(
-    history: LaneHistory, config: workboard.BoardConfig, size_trailers: list[str]
+    history: LaneHistory, config: board_config.BoardConfig, size_trailers: list[str]
 ) -> None:
     """Spec: LANREC-04, LANREC-10, LANREC-25."""
     merge = history.land("Landing")
@@ -524,7 +524,7 @@ def test_a_malformed_production_paths_refuses_when_the_configuration_is_read(
     path = Path(".aco/board.toml")
 
     with pytest.raises(protocol.ClaimError) as refusal:
-        workboard.parse_config(entries, path)
+        board_config.parse_config(entries, path)
 
     assert str(refusal.value).startswith(f"board configuration {path} production_paths ")
     assert reason in str(refusal.value)
@@ -532,7 +532,7 @@ def test_a_malformed_production_paths_refuses_when_the_configuration_is_read(
 
 def test_production_paths_parse_like_dependency_paths() -> None:
     """Spec: PIN-54."""
-    parsed = workboard.parse_config("production_paths = ['src/', 'pyproject.toml']", Path("x"))
+    parsed = board_config.parse_config("production_paths = ['src/', 'pyproject.toml']", Path("x"))
 
     assert parsed.production_paths == ("src/", "pyproject.toml")
 

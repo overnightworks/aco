@@ -10,7 +10,7 @@ from landing_world_parts import landing_listing
 from store_fixtures import claim_intent, lane_trailers, publish_claims_from_a_second_clone
 
 from aco import protocol, store
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 

@@ -18,7 +18,7 @@ from github_fixtures import (
 from landing_refusals import RefusalLength, refusal_observations
 from landing_world_parts import landing_listing
 
-from aco import forge, process, protocol, workboard
+from aco import board_config, forge, process, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -50,7 +50,7 @@ class Message:
 @dataclass(frozen=True)
 class Landed:
     message: Message
-    method: workboard.MergeMethod = workboard.MergeMethod.MERGE
+    method: board_config.MergeMethod = board_config.MergeMethod.MERGE
     title: str = "Merge pull request #12"
     parents: int = 2
     closed: frozenset[int] = frozenset({72})
@@ -280,7 +280,7 @@ class TestLandMessage:
                             "Closes #72\n\nCo-Authored-By: Ada <ada@example.com>\nWork-Item: #72\n",
                             ["Co-Authored-By", "Work-Item"],
                         ),
-                        method=workboard.MergeMethod.SQUASH,
+                        method=board_config.MergeMethod.SQUASH,
                         title="feat: land the lane (#12)",
                         parents=1,
                     ),
@@ -544,7 +544,7 @@ class TestLandMessage:
                             "Closes #72\n\nCo-Authored-By: Ada <ada@example.com>\nWork-Item: #72\n",
                             ["Co-Authored-By", "WORK-ITEM"],
                         ),
-                        method=workboard.MergeMethod.SQUASH,
+                        method=board_config.MergeMethod.SQUASH,
                         title="feat: land the lane (#12)",
                         parents=1,
                     ),

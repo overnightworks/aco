@@ -1,7 +1,7 @@
 """The answers of the direct-merge path of the `land` command (`docs/specs/land.spec.md`) to a merge
 call that may still be running. `cmd_land` decides when it merges and what follows a merge."""
 
-from . import forge, github, protocol, report, workboard
+from . import board_config, forge, github, protocol, report
 
 _PENDING_REFUSAL = (
     "pull request #{number} may still be merging ({foreign}); re-run aco land {number} --head <sha>"
@@ -41,10 +41,10 @@ def merge_commit_after_server_error(
 
 
 def merge_method(
-    pinned: workboard.MergeMethod | None,
-    allowed: frozenset[workboard.MergeMethod],
+    pinned: board_config.MergeMethod | None,
+    allowed: frozenset[board_config.MergeMethod],
     branch: str,
-) -> workboard.MergeMethod:
+) -> board_config.MergeMethod:
     """The method `aco land` merges into `branch` with: the board
     configuration's own pin, refused where the forge's `allowed` methods exclude it;
     otherwise a squash wherever the forge allows one, and a merge commit where it
@@ -53,14 +53,14 @@ def merge_method(
     if pinned is not None and allowed:
         if pinned not in allowed:
             allowed_list = ", ".join(
-                method.value for method in workboard.MergeMethod if method in allowed
+                method.value for method in board_config.MergeMethod if method in allowed
             )
             raise protocol.ClaimUnavailableError(
                 f"board.toml merge_method {pinned.value} is not allowed on {branch}: "
                 f"GitHub allows {allowed_list}"
             )
         return pinned
-    for method in (workboard.MergeMethod.SQUASH, workboard.MergeMethod.MERGE):
+    for method in (board_config.MergeMethod.SQUASH, board_config.MergeMethod.MERGE):
         if method in allowed:
             return method
     raise protocol.ClaimUnavailableError(f"GitHub allows no merge method aco can use on {branch}")
@@ -68,15 +68,15 @@ def merge_method(
 
 def allowed_merge_methods(
     client: github.GitHubForge, number: int, rules: forge.BranchMergeRules
-) -> frozenset[workboard.MergeMethod]:
+) -> frozenset[board_config.MergeMethod]:
     """Every method the forge allows on `branch`: the repository's own
     settings -- every method where it withholds them from a token without
     push rights, refused before any write unless they allow one `aco land`
     can use -- narrowed by each rule on `branch` (LANDCMD-42), since GitHub
     refuses a method any one of them excludes."""
     settings = client.allowed_merge_methods()
-    allowed = frozenset(workboard.MergeMethod) if settings is None else settings
-    if not allowed & workboard.LANDING_MERGE_METHODS:
+    allowed = frozenset(board_config.MergeMethod) if settings is None else settings
+    if not allowed & board_config.LANDING_MERGE_METHODS:
         raise protocol.ClaimUnavailableError(
             f"pull request #{number} cannot land: this repository allows neither a merge commit "
             "nor a squash merge"

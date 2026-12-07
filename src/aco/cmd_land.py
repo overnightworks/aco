@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import NamedTuple, cast
 
 from . import (
+    board_config,
     board_read,
     body,
     checkout,
@@ -165,7 +166,7 @@ def _refuse_unreviewed_head(readiness: forge.LandingReadiness, reviewed_head: st
     )
 
 
-def _land_governing_settings(config: workboard.BoardConfig) -> dict[str, object]:
+def _land_governing_settings(config: board_config.BoardConfig) -> dict[str, object]:
     """The settings that decide where `aco land`'s own release half writes: a pull request may
     change any other setting and still
     land, but never one of these under its own landing."""
@@ -173,18 +174,18 @@ def _land_governing_settings(config: workboard.BoardConfig) -> dict[str, object]
 
 
 def _land_head_config_refusal(
-    number: int, head_text: str | None, landed: workboard.BoardConfig
+    number: int, head_text: str | None, landed: board_config.BoardConfig
 ) -> str | None:
     """Why the pull request head's board configuration `head_text` refuses
     `aco land` against the default branch's own `landed` one (LANDCMD-22..24),
     or `None` when it keeps every governing setting. The head's copy is
     only checked, never obeyed: `landed` alone governs this run."""
-    path = workboard.CONFIG_PATH
+    path = board_config.CONFIG_PATH
     cannot_release = "aco land cannot release its claim across that change"
     if head_text is None:
         return f"pull request #{number} removes {path}; {cannot_release}"
     try:
-        head = workboard.parse_config(head_text, path)
+        head = board_config.parse_config(head_text, path)
     except protocol.ClaimError as error:
         return report.bounded_refusal(f"pull request #{number} carries an invalid {path}: {error}")
     landed_settings = _land_governing_settings(landed)
@@ -202,9 +203,9 @@ def _land_head_config_refusal(
 
 
 def _refuse_land_head_config(
-    client: github.GitHubForge, readiness: forge.LandingReadiness, landed: workboard.BoardConfig
+    client: github.GitHubForge, readiness: forge.LandingReadiness, landed: board_config.BoardConfig
 ) -> None:
-    head_text = client.file_at_commit(workboard.CONFIG_PATH, readiness.head_sha)
+    head_text = client.file_at_commit(board_config.CONFIG_PATH, readiness.head_sha)
     refusal = _land_head_config_refusal(readiness.number, head_text, landed)
     if refusal is not None:
         raise protocol.ClaimUnavailableError(refusal)
@@ -345,10 +346,10 @@ def _land_merge_body(
     return f"{without_classification}\n\n{trailer}\n"
 
 
-def _land_merge_title(method: workboard.MergeMethod, detail: forge.Landing) -> str:
+def _land_merge_title(method: board_config.MergeMethod, detail: forge.Landing) -> str:
     """A merge commit's own title, or a squash commit's: the pull request
     title plus `(#<n>)`, the convention a squash-only history reads."""
-    if method is workboard.MergeMethod.SQUASH:
+    if method is board_config.MergeMethod.SQUASH:
         return f"{detail.title} (#{detail.number})"
     return f"Merge pull request #{detail.number}"
 
@@ -357,7 +358,7 @@ def _land_merge(
     client: github.GitHubForge,
     detail: forge.Landing,
     readiness: forge.LandingReadiness,
-    method: workboard.MergeMethod,
+    method: board_config.MergeMethod,
     body: str,
 ) -> str:
     try:
@@ -724,7 +725,7 @@ def _land_merge_queued(
 ) -> _Merged:
     detail, classification, readiness, _, _ = preflighted
     message = _land_merge_body(
-        _land_merge_title(workboard.MergeMethod.SQUASH, detail),
+        _land_merge_title(board_config.MergeMethod.SQUASH, detail),
         detail.body,
         classification,
         directory=context.toplevel,

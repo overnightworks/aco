@@ -15,8 +15,8 @@ from board_fixtures import (
 )
 
 from aco import forge_records, workboard
+from aco.board_config import BoardConfig
 from aco.body import ItemKind
-from aco.workboard import BoardConfig
 
 NUMBER = 301
 STEP = "Rotate the deploy key."

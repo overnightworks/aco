@@ -17,7 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Protocol
 
-from . import forge_records, items, workboard
+from . import board_config, forge_records, items
 from .body import ItemKind, Storage
 from .protocol import ClaimError, terminal_text
 
@@ -477,7 +477,7 @@ class BranchMergeRules:
     one set per rule."""
 
     requires_merge_queue: bool
-    merge_methods: tuple[frozenset[workboard.MergeMethod], ...]
+    merge_methods: tuple[frozenset[board_config.MergeMethod], ...]
 
 
 # GitHub's own open vocabularies for a pull request's `mergeable_state` and a

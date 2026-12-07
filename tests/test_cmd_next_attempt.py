@@ -22,7 +22,7 @@ from github_fixtures import FakeForge, serve_forge
 from option_cards import returned_option_entry
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import forge_records, protocol, workboard
+from aco import board_config, forge_records, protocol
 from aco.body import ItemKind
 
 RUNNING_PHRASE = (
@@ -181,7 +181,7 @@ def test_an_idea_with_an_ended_attempt_is_never_listed_for_its_close(
     """Spec: NEXT-43, NEXT-75"""
     serve(
         monkeypatch,
-        task(73, "Ended idea", {"attempt": ENDED_TABLE}, labels=(workboard.DEFAULT_IDEA_LABEL,)),
+        task(73, "Ended idea", {"attempt": ENDED_TABLE}, labels=(board_config.DEFAULT_IDEA_LABEL,)),
     )
 
     payload = json.loads(run_cli(["next", "--json"], capsys).stdout)

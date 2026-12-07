@@ -7,7 +7,7 @@ import pytest
 from cli_fixtures import push_repository_trunk, real_git, run_cli
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
-from aco import protocol, workboard
+from aco import board_config, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -28,7 +28,7 @@ def test_status_refuses_whole_when_the_trunk_holds_a_directory_at_the_board_conf
         identity=protocol.IssueIdentity(7), agent="Ada", branch="ada/issue-7", scope=("src",)
     )
     publish_claims_from_a_second_clone(clone, bare_remote, (claim,))
-    configuration = clone / workboard.CONFIG_PATH
+    configuration = clone / board_config.CONFIG_PATH
     configuration.unlink()
     configuration.mkdir()
     (configuration / "inner.toml").write_text("")
@@ -41,12 +41,12 @@ def test_status_refuses_whole_when_the_trunk_holds_a_directory_at_the_board_conf
 
     assert result.status == 2
     assert result.stderr.startswith("ERROR: ")
-    assert workboard.CONFIG_PATH.as_posix() in result.stderr
+    assert board_config.CONFIG_PATH.as_posix() in result.stderr
     if "--json" in argv:
         payload = json.loads(result.stdout)
         assert payload["ok"] is False
         assert payload["reason"] == "unavailable"
         assert "claims" not in payload
-        assert workboard.CONFIG_PATH.as_posix() in payload["message"]
+        assert board_config.CONFIG_PATH.as_posix() in payload["message"]
     else:
         assert result.stdout == ""

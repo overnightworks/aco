@@ -26,7 +26,7 @@ from store_fixtures import (
     total,
 )
 
-from aco import lane_measure, workboard
+from aco import board_config, lane_measure
 from aco.lane_record import (
     LaneOutcome,
     LaneRecord,
@@ -677,7 +677,7 @@ def test_a_checkout_without_a_tracked_configuration_is_refused(
     recorded: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: STATS-18, PIN-32."""
-    real_git(recorded, "rm", "-q", str(workboard.CONFIG_PATH))
+    real_git(recorded, "rm", "-q", str(board_config.CONFIG_PATH))
     real_git(recorded, "commit", "-q", "-m", "drop the board configuration")
 
     status, stdout, stderr = stats(capsys, "2026-11-01..2026-11-07", UNUSED_TAG, "--json")
@@ -685,7 +685,7 @@ def test_a_checkout_without_a_tracked_configuration_is_refused(
     payload = json.loads(stdout)
     assert (status, payload["reason"]) == (2, "unavailable")
     assert stderr == f"ERROR: {payload['message']}\n"
-    assert payload["message"].startswith(f"{workboard.CONFIG_PATH} was removed on this branch")
+    assert payload["message"].startswith(f"{board_config.CONFIG_PATH} was removed on this branch")
 
 
 @pytest.mark.parametrize(
@@ -718,7 +718,7 @@ def test_stats_outside_a_checkout_says_it_reads_the_configuration(
 
     assert status == 2
     assert stderr.startswith(
-        f"ERROR: this command reads the repository's configuration from {workboard.CONFIG_PATH} "
+        f"ERROR: this command reads the repository's configuration from {board_config.CONFIG_PATH} "
         "and needs a checkout (a shallow one is enough): "
     )
     assert "body contract" not in stderr

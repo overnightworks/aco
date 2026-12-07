@@ -31,7 +31,7 @@ from cli_fixtures import (
 from store_fixtures import claim_intent, state_ref_tip
 
 from aco import checkout, forge, protocol, store
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 

@@ -17,7 +17,7 @@ from cli_fixtures import (
 )
 from github_fixtures import LANDING_DEFAULT_BRANCH, FakeForge, LandedWorld, landed_world
 
-from aco import checkout, process, workboard
+from aco import board_config, checkout, process
 
 
 @dataclass(frozen=True)
@@ -160,7 +160,7 @@ LISTING_ARGUMENTS = ("config", "--local", "--null", "--name-only", "--get-regexp
 class CleanupCase:
     intervention: InstallsIntervention = Intervention.NONE
     command: tuple[str, ...] = ("land", "12")
-    premerge: workboard.MergeMethod | None = None
+    premerge: board_config.MergeMethod | None = None
     stdout: str | JsonOutput = PREFIX + "worktree: removed\n"
     stderr: str = ""
     status: int = 0
@@ -525,10 +525,10 @@ class CleanupIntervention:
 
 
 def allow_squash(client: FakeForge, _head: str) -> None:
-    client.allowed_methods = frozenset({workboard.MergeMethod.SQUASH})
+    client.allowed_methods = frozenset({board_config.MergeMethod.SQUASH})
 
 
-def merge_before_run(world: LandedWorld, *, method: workboard.MergeMethod) -> None:
+def merge_before_run(world: LandedWorld, *, method: board_config.MergeMethod) -> None:
     world.landing.forge.merge_landing(
         12,
         head_sha=world.landing.head,
@@ -558,7 +558,7 @@ def cleanup_check(
     )
 
 
-MERGED = CleanupCase(command=RELEASE_COMMAND, premerge=workboard.MergeMethod.MERGE)
+MERGED = CleanupCase(command=RELEASE_COMMAND, premerge=board_config.MergeMethod.MERGE)
 MERGED_BRANCH_KEPT = replace(
     MERGED, branch=Present("{head}"), keys=Present(OWN_KEYS), own_section=Present(OWN_KEYS)
 )
@@ -582,7 +582,7 @@ def assert_initial_state(world: LandedWorld, github_clone: Path, lane: str) -> N
         "initial.own-section.keys": configuration_keys(github_clone),
     }
     expected = {
-        "forge.allowed-methods": frozenset({workboard.MergeMethod.SQUASH}),
+        "forge.allowed-methods": frozenset({board_config.MergeMethod.SQUASH}),
         "initial.lane.head": head,
         "initial.own-section.keys": Present(OWN_KEYS).format(lane=lane),
     }

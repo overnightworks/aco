@@ -29,7 +29,7 @@ from github_pages import (
 )
 from process_fixtures import UnstoppableProcess, reap
 
-from aco import forge, forge_records, github, github_actions, process, workboard
+from aco import board_config, forge, forge_records, github, github_actions, process
 from aco.body import ItemKind
 from aco.github_actions import CHECK_RUNS_JQ
 from aco.protocol import ClaimError
@@ -812,9 +812,9 @@ def test_github_adapter_fails_loud_on_an_empty_mergeable_state() -> None:
         client.landing_readiness(57)
 
 
-@pytest.mark.parametrize("method", sorted(workboard.LANDING_MERGE_METHODS))
+@pytest.mark.parametrize("method", sorted(board_config.LANDING_MERGE_METHODS))
 def test_github_adapter_merges_a_pull_request_with_a_pinned_sha(
-    method: workboard.MergeMethod,
+    method: board_config.MergeMethod,
 ) -> None:
     """`merge_landing` merges through `gh api --method PUT
     pulls/<n>/merge`, never `gh pr merge`, which re-reads the pull
@@ -857,17 +857,17 @@ def test_github_adapter_merges_a_pull_request_with_a_pinned_sha(
     [
         pytest.param(
             {"merge": True, "squash": True, "rebase": True},
-            frozenset(workboard.MergeMethod),
+            frozenset(board_config.MergeMethod),
             id="all-three",
         ),
         pytest.param(
             {"merge": False, "squash": True, "rebase": False},
-            frozenset({workboard.MergeMethod.SQUASH}),
+            frozenset({board_config.MergeMethod.SQUASH}),
             id="squash",
         ),
         pytest.param(
             {"merge": False, "squash": False, "rebase": True},
-            frozenset({workboard.MergeMethod.REBASE}),
+            frozenset({board_config.MergeMethod.REBASE}),
             id="rebase",
         ),
         pytest.param(
@@ -878,7 +878,7 @@ def test_github_adapter_merges_a_pull_request_with_a_pinned_sha(
     ],
 )
 def test_github_adapter_reads_the_repositorys_allowed_merge_methods(
-    settings: dict[str, object], allowed: frozenset[workboard.MergeMethod] | None
+    settings: dict[str, object], allowed: frozenset[board_config.MergeMethod] | None
 ) -> None:
     """`allowed_merge_methods` reads the repository's own
     `allow_merge_commit`/`allow_squash_merge`/`allow_rebase_merge`, and
@@ -1038,21 +1038,21 @@ def test_github_adapter_fails_loud_on_any_other_branch_rules_refusal(
         pytest.param(json.dumps({"type": "deletion"}), (), id="rule-without-a-merge-restriction"),
         pytest.param(
             json.dumps({"type": "required_linear_history"}),
-            (frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),),
+            (frozenset({board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}),),
             id="required-linear-history-drops-the-merge-commit",
         ),
         pytest.param(
             _pull_request_rule(["squash", "rebase"]) + _pull_request_rule(["squash"]),
             (
-                frozenset({workboard.MergeMethod.SQUASH, workboard.MergeMethod.REBASE}),
-                frozenset({workboard.MergeMethod.SQUASH}),
+                frozenset({board_config.MergeMethod.SQUASH, board_config.MergeMethod.REBASE}),
+                frozenset({board_config.MergeMethod.SQUASH}),
             ),
             id="two-rulesets",
         ),
     ],
 )
 def test_github_adapter_reads_the_default_branchs_merge_rules(
-    answer: str, rules: tuple[frozenset[workboard.MergeMethod], ...]
+    answer: str, rules: tuple[frozenset[board_config.MergeMethod], ...]
 ) -> None:
     """`merge_rules` reads every rule on
     the branch through the branch-rules endpoint, one method set per
@@ -1101,18 +1101,18 @@ def test_github_adapter_reads_a_file_at_a_commit_from_its_base64_contents() -> N
 
     client = GitHubForge(github.repository_id(REPOSITORY), run=run)
 
-    text = client.file_at_commit(workboard.CONFIG_PATH, MERGE_COMMIT_SHA)
+    text = client.file_at_commit(board_config.CONFIG_PATH, MERGE_COMMIT_SHA)
 
     assert text == 'storage = "github"\n'
     assert calls[0][1] == (
-        f"repos/{REPOSITORY}/contents/{workboard.CONFIG_PATH.as_posix()}?ref={MERGE_COMMIT_SHA}"
+        f"repos/{REPOSITORY}/contents/{board_config.CONFIG_PATH.as_posix()}?ref={MERGE_COMMIT_SHA}"
     )
 
 
 def test_github_adapter_reads_a_file_absent_at_a_commit_as_none() -> None:
     client = _file_contents_client(forge.ForgeNotFoundError("gh: Not Found (HTTP 404)"))
 
-    assert client.file_at_commit(workboard.CONFIG_PATH, MERGE_COMMIT_SHA) is None
+    assert client.file_at_commit(board_config.CONFIG_PATH, MERGE_COMMIT_SHA) is None
 
 
 @pytest.mark.parametrize(
@@ -1134,7 +1134,7 @@ def test_github_adapter_reads_a_file_absent_at_a_commit_as_none() -> None:
 )
 def test_github_adapter_fails_loud_on_malformed_file_contents(answer: str) -> None:
     client = _file_contents_client(answer)
-    path = workboard.CONFIG_PATH
+    path = board_config.CONFIG_PATH
 
     with pytest.raises(forge.ForgeMalformedResponseError, match="malformed file contents"):
         client.file_at_commit(path, MERGE_COMMIT_SHA)
@@ -1201,7 +1201,7 @@ def test_github_adapter_delete_branch_reraises_an_unrelated_422() -> None:
             lambda client: client.merge_landing(
                 57,
                 head_sha=MERGE_COMMIT_SHA,
-                method=workboard.MergeMethod.MERGE,
+                method=board_config.MergeMethod.MERGE,
                 title="t",
                 body="Work-Item: #42\n",
             ),
@@ -1276,7 +1276,7 @@ def test_github_adapter_fails_loud_on_a_malformed_merge_result(result: dict[str,
         client.merge_landing(
             57,
             head_sha=MERGE_COMMIT_SHA,
-            method=workboard.MergeMethod.MERGE,
+            method=board_config.MergeMethod.MERGE,
             title="t",
             body="Work-Item: #42\n",
         )
@@ -1292,7 +1292,7 @@ def test_github_adapter_fails_loud_on_a_merge_result_with_more_than_one_value() 
         client.merge_landing(
             57,
             head_sha=MERGE_COMMIT_SHA,
-            method=workboard.MergeMethod.MERGE,
+            method=board_config.MergeMethod.MERGE,
             title="t",
             body="Work-Item: #42\n",
         )

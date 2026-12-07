@@ -5,7 +5,7 @@ import pytest
 from github_fixtures import FakeForge
 
 from aco import body
-from aco.workboard import MergeMethod
+from aco.board_config import MergeMethod
 
 
 class ReaderOnlyForge(FakeForge):

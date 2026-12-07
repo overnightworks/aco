@@ -2,20 +2,19 @@
 
 import re
 import shlex
-import tomllib
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import asdict, dataclass, field, fields, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from pathlib import Path
 from typing import Any
 
-from . import board_priority, forge_records, items, protocol, recurring_audit
+from . import board_priority, forge_records, items, protocol
 from .board_caller import EffectiveCaller, effective_callers
 
 # The body-block codec: parsed, validated, and rendered in `body.py`, one layer
 # below this module. Every reader imports the names it needs from `body` directly;
 # `workboard.py` itself imports only what its own board-builder code below calls.
+from .board_config import BoardConfig
 from .body import (
     BodyReadState,
     Contract,
@@ -59,9 +58,6 @@ from .forge_records import (
 from .item_attempt import OUTCOME_MISSING, AttemptStage
 from .item_wait import active_wait_text, waits_on_operator
 
-DEFAULT_CANONICAL_REMOTE = "origin"
-CONFIG_PATH = Path(".aco/board.toml")
-DEFAULT_IDEA_LABEL = "idea"
 # An item carrying the idea label is never proposed: it is pulled into work
 # only after the operator takes the label off, so `next` lists it apart.
 IDEA_REASON = "idea"
@@ -365,54 +361,6 @@ class LandingRow:
     evidence: LandingEvidence
 
 
-class MergeMethod(StrEnum):
-    """How GitHub merges a pull request, in its own `merge_method` vocabulary."""
-
-    MERGE = "merge"
-    SQUASH = "squash"
-    REBASE = "rebase"
-
-
-# The methods `aco land` merges with, and a `merge_method` pin may name:
-# their one landed commit carries the composed trailer. A rebase lands
-# every lane commit instead, so `land` never uses it.
-LANDING_MERGE_METHODS = frozenset({MergeMethod.MERGE, MergeMethod.SQUASH})
-
-
-@dataclass(frozen=True)
-class BoardConfig:
-    idea_label: str = DEFAULT_IDEA_LABEL
-    # The remote `refs/aco/state` lives on; every store and
-    # import refusal is phrased in its terms. The store takes it from every
-    # caller, so this default is its one owner.
-    canonical_remote: str = DEFAULT_CANONICAL_REMOTE
-    # Which adapter owns this repository's board and item data: the pin's, never
-    # guessed from the remote's own host.
-    storage: Storage = Storage.GITHUB
-    # Repository files, and directories (an entry ending `/`), whose changes never count
-    # as outside a lane's claim or as meeting another: registries that follow every code
-    # change mechanically -- a dead-code whitelist -- and tests, so no lane can know in
-    # advance whether it will need one. Only the trunk's committed copy is read
-    # (`session.trunk_lane_shared_reading`).
-    lane_shared: tuple[str, ...] = ()
-    # The repository's own history convention for `aco land`: a forge may allow several
-    # methods while the repository keeps one, so a pin here beats the forge's allowed ones.
-    merge_method: MergeMethod | None = None
-    dependency_paths: tuple[str, ...] = ()
-    production_paths: tuple[str, ...] = ()
-    surface_paths: tuple[str, ...] = ()
-    audit: tuple[recurring_audit.RecurringAudit, ...] = ()
-
-    def covers_dependency_path(self, path: str) -> bool:
-        return any(repository_path_entry_covers(entry, path) for entry in self.dependency_paths)
-
-
-# Every key `.aco/board.toml` defines; anything else is a typo, and
-# `_refuse_unknown_config_keys` names it rather than reading past it.
-CONFIG_KEYS = frozenset({setting.name for setting in fields(BoardConfig)})
-REPOSITORY_PATH_KEYS = ("lane_shared", "dependency_paths", "production_paths", "surface_paths")
-
-
 class Stage(StrEnum):
     TEXT_ONLY = "text-only"
     CODE_LANDED = "code-landed"
@@ -524,255 +472,6 @@ class Board:
     def document(self) -> dict[str, Any]:
         """The board as nested plain values, every record turned into a dict."""
         return asdict(self)
-
-
-def _validated_idea_label(raw: dict[str, object]) -> str:
-    idea_label = raw.get("idea_label", DEFAULT_IDEA_LABEL)
-    if not isinstance(idea_label, str) or idea_label.strip() != idea_label or not idea_label:
-        raise protocol.ClaimError("board configuration idea_label must be a non-empty label")
-    return idea_label
-
-
-def _validated_canonical_remote(raw: dict[str, object], path: Path) -> str:
-    remote = raw.get("canonical_remote", DEFAULT_CANONICAL_REMOTE)
-    if isinstance(remote, str) and remote.strip() == remote and remote and remote[0] != "-":
-        return remote
-    raise protocol.ClaimError(
-        f"board configuration {path} canonical_remote must be a non-empty remote name "
-        "not starting with '-'"
-    )
-
-
-def _validated_storage(raw: dict[str, object], path: Path) -> Storage:
-    storage_raw = raw.get("storage")
-    if storage_raw is None:
-        return Storage.GITHUB
-    if isinstance(storage_raw, str) and storage_raw in set(Storage):
-        return Storage(storage_raw)
-    raise protocol.ClaimError(
-        f"board configuration {path} storage must be "
-        f"{Storage.GITHUB.value!r} or {Storage.STATE_REF.value!r}"
-    )
-
-
-def _validated_merge_method(raw: dict[str, object], path: Path) -> MergeMethod | None:
-    method_raw = raw.get("merge_method")
-    if method_raw is None:
-        return None
-    if isinstance(method_raw, str) and method_raw in LANDING_MERGE_METHODS:
-        return MergeMethod(method_raw)
-    raise protocol.ClaimError(
-        f"board configuration {path} merge_method must be "
-        f"{MergeMethod.MERGE.value!r} or {MergeMethod.SQUASH.value!r}"
-    )
-
-
-def repository_path_entry_covers(entry: str, path: str) -> bool:
-    """Whether a validated board path `entry` names
-    `path`: a directory entry (one ending `/`) every canonical path below it,
-    any other exactly one path. A path that is not a canonical
-    repository-relative path is named by no entry."""
-    try:
-        protocol.valid_scope([path], allow_glob_characters=True)
-    except protocol.InvalidClaimMarkerError:
-        return False
-    return path.startswith(entry) if entry.endswith("/") else path == entry
-
-
-def _validated_repository_paths(raw: dict[str, object], path: Path, key: str) -> tuple[str, ...]:
-    """Keep the canonical form that is compared as text. Judge syntax
-    only, without requiring paths to exist; entries are foreign text, so
-    refusal messages escape them. A directory entry retains its slash.
-    """
-    entries = raw.get(key)
-    if entries is None:
-        return ()
-    if (
-        not isinstance(entries, list)
-        or not all(isinstance(entry, str) for entry in entries)
-        or len(set(entries)) != len(entries)
-    ):
-        raise protocol.ClaimError(
-            f"board configuration {path} {key} must be a list of unique repository paths"
-        )
-    for entry in entries:
-        try:
-            protocol.valid_scope([entry.removesuffix("/")], allow_glob_characters=True)
-        except protocol.InvalidClaimMarkerError as error:
-            raise protocol.ClaimError(
-                f"board configuration {path} {key} entry '{protocol.terminal_text(entry)}' "
-                "is not a canonical path inside the repository"
-            ) from error
-    return tuple(entries)
-
-
-def _refuse_unknown_config_keys(raw: dict[str, object], path: Path) -> None:
-    """Name a key this file does not define, the way the block parser names
-    an unknown top-level key.
-
-    Silence here is expensive: `idea_lable = "..."` would leave the idea
-    label at its default, with nothing in any output saying the
-    repository's own was never read. A key is foreign text, so it is
-    named as `protocol.terminal_text` shows it.
-    """
-    unknown = sorted(set(raw) - CONFIG_KEYS)
-    if unknown:
-        named = protocol.terminal_text(", ".join(unknown))
-        raise protocol.ClaimError(f"board configuration {path} has unknown top-level key {named}")
-
-
-def _unreadable_config(path: Path, error: Exception) -> protocol.ClaimError:
-    return protocol.ClaimError(f"cannot read board configuration {path}: {error}")
-
-
-def load_config(path: Path = CONFIG_PATH) -> BoardConfig:
-    if not path.exists():
-        return BoardConfig()
-    try:
-        text = path.read_bytes().decode("utf-8")
-    except (OSError, UnicodeDecodeError) as error:
-        raise _unreadable_config(path, error) from error
-    return parse_config(text, path)
-
-
-def parse_config(text: str, path: Path) -> BoardConfig:
-    """`text` validated as the board configuration at `path` -- the one
-    validator both this checkout's own file (`load_config`) and a pull
-    request head's copy of it (`aco land`'s LANDCMD-24) pass
-    through, so the two can never disagree about what a valid pin is."""
-    try:
-        raw = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as error:
-        raise _unreadable_config(path, error) from error
-    _refuse_unknown_config_keys(raw, path)
-    return BoardConfig(
-        idea_label=_validated_idea_label(raw),
-        canonical_remote=_validated_canonical_remote(raw, path),
-        storage=_validated_storage(raw, path),
-        merge_method=_validated_merge_method(raw, path),
-        **{key: _validated_repository_paths(raw, path, key) for key in REPOSITORY_PATH_KEYS},
-        audit=recurring_audit.parse_entries(raw.get("audit"), path),
-    )
-
-
-# The repository-owned rules a lane step's dispatch brief prints:
-# a repository would otherwise carry these ~25 lines by hand in every
-# dispatch, pasted fresh each time. `.aco/brief.toml` gives it one
-# tracked owner instead, read only when `aco brief --step` asks for it.
-BRIEF_CONFIG_PATH = Path(".aco/brief.toml")
-
-
-class BriefStep(StrEnum):
-    """The four lane steps a dispatch brief can print rules and checks for --
-    `aco brief --step`'s own choices, and `.aco/brief.toml`'s four section names."""
-
-    BUILD = "build"
-    REVIEW = "review"
-    FIX = "fix"
-    LAND = "land"
-
-
-@dataclass(frozen=True)
-class BriefStepRules:
-    """One `.aco/brief.toml` section's own content: the repository's
-    conduct sentences for this step (`rules`) and the exact commands that
-    verify it (`checks`). Either list is empty, never absent, when the
-    section names none -- a step no repository has opinions about yet is not
-    a parse defect."""
-
-    rules: tuple[str, ...] = ()
-    checks: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class BriefConfig:
-    """`.aco/brief.toml`'s own four sections, one `BriefStepRules`
-    each -- the file `load_brief_config` reads and `for_step` indexes by the
-    same `BriefStep` `aco brief --step` accepts."""
-
-    build: BriefStepRules = field(default_factory=BriefStepRules)
-    review: BriefStepRules = field(default_factory=BriefStepRules)
-    fix: BriefStepRules = field(default_factory=BriefStepRules)
-    land: BriefStepRules = field(default_factory=BriefStepRules)
-
-    def for_step(self, step: BriefStep) -> BriefStepRules:
-        return {
-            BriefStep.BUILD: self.build,
-            BriefStep.REVIEW: self.review,
-            BriefStep.FIX: self.fix,
-            BriefStep.LAND: self.land,
-        }[step]
-
-
-# Every top-level section `.aco/brief.toml` defines; anything else is
-# a typo, refused by name the same way `_refuse_unknown_config_keys` refuses
-# one in `board.toml`.
-BRIEF_CONFIG_STEPS = frozenset(step.value for step in BriefStep)
-# The only two keys a `[build]`/`[review]`/`[fix]`/`[land]` table may carry.
-BRIEF_STEP_KEYS = frozenset({"rules", "checks"})
-
-
-def _validated_brief_string_list(
-    raw: dict[str, object], path: Path, section: str, key: str
-) -> tuple[str, ...]:
-    values = raw.get(key)
-    if values is None:
-        return ()
-    if not isinstance(values, list) or not all(
-        isinstance(value, str) and value.strip() == value and value for value in values
-    ):
-        raise protocol.ClaimError(
-            f"brief configuration {path} [{section}] {key} must be a list of non-empty strings"
-        )
-    return tuple(values)
-
-
-def _validated_brief_step_rules(
-    raw: dict[str, object], path: Path, step: BriefStep
-) -> BriefStepRules:
-    section = step.value
-    section_raw = raw.get(section)
-    if section_raw is None:
-        return BriefStepRules()
-    if not isinstance(section_raw, dict):
-        raise protocol.ClaimError(f"brief configuration {path} [{section}] must be a table")
-    unknown = sorted(set(section_raw) - BRIEF_STEP_KEYS)
-    if unknown:
-        named = protocol.terminal_text(", ".join(unknown))
-        raise protocol.ClaimError(f"brief configuration {path} [{section}] has unknown key {named}")
-    return BriefStepRules(
-        rules=_validated_brief_string_list(section_raw, path, section, "rules"),
-        checks=_validated_brief_string_list(section_raw, path, section, "checks"),
-    )
-
-
-def _refuse_unknown_brief_config_keys(raw: dict[str, object], path: Path) -> None:
-    unknown = sorted(set(raw) - BRIEF_CONFIG_STEPS)
-    if unknown:
-        named = protocol.terminal_text(", ".join(unknown))
-        raise protocol.ClaimError(f"brief configuration {path} has unknown top-level key {named}")
-
-
-def load_brief_config(path: Path = BRIEF_CONFIG_PATH) -> BriefConfig | None:
-    """The repository's own `.aco/brief.toml`, or `None`
-    when it does not exist at `path` at all. Unlike `load_config`, absence
-    is not a default to fall back on: `aco brief --step` refuses on it, so
-    an agent asking for rules that were never written learns that instead
-    of silently seeing none. Plain `aco brief` never calls this at all."""
-    if not path.exists():
-        return None
-    try:
-        with path.open("rb") as stream:
-            raw = tomllib.load(stream)
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        raise protocol.ClaimError(f"cannot read brief configuration {path}: {error}") from error
-    _refuse_unknown_brief_config_keys(raw, path)
-    return BriefConfig(
-        build=_validated_brief_step_rules(raw, path, BriefStep.BUILD),
-        review=_validated_brief_step_rules(raw, path, BriefStep.REVIEW),
-        fix=_validated_brief_step_rules(raw, path, BriefStep.FIX),
-        land=_validated_brief_step_rules(raw, path, BriefStep.LAND),
-    )
 
 
 def _live_text(body: str) -> str:

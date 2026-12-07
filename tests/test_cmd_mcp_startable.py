@@ -23,7 +23,7 @@ from discovery_fixtures import FORGE_DOWN, DownForge, Fleet, unreadable_checkout
 from github_fixtures import FakeForge
 from mcp_lines import call_line, serve_mcp
 
-from aco import forge_records, workboard
+from aco import board_config, forge_records
 from aco.body import ItemKind
 
 pytestmark = [
@@ -88,7 +88,7 @@ def _held_container_forges() -> dict[str, FakeForge]:
         11, "Held", wait={"until": date(2099, 1, 1), "since": date(2026, 11, 1)}
     )
     operator_wait = _uncut_container(11, "Held", wait=OPERATOR_WAIT)
-    idea = _uncut_container(11, "Held", labels=(workboard.DEFAULT_IDEA_LABEL,))
+    idea = _uncut_container(11, "Held", labels=(board_config.DEFAULT_IDEA_LABEL,))
     malformed = board_issue(
         11,
         "Held",

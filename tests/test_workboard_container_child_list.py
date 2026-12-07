@@ -17,8 +17,9 @@ from cli_fixtures import freeze_cli_now, run_cli, track_board_config
 from github_fixtures import FakeForge, assert_github_world, serve_forge
 
 from aco import forge_records, workboard
+from aco.board_config import BoardConfig
 from aco.body import ContractDefect, ItemKind, Storage
-from aco.workboard import BoardConfig, CloseContainerAction, ContainerProgress
+from aco.workboard import CloseContainerAction, ContainerProgress
 
 pytestmark = pytest.mark.imports_adapter
 

@@ -102,10 +102,12 @@ from store_fixtures import (
 
 from aco import (
     __version__,
+    board_config,
     board_read,
     body,
     checkout,
     claim_overlap,
+    cmd_brief,
     cmd_claim,
     cmd_start,
     cmd_status,
@@ -123,6 +125,7 @@ from aco import (
     workboard,
 )
 from aco import cli as issue_claim
+from aco.board_config import CONFIG_PATH
 from aco.forge_records import BlockerState, ChildItem, ChildState, Issue, IssueDependency
 from aco.protocol import (
     ClaimError,
@@ -1113,7 +1116,7 @@ def test_next_reports_expectation_state(
     assert capsys.readouterr().out == expected_output
 
     projected = projected_board(
-        (issue,), (), (), (), workboard.BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
+        (issue,), (), (), (), board_config.BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
     assert projected.items[0].expectation_state is expected_state
 
@@ -1332,9 +1335,9 @@ def test_start_from_a_linked_worktree_checks_against_the_main_checkouts_board_co
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
     lane = stand_in_a_lane(monkeypatch, repo, tmp_path)
-    (lane / workboard.CONFIG_PATH).parent.mkdir()
-    (lane / workboard.CONFIG_PATH).write_text('idea_label = "security"\n')
-    real_git(lane, "add", str(workboard.CONFIG_PATH))
+    (lane / board_config.CONFIG_PATH).parent.mkdir()
+    (lane / board_config.CONFIG_PATH).write_text('idea_label = "security"\n')
+    real_git(lane, "add", str(CONFIG_PATH))
     real_git(lane, "commit", "-q", "-m", "lane changes its board config")
     security = board_issue(
         500,
@@ -2402,7 +2405,7 @@ def _real_state_ref_repository(
     write_repository_config(
         repo, f'storage = "state-ref"\ncanonical_remote = "{canonical_remote}"\n'
     )
-    real_git(repo, "add", workboard.CONFIG_PATH.as_posix())
+    real_git(repo, "add", board_config.CONFIG_PATH.as_posix())
     real_git(repo, "commit", "-q", "-m", "pin state-ref storage")
     push_repository_trunk(repo, canonical_remote)
     if canonical_remote != "origin":
@@ -2503,10 +2506,10 @@ def _lane_on_a_state_ref_board_with_registries(
     for registry in ("scripts/registry.txt", "src/x.py"):
         (repo / registry).parent.mkdir(exist_ok=True)
         (repo / registry).write_text("")
-    configuration = repo / workboard.CONFIG_PATH
+    configuration = repo / board_config.CONFIG_PATH
     pinned = configuration.read_text()
     configuration.write_text(f'{pinned}lane_shared = ["scripts/registry.txt", "src/x.py"]\n')
-    real_git(repo, "add", "scripts", "src", workboard.CONFIG_PATH.as_posix())
+    real_git(repo, "add", "scripts", "src", board_config.CONFIG_PATH.as_posix())
     real_git(repo, "commit", "-q", "-m", "registries")
     push_repository_trunk(repo, "origin")
     assert issue_claim.main(["start", "314", "--scope", "src/x.py"]) == 0
@@ -4318,7 +4321,7 @@ def test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_contain
     containers_by_number = {issue.number: issue for issue in containers}
 
     projected = projected_board(
-        containers, (), (), (), workboard.BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
+        containers, (), (), (), board_config.BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
     top_action = workboard.next_action(projected)
     assert isinstance(top_action, workboard.CutSliceAction)
@@ -4966,8 +4969,8 @@ def _brief_step_under_brief_config(
     holding `content`."""
     item, _stored = _foreign_body_item(monkeypatch, tmp_path)
     repo = Path.cwd()
-    write_repository_config(repo, content, path=workboard.BRIEF_CONFIG_PATH)
-    real_git(repo, "add", workboard.BRIEF_CONFIG_PATH.as_posix())
+    write_repository_config(repo, content, path=cmd_brief.BRIEF_CONFIG_PATH)
+    real_git(repo, "add", cmd_brief.BRIEF_CONFIG_PATH.as_posix())
     monkeypatch.setattr(checkout, "path_is_tracked", _REAL_PATH_IS_TRACKED)
     return ["brief", item, "--step", "build"]
 
@@ -5066,7 +5069,7 @@ def test_brief_config_unknown_key_json_refusal_carries_the_escaped_key(
     """BRIEF-24, BRIEF-17: under `--json` the brief configuration's unknown-key refusal is the
     `unavailable` envelope, its message and stderr naming the key as `next` escapes it."""
     arguments = arrange(monkeypatch, tmp_path)
-    config = Path.cwd() / workboard.BRIEF_CONFIG_PATH
+    config = Path.cwd() / cmd_brief.BRIEF_CONFIG_PATH
     key = "Hallo\\x1b[2J Welt\tÜber\\u202eRLO\\n\\u2060WJ Größe"
     sentence = f"brief configuration {config}{refusal_after_path}{key}"
 
@@ -5649,7 +5652,7 @@ def test_board_shows_freed_from_a_sole_closed_local_dependency_and_start_reaches
         (),
         (),
         (),
-        workboard.BoardConfig(),
+        board_config.BoardConfig(),
         now=datetime(2026, 8, 21, tzinfo=UTC),
         dependencies={301: closed_dependency},
     )
@@ -9285,7 +9288,7 @@ def _land_repository(
     (repo / "base.txt").write_text("base\n")
     if board_config is not None:
         write_repository_config(repo, board_config)
-        real_git(repo, "add", str(workboard.CONFIG_PATH))
+        real_git(repo, "add", str(CONFIG_PATH))
     real_git(repo, "add", "base.txt")
     real_git(repo, "commit", "-q", "-m", "initial")
     if set_head:
@@ -10005,7 +10008,7 @@ def test_a_checkout_without_the_pin_is_told_its_pin_32_repair(
     real_git(repository, "branch", "lane")
     if lane_history.adopted:
         _write_untracked_board_config(repository)
-        real_git(repository, "add", workboard.CONFIG_PATH.as_posix())
+        real_git(repository, "add", board_config.CONFIG_PATH.as_posix())
         real_git(repository, "commit", "-q", "-m", "adopt aco")
     if lane_history.trunk_resolves:
         push_repository_trunk(repository, "origin")
@@ -10019,7 +10022,7 @@ def test_a_checkout_without_the_pin_is_told_its_pin_32_repair(
     real_git(repository, "worktree", "add", "-q", str(lane), "lane")
     if lane_history.merged_then_removed:
         real_git(lane, "merge", "-q", "origin/main")
-        real_git(lane, "rm", "-q", workboard.CONFIG_PATH.as_posix())
+        real_git(lane, "rm", "-q", board_config.CONFIG_PATH.as_posix())
         real_git(lane, "commit", "-q", "-m", "drop the pin")
     if lane_history.trunk_moved_on:
         _advance_origin_main(repository, lane)
@@ -10034,8 +10037,8 @@ def test_a_checkout_without_the_pin_is_told_its_pin_32_repair(
     assert real_git(remote, "for-each-ref", "refs/aco").stdout == ""
     if refusal == _RESTORE_BOARD_CONFIG_ERROR:
         _run_printed_restore_from_a_subdirectory(refusal, lane)
-        tracked = real_git(lane, "ls-files", workboard.CONFIG_PATH.as_posix()).stdout
-        assert tracked == f"{workboard.CONFIG_PATH.as_posix()}\n"
+        tracked = real_git(lane, "ls-files", board_config.CONFIG_PATH.as_posix()).stdout
+        assert tracked == f"{board_config.CONFIG_PATH.as_posix()}\n"
 
 
 @pytest.mark.parametrize("item", ["5", "16777216"], ids=["in-the-id-space", "past-the-id-space"])
@@ -11052,7 +11055,7 @@ def _use_real_store(monkeypatch: pytest.MonkeyPatch) -> None:
 def _reset_repository(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Path, Path]:
     """A real checkout with a real `origin` remote pointing at a real bare
     repository, and the run's toplevel redirected onto it. `board.toml` is
-    never written, so `workboard.load_config` falls back to its own default
+    never written, so `board_config.load_config` falls back to its own default
     `canonical_remote = "origin"` -- exactly this remote's name."""
     bare_remote = tmp_path / "remote.git"
     init_bare_repository(bare_remote)

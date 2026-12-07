@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 from . import (
+    board_config,
     board_read,
     body,
     decide,
@@ -235,7 +236,7 @@ def _adopt_existing_child(
     client: forge.ForgeWriter,
     container: int,
     title: str,
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     open_issues: Iterable[forge_records.Issue],
 ) -> forge_records.ChildItem | None:
     """`container`'s already-open child titled exactly `title`, so a repeat
@@ -472,7 +473,7 @@ def _cut_slice(
     target: forge_records.Issue,
     open_issues: Iterable[forge_records.Issue],
     parsed: argparse.Namespace,
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
 ) -> int:
     number = target.number
     storage = config.storage

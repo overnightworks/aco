@@ -9,7 +9,7 @@ from typing import cast
 
 import pytest
 
-from aco import forge, lane_record_file, protocol, release_record, store, workboard
+from aco import board_config, forge, lane_record_file, protocol, release_record, store
 from aco.lane_record import FindingStage, StageCounts
 from aco.routing_line import RoutingStage
 from aco.session import RunContext
@@ -42,7 +42,7 @@ def stub_lane_record(monkeypatch: pytest.MonkeyPatch) -> None:
 def release_written_of(
     *,
     toplevel: Path,
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     tip: str | None,
     now: datetime,
     claim: protocol.ActiveClaim,
@@ -77,7 +77,7 @@ def release_written_of(
 def release_trailers_of(
     *,
     toplevel: Path,
-    config: workboard.BoardConfig,
+    config: board_config.BoardConfig,
     tip: str | None,
     now: datetime,
     claim: protocol.ActiveClaim,
