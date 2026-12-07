@@ -4,6 +4,8 @@ configured root, with the clock and the token an id is made of replaced."""
 import json
 import os
 import stat
+import subprocess
+import sys
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import timedelta
@@ -30,6 +32,7 @@ from discovery_fixtures import (
     peer_message,
 )
 
+import aco
 from aco import peer_mailbox, terminal
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("peer_ids")]
@@ -621,6 +624,29 @@ class TestReading:
 
         assert (result.status, mailbox_files(directory)) == (2, [f"{message.id}.json"])
         assert "none was removed" in result.stderr
+
+    @pytest.mark.parametrize("redirection", [">/dev/full", ">&-"], ids=["full-device", "closed"])
+    def test_a_process_that_cannot_print_exits_two_with_the_messages_kept(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, redirection: str
+    ) -> None:
+        """Spec: PEER-20, PEER-23 -- a refused read exits 2 and leaves no failure for the
+        interpreter's own flush at exit."""
+        message = peer_message("probe-reader")
+        directory = deliver_peer_message(message)
+        monkeypatch.setenv("ACO_AGENT", "probe-reader")
+        monkeypatch.setenv("PYTHONPATH", str(Path(aco.__file__).parent.parent))
+
+        result = subprocess.run(  # noqa: S603 - a fixed argument list, the redirection is the case
+            ["sh", "-c", f'"$@" {redirection}', "sh", sys.executable, "-m", "aco", "peer", "read"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert (result.returncode, mailbox_files(directory)) == (2, [f"{message.id}.json"])
+        assert "none was removed" in result.stderr
+        assert "ignored" not in result.stderr
 
     def test_messages_come_out_in_the_order_they_were_sent(
         self,
