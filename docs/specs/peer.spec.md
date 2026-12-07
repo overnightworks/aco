@@ -35,7 +35,7 @@ Decided by the head.
 - PEER-14: `send --json` prints `reason: "sent"`, `"id": "<id>"` and `"to": "<address>"`.
 - PEER-15: A mailbox that cannot be written or listed refuses `cannot use the mailbox at <path>: <detail>`, `reason: "unavailable"`, and writes nothing.
 - PEER-16: A record is a JSON object with `version` `1`, `id`, `from`, `to`, `sent_at` and `body`; `<id>` is thirteen digits of epoch milliseconds, `-` and eight hex characters.
-- PEER-17: `read` prints per message in id order `PEER <id> from <from> at <sent_at>` and the body, each line indented two spaces, control characters as escapes; none prints `NO PEER MESSAGES for <address>`.
+- PEER-17: `read` prints per message in id order `PEER <id> from <from> at <sent_at>` and the body, each line indented two spaces, every control character but TAB as an escape; none prints `NO PEER MESSAGES for <address>`.
 - PEER-18: `read --json` prints `reason: "read"` and `"messages": [{"id", "from", "sent_at", "body"}, …]`, `[]` when none (see E-PEER-03).
 - PEER-19: `read` prints, then removes; a mailbox that does not allow removal refuses `cannot use the mailbox at <path>: it is not writable`, `reason: "unavailable"`, before printing, and the message stays.
 - PEER-20: A print or flush that fails removes nothing: `cannot print the messages: <detail>; none was removed`, `reason: "unavailable"`.
