@@ -24,7 +24,7 @@ Decided by the head.
 - PEER-03: Without `ACO_AGENT`, a session that names itself by `CLAUDE_CODE_SESSION_ID` or `GROK_SESSION_ID` and stands in a main checkout under the configured root has that checkout's `owner/name`.
 - PEER-04: Any other session refuses `this session has no peer address: set ACO_AGENT to your head's name`, `reason: "no_address"`: a lane worktree, the root itself, no identity (see E-PEER-02).
 - PEER-05: A root that cannot be read refuses with the scan's own sentence, `reason: "unavailable"`.
-- PEER-06: The body is stdin's whole text; a blank or absent one refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
+- PEER-06: A blank or absent stdin refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
 - PEER-07: A body over 4096 bytes refuses `the body is <n> bytes; at most 4096 are sent`, `reason: "too_large"`.
 - PEER-08: `ADDRESS` with a `/` is the `owner/name` of a repository found under the root, else `no repository <label> found`, `reason: "not_found"`.
 - PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`.
