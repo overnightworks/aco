@@ -3,9 +3,15 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      # Dependabot's daily skips Saturday and Sunday; a quality release reaches aco within a day.
+      # Dependabot's daily skips Saturday and Sunday, so the cron runs every day. Other actions
+      # wait out a 3-day cooldown; quality's own are excluded so a quality release reaches aco
+      # within a day.
       interval: cron
       cronjob: "0 5 * * *"
+    cooldown:
+      default-days: 3
+      exclude:
+        - "overnightworks/quality*"
     groups:
       quality:
         patterns:
