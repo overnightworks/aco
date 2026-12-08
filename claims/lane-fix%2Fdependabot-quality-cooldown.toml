@@ -1,0 +1,7 @@
+claim_id = "943693a3bdb347828a8e7e54b6ff1658"
+agent = "Claude 399f8099-ce84-4c99-8af3-a3f334a37a74"
+role = "builder"
+base = "1f5c97a7c53403d4595b9e562a28d38ec0565614"
+branch = "fix/dependabot-quality-cooldown"
+scope = [".github/dependabot.yml"]
+opened_commit = "846b2e4aa7734e6aa4f799351229e940d25b2333"
