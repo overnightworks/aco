@@ -632,6 +632,27 @@ class TestReading:
         else:
             assert result.stderr == f"ERROR: {sentence}\n"
 
+    def test_a_read_with_no_standard_output_is_refused_and_the_messages_stay(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        heads: Heads,
+    ) -> None:
+        """Spec: PEER-20 -- a closed standard output, which `print` drops without a word,
+        refuses the read and removes nothing."""
+        message = peer_message(ALPHA)
+        directory = deliver_peer_message(message)
+        as_head_of(monkeypatch, heads.alpha)
+        monkeypatch.setattr(sys, "stdout", None)
+
+        result = run_cli(["peer", "read"], capsys)
+
+        assert (result.status, mailbox_files(directory)) == (2, [f"{message.id}.json"])
+        assert (
+            result.stderr
+            == "ERROR: cannot print the messages: standard output is closed; none was removed\n"
+        )
+
     @pytest.mark.parametrize(
         ("redirection", "detail"),
         [
