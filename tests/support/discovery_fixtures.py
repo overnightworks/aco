@@ -1,7 +1,10 @@
 """The arrangement of the repositories aco finds under its configured root:
 the config file, the root and one board checkout holding one open card."""
 
+import itertools
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -18,7 +21,16 @@ from cli_fixtures import (
 from github_fixtures import FakeForge
 from option_cards import open_option_entry
 
-from aco import board_config, forge, forge_records, github, protocol
+from aco import (
+    board_config,
+    cmd_peer,
+    forge,
+    forge_records,
+    github,
+    peer_mailbox,
+    peer_session,
+    protocol,
+)
 
 FORGE_DOWN = "the forge is down"
 
@@ -223,3 +235,65 @@ class DownForge(FakeForge):
 
     def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         raise protocol.ClaimError(FORGE_DOWN)
+
+
+ALPHA = "example/alpha"
+BETA = "example/beta"
+PEER_SENT_AT = datetime(2026, 12, 7, 9, 30, 15, tzinfo=UTC)
+
+
+@dataclass(frozen=True)
+class Heads:
+    """The main checkouts of two repositories under the configured root."""
+
+    alpha: Path
+    beta: Path
+
+
+@pytest.fixture
+def heads(fleet: Fleet) -> Heads:
+    return Heads(fleet.add("alpha", FakeForge()), fleet.add("beta", FakeForge()))
+
+
+@pytest.fixture
+def peer_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every message `aco peer send` makes is sent a millisecond after the one before, with the
+    same token: its id is known and sorts after theirs."""
+    milliseconds = itertools.count()
+    monkeypatch.setattr(
+        cmd_peer, "clock", lambda: PEER_SENT_AT + timedelta(milliseconds=next(milliseconds))
+    )
+    monkeypatch.setattr(cmd_peer, "random_token", lambda: "0a1b2c3d")
+
+
+def peer_message(
+    address: str, body: str = "hello", *, sender: str = "probe-agy", token: str = "0a1b2c3d"
+) -> peer_mailbox.Message:
+    return peer_mailbox.Message(
+        peer_mailbox.message_id(PEER_SENT_AT, token), sender, address, PEER_SENT_AT, body
+    )
+
+
+def peer_mailbox_of(address: str) -> Path:
+    """The directory of `address`'s mailbox under this test's state directory."""
+    return peer_session.session_mailbox(address)
+
+
+def deliver_peer_message(message: peer_mailbox.Message) -> Path:
+    """`message` in its address's mailbox, the way a sender leaves it; the mailbox's directory
+    is returned."""
+    directory = peer_mailbox_of(message.to)
+    peer_mailbox.deliver(directory, message)
+    return directory
+
+
+def arriving_peer_message(
+    address: str, *, token: str = "0a1b2c3d", sender: str = "probe-agy"
+) -> tuple[peer_mailbox.Message, Callable[[], None]]:
+    """A message for `address` and the change that puts it into its mailbox."""
+    message = peer_message(address, token=token, sender=sender)
+
+    def arrive() -> None:
+        deliver_peer_message(message)
+
+    return message, arrive

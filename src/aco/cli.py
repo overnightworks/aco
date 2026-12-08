@@ -29,6 +29,7 @@ from . import (
     cmd_mcp,
     cmd_next,
     cmd_outcome,
+    cmd_peer,
     cmd_recording,
     cmd_release,
     cmd_rescope,
@@ -571,6 +572,7 @@ COMMANDS: dict[str, RepositoryCommand] = {
     "brief": RepositoryCommand(_add_brief_parser, cmd_brief.run),
     "item": RepositoryCommand(_add_item_parser, cmd_item.run),
     "recording": RepositoryCommand(cmd_recording.add_parser, cmd_recording.run),
+    "peer": RepositoryCommand(cmd_peer.add_parser, cmd_peer.run),
 }
 
 

@@ -32,6 +32,7 @@ from . import (
     report,
     repositories,
     rulings,
+    terminal,
     usage,
 )
 from .session import RunContext
@@ -457,9 +458,5 @@ def run(parsed: argparse.Namespace, _context: RunContext) -> int:
     try:
         (serve if parsed.direct else mcp_relay.relay)(sys.stdin.buffer, sys.stdout)
     except BrokenPipeError:
-        # The host closed the pipe; the interpreter's own flush at exit must not
-        # fail on it either.
-        devnull = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(devnull, sys.stdout.fileno())
-        os.close(devnull)
+        terminal.abandon_stdout()
     return 0

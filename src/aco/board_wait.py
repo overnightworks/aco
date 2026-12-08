@@ -61,14 +61,28 @@ class BoardReading:
 
 
 @dataclass(frozen=True)
+class Mail:
+    """One message that is waiting for this session: its id and who sent it."""
+
+    id: str
+    sender: str
+
+
+# What a wait asks at every tick: the messages waiting for the session, in the order they were
+# sent; the board wait knows nothing of where they are kept.
+type MailCheck = Callable[[], tuple[Mail, ...]]
+
+
+@dataclass(frozen=True)
 class BoardEnd:
     """Why the wait ended: the item `aco next` names, the lines that
-    stopped waiting on the operator, in board order, and the audits that are due,
-    in entry order. At least one holds."""
+    stopped waiting on the operator, in board order, the audits that are due,
+    in entry order, and the messages that are waiting. At least one holds."""
 
     actionable_item: int | None
     changed: tuple[LineStatus, ...]
     audits_due: tuple[str, ...] = ()
+    messages: tuple[Mail, ...] = ()
 
 
 @dataclass
@@ -507,12 +521,19 @@ class _BoardWatch:
         return None
 
 
-def wait_for_board(context: RunContext, clock: WaitClock) -> BoardEnd:
-    """Wait until `aco next` names an action or a line that waited on the operator
-    stops. Refusals and failures that are not transient are raised."""
+def wait_for_board(context: RunContext, clock: WaitClock, mail: MailCheck) -> BoardEnd:
+    """Wait until `aco next` names an action, a line that waited on the operator stops, or
+    `mail` holds a message; a message held at the start ends the wait before the board is read.
+    Refusals and failures that are not transient are raised."""
+    held = mail()
+    if held:
+        return BoardEnd(None, (), (), held)
     watch = _BoardWatch(context, clock)
     end = watch.start()
     while end is None:
         clock.pause(clock.poll_seconds)
+        arrived = mail()
         end = watch.tick()
+        if arrived:
+            end = replace(end or BoardEnd(None, ()), messages=arrived)
     return end

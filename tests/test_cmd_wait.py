@@ -342,10 +342,16 @@ def test_the_parser_refuses_a_timeout(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 def test_help_lists_the_flags_each_with_a_help_line(capsys: pytest.CaptureFixture[str]) -> None:
-    """Spec: the header -- `--line` and `--json`, each with a help line."""
+    """Spec: the header -- `--line`, `--peer` and `--json`, each with a help line."""
     result = run_cli(["wait", "--help"], capsys)
-    assert (result.status, "--line" in result.stdout, "--json" in result.stdout) == (0, True, True)
+    assert (
+        result.status,
+        "--line" in result.stdout,
+        "--peer" in result.stdout,
+        "--json" in result.stdout,
+    ) == (0, True, True, True)
     assert "the 1-based expectation line index" in result.stdout
+    assert "wait on this session's peer mailbox alone" in " ".join(result.stdout.split())
 
 
 @pytest.mark.usefixtures("github_world")

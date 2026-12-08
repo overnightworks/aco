@@ -49,7 +49,10 @@ record names its risk class and an approving review of that head, and releases t
 under its digest and prints it (`docs/specs/recording.spec.md`).
 
 A head with nothing to do runs `aco wait` in the background; it ends when `aco next`
-names something to do, a recurring audit is due or a card is ruled (`docs/specs/wait.spec.md`).
+names something to do, a recurring audit is due, a card is ruled or a message is waiting for the
+session (`docs/specs/wait.spec.md`). `aco peer send ADDRESS` leaves a short message for another head on
+this machine, `aco peer read` prints and removes the ones sent to this session, and `aco wait --peer`
+waits on that mailbox alone, from the root too (`docs/specs/peer.spec.md`).
 
 ## Other modes
 

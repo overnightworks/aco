@@ -53,6 +53,7 @@ flowchart LR
     Recording["aco recording add<br/>cmd_recording.py, recordings.py"] --> Recordings[("recording store<br/>state directory")]
     Mcp -->|"ask: checks the recording a card names"| Recordings
     Board -->|"serves the recording a card names, by digest"| Recordings
+    Peer["aco peer, aco wait<br/>cmd_peer.py, cmd_wait.py, peer_session.py, peer_mailbox.py"] --> Mailboxes[("peer mailboxes<br/>state directory")]
     Stats["aco stats<br/>cmd_stats.py, lane_measure.py"] --> Store
     Mcp -->|"ask, record_answer, step, answer_step: one write per call; record_said_twice: one record per call"| Dec
     Board --> Repos["repositories<br/>(the checkouts under one root)"]
@@ -128,7 +129,7 @@ sequenceDiagram
 aco is a CLI installed per machine (the README owns installation); every
 machine reaches the same state ref on the canonical remote, which is the
 only shared state besides the forge.
-The recording store `aco recording add` fills lives in the machine's state directory; the response store lives in its cache directory. The board is a local process the
+The recording store `aco recording add` fills and the peer mailboxes `aco peer` fills live in the machine's state directory; the response store lives in its cache directory. The board is a local process the
 operator starts with `aco serve`, by hand or by a unit; it keeps no
 coordination state of its own, only its access token file, the call record and the machine's response store; the
 root it scans comes from aco's config file (`docs/specs/serve.spec.md`). `aco mcp` is the same
@@ -172,7 +173,11 @@ closed item nor a non-member's, because the card's hash binds the answer to what
 the agent read. The ruling search of `ask` and `read_rulings` shows earlier
 rulings and applies none, and `read_rulings` writes nothing and answers single
 ruled lines, never a profile of the operator; a line from a private repository
-can reach a head working in a public one, as the inbox already allows.
+can reach a head working in a public one, as the inbox already allows. Every process of the
+operator's OS user can read, write and delete any peer mailbox; its modes keep other users out. The
+address a message is sent from and read at is derived from the session, which is a tripwire for
+cooperative agents (`docs/specs/peer.spec.md`); a message is data, never consent, a ruling, a
+grant or a scope change, and no secret scanner looks at it.
 
 The response store holds the text of private issues, as readable as the user's home directory is
 (`0700`, files `0600`, no token). It is one store per machine while every agent runs under the
@@ -232,6 +237,19 @@ whose recording is missing or damaged, before it writes, and the board serves th
 through its token-guarded `GET /api/recording/<digest>`, the page playing them from a `blob:`
 URL, and refuses an answer on a card whose file is missing or changed
 (`docs/specs/recording.spec.md`, `docs/specs/serve.spec.md`).
+
+### The peer mailbox
+
+`aco peer send ADDRESS` writes one JSON record per message into `peer/<digest>/` under the state
+directory, `<digest>` the SHA-256 of the lowercased address, and `aco peer read` prints the records
+in id order and then removes them. `peer_mailbox.py` owns the store: the address shape, the id, the
+record, the limits and the whole-file write (`whole_file.py`). `peer_session.py` owns the address
+of a session, the one rule both commands and the wait share: a set `ACO_AGENT`, else the main
+checkout's `owner/name` for a Claude or Grok session, else none. `aco wait` takes the mailbox as
+a mail check beside the board, so `board_wait.py` knows nothing of where messages are kept; bare
+`aco wait` also ends on a message and never refuses because of mail, and `aco wait --peer` waits
+on the mailbox alone, with no forge and no board (`docs/specs/peer.spec.md`,
+`docs/specs/wait.spec.md`). Nothing else reads the mailboxes, and no mailbox is shared between machines.
 
 ### The per-item turn
 

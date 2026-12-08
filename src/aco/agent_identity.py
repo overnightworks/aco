@@ -32,13 +32,21 @@ def resolved_agent(explicit: str | None) -> str:
     return agent
 
 
+def configured_agent() -> str | None:
+    """The name `ACO_AGENT` gives this session, or `None` when it is unset or empty."""
+    configured = os.environ.get(ACO_AGENT_ENV)
+    if configured:
+        return outbound_text(configured, "agent", maximum=AGENT_MAX_LENGTH)
+    return None
+
+
 def session_agent() -> str | None:
     """This session's own agent identity from its environment, or `None`
     when it names none -- each caller says how to supply one, since only
     the CLI commands have an `--agent` flag."""
-    configured = os.environ.get(ACO_AGENT_ENV)
-    if configured:
-        return outbound_text(configured, "agent", maximum=AGENT_MAX_LENGTH)
+    configured = configured_agent()
+    if configured is not None:
+        return configured
     grok_session = os.environ.get(GROK_SESSION_ID_ENV)
     if grok_session:
         return outbound_text(f"Grok {grok_session}", "agent", maximum=AGENT_MAX_LENGTH)

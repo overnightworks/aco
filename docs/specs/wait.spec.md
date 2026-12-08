@@ -7,10 +7,14 @@ operator a card runs it in the background; the session wakes when the command
 ends and reads the answer. `aco wait [--json]` with no item waits on the
 repository's board and ends when `aco next` names an action or a line that
 waited on the operator no longer does; a head with nothing to do runs it in the
-background and wakes to pull. `--help` lists `--line` and `--json`, each with a
-help line. This file owns the command, its `reason` vocabulary and the signal
-that wakes it; `docs/specs/output.spec.md` owns the `--json` envelope itself
-(OUT-01), `docs/specs/storage-pin.spec.md` the state-ref forge gate (PIN-04). `<n>`
+background and wakes to pull; it also ends when a message is waiting for the
+session in its peer mailbox, and `aco wait --peer [--json]` waits on that
+mailbox alone, also outside a checkout. `--help` lists `--line`, `--peer` and
+`--json`, each with a help line. This file owns the command, its `reason`
+vocabulary and the signal that wakes it; `docs/specs/output.spec.md` owns the
+`--json` envelope itself (OUT-01), `docs/specs/storage-pin.spec.md` the
+state-ref forge gate (PIN-04), `docs/specs/peer.spec.md` the mailbox, its
+address and its records (PEER-02, PEER-16). `<n>`
 is the item's own number, a printed `#<n>` its `storage = "github"` form and
 the item id under `storage = "state-ref"` (PIN-30); `<k>` the 1-based line
 index `--line` names, the same index `rulings` prints. An open line is an
@@ -38,6 +42,7 @@ Ruled by the operator.
 | no item, the only item has open option lines, none sent back | WAIT-26 | WAIT-14 |
 | no item, a ruling written by aco, a closed blocker, a released claim or an `until` date that arrives | WAIT-17, WAIT-18, WAIT-19, WAIT-27, WAIT-28 | — |
 | no item, the repository's probe moved and its open listings did not change | WAIT-27 | — |
+| no item, a message in the session's mailbox | WAIT-32, WAIT-35 | WAIT-33 |
 | no item, a recurring audit is due | WAIT-23, WAIT-25 | WAIT-25 |
 | no item, an audit is not due or unavailable, or none is configured | WAIT-23, WAIT-24 | WAIT-25 |
 | no item, a transient failure other than a rate limit while it waits | WAIT-20, WAIT-27, WAIT-29, WAIT-30 | — |
@@ -130,9 +135,39 @@ Decided by the head.
 
 - WAIT-31: An audit made due by its distributor's close ends the wait at the next landing or day change, while `aco next` names it at once (see WAIT-24).
 
+## Peer mail
+
+Decided by the head.
+
+- WAIT-32: `aco wait` without an item also ends, exit `0`, on a message in the session's mailbox, printing `PEER <id> from <from>` per message in id order before `AUDIT`, `ACTIONABLE`, `CHANGED` (see E-WAIT-11).
+- WAIT-33: `--json` prints `reason: "peer"` when messages alone ended it, with `"messages": [{"id": "<id>", "from": "<from>"}, …]` and `"audits"` last.
+- WAIT-34: When the board ended it in the same check, `reason` is the board's and `messages` comes before `audits`; without a message the output is WAIT-14 to WAIT-25's, byte for byte.
+- WAIT-35: The mailbox is looked at before the board's first read and at every tick of two seconds; a message held at the start ends the wait at once, with no forge read.
+- WAIT-36: A session with no address (PEER-04) or no config file waits on the board alone and says nothing: no identity, a lane worktree, a Claude or Grok session at the root.
+- WAIT-37: Any other trouble finding the address prints one `WARNING: peer mail is not watched: <sentence>` to stderr and the wait goes on; bare `aco wait` never newly refuses because of mail.
+- WAIT-38: A mailbox that cannot be listed is said once the same way, and the exit stays the board outcome's; the message stays where it is.
+- WAIT-39: `aco wait --peer` waits on the session's mailbox alone, also outside a checkout, and prints WAIT-32's lines; it reads no item, board, board configuration or forge (see E-WAIT-12).
+- WAIT-40: `--json` of `aco wait --peer` prints `reason: "peer"` and `messages`, without `audits`.
+- WAIT-41: `--peer` with an item, `--line` or `--repo` refuses `--peer waits on this session's mailbox alone: drop the item, --line and --repo`, exit `2`, `reason: "invalid_usage"`.
+- WAIT-42: Bare `aco wait` with `--repo` still watches the session's own mailbox, for the address belongs to the session.
+- WAIT-43: `aco wait --peer` without an address refuses PEER-04's sentence, `reason: "no_address"`; one that cannot be listed refuses PEER-15's, `reason: "unavailable"`; both exit `2`.
+- WAIT-44: `aco wait --peer` ends on an entry that is no message with PEER-22's sentence, exit `2`, `reason: "unreadable_message"`, and the entry stays.
+- WAIT-45: Bare `aco wait` prints that sentence once as `WARNING: <sentence>`, skips the entry and goes on; a later valid message still ends it.
+- WAIT-46: No wait removes or changes a message, and `aco wait ITEM --line N` never looks at the mailbox.
+
+`reason` of the mailbox wait, beside the table above:
+
+| refusal | `reason` |
+|---|---|
+| (the success, messages alone) | `peer` |
+| WAIT-41 | `invalid_usage` |
+| WAIT-43 (no address) | `no_address` |
+| WAIT-43 (a mailbox that cannot be listed) | `unavailable` |
+| WAIT-44 | `unreadable_message` |
+
 ## Never
 
-- `aco wait` never writes: it reads the item or the board, the signals' modification times and the forge's answers, nothing else.
+- `aco wait` never writes: it reads the item or the board, the signals' modification times, the forge's answers and the session's peer mailbox, nothing else.
 - `aco wait` never ends on its own: no timeout, no limit of reads (WAIT-09).
 - `aco wait` never reports a change it did not read: a signal or an answer only makes it read sooner, the item's lines and `aco next` decide (WAIT-07, WAIT-14).
 - `aco wait` never pushes into a session: the head that ran it wakes when the command ends.
@@ -298,3 +333,40 @@ exit 0
 ```
 
 With item `#50` actionable too, the text is `AUDIT tests` then `ACTIONABLE #50`, and `--json` has `reason: "actionable"`, `"item": 50` and `"audits": ["tests"]`.
+
+### E-WAIT-11 — a message ends the wait of a head in its checkout
+
+Setup: two checkouts under the configured root, `example/alpha` and `example/beta`, no actionable item in either; a Claude session in `example/beta` runs `aco wait`, and a Claude session in `example/alpha` runs `aco peer send example/beta` (PEER-13)
+
+```console
+$ aco wait
+PEER 1796635815000-0a1b2c3d from example/alpha
+exit 0
+$ aco wait --json
+{"ok": true, "reason": "peer", "messages": [{"id": "1796635815000-0a1b2c3d", "from": "example/alpha"}], "audits": []}
+exit 0
+```
+
+Each ends within about two seconds of the send. `aco peer read` then prints the message once (PEER-17).
+
+### E-WAIT-12 — a head at the root waits on its mailbox alone
+
+Setup: the shell is in the configured root, `ACO_AGENT=probe-agy`, no checkout
+
+```console
+$ aco wait --peer
+PEER 1796635815000-0a1b2c3d from example/alpha
+exit 0
+$ aco wait 7 --line 1 --peer
+2> ERROR: --peer waits on this session's mailbox alone: drop the item, --line and --repo
+exit 2
+```
+
+A session with no address refuses instead:
+
+```console
+$ aco wait --peer --json
+2> ERROR: this session has no peer address: set ACO_AGENT to your head's name
+{"ok": false, "reason": "no_address", "message": "this session has no peer address: set ACO_AGENT to your head's name"}
+exit 2
+```

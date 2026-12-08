@@ -29,6 +29,10 @@ class RootConfigError(protocol.ClaimError):
     """The config file does not name a usable root."""
 
 
+class MissingRootConfigError(RootConfigError):
+    """The config file does not exist."""
+
+
 class NoRepositoriesFoundError(protocol.ClaimError):
     """Nothing under the root tracks the board configuration."""
 
@@ -111,7 +115,7 @@ def configured_root(path: Path) -> Path:
     try:
         root = _config_table(path).get(_ROOT_KEY)
     except FileNotFoundError:
-        raise RootConfigError(
+        raise MissingRootConfigError(
             f'{path} does not exist; create it with {_ROOT_KEY} = "<absolute path>"'
         ) from None
     if not isinstance(root, str):
