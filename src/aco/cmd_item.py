@@ -14,11 +14,11 @@ from . import (
     forge_records,
     inbox,
     items,
+    landing_grammar,
     protocol,
     report,
     state_board,
     terminal,
-    workboard,
 )
 from .cmd_item_common import (
     ItemReason,
@@ -387,8 +387,10 @@ def _print_item_close_result(result: _ItemCloseResult, *, as_json: bool) -> None
         # `item close` only ever runs under `storage = "state-ref"`
         # (`_cmd_item_close`'s own refusal otherwise), so `freed:`'s own id
         # chooser is fixed here rather than threaded as a further field.
-        terminal.say(workboard.release_freed_line(result.freed, body.Storage.STATE_REF))
-    parent_line = workboard.parent_closable_line(result.parent_closable, body.Storage.STATE_REF)
+        terminal.say(landing_grammar.release_freed_line(result.freed, body.Storage.STATE_REF))
+    parent_line = landing_grammar.parent_closable_line(
+        result.parent_closable, body.Storage.STATE_REF
+    )
     if parent_line is not None:
         terminal.say(parent_line)
 

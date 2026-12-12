@@ -13,9 +13,9 @@ from . import (
     cmd_claim,
     forge,
     items,
+    landing_grammar,
     protocol,
     usage,
-    workboard,
 )
 from .session import RunContext
 
@@ -72,7 +72,7 @@ def add_parser(commands: usage.Subcommands, name: str) -> None:
     )
     start.add_argument(
         "--no-item",
-        choices=[kind.value for kind in workboard.NoItemKind],
+        choices=[kind.value for kind in landing_grammar.NoItemKind],
         help="with --pr: the issue-less classification the pull request would declare",
     )
     start.add_argument(

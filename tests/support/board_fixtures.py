@@ -14,7 +14,15 @@ from typing import Any
 
 import pytest
 
-from aco import board_config, forge, forge_records, github_probe, protocol, workboard
+from aco import (
+    board_config,
+    forge,
+    forge_records,
+    github_probe,
+    landing_grammar,
+    protocol,
+    workboard,
+)
 from aco.body import (
     BLOCK_FENCE_INFO,
     ItemKind,
@@ -132,7 +140,7 @@ def projected_board(
     now: datetime | None = None,
     today: date | None = None,
     trunk_landings: tuple[datetime, ...] = (),
-    trunk_landing_items: tuple[workboard.TrunkLandingItem, ...] = (),
+    trunk_landing_items: tuple[landing_grammar.TrunkLandingItem, ...] = (),
     children: Mapping[int, forge_records.ChildList] = MappingProxyType({}),
     dependencies: Mapping[int, tuple[forge_records.IssueDependency, ...]] = MappingProxyType({}),
     open_pull_requests_supported: bool = True,

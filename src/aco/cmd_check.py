@@ -11,6 +11,7 @@ from . import (
     forge,
     forge_records,
     items,
+    landing_grammar,
     policy,
     protocol,
     report,
@@ -35,7 +36,7 @@ class CheckInput(Enum):
 class _Accepted(NamedTuple):
     """An accepted pull request's classification and the notes printed beside it."""
 
-    classification: workboard.Classification
+    classification: landing_grammar.Classification
     notes: tuple[str, ...]
 
 
@@ -43,14 +44,14 @@ def _checked_classification(
     context: policy.LandingCheckContext,
     claims: tuple[protocol.ActiveClaim, ...],
     detail: forge.Landing,
-) -> _Accepted | workboard.ClassificationDefect:
+) -> _Accepted | landing_grammar.ClassificationDefect:
     classification = policy.structural_classification(context, detail)
-    if isinstance(classification, workboard.ClassificationDefect):
+    if isinstance(classification, landing_grammar.ClassificationDefect):
         return classification
     decided = policy.classification_defect(
         context, claims, detail, classification, expected_head=detail.head_sha
     )
-    if isinstance(decided, workboard.ClassificationDefect):
+    if isinstance(decided, landing_grammar.ClassificationDefect):
         return decided
     return _Accepted(classification, policy.landing_notes(context, claims, decided))
 
@@ -171,7 +172,7 @@ def _pull_request_check(
 ) -> _CheckOutcome:
     context = policy.LandingCheckContext(run, repository, storage, run.forge.item_reference)
     checked = _checked_classification(context, claims, detail)
-    if isinstance(checked, workboard.ClassificationDefect):
+    if isinstance(checked, landing_grammar.ClassificationDefect):
         return _CheckOutcome(
             _NumberSubject(_CheckKind.PULL_REQUEST, detail.number),
             f"REFUSED: pull request #{detail.number} {checked.message}",
@@ -180,7 +181,9 @@ def _pull_request_check(
         )
     return _CheckOutcome(
         _NumberSubject(_CheckKind.PULL_REQUEST, detail.number),
-        workboard.pull_request_declaration(detail.number, detail.author, checked.classification),
+        landing_grammar.pull_request_declaration(
+            detail.number, detail.author, checked.classification
+        ),
         _CheckReason.VALID,
         notes=checked.notes,
     )
@@ -336,15 +339,16 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
 
 
 def _trunk_classification_text(
-    classification: workboard.TrunkClassification, storage: body.Storage
+    classification: landing_grammar.TrunkClassification, storage: body.Storage
 ) -> str:
     """`classification`'s own display line, the trunk-trailer counterpart of
-    `workboard.WorkItemClassification`/`workboard.NoItemClassification`'s `__str__`: a trunk
+    `landing_grammar.WorkItemClassification`/`landing_grammar.NoItemClassification`'s `__str__`:
+    a trunk
     `Work-Item:` trailer names bare, repository-local
-    numbers (`workboard.TrunkWorkItemClassification.numbers`), never a qualified
+    numbers (`landing_grammar.TrunkWorkItemClassification.numbers`), never a qualified
     `forge_records.IssueReference` -- a commit's own trailer is always local -- so this
     lives here rather than reusing either PR-body type's `__str__`."""
-    if isinstance(classification, workboard.NoItemClassification):
+    if isinstance(classification, landing_grammar.NoItemClassification):
         return f"No-Item: {classification.kind.value}"
     return "Work-Item: " + ", ".join(
         items.item_label(number, storage) for number in classification.numbers
@@ -359,13 +363,13 @@ _STATE_REF_TRAILER_PAST_THE_ID_SPACE = "carries `Work-Item:` {number}, which " +
 
 
 def _trailer_number_past_the_id_space(
-    classification: workboard.TrunkClassification, storage: body.Storage
+    classification: landing_grammar.TrunkClassification, storage: body.Storage
 ) -> int | None:
     """LAND-68: under `storage = "state-ref"` a
     trailer number past `aco-ffffff` names no item, and its label would be
     an id `items.parse_item_reference` refuses back -- the first such
     number, or `None` when every number names an item."""
-    if not isinstance(classification, workboard.TrunkWorkItemClassification):
+    if not isinstance(classification, landing_grammar.TrunkWorkItemClassification):
         return None
     return next(
         (number for number in classification.numbers if items.names_no_item(number, storage)),
@@ -392,7 +396,7 @@ def _trunk_commit_outcome(
             "carries no `Work-Item:` or `No-Item:` trailer",
             _CheckReason.INVALID_CLASSIFICATION,
         )
-    if isinstance(classification, workboard.ClassificationDefect):
+    if isinstance(classification, landing_grammar.ClassificationDefect):
         return _refused_trunk_commit(
             sha, classification.message, _CheckReason.INVALID_CLASSIFICATION
         )

@@ -46,6 +46,7 @@ from . import (
     github_calls,
     github_responses,
     items,
+    landing_grammar,
     protocol,
     report,
     repositories,
@@ -273,7 +274,7 @@ def _add_adopt_parser(commands: usage.Subcommands, name: str) -> None:
     adopt.add_argument(
         "--no-item",
         required=True,
-        choices=[kind.value for kind in workboard.NoItemKind],
+        choices=[kind.value for kind in landing_grammar.NoItemKind],
         help="the issue-less classification the pull request would declare",
     )
     adopt.add_argument("--agent", help=AGENT_HELP)

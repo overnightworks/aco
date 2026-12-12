@@ -15,6 +15,7 @@ from . import (
     forge_records,
     github,
     items,
+    landing_grammar,
     protocol,
     recurring_audit,
     state_history,
@@ -241,14 +242,14 @@ def fetch_open_listings(client: forge.BoardSource) -> OpenListings:
 
 def trunk_landing_items(
     trunk_landings: tuple[trunk_history.TrunkLanding, ...],
-) -> tuple[workboard.TrunkLandingItem, ...]:
+) -> tuple[landing_grammar.TrunkLandingItem, ...]:
     """Sha and date of every item a trunk commit's trailer lands: the Landungen
     view and `Stage.CODE_LANDED` read these, while `trunk_landings` keeps the
     timestamps of commits that classify no work item too."""
     return tuple(
-        workboard.TrunkLandingItem(number, landing.sha, landing.committed_at)
+        landing_grammar.TrunkLandingItem(number, landing.sha, landing.committed_at)
         for landing in trunk_landings
-        if isinstance(landing.classification, workboard.TrunkWorkItemClassification)
+        if isinstance(landing.classification, landing_grammar.TrunkWorkItemClassification)
         for number in landing.classification.numbers
     )
 
@@ -260,7 +261,7 @@ def _reopen_candidates(
 ) -> tuple[int, ...]:
     """The open issues a merged pull request declares: the only ones whose reopen
     time the recovery reading asks for."""
-    declared = workboard.declared_work_item_merges(merged_pull_requests, repository)
+    declared = landing_grammar.declared_work_item_merges(merged_pull_requests, repository)
     return tuple(issue.number for issue in issues if issue.number in declared)
 
 

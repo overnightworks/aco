@@ -117,6 +117,7 @@ from aco import (
     forge_records,
     github,
     items,
+    landing_grammar,
     lineage_stamp,
     process,
     protocol,
@@ -130,13 +131,13 @@ from aco import (
 from aco import cli as issue_claim
 from aco.board_config import CONFIG_PATH
 from aco.forge_records import BlockerState, ChildItem, ChildState, Issue, IssueDependency
+from aco.landing_grammar import NoItemClassification, NoItemKind, TrunkWorkItemClassification
 from aco.protocol import (
     ClaimError,
     ClaimRequest,
     ClaimUnavailableError,
 )
 from aco.session import RunContext
-from aco.workboard import NoItemClassification, NoItemKind, TrunkWorkItemClassification
 
 pytestmark = pytest.mark.integration
 
@@ -8080,7 +8081,10 @@ _MERGE_COMMIT_COMMITTED_AT = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 def _trunk_landing(
-    sha: str, classification: workboard.TrunkClassification | workboard.ClassificationDefect | None
+    sha: str,
+    classification: landing_grammar.TrunkClassification
+    | landing_grammar.ClassificationDefect
+    | None,
 ) -> trunk_history.TrunkLanding:
     """One walked trunk commit: the shape
     `merged_release_client`'s own `trunk_history.trunk_landings` stub returns,
@@ -8716,7 +8720,7 @@ def test_release_merged_by_sha_refuses_a_contradictory_trailer(
     reads the exact same classification `check <sha>` does (LAND-60) and
     refuses the same contradictory trailer by the same defect sentence,
     exit `2`, before any write -- the landed-commit lookup's own
-    `workboard.ClassificationDefect` branch."""
+    `landing_grammar.ClassificationDefect` branch."""
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     repo = _refused_trailer_repository(monkeypatch, tmp_path, trailer)
     _write_state_ref_pin(repo)

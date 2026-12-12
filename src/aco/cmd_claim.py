@@ -18,6 +18,7 @@ from . import (
     forge,
     forge_records,
     items,
+    landing_grammar,
     policy,
     protocol,
     report,
@@ -271,7 +272,7 @@ def _parent_checks(
     client: forge.ForgeReader, repository: str, issue: int, title: str, storage: body.Storage
 ) -> _SliceCheck | None:
     """Warn when a slice-shaped title names a parent GitHub does not record as one."""
-    match = workboard.slice_title_match(title)
+    match = landing_grammar.slice_title_match(title)
     if match is None:
         return None
     slice_number, parent_item = match

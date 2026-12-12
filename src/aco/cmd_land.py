@@ -22,6 +22,7 @@ from . import (
     forge,
     github,
     items,
+    landing_grammar,
     lane_record_file,
     policy,
     protocol,
@@ -30,7 +31,6 @@ from . import (
     store,
     terminal,
     trunk_history,
-    workboard,
 )
 from .session import RunContext
 
@@ -85,7 +85,7 @@ class _Preflighted(NamedTuple):
     readiness, the way it merges and the notes printed before it (LANDCMD-102)."""
 
     detail: forge.Landing
-    classification: workboard.Classification
+    classification: landing_grammar.Classification
     readiness: forge.LandingReadiness
     path: MergePath
     notes: tuple[str, ...]
@@ -215,14 +215,14 @@ def _refuse_land_head_config(
 
 def _refuse_unlandable_item(
     client: github.GitHubForge,
-    structural: workboard.Classification,
+    structural: landing_grammar.Classification,
     context: policy.LandingCheckContext,
 ) -> policy.LandingCheckContext:
     """LANDCMD-08: the work item a pull request names must still be open; LANDCMD-101: its
     attempt must not run. Returns the context holding the reference it read, which the
     landing's later judgements reuse, so the item is read once; an issue-less landing reads
     none and keeps the context."""
-    if not isinstance(structural, workboard.WorkItemClassification):
+    if not isinstance(structural, landing_grammar.WorkItemClassification):
         return context
     number = structural.item.number
     reference = board_read.fetch_issue_reference(client, number)
@@ -270,7 +270,7 @@ def _land_preflight(
     )
     detail = client.landing(number)
     structural = policy.structural_classification(context, detail)
-    if isinstance(structural, workboard.ClassificationDefect):
+    if isinstance(structural, landing_grammar.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
     _refuse_land_head_config(client, readiness, context.run.config)
     context = _refuse_unlandable_item(client, structural, context)
@@ -279,7 +279,7 @@ def _land_preflight(
     decided = policy.classification_defect(
         context, claims, detail, structural, expected_head=readiness.head_sha
     )
-    if isinstance(decided, workboard.ClassificationDefect):
+    if isinstance(decided, landing_grammar.ClassificationDefect):
         raise protocol.ClaimUnavailableError(
             report.bounded_refusal(f"pull request #{number} {decided.message}")
         )
@@ -293,13 +293,13 @@ def _land_authorized_claim(
     parsed: argparse.Namespace,
     observed: protocol.ClaimState,
     detail: forge.Landing,
-    structural: workboard.Classification,
+    structural: landing_grammar.Classification,
 ) -> None:
     """The claim the landing releases: selected for the classified item or lane, authorized for
     this session (LANDCMD-10), then judged to have a lane record (LANDCMD-78)."""
     identity: protocol.ClaimIdentity = (
         protocol.IssueIdentity(structural.item.number)
-        if isinstance(structural, workboard.WorkItemClassification)
+        if isinstance(structural, landing_grammar.WorkItemClassification)
         else protocol.LaneIdentity()
     )
     selected = claim_names.selected_store_claim(
@@ -312,7 +312,7 @@ def _land_authorized_claim(
 
 
 def _land_merge_body(
-    title: str, body: str, classification: workboard.Classification, *, directory: Path
+    title: str, body: str, classification: landing_grammar.Classification, *, directory: Path
 ) -> str:
     """The merge commit message `aco land` composes itself: the pull request's own body with its
     classification
@@ -328,8 +328,8 @@ def _land_merge_body(
     alone skips a trailing comment line and still finds the trailer block
     above it, but once joined that comment line no longer ends the message,
     and git reads it with the classification as the last paragraph instead."""
-    without_classification = workboard.body_without_classification(body)
-    trailer = workboard.land_trunk_trailer(classification)
+    without_classification = landing_grammar.body_without_classification(body)
+    trailer = landing_grammar.land_trunk_trailer(classification)
     if not without_classification:
         return f"{trailer}\n"
     joined = f"{without_classification}\n{trailer}"
@@ -411,7 +411,7 @@ def _land_read_head_checked(
 
 
 def _land_head_refusal(
-    number: int, defect: workboard.ClassificationDefect
+    number: int, defect: landing_grammar.ClassificationDefect
 ) -> protocol.ClaimUnavailableError:
     return protocol.ClaimUnavailableError(
         report.bounded_refusal(f"pull request #{number} {defect.message}")
@@ -460,7 +460,7 @@ def _land_step[LandStepResult](
 
 
 def _land_release_routing(
-    classification: workboard.Classification | None, merge_sha: str, context: RunContext
+    classification: landing_grammar.Classification | None, merge_sha: str, context: RunContext
 ) -> int | None:
     """The issue `aco land`'s own delegated `release --merged` call routes
     to: a fresh merge reuses the classification this
@@ -476,7 +476,7 @@ def _land_release_routing(
     commit's own history -- prints the ruled `MERGED ... follow-up
     incomplete: release; re-run aco land <n> --head <sha>` line, never a bare refusal."""
     if classification is not None:
-        if isinstance(classification, workboard.WorkItemClassification):
+        if isinstance(classification, landing_grammar.WorkItemClassification):
             return classification.item.number
         return None
     landings = trunk_history.trunk_landings(
@@ -486,9 +486,9 @@ def _land_release_routing(
     )
     landing = next((entry for entry in landings if entry.sha == merge_sha), None)
     trunk_classification = None if landing is None else landing.classification
-    if isinstance(trunk_classification, workboard.TrunkWorkItemClassification):
+    if isinstance(trunk_classification, landing_grammar.TrunkWorkItemClassification):
         return trunk_classification.numbers[0]
-    if isinstance(trunk_classification, workboard.NoItemClassification):
+    if isinstance(trunk_classification, landing_grammar.NoItemClassification):
         return None
     raise protocol.ClaimUnavailableError(
         f"merge commit {merge_sha} carries no `Work-Item:` or `No-Item:` trailer"
@@ -603,7 +603,7 @@ class _Merged(NamedTuple):
     (`None` where none ran), its merge commit and, where the quality door merged it, that merge."""
 
     detail: forge.Landing
-    classification: workboard.Classification | None
+    classification: landing_grammar.Classification | None
     merge_commit: str
     door: cmd_land_door.DoorMerge | None = None
 
@@ -744,7 +744,7 @@ def _land_after_merge(
     parsed: argparse.Namespace,
     context: RunContext,
     detail: forge.Landing,
-    classification: workboard.Classification | None,
+    classification: landing_grammar.Classification | None,
     merge_sha: str,
 ) -> None:
     """What follows the merge on every path: the branch's deletion, the fast-forward and
