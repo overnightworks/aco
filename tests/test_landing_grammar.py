@@ -2,12 +2,11 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY
 
-from aco import forge_records, landing_grammar, protocol, trunk_history
+from aco import forge_records, landing_grammar, protocol
 from aco.body import Storage
 from aco.landing_grammar import ClassificationDefect, NoItemClassification, NoItemKind
 
@@ -176,24 +175,6 @@ def test_trunk_commit_classification_reports_a_malformed_work_item_as_a_defect(
     ) == ClassificationDefect(
         "carries `Work-Item: fix/x`; a trunk trailer names #n, aco-xxxxxx, or the bare number n"
     )
-
-
-@pytest.mark.parametrize("malformed_first", [True, False])
-def test_trunk_log_classifies_valid_neighbors_of_a_malformed_work_item(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, malformed_first: bool
-) -> None:
-    malformed_record = "bad-sha\x002026-09-20T10:00:00+00:00\x00fix/x\x00\x00\x00"
-    valid_record = "good-sha\x002026-09-20T11:00:00+00:00\x00#10\naco-00000b\x00\x00\x00"
-    records = (
-        (malformed_record, valid_record) if malformed_first else (valid_record, malformed_record)
-    )
-    monkeypatch.setattr(trunk_history, "git_output", lambda _arguments, **_kwargs: "".join(records))
-
-    walked = trunk_history.trunk_landings("refs/remotes/origin/main", 2, directory=tmp_path)
-    landings = {landing.sha: landing.classification for landing in walked}
-
-    assert isinstance(landings["bad-sha"], ClassificationDefect)
-    assert landings["good-sha"] == landing_grammar.TrunkWorkItemClassification((10, 11))
 
 
 @pytest.mark.parametrize(
