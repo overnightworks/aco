@@ -20,6 +20,7 @@ from . import (
     item_handover,
     items,
     landed_worktree,
+    landing_grammar,
     lane_record_file,
     protocol,
     release_record,
@@ -796,9 +797,9 @@ def _print_release_result(result: _ReleaseReport, *, as_json: bool) -> None:
     if isinstance(landing, str):
         board_read.print_board_read_hint(landing, as_json=False)
     elif landing is not None:
-        terminal.say(workboard.release_freed_line(landing.freed, result.storage))
+        terminal.say(landing_grammar.release_freed_line(landing.freed, result.storage))
         terminal.say(_release_next_line(landing.next_item, result.storage))
-        parent_line = workboard.parent_closable_line(landing.parent_closable, result.storage)
+        parent_line = landing_grammar.parent_closable_line(landing.parent_closable, result.storage)
         if parent_line is not None:
             terminal.say(parent_line)
     if result.worktree is not None:

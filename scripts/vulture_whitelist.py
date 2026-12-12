@@ -75,6 +75,7 @@ from aco.card_contract import AskAnswer, AskArguments, ask_arguments_schema
 from aco.expectation_grammar import DecisionKind, RulingVia
 from aco.github_calls import CallRecord
 from aco.item_caller import CallerKind
+from aco.landing_grammar import NoItemKind
 from aco.lane_record import RiskClass, Verdict
 from aco.workboard import (
     BoardItem,
@@ -82,7 +83,6 @@ from aco.workboard import (
     Contract,
     ExpectationProgress,
     ExpectationState,
-    NoItemKind,
     Stage,
 )
 

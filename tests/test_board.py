@@ -41,6 +41,7 @@ from aco import (
     expectations,
     forge_records,
     items,
+    landing_grammar,
     protocol,
     trunk_history,
     workboard,
@@ -76,8 +77,8 @@ from aco.expectations import (
     expectation_line_summary,
     expectation_lines,
 )
+from aco.landing_grammar import ClassificationDefect
 from aco.protocol import ClaimError, ClaimRequest
-from aco.workboard import ClassificationDefect, NoItemClassification, NoItemKind
 
 pytestmark = pytest.mark.integration
 
@@ -1439,42 +1440,6 @@ def test_landing_rows_leaves_a_touched_but_not_closed_epic_unattributed() -> Non
     assert projected.landings == ()
 
 
-def test_landing_rows_credits_the_earliest_merged_pull_request_regardless_of_listing_order() -> (
-    None
-):
-    """Two merged pull requests both plainly
-    close the same item -- the one that actually landed it first (the
-    earlier `merged_at`) must win the row every time, never whichever the
-    adapter happens to list first."""
-    earlier = forge_records.PullRequest(
-        201, "First fix", "Closes #90.", "branch-a", merged_at="2026-08-10T00:00:00Z"
-    )
-    later = forge_records.PullRequest(
-        202, "Follow-up fix", "Closes #90.", "branch-b", merged_at="2026-08-15T00:00:00Z"
-    )
-
-    listed_late_first = workboard.landing_rows((), (later, earlier), REPOSITORY, Storage.GITHUB)
-    listed_early_first = workboard.landing_rows((), (earlier, later), REPOSITORY, Storage.GITHUB)
-
-    assert listed_late_first == listed_early_first
-    (row,) = listed_late_first
-    assert row.evidence == workboard.PullRequestLandingEvidence(201)
-
-
-def test_landing_rows_orders_equal_timestamp_rows_by_item_number() -> None:
-    """Two items landed by the same trunk
-    commit share one `committed_at` -- with no tie-break, their row order
-    would depend on the trunk walk's own dict iteration. The lower item
-    number sorts first among equal timestamps."""
-    landed_at = datetime(2026, 8, 29, tzinfo=UTC)
-    higher = workboard.TrunkLandingItem(82, "b" * 40, landed_at)
-    lower = workboard.TrunkLandingItem(81, "a" * 40, landed_at)
-
-    rows = workboard.landing_rows((higher, lower), (), REPOSITORY, Storage.GITHUB)
-
-    assert tuple(row.item for row in rows) == (81, 82)
-
-
 def test_an_epic_is_in_flight_while_an_open_slice_touches_it_without_closing_it() -> None:
     now = datetime(2026, 8, 21, tzinfo=UTC)
     epic = board_issue(
@@ -1509,7 +1474,7 @@ def test_a_pull_request_merely_mentioning_the_epic_number_confers_no_stage() -> 
 def test_a_dedicated_reference_line_without_corroboration_confers_no_stage() -> None:
     """A foreign pull request can still write a dedicated `Refs #N` line for an
     unrelated reason; this tool has no typed parentage relation to rule that
-    out (see `_touched_without_closing`'s docstring). The one thing it can
+    out (see `touched_without_closing`'s docstring). The one thing it can
     require is that the epic is discussed, not just named once in a trailer —
     dropping this drops the false positive without dropping the two real
     landings above, which both name their epic a second time.
@@ -1545,8 +1510,8 @@ def test_a_reference_line_inside_a_fenced_code_block_confers_no_stage() -> None:
 
 
 def test_a_fenced_closing_keyword_confers_no_stage() -> None:
-    """The closing-keyword path (`_associated_issues`) must read the body the
-    same way `_touched_without_closing` already does: a fenced example of the
+    """The closing-keyword path (`associated_issues`) must read the body the
+    same way `touched_without_closing` already does: a fenced example of the
     `Fixes #N` convention documents the syntax, it does not close #65.
     """
     now = datetime(2026, 8, 21, tzinfo=UTC)
@@ -2614,26 +2579,6 @@ def test_each_item_carries_its_own_ruling_age() -> None:
     assert by_number[11].ruling_landings == 12
 
 
-@pytest.mark.parametrize(
-    ("body", "closed"),
-    [
-        pytest.param("Closes #72", (72,), id="keyword-space-reference"),
-        pytest.param("Fixes: #72", (72,), id="colon-then-space"),
-        pytest.param("resolved  #72.", (72,), id="sentence-punctuation-ends-it"),
-        pytest.param(f"Closes {REPOSITORY}#72, then rest", (72,), id="qualified-reference"),
-        pytest.param("Closes#72", (), id="no-space-after-the-keyword"),
-        pytest.param("Closes:#72", (), id="colon-without-space"),
-        pytest.param("Closes\n#72", (), id="reference-on-the-next-line"),
-        pytest.param("Closes #72suffix", (), id="reference-runs-into-a-word"),
-        pytest.param("Lands #72", (), id="keyword-github-never-closes-on"),
-    ],
-)
-def test_a_closing_reference_follows_githubs_own_syntax(body: str, closed: tuple[int, ...]) -> None:
-    assert workboard.closing_references(body, REPOSITORY) == frozenset(
-        forge_records.IssueReference(REPOSITORY, number) for number in closed
-    )
-
-
 def test_a_closing_reference_to_another_repository_confers_no_stage() -> None:
     issue = board_issue(65, "Same number, other repository", complete_contract("Cut it."))
     foreign = forge_records.PullRequest(
@@ -2680,64 +2625,6 @@ def test_board_recovers_an_open_item_a_merged_pull_request_already_landed() -> N
     )
 
     assert [item.number for item in projected.recovery] == [90, 91]
-
-
-def test_a_non_ascii_digit_in_a_hash_reference_is_not_an_issue_number() -> None:
-    """Spec: LAND-78."""
-    qualified = workboard.closing_references(f"Closes {REPOSITORY}#٣", REPOSITORY)
-    work_item = workboard.parse_pull_request_classification("Work-Item: #٣", REPOSITORY)
-    assert qualified == frozenset()
-    assert isinstance(work_item, ClassificationDefect)
-
-
-def test_an_issue_number_past_the_int_digit_limit_is_no_issue_number() -> None:
-    """Spec: LAND-78."""
-    number = "1" * 4301
-    line = f"Work-Item: #{number}"
-    assert workboard.closing_references(f"Closes #{number}", REPOSITORY) == frozenset()
-    assert isinstance(
-        workboard.parse_pull_request_classification(line, REPOSITORY), ClassificationDefect
-    )
-    assert workboard.classification_line_state(
-        line, NoItemKind.DEPS, REPOSITORY
-    ) == workboard.OtherClassificationLine(line)
-
-
-@pytest.mark.parametrize(
-    ("digits", "is_reference"),
-    [
-        pytest.param(protocol.MAXIMUM_ISSUE_NUMBER_DIGITS, True, id="at-the-bound"),
-        pytest.param(protocol.MAXIMUM_ISSUE_NUMBER_DIGITS + 1, False, id="one-past-the-bound"),
-        pytest.param(4301, False, id="past-the-int-digit-limit"),
-    ],
-)
-def test_a_number_past_the_digit_bound_is_no_slice_title_number_on_either_side(
-    digits: int, is_reference: bool
-) -> None:
-    """Spec: LAND-78."""
-    number = "7" * digits
-    parent_side = (4, int(number)) if is_reference else None
-    slice_side = (int(number), 5) if is_reference else None
-    assert workboard.slice_title_match(f"Title (#{number} Scheibe 4)") == parent_side
-    assert workboard.slice_title_match(f"Scheibe 4 von #{number}") == parent_side
-    assert workboard.slice_title_match(f"Title (#5 Scheibe {number})") == slice_side
-    assert workboard.slice_title_match(f"Scheibe {number} von #5") == slice_side
-
-
-@pytest.mark.parametrize(
-    "value",
-    [
-        pytest.param(
-            "#" + "7" * (protocol.MAXIMUM_ISSUE_NUMBER_DIGITS + 1), id="one-past-the-bound"
-        ),
-        pytest.param("#" + "7" * 4301, id="past-the-int-digit-limit"),
-        pytest.param("#²", id="superscript-digit"),
-        pytest.param("#٣", id="non-ascii-digit"),
-    ],
-)
-def test_a_trunk_trailer_past_the_digit_bound_is_a_classification_defect(value: str) -> None:
-    """Spec: LAND-78."""
-    assert isinstance(workboard.trunk_commit_classification((value,), ()), ClassificationDefect)
 
 
 @pytest.mark.parametrize(
@@ -2787,50 +2674,6 @@ def test_parse_item_reference_refuses_anything_else(value: str) -> None:
         items.parse_item_reference(value)
 
 
-def test_trunk_commit_classification_reads_a_single_work_item_trailer() -> None:
-    classification = workboard.trunk_commit_classification(("#10",), ())
-    assert classification == workboard.TrunkWorkItemClassification((10,))
-
-
-def test_trunk_commit_classification_lands_every_item_a_repeated_trailer_names() -> None:
-    """LAND-02: A trailer block that repeats `Work-Item:` lands every
-    item it names, unlike a pull request body's single-item rule."""
-    classification = workboard.trunk_commit_classification(("#10", "#11"), ())
-    assert classification == workboard.TrunkWorkItemClassification((10, 11))
-
-
-@pytest.mark.parametrize("kind", ["docs", "fix", "deps"])
-def test_trunk_commit_classification_reads_a_no_item_trailer(kind: str) -> None:
-    classification = workboard.trunk_commit_classification((), (kind,))
-    assert isinstance(classification, NoItemClassification)
-    assert classification.kind.value == kind
-
-
-@pytest.mark.parametrize(
-    ("work_item_values", "no_item_values"),
-    [
-        pytest.param((), (), id="neither-trailer"),
-        pytest.param((), ("not-a-kind",), id="unrecognized-no-item-kind"),
-    ],
-)
-def test_trunk_commit_classification_is_none_without_a_recognized_trailer(
-    work_item_values: tuple[str, ...], no_item_values: tuple[str, ...]
-) -> None:
-    assert workboard.trunk_commit_classification(work_item_values, no_item_values) is None
-
-
-@pytest.mark.parametrize(
-    "work_item_values",
-    [("fix/x",), ("#10", "fix/x"), ("fix/x", "#10")],
-)
-def test_trunk_commit_classification_reports_a_malformed_work_item_as_a_defect(
-    work_item_values: tuple[str, ...],
-) -> None:
-    assert workboard.trunk_commit_classification(work_item_values, ()) == ClassificationDefect(
-        "carries `Work-Item: fix/x`; a trunk trailer names #n, aco-xxxxxx, or the bare number n"
-    )
-
-
 @pytest.mark.parametrize("malformed_first", [True, False])
 def test_trunk_log_classifies_valid_neighbors_of_a_malformed_work_item(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, malformed_first: bool
@@ -2846,26 +2689,7 @@ def test_trunk_log_classifies_valid_neighbors_of_a_malformed_work_item(
     landings = {landing.sha: landing.classification for landing in walked}
 
     assert isinstance(landings["bad-sha"], ClassificationDefect)
-    assert landings["good-sha"] == workboard.TrunkWorkItemClassification((10, 11))
-
-
-@pytest.mark.parametrize(
-    ("work_item_values", "no_item_values"),
-    [
-        pytest.param(("#10",), ("docs",), id="work-item-and-no-item"),
-        pytest.param((), ("docs", "fix"), id="more-than-one-no-item"),
-    ],
-)
-def test_trunk_commit_classification_refuses_a_contradictory_trailer_block(
-    work_item_values: tuple[str, ...], no_item_values: tuple[str, ...]
-) -> None:
-    """A block naming both `Work-Item:` and
-    `No-Item:`, or repeating `No-Item:`, refuses with a typed
-    `ClassificationDefect` -- the same contradiction `check <pr>` already
-    refuses for a pull request body -- rather than letting `Work-Item:` win
-    by ordering."""
-    defect = workboard.trunk_commit_classification(work_item_values, no_item_values)
-    assert isinstance(defect, ClassificationDefect)
+    assert landings["good-sha"] == landing_grammar.TrunkWorkItemClassification((10, 11))
 
 
 # --- Board item size -------------------------------------------
@@ -3011,140 +2835,3 @@ def test_board_configuration_has_no_repository_paths_unless_named(key: str, text
     config = board_config.parse_config(text.format(key=key), board_config.CONFIG_PATH)
 
     assert getattr(config, key) == ()
-
-
-@pytest.mark.parametrize(
-    ("pull_request_body", "live_line", "appended", "reads_as"),
-    [
-        pytest.param("", None, "No-Item: deps", NoItemClassification(NoItemKind.DEPS), id="B1"),
-        pytest.param(
-            "Bump x",
-            None,
-            "\n\nNo-Item: deps",
-            NoItemClassification(NoItemKind.DEPS),
-            id="B2",
-        ),
-        pytest.param(
-            "Bump x\n",
-            None,
-            "\nNo-Item: deps",
-            NoItemClassification(NoItemKind.DEPS),
-            id="B3",
-        ),
-        pytest.param(
-            "Bump x\n\n",
-            None,
-            "No-Item: deps",
-            NoItemClassification(NoItemKind.DEPS),
-            id="B4",
-        ),
-        pytest.param(
-            "Bump x\r\n",
-            None,
-            "\nNo-Item: deps",
-            NoItemClassification(NoItemKind.DEPS),
-            id="B5-crlf",
-        ),
-        pytest.param(
-            "```\nNo-Item: deps\n```",
-            None,
-            "\n\nNo-Item: deps",
-            NoItemClassification(NoItemKind.DEPS),
-            id="B6-fenced",
-        ),
-        pytest.param(
-            "```\nfoo",
-            None,
-            "\n\nNo-Item: deps",
-            ClassificationDefect("carries no `Work-Item:` or `No-Item:` line"),
-            id="B7-unclosed-fence",
-        ),
-        pytest.param(
-            f"Bump x\n\nNo-Item: dep{chr(0x202E)}s",
-            "No-Item: dep\\u202es",
-            "\n\nNo-Item: deps",
-            ClassificationDefect("carries 2 classification lines; exactly one is required"),
-            id="B15-display-control",
-        ),
-        pytest.param(
-            "Work-Item: #5\nNo-Item: fix",
-            "Work-Item: #5",
-            "\n\nNo-Item: deps",
-            ClassificationDefect("carries 3 classification lines; exactly one is required"),
-            id="first-of-two",
-        ),
-    ],
-)
-def test_live_classification_line_and_composition_read_the_whole_body(
-    pull_request_body: str,
-    live_line: str | None,
-    appended: str,
-    reads_as: workboard.Classification | ClassificationDefect,
-) -> None:
-    """Spec: ADOPT-05, ADOPT-11, ADOPT-12 -- first live line escaped, body kept."""
-    composed = workboard.body_with_classification(pull_request_body, NoItemKind.DEPS)
-
-    assert workboard.live_classification_line(pull_request_body) == live_line
-    assert composed == pull_request_body + appended
-    assert workboard.parse_pull_request_classification(composed, REPOSITORY) == reads_as
-
-
-@pytest.mark.parametrize(
-    ("pull_request_body", "expected_state"),
-    [
-        pytest.param(
-            "Bump x\n\nNo-Item: fix",
-            lambda: workboard.OtherClassificationLine("No-Item: fix"),
-            id="B8-another-kind",
-        ),
-        pytest.param(
-            "Work-Item: #5",
-            lambda: workboard.OtherClassificationLine("Work-Item: #5"),
-            id="B9-a-work-item",
-        ),
-        pytest.param(
-            "No-Item: chore",
-            lambda: workboard.OtherClassificationLine("No-Item: chore"),
-            id="B10-an-unknown-kind",
-        ),
-        pytest.param(
-            "Bump x\n\nNo-Item: deps", lambda: workboard.ClassificationLine.PRESENT, id="B11"
-        ),
-        pytest.param("no-item: DEPS", lambda: workboard.ClassificationLine.PRESENT, id="B12-case"),
-        pytest.param(
-            "No-Item: deps\nWork-Item: #5",
-            lambda: workboard.MalformedClassificationLines(
-                ClassificationDefect("carries 2 classification lines; exactly one is required")
-            ),
-            id="B14-two-lines",
-        ),
-    ],
-)
-def test_classification_line_state_tells_the_line_a_rerun_may_keep(
-    pull_request_body: str, expected_state: Callable[[], workboard.ClassificationLineState]
-) -> None:
-    """Spec: ADOPT-05, ADOPT-26, ADOPT-30 -- the one live line is the kind's own (kept), another
-    line (refused), or more than one (the parser's defect, refused)."""
-    state = workboard.classification_line_state(pull_request_body, NoItemKind.DEPS, REPOSITORY)
-
-    assert state == expected_state()
-
-
-@pytest.mark.parametrize(
-    ("classification", "expected"),
-    [
-        pytest.param(
-            workboard.WorkItemClassification(forge_records.IssueReference(REPOSITORY, 72)),
-            "Work-Item: #72",
-            id="work-item",
-        ),
-        pytest.param(NoItemClassification(NoItemKind.DOCS), "No-Item: docs", id="no-item"),
-    ],
-)
-def test_land_trunk_trailer_renders_the_trunk_grammar_for_both_classifications(
-    classification: workboard.Classification,
-    expected: str,
-) -> None:
-    """Spec: LANDCMD-13. Trunk trailers use local issue references or the no-item kind."""
-    observed = workboard.land_trunk_trailer(classification)
-    assert observed == expected

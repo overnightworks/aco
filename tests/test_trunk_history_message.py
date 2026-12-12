@@ -7,13 +7,13 @@ from pathlib import Path
 import pytest
 from cli_fixtures import push_repository_trunk, real_git, real_repository_with_bare_remote
 
-from aco import trunk_history, workboard
+from aco import landing_grammar, trunk_history
 
 pytestmark = pytest.mark.integration
 
 
 TRUNK = "refs/remotes/hub/main"
-NO_ITEM_FIX = workboard.NoItemClassification(workboard.NoItemKind.FIX)
+NO_ITEM_FIX = landing_grammar.NoItemClassification(landing_grammar.NoItemKind.FIX)
 
 ONE_FOREIGN_COMMIT = """Add b1 file (#4)
 
@@ -161,16 +161,16 @@ def landings_of(tmp_path: Path, message: bytes) -> tuple[trunk_history.TrunkLand
             LAST_PARAGRAPH_ALREADY_CLASSIFIED, NO_ITEM_FIX, id="last-paragraph-already-classified"
         ),
         pytest.param(
-            TWO_WORK_ITEMS, workboard.TrunkWorkItemClassification((20, 21)), id="work-items"
+            TWO_WORK_ITEMS, landing_grammar.TrunkWorkItemClassification((20, 21)), id="work-items"
         ),
         pytest.param(
             EMPTY_WORK_ITEM_VALUE_BEFORE_A_VALUE,
-            workboard.TrunkWorkItemClassification((12,)),
+            landing_grammar.TrunkWorkItemClassification((12,)),
             id="empty-work-item-value-is-no-value-to-git",
         ),
         pytest.param(
             NO_BREAK_SPACE_BEFORE_A_VALUE,
-            workboard.ClassificationDefect(
+            landing_grammar.ClassificationDefect(
                 "carries `Work-Item: \N{NO-BREAK SPACE}#12`; "
                 "a trunk trailer names #n, aco-xxxxxx, or the bare number n"
             ),
@@ -179,7 +179,7 @@ def landings_of(tmp_path: Path, message: bytes) -> tuple[trunk_history.TrunkLand
         pytest.param(NO_BREAK_SPACE_ONLY_LINE, None, id="no-break-space-is-content-to-git"),
         pytest.param(
             CARRIAGE_RETURN_INSIDE_A_VALUE,
-            workboard.ClassificationDefect(
+            landing_grammar.ClassificationDefect(
                 "carries `Work-Item: #12\r#13`; "
                 "a trunk trailer names #n, aco-xxxxxx, or the bare number n"
             ),
@@ -187,7 +187,7 @@ def landings_of(tmp_path: Path, message: bytes) -> tuple[trunk_history.TrunkLand
         ),
         pytest.param(
             WORK_ITEM_AND_NO_ITEM,
-            workboard.ClassificationDefect(
+            landing_grammar.ClassificationDefect(
                 "carries both `Work-Item:` and `No-Item:` trailers; "
                 "a landed commit is one or the other"
             ),
@@ -198,7 +198,9 @@ def landings_of(tmp_path: Path, message: bytes) -> tuple[trunk_history.TrunkLand
 def test_a_landing_is_classified_through_git_past_the_merge_queues_coauthor_paragraph(
     tmp_path: Path,
     message: str,
-    classification: workboard.TrunkClassification | workboard.ClassificationDefect | None,
+    classification: landing_grammar.TrunkClassification
+    | landing_grammar.ClassificationDefect
+    | None,
 ) -> None:
     """Spec: LAND-83, LAND-84, LAND-60"""
     [landing] = landings_of(tmp_path, message.encode())

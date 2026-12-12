@@ -37,10 +37,10 @@ from aco import (
     agent_identity,
     board_config,
     checkout,
+    landing_grammar,
     process,
     store,
     trunk_history,
-    workboard,
 )
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
@@ -1063,7 +1063,7 @@ def test_trunk_landings_walk_the_trunk_ref_they_are_given_not_the_work_branch(
         trunk_history.TrunkLanding(
             "sha2",
             datetime(2026, 8, 30, tzinfo=UTC),
-            workboard.TrunkWorkItemClassification((10,)),
+            landing_grammar.TrunkWorkItemClassification((10,)),
             ("#10",),
         ),
     )
@@ -1283,7 +1283,7 @@ def test_trunk_landings_classifies_a_control_byte_inside_a_trailer_value_as_one_
 
     [landing] = trunk_history.trunk_landings("refs/remotes/hub/main", 20, directory=repo)
 
-    assert landing.classification == workboard.ClassificationDefect(
+    assert landing.classification == landing_grammar.ClassificationDefect(
         f"carries `Work-Item: {value}`; a trunk trailer names #n, aco-xxxxxx, or the bare number n"
     )
 
@@ -1364,9 +1364,9 @@ def test_trunk_landings_classify_merge_squash_and_rebase_commits_from_their_trai
 
     assert [landing.classification for landing in landings] == [
         None,  # the plain initial commit
-        workboard.TrunkWorkItemClassification((10,)),  # the merge commit
-        workboard.TrunkWorkItemClassification((11, 12)),  # the squash commit
-        workboard.NoItemClassification(workboard.NoItemKind.DOCS),  # the rebased commit
+        landing_grammar.TrunkWorkItemClassification((10,)),  # the merge commit
+        landing_grammar.TrunkWorkItemClassification((11, 12)),  # the squash commit
+        landing_grammar.NoItemClassification(landing_grammar.NoItemKind.DOCS),  # the rebased commit
         None,  # `Work-Item:` in prose, not a trailer (proof 2)
     ]
     side_sha = real_git(repo, "rev-parse", "sidebranch").stdout.strip()
@@ -1375,7 +1375,7 @@ def test_trunk_landings_classify_merge_squash_and_rebase_commits_from_their_trai
     # `depth` bounds the walk to the most recent commits, oldest of those first.
     walked = trunk_history.trunk_landings(trunk, 2, directory=repo)
     assert [landing.classification for landing in walked] == [
-        workboard.NoItemClassification(workboard.NoItemKind.DOCS),
+        landing_grammar.NoItemClassification(landing_grammar.NoItemKind.DOCS),
         None,
     ]
 

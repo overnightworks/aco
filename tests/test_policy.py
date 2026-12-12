@@ -15,7 +15,7 @@ from cli_fixtures import (
 from github_fixtures import MERGE_COMMIT_SHA, FakeForge
 from run_contexts import run_context_over
 
-from aco import board_config, body, forge, github, policy, protocol, workboard
+from aco import board_config, body, forge, github, landing_grammar, policy, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -41,7 +41,7 @@ def test_listed_paths_judge_only_a_complete_listing(
     )
     result = policy.listed_paths(changes, MERGE_COMMIT_SHA)
     assert (
-        result.message if isinstance(result, workboard.ClassificationDefect) else result
+        result.message if isinstance(result, landing_grammar.ClassificationDefect) else result
     ) == expected
 
 
@@ -93,7 +93,7 @@ def test_dependency_paths_cover_only_canonical_paths_up_to_a_slash(
     """PIN-44, PIN-48: an entry covers a path exactly or below its slash, no other."""
     config = board_config.BoardConfig(dependency_paths=(entry,))
     defect = policy.dependency_rule_defect(config, lambda: frozenset({path}))
-    assert defect == workboard.ClassificationDefect(expected)
+    assert defect == landing_grammar.ClassificationDefect(expected)
 
 
 FIRST_HEAD = "1" * 40
@@ -109,7 +109,7 @@ class PreflightRow:
     refusal: str = ""
     planned_scope: tuple[str, ...] = ()
     resumed_claim: protocol.ActiveClaim | None = None
-    kind: workboard.NoItemKind = workboard.NoItemKind.FIX
+    kind: landing_grammar.NoItemKind = landing_grammar.NoItemKind.FIX
     agent: str = "Ada"
     role: str = "builder"
     pull_request: Callable[[forge.Landing], forge.Landing] = lambda landing: landing
@@ -199,7 +199,7 @@ _ADA_LANE_CLAIM = standing_active_claim("Ada", lane=True, branch=ADOPTED_BRANCH)
                 _pull_request_refusal(
                     "declares No-Item: deps, but .aco/board.toml names no dependency_paths"
                 ),
-                kind=workboard.NoItemKind.DEPS,
+                kind=landing_grammar.NoItemKind.DEPS,
             ),
             id="R27-no-dependency-paths",
         ),
@@ -253,7 +253,7 @@ _ADA_LANE_CLAIM = standing_active_claim("Ada", lane=True, branch=ADOPTED_BRANCH)
         pytest.param(
             PreflightRow(
                 planned_scope=("uv.lock",),
-                kind=workboard.NoItemKind.DEPS,
+                kind=landing_grammar.NoItemKind.DEPS,
                 changes=pull_request_listing(FIRST_HEAD, forge.ChangedFile("uv.lock", None)),
                 dependency_paths=("uv.lock",),
                 listing_reads=1,
@@ -291,7 +291,7 @@ _ADA_LANE_CLAIM = standing_active_claim("Ada", lane=True, branch=ADOPTED_BRANCH)
                 _pull_request_refusal(
                     "already carries No-Item: fix; adopt never changes a classification line"
                 ),
-                kind=workboard.NoItemKind.DEPS,
+                kind=landing_grammar.NoItemKind.DEPS,
                 pull_request=lambda landing: replace(landing, body="No-Item: fix"),
                 claims=(_ADA_LANE_CLAIM,),
             ),

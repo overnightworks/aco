@@ -17,11 +17,11 @@ from . import (
     forge,
     forge_records,
     github_body_write,
+    landing_grammar,
     policy,
     protocol,
     report,
     terminal,
-    workboard,
 )
 from .session import RunContext
 
@@ -61,7 +61,7 @@ class _Adoption:
 
     context: policy.LandingCheckContext
     detail: forge.Landing
-    kind: workboard.NoItemKind
+    kind: landing_grammar.NoItemKind
 
     @property
     def run(self) -> RunContext:
@@ -150,8 +150,10 @@ def _write_the_body(adoption: _Adoption, left_body: str, *, replacing: str) -> N
 
 def _print_declaration(adoption: _Adoption) -> None:
     detail = adoption.detail
-    classification = workboard.NoItemClassification(adoption.kind)
-    terminal.say(workboard.pull_request_declaration(detail.number, detail.author, classification))
+    classification = landing_grammar.NoItemClassification(adoption.kind)
+    terminal.say(
+        landing_grammar.pull_request_declaration(detail.number, detail.author, classification)
+    )
 
 
 def _leave_the_line(adoption: _Adoption, *, resumed: bool) -> None:
@@ -169,7 +171,7 @@ def _leave_the_line(adoption: _Adoption, *, resumed: bool) -> None:
         adoption.kind,
         resumed=resumed,
     )
-    if isinstance(left_body, workboard.ClassificationDefect):
+    if isinstance(left_body, landing_grammar.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {left_body.message}")
     if left_body is not None:
         _write_the_body(adoption, left_body, replacing=reread or "")
@@ -277,7 +279,7 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     main = _github_main_checkout(context)
     number = parsed.pull_request
     agent = parsed.agent
-    kind = workboard.NoItemKind(parsed.no_item)
+    kind = landing_grammar.NoItemKind(parsed.no_item)
     adoption = _Adoption(
         _landing_check_context(main),
         main.forge.landing(number),
@@ -303,9 +305,9 @@ def _refuse_unless_declared(main: RunContext, detail: forge.Landing, item: int) 
         _landing_check_context(main),
         detail,
     )
-    if isinstance(declared, workboard.ClassificationDefect):
+    if isinstance(declared, landing_grammar.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{detail.number} {declared.message}")
-    wanted = workboard.WorkItemClassification(
+    wanted = landing_grammar.WorkItemClassification(
         forge_records.IssueReference(main.forge.repository.path, item)
     )
     if declared != wanted:

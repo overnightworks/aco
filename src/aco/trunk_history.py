@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import body, items, protocol, trunk_message, workboard
+from . import body, items, landing_grammar, protocol, trunk_message
 from .checkout import git_output
 from .protocol import ClaimError
 
@@ -59,7 +59,9 @@ class TrunkLanding:
 
     sha: str
     committed_at: datetime
-    classification: workboard.TrunkClassification | workboard.ClassificationDefect | None
+    classification: (
+        landing_grammar.TrunkClassification | landing_grammar.ClassificationDefect | None
+    )
     work_item_values: tuple[str, ...]
 
 
@@ -82,7 +84,7 @@ def _parsed_trunk_landing(fields: tuple[str, ...], *, directory: Path) -> TrunkL
         trailers = message_trailers(unappended, directory=directory)
         work_item_values = trunk_message.trailer_values(trailers, _WORK_ITEM_TRAILER)
         no_item_values = trunk_message.trailer_values(trailers, _NO_ITEM_TRAILER)
-    classification = workboard.trunk_commit_classification(work_item_values, no_item_values)
+    classification = landing_grammar.trunk_commit_classification(work_item_values, no_item_values)
     return TrunkLanding(sha, committed_at.astimezone(UTC), classification, work_item_values)
 
 
@@ -149,7 +151,7 @@ def _trunk_no_item_landing_defect(
     if landing is None:
         return SHA_NOT_ON_TRUNK_DEFECT
     classification = landing.classification
-    if isinstance(classification, workboard.TrunkWorkItemClassification):
+    if isinstance(classification, landing_grammar.TrunkWorkItemClassification):
         releases = [f"aco release {n} --merged {pull_request}" for n in classification.numbers]
         values = ", ".join(landing.work_item_values)
         return f"carries `Work-Item: {values}`; release it with {' or '.join(releases)}"
@@ -157,7 +159,7 @@ def _trunk_no_item_landing_defect(
         return _lane_work_item_trailer_defect(landing.work_item_values, pull_request)
     if classification is None:
         return "carries no `Work-Item:` or `No-Item:` trailer"
-    if isinstance(classification, workboard.ClassificationDefect):
+    if isinstance(classification, landing_grammar.ClassificationDefect):
         return classification.message
     return None
 
@@ -168,7 +170,7 @@ def _lane_work_item_trailer_defect(work_item_values: tuple[str, ...], pull_reque
     values = ", ".join(work_item_values)
     return (
         f"carries `Work-Item: {values}`; an issue-less lane needs a "
-        f"`No-Item: <{workboard.NO_ITEM_KINDS_TRAILER}>` "
+        f"`No-Item: <{landing_grammar.NO_ITEM_KINDS_TRAILER}>` "
         f'trailer; release it with --abandoned "landed as PR #{pull_request} '
         'with a malformed trailer"'
     )
@@ -210,7 +212,7 @@ def _newest_landed_commit(
     for landing in reversed(landings):
         classification = landing.classification
         if (
-            isinstance(classification, workboard.TrunkWorkItemClassification)
+            isinstance(classification, landing_grammar.TrunkWorkItemClassification)
             and item in classification.numbers
         ):
             return landing.sha
@@ -230,7 +232,7 @@ def _trunk_landing_defect(
     walked first-parent trunk (LAND-52), or `None` when it does:
     `sha` must sit on that trunk and carry a `Work-Item:` trailer naming
     exactly `number`. One reader (`trunk_landings`) and one grammar
-    (`workboard.trunk_commit_classification`) for both `release --merged
+    (`landing_grammar.trunk_commit_classification`) for both `release --merged
     <sha|empty>` under `storage = state-ref` and
     `release --merged <pr>` under `storage = github`'s own merge-commit
     verification -- neither trusts a different notion of "landed"."""
@@ -240,10 +242,10 @@ def _trunk_landing_defect(
     classification = landing.classification
     if classification is None:
         return NO_WORK_ITEM_TRAILER_DEFECT
-    if isinstance(classification, workboard.ClassificationDefect):
+    if isinstance(classification, landing_grammar.ClassificationDefect):
         return classification.message
     if (
-        not isinstance(classification, workboard.TrunkWorkItemClassification)
+        not isinstance(classification, landing_grammar.TrunkWorkItemClassification)
         or number not in classification.numbers
     ):
         return f"does not name work item {items.item_label(number, storage)}"
