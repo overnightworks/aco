@@ -1,0 +1,8 @@
+claim_id = "ad590605c12e47fcbc498dd3fe375d81"
+agent = "Claude c365e9cc-8f05-49d9-b10b-c11f9b86dc46"
+role = "builder"
+base = "1ba85e071065dad52ac3fd2d9fbf9e83f07fc97f"
+branch = "claude/issue-1468-landing-grammar"
+scope = ["pyproject.toml", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/board_read.py", "src/aco/cli.py", "src/aco/cmd_adopt.py", "src/aco/cmd_check.py", "src/aco/cmd_claim.py", "src/aco/cmd_item.py", "src/aco/cmd_land.py", "src/aco/cmd_release.py", "src/aco/cmd_start.py", "src/aco/landing_grammar.py", "src/aco/policy.py", "src/aco/trunk_history.py", "src/aco/workboard.py", "tests/support/board_fixtures.py", "tests/test_board.py", "tests/test_checkout.py", "tests/test_cli.py", "tests/test_landing_grammar.py", "tests/test_policy.py", "tests/test_trunk_history_message.py", "tests/test_trunk_history_trailers.py"]
+opened_commit = "ebecce76103ae4e4b67a01878d05ed4defa3c2cb"
+whole_reason = "The grammar's importers span twelve src modules and one Layers row; a half move would leave workboard exporting names its importers no longer reach through it."
