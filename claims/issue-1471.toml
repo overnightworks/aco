@@ -1,0 +1,8 @@
+claim_id = "f393b1d3804e450d8d4f16b4ced74122"
+agent = "Claude c365e9cc-8f05-49d9-b10b-c11f9b86dc46"
+role = "builder"
+base = "c375bb659f673d34e85160f5340f00e3590f4349"
+branch = "claude/issue-1471-next-actions"
+scope = ["pyproject.toml", "quality/baseline.toml", "src/aco/board_read.py", "src/aco/board_wait.py", "src/aco/cmd_claim.py", "src/aco/cmd_next.py", "src/aco/cmd_release.py", "src/aco/inbox.py", "src/aco/next_actions.py", "src/aco/workboard.py", "tests/test_board.py", "tests/test_cli.py", "tests/test_container_verdict.py", "tests/test_next_actions.py", "tests/test_next_actions_container_child_list.py", "tests/test_next_actions_wait.py", "tests/test_state_board.py", "tests/test_workboard_container_child_list.py", "tests/test_workboard_wait.py"]
+opened_commit = "cba8d7d17b03addd9b1380e9c9b0f07423360005"
+whole_reason = "A pure move of one owner with six src importers; the claim spans the new module, workboard, its readers, the Layers row and the tests that import the moved names."
