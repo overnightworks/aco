@@ -1,7 +1,0 @@
-claim_id = "fcbd514ed0084722a74a253fba14528e"
-agent = "Claude c365e9cc-8f05-49d9-b10b-c11f9b86dc46"
-role = "builder"
-base = "c3e122e363e786a395e9e66aeb860109e5e068a9"
-branch = "dependabot/npm_and_yarn/frontend/eslint-config-prettier-10.2.0"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
-opened_commit = "70ba6a935597749252992469affe5c2fe1cbda6b"
