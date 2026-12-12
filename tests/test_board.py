@@ -1474,7 +1474,7 @@ def test_a_pull_request_merely_mentioning_the_epic_number_confers_no_stage() -> 
 def test_a_dedicated_reference_line_without_corroboration_confers_no_stage() -> None:
     """A foreign pull request can still write a dedicated `Refs #N` line for an
     unrelated reason; this tool has no typed parentage relation to rule that
-    out (see `_touched_without_closing`'s docstring). The one thing it can
+    out (see `touched_without_closing`'s docstring). The one thing it can
     require is that the epic is discussed, not just named once in a trailer —
     dropping this drops the false positive without dropping the two real
     landings above, which both name their epic a second time.
@@ -1510,8 +1510,8 @@ def test_a_reference_line_inside_a_fenced_code_block_confers_no_stage() -> None:
 
 
 def test_a_fenced_closing_keyword_confers_no_stage() -> None:
-    """The closing-keyword path (`_associated_issues`) must read the body the
-    same way `_touched_without_closing` already does: a fenced example of the
+    """The closing-keyword path (`associated_issues`) must read the body the
+    same way `touched_without_closing` already does: a fenced example of the
     `Fixes #N` convention documents the syntax, it does not close #65.
     """
     now = datetime(2026, 8, 21, tzinfo=UTC)
