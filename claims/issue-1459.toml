@@ -1,8 +1,0 @@
-claim_id = "d8dd192c13854f84b40ccfe9d730c0eb"
-agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
-role = "builder"
-base = "26b437ef179a9e6efa6363e879d34d1bfc693494"
-branch = "claude/issue-1459-exit-flush-owner"
-scope = ["docs/specs/output.spec.md", "src/aco/cli.py", "src/aco/cmd_mcp.py", "src/aco/cmd_peer.py", "src/aco/terminal.py", "tests/test_cli.py", "tests/test_cmd_mcp.py", "tests/test_cmd_peer.py"]
-opened_commit = "7421cf44f5c17f273c004c111bd30142033e6fd8"
-whole_reason = "One exit-flush owner replaces the per-command copies, and its spec sentence and test move with it."
