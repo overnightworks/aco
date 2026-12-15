@@ -14,6 +14,7 @@ from typing import cast
 
 import pytest
 from cli_fixtures import (
+    GIT_FAILURE_INJECTIONS,
     CliRun,
     closed_stdin,
     devnull_on_stdin,
@@ -33,7 +34,7 @@ from discovery_fixtures import (
 )
 
 import aco
-from aco import peer_mailbox, process, terminal
+from aco import peer_mailbox, terminal
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("peer_ids")]
 
@@ -202,25 +203,31 @@ class TestTheAddress:
             True,
         )
 
-    def test_a_session_whose_git_cannot_start_sees_git_s_error_not_no_address(
+    @pytest.mark.parametrize(
+        ("inject", "detail"),
+        [case for case in GIT_FAILURE_INJECTIONS if case.id != "exit-128"],
+    )
+    def test_a_session_whose_git_read_fails_sees_git_s_error_not_no_address(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         heads: Heads,
+        inject: Callable[[pytest.MonkeyPatch, list[str]], list[list[str]]],
+        detail: str,
     ) -> None:
-        """Spec: PEER-03, PEER-04 -- only a git directory is no checkout; a git that cannot
-        launch is git's own error."""
-
-        def cannot_launch(_command: list[str], **_options: object) -> object:
-            raise PermissionError("denied")
-
+        """Spec: PEER-05 -- a git read that fails in the session's checkout is git's own
+        error; exit 128 of the discovery read is git's answer "no repository", so it is no case."""
         as_head_of(monkeypatch, heads.alpha)
-        monkeypatch.setattr(process, "run_captured", cannot_launch)
+        injected = inject(monkeypatch, ["rev-parse", "--path-format=absolute", "--show-toplevel"])
 
         result, payload = run_json(["peer", "read"], capsys)
 
-        assert (result.status, payload["reason"]) != (2, "no_address")
-        assert "git failed to launch: denied" in str(payload["message"])
+        assert (result.status, payload["reason"], detail in str(payload["message"])) == (
+            2,
+            "unavailable",
+            True,
+        )
+        assert injected
 
     def test_a_session_whose_root_has_no_config_file_is_refused_as_unavailable(
         self,

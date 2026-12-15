@@ -23,11 +23,11 @@ Decided by the head.
 - PEER-02: `ACO_AGENT` of up to 64 letters, digits, `.`, `_` and `-`, starting alphanumeric, is the address; another value refuses `ACO_AGENT <value> is no peer address: use <that rule>`, `reason: "no_address"`.
 - PEER-03: Without `ACO_AGENT`, a session that names itself by `CLAUDE_CODE_SESSION_ID` or `GROK_SESSION_ID` and stands in a main checkout under the configured root has that checkout's `owner/name`.
 - PEER-04: Any other session refuses `this session has no peer address: set ACO_AGENT to your head's name`, `reason: "no_address"`: a lane worktree, the root itself, no identity (see E-PEER-02).
-- PEER-05: A root that cannot be read refuses with the scan's own sentence, `reason: "unavailable"`.
+- PEER-05: A root that cannot be read, or a git read that fails in the session's checkout, refuses with the scan's or git's own sentence, `reason: "unavailable"`.
 - PEER-06: A blank or absent stdin refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
 - PEER-07: A body over 4096 bytes refuses `the body is <n> bytes; at most 4096 are sent`, `reason: "too_large"`.
 - PEER-08: `ADDRESS` with a `/` is the `owner/name` of a repository found under the root, else `no repository <label> found`, `reason: "not_found"`.
-- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`; an empty address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, the same reason.
+- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`; an empty address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, the same reason (see E-PEER-05).
 - PEER-10: An address equal to a found repository's short name in any case refuses `address the head of <label> as <label>`, `reason: "invalid_usage"`.
 - PEER-11: The sender is the session's own address; no flag names it.
 - PEER-12: A mailbox holds at most 64 unread messages; the 65th refuses `<address>'s mailbox holds 64 unread messages; send again once its head has read them`, `reason: "mailbox_full"`, writing nothing.
@@ -114,6 +114,8 @@ exit 2
 Nothing was printed and both files are still there.
 
 ### E-PEER-05 -- an empty address
+
+Setup: `ACO_AGENT` is `probe`, so the session has an address.
 
 ```console
 $ echo hello | aco peer send ''
