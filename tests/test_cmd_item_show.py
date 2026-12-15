@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 from cli_fixtures import run_cli, set_git_identity
+from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
+
+from aco import forge
 
 pytestmark = pytest.mark.integration
 
@@ -66,12 +69,6 @@ def test_show_names_the_recorded_parent_or_refuses_one_items_lacks(
             "First\nSecond",
             id="a-literal-and-a-multi-line-string",
         ),
-        pytest.param(
-            "version = 1\nnow = 'Literal.'\nunknown_key = 1\n",
-            None,
-            None,
-            id="a-block-that-does-not-parse",
-        ),
     ],
 )
 def test_show_json_carries_the_blocks_now_and_next_or_null(
@@ -94,3 +91,17 @@ def test_show_json_carries_the_blocks_now_and_next_or_null(
 
     payload = json.loads(shown.stdout)
     assert (shown.status, payload["now"], payload["next"]) == (0, now, next_step)
+
+
+@pytest.mark.usefixtures("github_world")
+def test_show_json_serves_a_body_without_a_block_with_null_now_and_next(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ITEM-09."""
+    reference = forge.ItemReference(forge.ItemState.OPEN, "Claims", "Prose without a block.\n")
+    serve_forge(monkeypatch, FakeForge(issue_references={7: reference}))
+
+    shown = run_cli(["item", "show", "7", "--json"], capsys)
+
+    payload = json.loads(shown.stdout)
+    assert (shown.status, payload["now"], payload["next"]) == (0, None, None)
