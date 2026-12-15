@@ -1,4 +1,4 @@
-"""What the `item` subcommands share (`docs/specs/item.spec.md`): the `--json` `reason`
+"""What the `item` subcommands and `cut` share (`docs/specs/item.spec.md`): the `--json` `reason`
 vocabulary and the refusals and reads more than one subcommand makes."""
 
 import re
