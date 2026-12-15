@@ -9,9 +9,9 @@ Decided by the head.
 | state \ trigger | `aco peer send ADDRESS` | `aco peer read` | `--json` |
 |---|---|---|---|
 | `--repo` given | PEER-01 | PEER-01 | PEER-23 |
-| the session has no address, or its root cannot be scanned | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-23 |
+| the session has no address, its root cannot be scanned, or git fails in its checkout | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-23 |
 | a body that is blank, not UTF-8 or over 4096 bytes | PEER-06, PEER-07 | — | PEER-23 |
-| a target that is no head | PEER-08, PEER-09, PEER-10 | — | PEER-23 |
+| a target that is no head | PEER-08, PEER-09, PEER-10, PEER-25 | — | PEER-23 |
 | 64 unread messages in the target's mailbox | PEER-12 | — | PEER-23 |
 | a message sent | PEER-11, PEER-13, PEER-16 | — | PEER-14 |
 | messages waiting | — | PEER-17, PEER-19, PEER-24 | PEER-18 |
@@ -23,7 +23,7 @@ Decided by the head.
 - PEER-02: `ACO_AGENT` of up to 64 letters, digits, `.`, `_` and `-`, starting alphanumeric, is the address; another value refuses `ACO_AGENT <value> is no peer address: use <that rule>`, `reason: "no_address"`.
 - PEER-03: Without `ACO_AGENT`, a session that names itself by `CLAUDE_CODE_SESSION_ID` or `GROK_SESSION_ID` and stands in a main checkout under the configured root has that checkout's `owner/name`.
 - PEER-04: Any other session refuses `this session has no peer address: set ACO_AGENT to your head's name`, `reason: "no_address"`: a lane worktree, the root itself, no identity (see E-PEER-02).
-- PEER-05: A root that cannot be read refuses with the scan's own sentence, `reason: "unavailable"`.
+- PEER-05: A root that cannot be read, or a git read that fails in the session's checkout, refuses with the scan's or git's own sentence, `reason: "unavailable"`.
 - PEER-06: A blank or absent stdin refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
 - PEER-07: A body over 4096 bytes refuses `the body is <n> bytes; at most 4096 are sent`, `reason: "too_large"`.
 - PEER-08: `ADDRESS` with a `/` is the `owner/name` of a repository found under the root, else `no repository <label> found`, `reason: "not_found"`.
@@ -43,6 +43,7 @@ Decided by the head.
 - PEER-22: A non-record entry refuses `<path> is no peer message: <detail>; remove it by hand`, `reason: "unreadable_message"`, before printing or removing; `.incoming-` files are no entries (see E-PEER-04).
 - PEER-23: `--json` on a refusal prints the envelope with the `reason` named above and the sentence as `message`, exit `2`.
 - PEER-24: A body prints with each line indented two spaces and each display control but the line feed and TAB shown as its escape (NEXT-37).
+- PEER-25: An empty or blank address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"` (see E-PEER-05).
 
 ## Never
 
@@ -112,3 +113,13 @@ exit 2
 ```
 
 Nothing was printed and both files are still there.
+
+### E-PEER-05 -- an empty address
+
+Setup: `ACO_AGENT` is `probe`, so the session has an address.
+
+```console
+$ echo hello | aco peer send ''
+2> ERROR: the address is empty: use letters, digits, '.', '_' and '-', starting with a letter or a digit, at most 64 characters, or the owner/name of a repository
+exit 2
+```

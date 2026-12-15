@@ -58,7 +58,7 @@ def _stands_in_checkout_itself(repository: repositories.Repository) -> bool:
     below it nor to a git directory."""
     try:
         resolved = checkout.resolve_path_checkout(Path.cwd())
-    except protocol.ClaimError:
+    except checkout.InsideGitDirectoryError:
         return False
     return resolved is not None and resolved.toplevel.resolve() == repository.directory.resolve()
 

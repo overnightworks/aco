@@ -14,6 +14,7 @@ from typing import cast
 
 import pytest
 from cli_fixtures import (
+    GIT_FAILURE_INJECTIONS,
     CliRun,
     closed_stdin,
     devnull_on_stdin,
@@ -202,6 +203,38 @@ class TestTheAddress:
             True,
         )
 
+    @pytest.mark.parametrize(("inject", "detail"), GIT_FAILURE_INJECTIONS)
+    def test_a_session_whose_git_read_fails_sees_git_s_error_not_no_address(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        heads: Heads,
+        inject: Callable[[pytest.MonkeyPatch, list[str]], list[list[str]]],
+        detail: str,
+    ) -> None:
+        """Spec: PEER-05 -- a git read that fails in the session's checkout is git's own
+        error, exit 128 of the discovery read included: inside a checkout it is no "outside"."""
+        as_head_of(monkeypatch, heads.alpha)
+        injected = inject(
+            monkeypatch,
+            [
+                "rev-parse",
+                "--path-format=absolute",
+                "--show-toplevel",
+                "--git-dir",
+                "--git-common-dir",
+            ],
+        )
+
+        result, payload = run_json(["peer", "read"], capsys)
+
+        assert (result.status, payload["reason"], detail in str(payload["message"])) == (
+            2,
+            "unavailable",
+            True,
+        )
+        assert injected
+
     def test_a_session_whose_root_has_no_config_file_is_refused_as_unavailable(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -333,6 +366,8 @@ class TestSending:
                 id="a-short-name-in-another-case",
             ),
             pytest.param("probe agy", "invalid_usage", NOT_AN_ADDRESS, id="a-name-with-a-space"),
+            pytest.param("", "invalid_usage", "the address is empty: use", id="an-empty-address"),
+            pytest.param(" ", "invalid_usage", "the address is empty: use", id="a-blank-address"),
         ],
     )
     def test_a_target_that_names_no_head_is_refused_and_nothing_is_written(
@@ -344,7 +379,7 @@ class TestSending:
         reason: str,
         sentence: str,
     ) -> None:
-        """Spec: PEER-08, PEER-09, PEER-10 -- a label is one the scan found, never a short name."""
+        """Spec: PEER-08, PEER-09, PEER-10, PEER-25 -- a target is a found label."""
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", target], capsys, stdin="hello")
