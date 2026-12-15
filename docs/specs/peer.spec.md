@@ -91,14 +91,6 @@ $ aco --repo example/beta peer read --json
 exit 2
 ```
 
-### E-PEER-05 -- an empty address
-
-```console
-$ echo hello | aco peer send ''
-2> ERROR: the address is empty: use letters, digits, '.', '_' and '-', starting with a letter or a digit, at most 64 characters, or the owner/name of a repository
-exit 2
-```
-
 ### E-PEER-03 -- a message read as `--json`
 
 Setup: the mailbox of `example/beta` holds the message of E-PEER-01
@@ -120,3 +112,11 @@ exit 2
 ```
 
 Nothing was printed and both files are still there.
+
+### E-PEER-05 -- an empty address
+
+```console
+$ echo hello | aco peer send ''
+2> ERROR: the address is empty: use letters, digits, '.', '_' and '-', starting with a letter or a digit, at most 64 characters, or the owner/name of a repository
+exit 2
+```
