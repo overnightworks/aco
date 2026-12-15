@@ -790,8 +790,15 @@ class GitHubForge:
 
     def list_recently_closed_issues(self, since: datetime) -> tuple[forge.ClosedIssue, ...]:
         cutoff = since.astimezone(UTC).strftime(protocol.RFC3339_TIMESTAMP_FORMAT)
+        # The listing asks from the cutoff's day start, so its path repeats all day and the
+        # response store answers it not modified; the filter below keeps the window exact.
+        day_start = since.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
         values = self._listing(
-            github_pull_requests.closed_issues_path(self.repository, cutoff, ISSUES_PER_PAGE),
+            github_pull_requests.closed_issues_path(
+                self.repository,
+                day_start.strftime(protocol.RFC3339_TIMESTAMP_FORMAT),
+                ISSUES_PER_PAGE,
+            ),
             '.[] | {number,title,closedAt:.closed_at,isPullRequest:has("pull_request")}',
             "closed issue",
         )

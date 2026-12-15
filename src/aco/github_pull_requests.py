@@ -27,9 +27,13 @@ SourceRepository = Callable[[str], forge.RepositoryId | None]
 
 
 def closed_issues_path(repository: forge.RepositoryId, since: str, per_page: int) -> str:
-    """The issues GitHub reports closed and updated at or after `since`, newest created first:
-    a pull request merged after `since` was updated at its merge."""
-    return f"repos/{repository}/issues?state=closed&since={since}&per_page={per_page}"
+    """The issues GitHub reports closed and updated at or after `since`, oldest created first:
+    a pull request merged after `since` was updated at its merge. A closure then lands on the
+    last page, so every earlier page keeps its answer and reads back as not modified."""
+    return (
+        f"repos/{repository}/issues?state=closed&sort=created&direction=asc"
+        f"&since={since}&per_page={per_page}"
+    )
 
 
 def open_pulls_path(repository: forge.RepositoryId, per_page: int) -> str:

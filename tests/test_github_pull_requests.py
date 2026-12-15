@@ -74,6 +74,7 @@ def merged_numbers(client: github.GitHubForge) -> list[int]:
 
 
 def test_the_merged_list_keeps_what_merged_at_or_after_the_floor() -> None:
+    """Spec: RESPONSES-18 (the order asked for)."""
     client, asked = scripted_rest(
         {
             ISSUES: [
@@ -96,6 +97,8 @@ def test_the_merged_list_keeps_what_merged_at_or_after_the_floor() -> None:
     ]
     assert "state=closed" in asked[0]
     assert "since=2026-11-01T00:00:00Z" in asked[0]
+    assert "sort=created" in asked[0]
+    assert "direction=asc" in asked[0]
 
 
 def test_a_merged_pull_request_with_no_body_reads_as_an_empty_body() -> None:
