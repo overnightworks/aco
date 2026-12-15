@@ -6,6 +6,8 @@ arranges the item and reads what was sent."""
 import json
 from dataclasses import dataclass, field
 
+from github_pages import filtered_issue_row
+
 from aco.protocol import ClaimError
 
 WRITE_TIME = "2026-12-05T12:18:00Z"
@@ -81,15 +83,12 @@ class ItemOnGitHub:
         if input_data is not None:
             return self._patched(json.loads(input_data)["body"])
         return json.dumps(
-            {
-                "state": "open",
-                "title": "Claims",
-                "body": self.body,
-                "author_association": "MEMBER",
-                "labels": [],
-                "parent": None,
-                "is_landing": self.typename == "PullRequest",
-            }
+            filtered_issue_row(
+                title="Claims",
+                body=self.body,
+                author_association="MEMBER",
+                is_landing=self.typename == "PullRequest",
+            )
         )
 
     def _newest(self, count: int) -> list[dict[str, object]]:

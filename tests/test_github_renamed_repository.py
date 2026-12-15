@@ -16,6 +16,7 @@ from github_pages import (
     api_head,
     api_issue_url,
     api_pull_request,
+    filtered_issue_row,
     listing_answer,
     relation_connection,
     relation_node,
@@ -48,17 +49,7 @@ class Site:
 def _child_row_reply(repository: str) -> str:
     """The issue read as the adapter's own filter selects it, whose parent is issue 79 of
     `repository`; the same answer serves the read of the parent."""
-    return json.dumps(
-        {
-            "state": "open",
-            "title": "",
-            "body": "",
-            "labels": [],
-            "kind": None,
-            "parent": api_issue_url(repository, 79),
-            "is_landing": False,
-        }
-    )
+    return json.dumps(filtered_issue_row(title="", parent=api_issue_url(repository, 79)))
 
 
 def _pull_request_reply(repository: str) -> str:

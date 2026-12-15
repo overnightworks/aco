@@ -21,6 +21,7 @@ from github_pages import (
     api_head,
     api_pull_request,
     board_issue_page_client,
+    filtered_issue_row,
     listing_answer,
     listing_pages,
     listing_runner,
@@ -1336,9 +1337,7 @@ def test_github_adapter_runs_gh_when_no_fake_run_is_given(monkeypatch: pytest.Mo
 def test_github_adapter_item_reference_reads_state_title_and_body() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(
-            {"state": "open", "title": "Work", "body": "Do it.", "labels": [], "is_landing": False}
-        ),
+        run=lambda _arguments: json.dumps(filtered_issue_row(body="Do it.")),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.OPEN, "Work", "Do it.")
@@ -1350,7 +1349,7 @@ def test_github_adapter_item_reference_reports_a_pull_request_as_a_landing() -> 
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
         run=lambda _arguments: json.dumps(
-            dict(state="open", title="Land it", body="Work-Item: #7", labels=[], is_landing=True)
+            filtered_issue_row(title="Land it", body="Work-Item: #7", is_landing=True)
         ),
     )
 
@@ -1362,9 +1361,7 @@ def test_github_adapter_item_reference_reports_a_pull_request_as_a_landing() -> 
 def test_github_adapter_item_reference_reads_a_closed_issue_with_no_body() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(
-            {"state": "closed", "title": "Work", "body": None, "labels": [], "is_landing": False}
-        ),
+        run=lambda _arguments: json.dumps(filtered_issue_row(state="closed", body=None)),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.CLOSED, "Work", "")
