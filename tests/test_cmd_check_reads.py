@@ -11,7 +11,7 @@ import pytest
 from board_fixtures import REPOSITORY
 from check_pull_request_fixtures import ITEM_CLAIM
 from cli_fixtures import CliRun, run_cli
-from fake_gh import FakeGh, Resource
+from fake_gh import FakeGh, Resource, conditions_of
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
 from github_pages import api_head, api_issue, api_pull_request
 from store_fixtures import publish_claims_from_a_second_clone
@@ -28,11 +28,6 @@ ACCEPTED = f"PR #12 by ada declares Work-Item: {REPOSITORY}#{WORK_ITEM_ISSUE}\n"
 class Check:
     run: CliRun
     calls: list[list[str]]
-
-
-def revalidating(calls: list[list[str]]) -> list[bool]:
-    """Whether each call asked with the ETag of a kept answer."""
-    return [any(argument.startswith("If-None-Match: ") for argument in call) for call in calls]
 
 
 def serve(gh: FakeGh, path: str, answer: object) -> None:
@@ -90,10 +85,10 @@ def test_the_work_items_second_read_in_a_check_is_answered_304(
     item_path = f"{ISSUES}/{WORK_ITEM_ISSUE}"
     item_reads = [call for call in first.calls if item_path in call]
 
-    assert revalidating(item_reads) == [False, True]
+    assert conditions_of(item_reads) == [False, True]
 
 
 def test_every_call_of_a_repeated_check_is_answered_304(two_checks: tuple[Check, Check]) -> None:
     _first, second = two_checks
 
-    assert revalidating(second.calls) == [True] * len(second.calls)
+    assert conditions_of(second.calls) == [True] * len(second.calls)

@@ -7,14 +7,14 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from fake_gh import FakeGh, Resource
+from fake_gh import FakeGh, Resource, conditions_of
 from github_pages import api_issue, api_issue_url
 from rate_limit_fixtures import REST_REFUSAL
 
 from aco import forge, forge_records, github, github_responses
 from aco.body import ItemKind
 
-pytestmark = pytest.mark.imports_adapter
+pytestmark = pytest.mark.integration
 
 
 REPOSITORY = github.repository_id("example/agent-coordination")
@@ -53,11 +53,6 @@ def requested(gh: FakeGh) -> list[str]:
     return [argument for call in gh.calls() for argument in call if argument.startswith("repos/")]
 
 
-def revalidating(gh: FakeGh) -> list[bool]:
-    """Whether each call asked with the ETag of a kept answer."""
-    return [any(argument.startswith("If-None-Match: ") for argument in call) for call in gh.calls()]
-
-
 def test_a_work_item_without_a_parent_costs_the_one_read_of_its_own_answer(
     gh_server: FakeGh,
 ) -> None:
@@ -79,7 +74,7 @@ def test_the_parent_read_revalidates_the_answer_the_work_items_own_read_kept(
     client.item_reference(CHILD)
     client.parent_issue(CHILD)
 
-    assert revalidating(gh_server) == [False, True]
+    assert conditions_of(gh_server.calls()) == [False, True]
 
 
 def test_the_parent_is_the_issue_the_work_items_answer_names_with_its_own_body_and_kind(
@@ -107,7 +102,7 @@ def test_the_parents_answer_is_the_one_stored_for_a_read_of_the_parent_itself(
     client.parent_issue(CHILD)
     client.item_reference(PARENT)
 
-    assert (requested(gh_server)[-2:], revalidating(gh_server)[-1]) == (
+    assert (requested(gh_server)[-2:], conditions_of(gh_server.calls())[-1]) == (
         [issue_read(PARENT)] * 2,
         True,
     )

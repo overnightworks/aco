@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from fake_gh import FakeGh, Resource
+from fake_gh import FakeGh, Resource, conditions_of
 from github_pages import head_block, open_issues
 from rate_limit_fixtures import REST_REFUSAL
 
@@ -50,11 +50,6 @@ def entries_of(store: Path) -> list[Path]:
 
 def default_branch() -> str:
     return github.GitHubForge(REPOSITORY).default_branch()
-
-
-def conditions_of(calls: list[list[str]]) -> list[bool]:
-    """Whether each call sent a condition of one of the test's tags."""
-    return [any(argument.startswith("If-None-Match: ") for argument in call) for call in calls]
 
 
 def test_a_read_is_kept_privately_and_the_next_asks_with_its_etag(
