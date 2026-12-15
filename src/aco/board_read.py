@@ -16,6 +16,7 @@ from . import (
     github,
     items,
     landing_grammar,
+    next_actions,
     protocol,
     recurring_audit,
     state_history,
@@ -32,7 +33,7 @@ def parent_closable_number(
     """The container `closed_child`'s own landing may just have completed
     (the parent hint `release --merged`/`item close` share): its
     parent, read fresh, when every other child is already closed too and
-    `workboard.closable_container_number`, the one owner of what holds a container
+    `next_actions.closable_container_number`, the one owner of what holds a container
     open, names it -- reused rather than re-derived board-wide for one relation.
     `None` covers every non-container parent, a parent of another repository
     (its own repository closes it), one still
@@ -45,7 +46,7 @@ def parent_closable_number(
     if parent is None or not parent.sits_in(client.repository.path):
         return None
     children = forge.item_relations(client, parent.reference.number).children
-    closable = workboard.closable_container_number(parent, children, storage)
+    closable = next_actions.closable_container_number(parent, children, storage)
     if closable is None:
         return None
     parent_is_open = client.item_reference(closable).state is forge.ItemState.OPEN
