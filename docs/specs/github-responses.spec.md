@@ -4,7 +4,7 @@ Every aco command that reads GitHub's REST API through `gh api` keeps the answer
 primary rate limit, and the kept answer stands in for the body it did not send. The store has no command and no setting, and it changes no command's output or exit status, nor its `requests` count except by the re-read of RESPONSES-14.
 `<cache>` is aco's cache directory, `$XDG_CACHE_HOME/aco` when that is absolute, else `~/.cache/aco`; the store is `<cache>/github`, and deleting it changes no result. The store is the one state aco keeps across
 processes besides its claims and the call record (`docs/specs/github-calls.spec.md`). It holds the text of private issues, so it is as private as the user's home directory.
-Limits: each read is still one round trip; a listing whose last page is full costs one more call on every walk for as long as that page is the last one; a closure re-reads the later pages of a newest-first closed walk once; GitHub's secondary limits are
+Limits: each read is still one round trip; a listing whose last page is full costs one more call on every walk for as long as that page is the last one; a change to a closed row already listed re-reads only its page; a closed item that enters or leaves the listing (touched again after last updating before the oldest open issue's creation, or reopened) re-reads its page and every later page once; a move of the floor (the oldest open issue closes) re-reads the whole listing once; GitHub's secondary limits are
 unmeasured.
 
 ## Behavior table
@@ -43,6 +43,8 @@ Decided by the head.
   - The next walk then follows the page's `Link` after a 304.
   - The walk takes the re-read as the page.
 - RESPONSES-15: A listing page whose path names no `per_page` fails loud, and the filter of every listing yields exactly one value per row.
+- RESPONSES-18: The closed listing asks for the oldest created first, so a closure re-reads once only the page holding the closed issue and the pages after it; each earlier page answers 304.
+- RESPONSES-19: The twin search's closed listing asks from the start of its cutoff's UTC day and keeps only issues closed within its window (CUT-29), so its reads on one day share their answers.
 
 ## Never
 

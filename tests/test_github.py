@@ -297,13 +297,17 @@ def closed_issue_row(
 
 
 def test_github_adapter_lists_only_issues_closed_since_the_cutoff() -> None:
-    """The twin search's closed half: GitHub's `since` filters by the
+    """Spec: RESPONSES-19.
+
+    The twin search's closed half: GitHub's `since` filters by the
     last update, so an issue closed before the cutoff but touched after it
-    is dropped here, and a pull request never counts as an issue."""
+    is dropped here, and a pull request never counts as an issue. The listing asks from the
+    cutoff's UTC day start, and a row closed between that start and the cutoff is dropped.
+    """
     observed: list[list[str]] = []
     rows = (
         closed_issue_row(7, "2026-09-20T10:00:00Z"),
-        closed_issue_row(8, "2026-08-01T10:00:00Z"),
+        closed_issue_row(8, "2026-08-27T05:00:00Z"),
         closed_issue_row(9, "2026-09-21T10:00:00Z", is_pull_request=True),
     )
 
@@ -320,7 +324,8 @@ def test_github_adapter_lists_only_issues_closed_since_the_cutoff() -> None:
     assert observed == [
         [
             "api",
-            f"repos/{REPOSITORY}/issues?state=closed&since=2026-08-27T10:00:00Z&per_page=100",
+            f"repos/{REPOSITORY}/issues?state=closed&sort=created&direction=asc"
+            "&since=2026-08-27T00:00:00Z&per_page=100",
             "-i",
             "--jq",
             '.[] | {number,title,closedAt:.closed_at,isPullRequest:has("pull_request")}',

@@ -144,6 +144,7 @@ def projected_board(
     children: Mapping[int, forge_records.ChildList] = MappingProxyType({}),
     dependencies: Mapping[int, tuple[forge_records.IssueDependency, ...]] = MappingProxyType({}),
     open_pull_requests_supported: bool = True,
+    reopened_at: Mapping[int, datetime | None] = MappingProxyType({}),
 ) -> workboard.Board:
     """`workboard.build_board` for scenarios that do not turn on which repository is projected."""
     observed_at = now or datetime(2026, 8, 21, tzinfo=UTC)
@@ -163,6 +164,7 @@ def projected_board(
             dependencies=dependencies,
             claim_ages={claim.claim_id: observed_at for claim in claims},
             open_pull_requests_supported=open_pull_requests_supported,
+            reopened_at=reopened_at,
         )
     )
 

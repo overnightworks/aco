@@ -84,4 +84,4 @@ $ aco board --json
 
 The record gains two lines with `url_template` `repos/{}/issues?per_page={}&state={}`: the first is `not_modified` with `"uncached":false`, the second `answered` with `"uncached":true`.
 
-The closed listing `repos/example/agent-coordination/issues?state=closed&since=2026-12-02T09:00:00Z&per_page=100` reads as `repos/{}/issues?per_page={}&since={}&state={}`.
+The closed listing `repos/example/agent-coordination/issues?state=closed&sort=created&direction=asc&since=2026-12-02T09:00:00Z&per_page=100` reads as `repos/{}/issues?direction={}&per_page={}&since={}&sort={}&state={}`.

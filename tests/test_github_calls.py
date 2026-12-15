@@ -170,9 +170,11 @@ def shaped(repository_path: str, *options: str) -> list[str]:
     ("command", "method", "url_template"),
     [
         pytest.param(
-            shaped("issues?state=closed&since=2026-12-02T09:00:00Z&per_page=100"),
+            shaped(
+                "issues?state=closed&sort=created&direction=asc&since=2026-12-02T09:00:00Z&per_page=100"
+            ),
             "GET",
-            "repos/{}/issues?per_page={}&since={}&state={}",
+            "repos/{}/issues?direction={}&per_page={}&since={}&sort={}&state={}",
             id="closed-listing-keeps-only-parameter-names",
         ),
         pytest.param(
