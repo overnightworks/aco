@@ -19,6 +19,7 @@ from . import (
     forge_records,
     items,
     landing_grammar,
+    next_actions,
     policy,
     protocol,
     report,
@@ -232,7 +233,7 @@ def _out_of_order_check(
     out_of_order_reason: str | None,
     storage: body.Storage,
 ) -> _SliceCheck | None:
-    highest = workboard.highest_scored_actionable(projected)
+    highest = next_actions.highest_scored_actionable(projected)
     if highest is None or issue is None:
         return None
     claimed_item = next((item for item in projected.items if item.number == issue), None)

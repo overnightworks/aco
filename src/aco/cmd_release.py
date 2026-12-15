@@ -22,6 +22,7 @@ from . import (
     landed_worktree,
     landing_grammar,
     lane_record_file,
+    next_actions,
     protocol,
     release_record,
     report,
@@ -123,21 +124,21 @@ def _release_landing(
         history=board_read.ClaimHistory(ages=board_read.claim_ages(context.toplevel, new_state)),
         landing=board_read.LandingReads(relations, trunk_ref),
     )
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
     parent_closable = (
         None
         if landed is None
         else board_read.parent_closable_number(client, landed.number, storage)
     )
     return _ReleaseLanding(
-        freed, None if action is None else workboard.next_action_item(action), parent_closable
+        freed, None if action is None else next_actions.next_action_item(action), parent_closable
     )
 
 
 def _release_next_line(item: workboard.BoardItem | None, storage: body.Storage) -> str:
     if item is None:
         return "next: none"
-    return f"next: {workboard.item_headline(item, storage)}"
+    return f"next: {next_actions.item_headline(item, storage)}"
 
 
 def _release_outcome(merged: int | None, abandoned: str | None) -> protocol.ReleaseOutcome:

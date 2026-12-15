@@ -122,6 +122,7 @@ from aco import (
     items,
     landing_grammar,
     lineage_stamp,
+    next_actions,
     process,
     protocol,
     report,
@@ -833,7 +834,7 @@ _SCOPE_UNKNOWN_NOTE_LINE = "scope unknown\n"
 _PARALLEL_UNKNOWN_TAIL = "parallel: unknown (first action names no scope)\nclose: none\n"
 _UNKNOWN_SCOPE_NEXT_TAIL = _SCOPE_UNKNOWN_NOTE_LINE + _PARALLEL_UNKNOWN_TAIL
 # The same tail once there is no first action to found a parallel set on at
-# all (`workboard.parallel_set` returns an empty, *not* first-scope-unknown, set).
+# all (`next_actions.parallel_set` returns an empty, *not* first-scope-unknown, set).
 _NO_ACTION_NEXT_TAIL = "parallel: none\nscope unknown: none\nclose: none\n"
 _UNKNOWN_SCOPE_PARALLEL_JSON: dict[str, object] = {
     "first_scope_unknown": True,
@@ -4302,8 +4303,8 @@ def test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_contain
     since only one container's
     printed command is ever checked per poll. This walks every container a
     real, multi-container board carries, deriving each one's own printed
-    `cut` command through the public `workboard.next_action` path -- each container
-    alone on its own board, so it is necessarily the one `workboard.next_action`
+    `cut` command through the public `next_actions.next_action` path -- each container
+    alone on its own board, so it is necessarily the one `next_actions.next_action`
     names -- and proves every one of them is a command `cut` itself accepts
     on a fresh fake, not only the board's own top-ranked pick."""
     top_ranked = Issue(
@@ -4334,8 +4335,8 @@ def test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_contain
     projected = projected_board(
         containers, (), (), (), board_config.BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
-    top_action = workboard.next_action(projected)
-    assert isinstance(top_action, workboard.CutSliceAction)
+    top_action = next_actions.next_action(projected)
+    assert isinstance(top_action, next_actions.CutSliceAction)
     assert top_action.container.number == 130
 
     for item in projected.items:
@@ -5355,7 +5356,7 @@ def test_next_caps_the_parallel_text_list_at_three_and_counts_the_rest(
 def test_next_notes_a_cut_proposals_row_scope_overlap_with_the_first_action(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A cut proposal's own uncut-row scope is what `workboard.parallel_set` checks
+    """A cut proposal's own uncut-row scope is what `next_actions.parallel_set` checks
     for overlaps -- exactly like a work item's top-level scope, never a second
     rule. `#82`'s row repeats `#80`'s own path and is still placed, with a note
     naming `#80`; the scopeless-row collapse into `parallel: unknown` is
@@ -5504,8 +5505,8 @@ _RECOVERY_SHARED_SCOPE = "b"
 def test_next_parallel_set_never_lets_a_recovery_item_occupy_or_candidate(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """A landed-but-open item is `workboard.zero_cost_closes`'
-    own domain, never `workboard.parallel_set`'s. `landed_but_open` (#71) and
+    """A landed-but-open item is `next_actions.zero_cost_closes`'
+    own domain, never `next_actions.parallel_set`'s. `landed_but_open` (#71) and
     `free_item` (#72) name the same scope, and board order visits #71
     first -- the walk must not occupy that scope for #71 and silently
     drop #72 as "overlapping", since #71 is never real work in
@@ -8281,7 +8282,7 @@ def _released_last_child_client(
     `WORK_ITEM_ISSUE` is `PARENT_OF_WORK_ITEM`'s only child when
     `sibling_open` is `False` -- its own close leaves the parent with no
     open children and no uncut `[[slice]]` row, exactly `next`'s own
-    `workboard.CloseContainerAction` branch -- or one still-open sibling when `True`,
+    `next_actions.CloseContainerAction` branch -- or one still-open sibling when `True`,
     the parent hint's own negative case. `parent_closed` (G2 review) covers
     the third negative case: the parent itself already closed (by some
     other landing) before this release even runs -- a childless, uncut

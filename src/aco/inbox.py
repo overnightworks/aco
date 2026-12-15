@@ -34,6 +34,7 @@ from . import (
     item_wait,
     lane_measure,
     lane_record,
+    next_actions,
     progress,
     protocol,
     recurring_audit,
@@ -524,7 +525,9 @@ def startable_payload(
     cut_containers = {
         action.container.number
         for item in board.items
-        if isinstance(action := workboard.container_next_action(item), workboard.CutSliceAction)
+        if isinstance(
+            action := next_actions.container_next_action(item), next_actions.CutSliceAction
+        )
     }
     callers = {
         item.number: None if item.caller is None else item.caller.kind for item in board.items

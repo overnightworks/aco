@@ -76,6 +76,7 @@ from aco import (
     forge,
     forge_records,
     items,
+    next_actions,
     process,
     protocol,
     rulings,
@@ -1073,8 +1074,8 @@ class TestStateRefBoardMethods:
 
         projected = _projected(adapter, storage=Storage.STATE_REF)
 
-        assert workboard.ideas(projected) == (CHILD_A_NUMBER,)
-        assert workboard.next_action(projected) is None
+        assert next_actions.ideas(projected) == (CHILD_A_NUMBER,)
+        assert next_actions.next_action(projected) is None
 
 
 class TestStateRefBoardAgainstARealStateTree:
@@ -1217,7 +1218,7 @@ def _rulings_lines(client: forge.BoardSource, *, storage: Storage) -> tuple[str,
 
 _EXPECTED_BOARD = _projected(_github_fake(), storage=Storage.GITHUB)
 EXPECTED_BOARD_PAYLOAD = board_payload(_EXPECTED_BOARD)
-EXPECTED_NEXT_ACTION = workboard.next_action(_EXPECTED_BOARD)
+EXPECTED_NEXT_ACTION = next_actions.next_action(_EXPECTED_BOARD)
 EXPECTED_RULINGS_LINES = _rulings_lines(_github_fake(), storage=Storage.GITHUB)
 # `rulings`' header line names the item `aco-xxxxxx` under state-ref and `#n`
 # under github: the same scenario re-rendered, never a second expectation.
@@ -1296,7 +1297,7 @@ class TestTwoAdapterParity:
         built = _projected(client, storage=storage)
 
         assert board_payload(built) == EXPECTED_BOARD_PAYLOAD_BY_STORAGE[storage]
-        assert workboard.next_action(built) == EXPECTED_NEXT_ACTION
+        assert next_actions.next_action(built) == EXPECTED_NEXT_ACTION
         assert _rulings_lines(client, storage=storage) == EXPECTED_RULINGS_LINES_BY_STORAGE[storage]
 
     @pytest.mark.parametrize(
