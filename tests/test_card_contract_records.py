@@ -3,10 +3,10 @@
 from collections.abc import Callable, MutableMapping
 from dataclasses import FrozenInstanceError
 from datetime import date
-from typing import Any, cast
+from typing import cast
 
 import pytest
-from option_cards import GOLDEN_CARD_HASH, ask_card, option_changed
+from option_cards import GOLDEN_CARD_HASH, arguments_json, ask_card, option_changed
 
 from aco.card_contract import AskAnswer, AskArguments, CardContractError
 
@@ -15,27 +15,10 @@ ASKED_ON_SENTENCE = "asked_on must be a date written YYYY-MM-DD"
 REPOSITORY_SENTENCE = (
     "repository must be owner/name within GitHub's limits (owner 39, name 100 characters)"
 )
-HASH_SENTENCE = "card_hash must be sha256: followed by 64 lowercase hex digits"
-
-
-def arguments_json(**changes: object) -> dict[str, object]:
-    """The arguments of one valid `ask`, `changes` applied."""
-    return {
-        "repository": "owner/a",
-        "item": 7,
-        "asked_by": "head",
-        "asked_on": "2026-12-01",
-        "card": ask_card(),
-        **changes,
-    }
 
 
 def without(record: dict[str, object], key: str) -> dict[str, object]:
     return {name: value for name, value in record.items() if name != key}
-
-
-def answer_json(**changes: object) -> dict[str, object]:
-    return {"card_hash": GOLDEN_CARD_HASH, "written": True, **changes}
 
 
 def refused(read: Callable[[object], object], value: object) -> tuple[str, ...]:
@@ -200,84 +183,25 @@ def test_the_card_read_shares_nothing_with_the_value_it_was_read_from() -> None:
     assert dict(arguments.card) == ask_card()
 
 
-def test_the_json_of_arguments_is_a_plain_deep_copy() -> None:
-    """Spec: CARD-13"""
-    arguments = AskArguments.from_json(arguments_json())
-    written = arguments.to_json()
-    card = cast(dict[str, Any], written["card"])
-
-    card["options"][0].clear()
-
-    assert (type(card), written["asked_on"]) == (dict, "2026-12-01")
-    assert dict(arguments.card) == ask_card()
-
-
-def test_arguments_written_as_json_read_back_as_equal_records() -> None:
-    """Spec: CARD-15"""
-    arguments = AskArguments.from_json(arguments_json())
-
-    again = AskArguments.from_json(arguments.to_json())
-
-    assert again == arguments
-
-
 @pytest.mark.parametrize(
     ("record", "field"),
     [
         pytest.param(lambda: AskArguments.from_json(arguments_json()), "item", id="arguments"),
-        pytest.param(lambda: AskAnswer.from_json(answer_json()), "written", id="answer"),
+        pytest.param(
+            lambda: AskAnswer(card_hash=GOLDEN_CARD_HASH, written=True), "written", id="answer"
+        ),
     ],
 )
 def test_a_record_refuses_assigning_a_field(record: Callable[[], object], field: str) -> None:
-    """Spec: CARD-15"""
+    """Spec: CARD-13"""
     read = record()
 
     with pytest.raises(FrozenInstanceError):
         setattr(read, field, None)
 
 
-def test_a_valid_answer_reads_into_its_fields() -> None:
+def test_an_answer_is_written_as_its_hash_and_flag() -> None:
     """Spec: CARD-14"""
-    answer = AskAnswer.from_json(answer_json(written=False))
+    answer = AskAnswer(card_hash=GOLDEN_CARD_HASH, written=True)
 
-    assert (answer.card_hash, answer.written) == (GOLDEN_CARD_HASH, False)
-
-
-@pytest.mark.parametrize(
-    ("value", "defects"),
-    [
-        pytest.param(None, ("ask answer must be an object",), id="null"),
-        pytest.param([answer_json()], ("ask answer must be an object",), id="a-list"),
-        pytest.param(
-            answer_json(omega=1, alpha=2),
-            ("unknown key alpha", "unknown key omega"),
-            id="unknown-keys-sorted",
-        ),
-        pytest.param(without(answer_json(), "card_hash"), ("card_hash is required",), id="no-hash"),
-        pytest.param(without(answer_json(), "written"), ("written is required",), id="no-flag"),
-        pytest.param(answer_json(card_hash="sha256:abc"), (HASH_SENTENCE,), id="hash-too-short"),
-        pytest.param(
-            answer_json(card_hash=GOLDEN_CARD_HASH.upper()), (HASH_SENTENCE,), id="hash-uppercase"
-        ),
-        pytest.param(answer_json(card_hash=7), (HASH_SENTENCE,), id="hash-a-number"),
-        pytest.param(
-            answer_json(written="yes"), ("written must be a boolean",), id="flag-a-string"
-        ),
-        pytest.param(answer_json(written=1), ("written must be a boolean",), id="flag-a-number"),
-    ],
-)
-def test_an_answer_is_refused_for_what_is_not_the_hash_and_the_flag(
-    value: object, defects: tuple[str, ...]
-) -> None:
-    """Spec: CARD-14"""
-    assert refused(AskAnswer.from_json, value) == defects
-
-
-def test_an_answer_written_as_json_reads_back_as_an_equal_record() -> None:
-    """Spec: CARD-15"""
-    answer = AskAnswer.from_json(answer_json())
-
-    again = AskAnswer.from_json(answer.to_json())
-
-    assert again == answer
-    assert answer.to_json() == answer_json()
+    assert answer.to_json() == {"card_hash": GOLDEN_CARD_HASH, "written": True}

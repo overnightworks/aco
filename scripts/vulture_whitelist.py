@@ -58,8 +58,7 @@ same way, from `--via` and from a stored `via`.
 record: `asdict` serializes every dataclass field whether or not any function reads it back
 by name.
 
-`ask_arguments_schema`, `AskArguments` and `AskAnswer` with their `from_json` and `to_json`
-are part of
+`ask_arguments_schema`, `AskArguments.from_json` and `AskAnswer.to_json` are part of
 CARD-01's public surface, `aco.card_contract`, which Board imports from outside this
 package; no code of this package calls them.
 """
@@ -175,7 +174,5 @@ _referenced_only_for_vulture = (
     CallRecord.uncached,
     ask_arguments_schema,
     AskArguments.from_json,
-    AskArguments.to_json,
-    AskAnswer.from_json,
     AskAnswer.to_json,
 )
