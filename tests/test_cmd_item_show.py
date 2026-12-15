@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from board_fixtures import block_body
 from cli_fixtures import run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
@@ -71,7 +72,7 @@ def test_show_names_the_recorded_parent_or_refuses_one_items_lacks(
         ),
     ],
 )
-def test_show_json_carries_the_blocks_now_and_next_or_null(
+def test_show_json_carries_the_blocks_now_and_next(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -94,14 +95,26 @@ def test_show_json_carries_the_blocks_now_and_next_or_null(
 
 
 @pytest.mark.usefixtures("github_world")
-def test_show_json_serves_a_body_without_a_block_with_null_now_and_next(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    "item_body",
+    [
+        pytest.param("Prose without a block.\n", id="a-body-without-a-block"),
+        pytest.param(block_body("version = 1\nnow = "), id="a-block-that-fails-to-parse"),
+    ],
+)
+def test_show_json_serves_the_body_with_null_now_and_next(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], item_body: str
 ) -> None:
     """ITEM-09."""
-    reference = forge.ItemReference(forge.ItemState.OPEN, "Claims", "Prose without a block.\n")
+    reference = forge.ItemReference(forge.ItemState.OPEN, "Claims", item_body)
     serve_forge(monkeypatch, FakeForge(issue_references={7: reference}))
 
     shown = run_cli(["item", "show", "7", "--json"], capsys)
 
     payload = json.loads(shown.stdout)
-    assert (shown.status, payload["now"], payload["next"]) == (0, None, None)
+    assert (shown.status, payload["body"], payload["now"], payload["next"]) == (
+        0,
+        item_body,
+        None,
+        None,
+    )
