@@ -182,6 +182,7 @@ The refusals apply in this order, the first match winning: the parent's own
 defects (LAND-26, LAND-27), then LAND-24 (also when `next` is empty), then LAND-18,
 then LAND-79, LAND-92, LAND-96 and LAND-21, and only then LAND-19.
 
+- LAND-102: The parent is the one the work item's issue answer names, with body and kind from the parent's own issue answer; a work item without a parent asks GitHub for no answer but its own.
 - LAND-21: A last-child landing whose parent holds no uncut `[[slice]]` row and no hold (LAND-92, LAND-96) closes it, else refuses `closes the last open child of parent <ref>; close the parent too`, exit `2`.
 - LAND-23 (retired).
 - LAND-22: The same landing, when the parent still holds an uncut `[[slice]]` row (or LAND-92 or LAND-96 applies), may pass without closing the parent: exit `0`.

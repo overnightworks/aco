@@ -278,12 +278,6 @@ def shaped(repository_path: str, *options: str) -> list[str]:
             id="path-words-dependencies-blocked-by",
         ),
         pytest.param(
-            shaped("issues/7/parent"),
-            "GET",
-            "repos/{}/issues/{}/parent",
-            id="path-word-parent",
-        ),
-        pytest.param(
             shaped("issues/7/labels"),
             "GET",
             "repos/{}/issues/{}/labels",

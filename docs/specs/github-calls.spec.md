@@ -38,7 +38,7 @@ Decided by the head.
 - CALLS-14: The record file is created readable by its owner alone, `0600`, and a state directory it has to create `0700`.
 - CALLS-15: `at` and `started` are UTC, `YYYY-MM-DDTHH:MM:SSZ`: the call's end, the recording's start; `command` is the aco command's name, `pid` the process id.
 - CALLS-16: A line keeps only these words of a path or template.
-  - The path words: `actions`, `blocked_by`, `branches`, `check-runs`, `comments`, `commits`, `contents`, `dependencies`, `events`, `files`, `git`, `graphql`, `heads`, `issues`, `labels`, `merge`, `parent`, `pulls`, `refs`, `repos`, `repositories`, `rules`, `runs`, `search`, `status`, `sub_issues`.
+  - The path words: `actions`, `blocked_by`, `branches`, `check-runs`, `comments`, `commits`, `contents`, `dependencies`, `events`, `files`, `git`, `graphql`, `heads`, `issues`, `labels`, `merge`, `pulls`, `refs`, `repos`, `repositories`, `rules`, `runs`, `search`, `status`, `sub_issues`.
 
 ## Never
 

@@ -282,12 +282,14 @@ class GitHubForge:
             return self._perform(arguments)
         return self._perform(arguments, input_data=input_data)
 
-    def item_reference(self, number: int) -> forge.ItemReference:
+    def _issue_row(self, repository: str, number: int) -> dict[str, object] | None:
+        """The row of the issue or pull request `number` of `repository`, `None` when GitHub has
+        none. The one read of a single issue, so every reader of it shares one stored answer."""
         try:
             raw = self._run(
                 [
                     "api",
-                    f"repos/{self.repository}/issues/{number}",
+                    f"repos/{repository}/issues/{number}",
                     "--jq",
                     # The issues endpoint answers for a pull request too; `pull_request` marks it.
                     "{state,title,body,author_association,labels:[.labels[].name],kind:.type.name,"
@@ -295,11 +297,14 @@ class GitHubForge:
                 ]
             )
         except forge.ForgeNotFoundError:
+            return None
+        return github_issue_payload.issue_row(github_paging.json_values(raw, "issue reference"))
+
+    def item_reference(self, number: int) -> forge.ItemReference:
+        row = self._issue_row(self.repository.path, number)
+        if row is None:
             return forge.ItemReference(forge.ItemState.MISSING)
-        values = github_paging.json_values(raw, "issue reference")
-        if len(values) != 1:
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed issue reference")
-        return github_issue_payload.item_reference(values[0])
+        return github_issue_payload.item_reference(row)
 
     def _graphql(
         self, query: str, variables: Mapping[str, str], jq: str, description: str
@@ -703,50 +708,19 @@ class GitHubForge:
                 return
             raise
 
-    def _parent_reference(self, value: dict[str, object]) -> forge_records.IssueReference:
-        number = value.get("number")
-        repository_url = value.get("repository")
-        repository = (
-            repository_url.rpartition("/repos/")[2] if isinstance(repository_url, str) else None
-        )
-        if (
-            isinstance(number, bool)
-            or not isinstance(number, int)
-            or number < 1
-            or repository is None
-            or re.fullmatch(REPOSITORY_PATTERN, repository) is None
-        ):
-            raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
-        self._require_current_name(repository)
-        return forge_records.IssueReference(repository, number)
-
     def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
-        """The issue GitHub records as `number`'s parent, or None when it has none."""
-        try:
-            raw = self._run(
-                [
-                    "api",
-                    f"repos/{self.repository}/issues/{number}/parent",
-                    "--jq",
-                    '{number,repository:.repository_url,body:(.body // ""),'
-                    "kind:(.type.name // null)}",
-                ]
-            )
-        except forge.ForgeNotFoundError:
-            # The sub-issue endpoint answers "no parent" with an HTTP 404,
-            # which the nonzero-exit classification reports as
-            # `ForgeNotFoundError` -- that is an answer, not a failure.
+        """The issue the answer for `number` names as its parent, with the body and kind of
+        the parent's own answer; `None` when `number` has no parent."""
+        row = self._issue_row(self.repository.path, number)
+        named = None if row is None else github_issue_payload.parent_reference(row.get("parent"))
+        if named is None:
             return None
-        values = github_paging.json_values(raw, "parent issue")
-        if len(values) != 1 or not isinstance(values[0], dict):
+        self._require_current_name(named.repository)
+        parent_row = self._issue_row(named.repository, named.number)
+        if parent_row is None:
             raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
-        value = values[0]
-        body = value.get("body")
-        kind_raw = value.get("kind")
-        if not isinstance(body, str) or (kind_raw is not None and not isinstance(kind_raw, str)):
-            raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
-        parent = self._parent_reference(value)
-        return forge_records.ParentIssue(parent, body, github_issue_payload.issue_kind(kind_raw))
+        parent = github_issue_payload.item_reference(parent_row)
+        return forge_records.ParentIssue(named, parent.body or "", parent.kind)
 
     def default_branch(self) -> str:
         branch = self._run(["api", f"repos/{self.repository}", "--jq", ".default_branch"])
