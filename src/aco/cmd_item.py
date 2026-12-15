@@ -450,8 +450,9 @@ def _cmd_item_show(parsed: argparse.Namespace, context: RunContext) -> int:
         )
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
-    body = reference.body or ""
+    stored_body = reference.body or ""
     if as_json:
+        contract = body.parse_body(stored_body, storage=context.config.storage).contract
         report.emit_json(
             True,
             ItemReason.SHOWN,
@@ -460,12 +461,14 @@ def _cmd_item_show(parsed: argparse.Namespace, context: RunContext) -> int:
             state=_item_state_text(reference.state),
             parent=_item_parent_id(reference.parent),
             origin=reference.origin,
-            body=body,
-            body_hash=decide.body_hash(body),
+            body=stored_body,
+            body_hash=decide.body_hash(stored_body),
+            now=contract.now,
+            next=contract.next,
         )
         return 0
     terminal.say(_item_header(number, reference))
-    terminal.say(protocol.terminal_block(body), end="")
+    terminal.say(protocol.terminal_block(stored_body), end="")
     return 0
 
 

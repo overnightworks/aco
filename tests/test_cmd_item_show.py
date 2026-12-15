@@ -1,6 +1,7 @@
 """`aco item show` under `storage = "state-ref"`: the parent in its header
 (docs/specs/item.spec.md)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -54,3 +55,42 @@ def test_show_names_the_recorded_parent_or_refuses_one_items_lacks(
     assert (shown.status, shown.stderr, header) == (
         (0, "", [f"parent {PARENT_ID}"]) if refusal is None else (2, refusal, [])
     )
+
+
+@pytest.mark.parametrize(
+    ("block_toml", "now", "next_step"),
+    [
+        pytest.param(
+            'version = 1\nnow = \'Literal.\'\nnext = """\nFirst\nSecond\n"""\ndone_when = \'x\'\n',
+            "Literal.",
+            "First\nSecond",
+            id="a-literal-and-a-multi-line-string",
+        ),
+        pytest.param(
+            "version = 1\nnow = 'Literal.'\nunknown_key = 1\n",
+            None,
+            None,
+            id="a-block-that-does-not-parse",
+        ),
+    ],
+)
+def test_show_json_carries_the_blocks_now_and_next_or_null(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    bare_remote: Path,
+    worktree: Path,
+    block_toml: str,
+    now: str | None,
+    next_step: str | None,
+) -> None:
+    """ITEM-09."""
+    files = {
+        f"{CHILD_ID}.md": state_ref_body("Prose.", block_toml=block_toml, parent=None).encode()
+    }
+    seed_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, files)
+
+    shown = run_cli(["item", "show", CHILD_ID, "--json"], capsys)
+
+    payload = json.loads(shown.stdout)
+    assert (shown.status, payload["now"], payload["next"]) == (0, now, next_step)
