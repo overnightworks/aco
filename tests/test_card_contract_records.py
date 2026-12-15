@@ -193,7 +193,6 @@ def test_the_card_read_shares_nothing_with_the_value_it_was_read_from() -> None:
     ],
 )
 def test_a_record_refuses_assigning_a_field(record: Callable[[], object], field: str) -> None:
-    """Spec: CARD-13"""
     read = record()
 
     with pytest.raises(FrozenInstanceError):
