@@ -1,0 +1,8 @@
+claim_id = "06e1986aef80465fa8ca2d447d6c901b"
+agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
+role = "builder"
+base = "e0496ab0f850565eff7232afb15d4a8031862d41"
+branch = "claude/issue-1195-card-contract-leaves-ahead-of-caller"
+scope = [".aco/ahead-of-caller.toml", "docs/specs/card-contract.spec.md", "scripts/vulture_whitelist.py", "src/aco/card_contract.py", "tests/support/board_forge.py", "tests/test_card_contract.py", "tests/test_card_contract_records.py"]
+opened_commit = "cde0afe7c596a054b3e2109c04614a823d12a23f"
+whole_reason = "One module's exit from the ahead-of-caller list: the entry, the uncalled names with their spec sentences, tests and whitelist lines go together."
