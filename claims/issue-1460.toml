@@ -1,0 +1,8 @@
+claim_id = "f40f8a905315461091f16d02d18c7ec8"
+agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
+role = "builder"
+base = "26b437ef179a9e6efa6363e879d34d1bfc693494"
+branch = "claude/issue-1460-peer-address-edges"
+scope = ["docs/specs/peer.spec.md", "src/aco/checkout.py", "src/aco/cmd_peer.py", "src/aco/peer_session.py", "tests/test_checkout.py", "tests/test_cmd_peer.py", "tests/test_cmd_wait_peer.py", "tests/test_peer_session.py"]
+opened_commit = "91b0f9b7a706ef80b89518e381bb832f37047bd9"
+whole_reason = "Both edges are the peer address's own refusals and share its spec and tests."
