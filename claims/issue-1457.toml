@@ -1,7 +1,0 @@
-claim_id = "511b6ae7d9614ae4949759143776c89d"
-agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
-role = "builder"
-base = "72b920a7aa70601f89ba5dc5e5c266738097fa7c"
-branch = "claude/issue-1457-item-show-now-next"
-scope = ["docs/specs/item.spec.md", "src/aco/cmd_item.py", "tests/test_cmd_item_show.py"]
-opened_commit = "95b8e2296ea1ccd2b3e43146961f52017478c5a2"
