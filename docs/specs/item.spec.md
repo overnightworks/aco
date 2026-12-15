@@ -82,7 +82,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | no flag, and nothing piped or redirected | — | — | ITEM-63 | — |
 | a delivered `blocked_by` the item does not carry, naming no item, a malformed item or the item itself, or one blocker twice | — | — | ITEM-43, ITEM-44 | — |
 | a title or body whose stored bytes the read would refuse | ITEM-52 | — | ITEM-52, BODY-63 | — |
-| `item show`/`edit`/`close --json` | — | ITEM-09 | ITEM-15 | ITEM-16 |
+| `item show`/`edit`/`close --json` | — | ITEM-09, ITEM-101 | ITEM-15 | ITEM-16 |
 | a malformed piped body | ITEM-27 | — | ITEM-25 | — |
 | another item malformed | ITEM-37, ITEM-42 | ITEM-37 | ITEM-53, ITEM-54, PIN-29 | ITEM-53, ITEM-54, PIN-29 |
 | an `items/` entry whose file name names no item | PIN-36 | PIN-35 | PIN-35 | PIN-35 |
@@ -155,10 +155,11 @@ Decided by the head.
 - ITEM-07: `aco item show ITEM` prints one header, `<id> · #<n> · <state> · parent <parent-or-none> · origin <origin-or-none>`, then the stored body as ITEM-56 shows it, exit `0` (see E-ITEM-02).
 - ITEM-56: Text shows the body with each display control but the line feed escaped (NEXT-37): `a\x1b[2J` prints as typed; line breaks, TAB and `Größe` as is; `--json`'s `body` keeps it as stored.
 - ITEM-08: A closed item prints ITEM-07's same header, `state closed`; closing rewrites the body's `[record]` with `state = "closed"`, `closed_at`, and `updated_at`, the rest byte-identical.
-- ITEM-09: `aco item show ITEM --json` prints the envelope, `reason: "shown"`, then `item`, `number`, `state`, `parent`, `origin`, `body`, `body_hash`, `now`, `next` (the block's values with surrounding whitespace stripped); unset `parent`, `origin` and a `now`, `next` the block lacks or cannot parse are `null` (see E-ITEM-02).
+- ITEM-09: `aco item show ITEM --json` prints the envelope, `reason: "shown"`, then `item`, `number`, `state`, `parent`, `origin`, `body`, `body_hash`, `now`, `next` (unset ones `null`) (see E-ITEM-02).
 - ITEM-82: `aco item show ITEM` reads the parent from the answer that carries the body, so a `github` show costs one request; under `state-ref` it reads the record, and a parent `items/` lacks refuses PIN-16.
 - ITEM-11: `aco item show ITEM` under `storage = "github"` reads the forge issue's own body through ITEM-07/ITEM-09's same header and `--json` shape.
 - ITEM-70: `item show --json`'s `body_hash` is `sha256:` and 64 lowercase hex digits over the UTF-8 body it shows, under both storages; the text header is unchanged (see E-ITEM-02).
+- ITEM-101: `item show --json`'s `now` and `next` are the block's values with surrounding whitespace stripped, `null` when the block lacks them or cannot parse.
 
 ## `item edit`
 

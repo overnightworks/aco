@@ -88,7 +88,7 @@ def test_show_json_carries_the_blocks_now_and_next(
     now: str | None,
     next_step: str | None,
 ) -> None:
-    """ITEM-09."""
+    """ITEM-09, ITEM-101."""
     files = {
         f"{CHILD_ID}.md": state_ref_body("Prose.", block_toml=block_toml, parent=None).encode()
     }
@@ -111,7 +111,7 @@ def test_show_json_carries_the_blocks_now_and_next(
 def test_show_json_serves_the_body_with_null_now_and_next(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], item_body: str
 ) -> None:
-    """ITEM-09."""
+    """ITEM-09, ITEM-101."""
     reference = forge.ItemReference(forge.ItemState.OPEN, "Claims", item_body)
     serve_forge(monkeypatch, FakeForge(issue_references={7: reference}))
 
