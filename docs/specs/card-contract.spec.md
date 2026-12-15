@@ -1,17 +1,17 @@
 # The card contract
 
-`aco.card_contract` is aco's one public library surface besides `__version__`: what a second reader needs to check a card asked at the centre, to name it and to read the `ask` arguments and answer from JSON. The card is the open option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99), whose keys, rules, defects and hash stay that spec's; stdio `ask` is `docs/specs/mcp.spec.md`'s, which lists its schema from the one below (MCP-131). The contract reads no clock, file, network or environment and never writes.
+`aco.card_contract` is aco's one public library surface besides `__version__`: what a second reader needs to check a card asked at the centre, to name it and to read the `ask` arguments from JSON and write its answer. The card is the open option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99), whose keys, rules, defects and hash stay that spec's; stdio `ask` is `docs/specs/mcp.spec.md`'s, which lists its schema from the one below (MCP-131). The contract reads no clock, file, network or environment and never writes.
 
 ## Behavior table
 
-| state \ trigger | `card_schema` or `ask_arguments_schema` | `card_defects` | `card_hash` | `AskArguments` or `AskAnswer` read from JSON | import |
+| state \ trigger | `card_schema` or `ask_arguments_schema` | `card_defects` | `card_hash` | `AskArguments` read or `AskAnswer` written as JSON | import |
 |---|---|---|---|---|---|
 | a valid card | CARD-02 | CARD-03 | CARD-07 | CARD-12, CARD-13 | — |
 | a card value the grammar refuses | — | CARD-03, CARD-04 | CARD-08 | CARD-12 | — |
 | a card string with a NUL character | — | CARD-23 | CARD-08 | CARD-12 | — |
 | a card that is no object, or with an unknown or state key | — | CARD-05, CARD-06 | CARD-08 | CARD-12 | — |
 | arguments that fit or do not | CARD-18, CARD-19, CARD-20 | — | — | CARD-09, CARD-10, CARD-11, CARD-12, CARD-13, CARD-21, CARD-22, CARD-23, CARD-25 | — |
-| an answer | — | — | — | CARD-14, CARD-15 | — |
+| an answer | — | — | — | CARD-14 | — |
 | the module is imported | — | — | — | — | CARD-01, CARD-16, CARD-17, CARD-24 |
 
 ## The card
@@ -44,9 +44,9 @@ Decided by the head.
 - CARD-20: The schema states what it can of CARD-10/11: `repository` a string, `item` an integer from 1 to 2147483647, `asked_by` an unpadded line of 1 to 512 characters, `asked_on` an anchored `YYYY-MM-DD`.
 - CARD-21: `AskArguments.from_json` judges what the schema cannot state: a date that exists, what characters a line holds, an item written `1.0`, and a line break after a date or an `asked_by`.
 - CARD-12: A refused read raises `CardContractError` naming every defect: unknown keys, then `repository`, `item`, `asked_by`, `asked_on` and `card` in that order; nothing is returned.
-- CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level; writing them as JSON gives a deep copy.
-- CARD-14: The answer is `card_hash` and `written`, true when the card was new; reading it refuses an unknown key, a `card_hash` that is no content hash and a `written` that is no boolean.
-- CARD-15: Arguments and an answer written as JSON read back as equal records.
+- CARD-13: Arguments that read carry a deep copy of `card` as sent, every key kept, read-only at its top level.
+- CARD-14: The answer is `card_hash` and `written`, true when the card was new; written as JSON it is exactly those two keys.
+- CARD-15 (retired).
 
 ## The import
 

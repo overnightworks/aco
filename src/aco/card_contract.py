@@ -1,6 +1,6 @@
 """The public contract of a card asked at the centre (`docs/specs/card-contract.spec.md`): the
-card's JSON schema, its defects outside an item body, its `card_hash`, and the records of
-the `ask` arguments and answer, read strictly from decoded JSON. The card grammar stays
+card's JSON schema, its defects outside an item body, its `card_hash`, the `ask`
+arguments read strictly from decoded JSON, and the answer record. The card grammar stays
 the one owner of the card's keys, rules, defects and hash; this module owns only the wire.
 Pure: it imports only the standard library, the grammar and the pure modules it imports,
 so a library host that imports it loads no forge, store or command code.
@@ -38,7 +38,6 @@ _UNPADDED_LINE_PATTERN = r"^[^\t\n\r ](?:[^\t\n\r]*[^\t\n\r ])?$"
 _DAY_SCHEMA_PATTERN = "^" + DAY_PATTERN.pattern.replace(r"\d", "[0-9]") + "$"
 _CARD_NOT_AN_OBJECT = "card must be an object"
 _ARGUMENTS_NOT_AN_OBJECT = "ask arguments must be an object"
-_ANSWER_NOT_AN_OBJECT = "ask answer must be an object"
 
 type _Check = Callable[[object], tuple[str, ...]]
 
@@ -234,14 +233,6 @@ def _asked_on_defects(value: object) -> tuple[str, ...]:
     return _reasoned(grammar.ASKED_ON, reason)
 
 
-def _hash_defects(value: object) -> tuple[str, ...]:
-    return _reasoned("card_hash", grammar.content_hash_defect(value))
-
-
-def _written_defects(value: object) -> tuple[str, ...]:
-    return () if isinstance(value, bool) else ("written must be a boolean",)
-
-
 def _record_defects(
     value: object, not_an_object: str, checks: Mapping[str, _Check]
 ) -> tuple[str, ...]:
@@ -274,10 +265,6 @@ _ARGUMENT_CHECKS: Mapping[str, _Check] = {
     grammar.ASKED_ON: _asked_on_defects,
     _CARD: card_defects,
 }
-_ANSWER_CHECKS: Mapping[str, _Check] = {
-    "card_hash": _hash_defects,
-    "written": _written_defects,
-}
 
 
 @dataclass(frozen=True)
@@ -304,16 +291,6 @@ class AskArguments:
             card=MappingProxyType(copy.deepcopy(dict(card))),
         )
 
-    def to_json(self) -> dict[str, object]:
-        """The arguments as JSON-ready values, sharing nothing with this record."""
-        return {
-            "repository": self.repository,
-            "item": self.item,
-            ASKED_BY: self.asked_by,
-            grammar.ASKED_ON: self.asked_on.isoformat(),
-            _CARD: copy.deepcopy(dict(self.card)),
-        }
-
 
 @dataclass(frozen=True)
 class AskAnswer:
@@ -322,12 +299,6 @@ class AskAnswer:
 
     card_hash: str
     written: bool
-
-    @classmethod
-    def from_json(cls, value: object) -> AskAnswer:
-        """The answer one decoded JSON value holds; a refusal names every defect."""
-        read = _read(value, _ANSWER_NOT_AN_OBJECT, _ANSWER_CHECKS)
-        return cls(card_hash=cast(str, read["card_hash"]), written=cast(bool, read["written"]))
 
     def to_json(self) -> dict[str, object]:
         return {"card_hash": self.card_hash, "written": self.written}

@@ -14,6 +14,7 @@ from option_cards import (
     GOLDEN_CARD_HASH,
     RECORDED_CARD_HASH,
     RECORDING_DIGEST,
+    arguments_json,
     ask_card,
     asked_form,
     card_body,
@@ -108,7 +109,7 @@ def valid_arguments() -> AskArguments:
 
 def test_the_ask_arguments_schema_requires_the_keys_the_arguments_read_and_no_others() -> None:
     """Spec: CARD-18"""
-    arguments = valid_arguments().to_json()
+    arguments = arguments_json()
 
     schema = cast(dict[str, Any], card_contract.ask_arguments_schema())
 
@@ -177,7 +178,7 @@ def test_the_ask_arguments_schema_refuses_the_scalars_the_arguments_refuse(
     key: str, value: object
 ) -> None:
     """Spec: CARD-20"""
-    wrong = {**valid_arguments().to_json(), key: value}
+    wrong = {**arguments_json(), key: value}
 
     with pytest.raises(CardContractError):
         AskArguments.from_json(wrong)
@@ -186,7 +187,7 @@ def test_the_ask_arguments_schema_refuses_the_scalars_the_arguments_refuse(
 
 def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> None:
     """Spec: CARD-20"""
-    arguments = valid_arguments().to_json()
+    arguments = arguments_json()
 
     assert {
         key: schema_fits(scalar_schema(key), arguments[key])
@@ -201,7 +202,7 @@ def test_the_ask_arguments_schema_fits_the_scalars_the_arguments_accept() -> Non
 )
 def test_the_issue_number_bounds_are_accepted_and_fit_the_ask_arguments_schema(item: int) -> None:
     """Spec: CARD-20"""
-    arguments = {**valid_arguments().to_json(), "item": item}
+    arguments = {**arguments_json(), "item": item}
 
     assert AskArguments.from_json(arguments).item == item
     assert schema_fits(scalar_schema("item"), item) is True
@@ -219,7 +220,7 @@ def test_the_arguments_refuse_what_the_ask_arguments_schema_cannot_state(
     key: str, value: object
 ) -> None:
     """Spec: CARD-21"""
-    arguments = {**valid_arguments().to_json(), key: value}
+    arguments = {**arguments_json(), key: value}
 
     assert schema_fits(scalar_schema(key), value) is True
     with pytest.raises(CardContractError):
@@ -237,7 +238,7 @@ def test_the_arguments_refuse_the_trailing_line_break_that_pythons_dollar_lets_t
     key: str, value: str
 ) -> None:
     """Spec: CARD-21"""
-    arguments = {**valid_arguments().to_json(), key: value}
+    arguments = {**arguments_json(), key: value}
 
     assert re.search(scalar_schema(key)["pattern"], value) is not None
     with pytest.raises(CardContractError):

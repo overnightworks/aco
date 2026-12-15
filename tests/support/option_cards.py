@@ -258,6 +258,18 @@ def ask_card(**changes: object) -> dict[str, object]:
     return asked_form(card(), **changes)
 
 
+def arguments_json(**changes: object) -> dict[str, object]:
+    """The arguments of one valid `ask`, `changes` applied."""
+    return {
+        "repository": "owner/a",
+        "item": 7,
+        "asked_by": "head",
+        "asked_on": "2026-12-01",
+        "card": ask_card(),
+        **changes,
+    }
+
+
 def open_options() -> list[dict[str, object]]:
     """The options of the open card, as an `ask` caller passes them."""
     return cast(list[dict[str, object]], ask_card()["options"])
