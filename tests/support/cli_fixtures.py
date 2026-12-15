@@ -26,7 +26,7 @@ from aco import (
     checkout,
     cli,
     cmd_brief,
-    cmd_cut,
+    cmd_item_common,
     cmd_reset,
     cmd_status,
     forge,
@@ -53,7 +53,7 @@ class FixedDateTime(datetime):
 
 def freeze_cli_now(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pin CLI dates without installing a global autouse fixture."""
-    for owner in (board_read, cmd_reset, cmd_status, cmd_brief, cmd_cut):
+    for owner in (board_read, cmd_reset, cmd_status, cmd_brief, cmd_item_common):
         monkeypatch.setattr(owner, "datetime", FixedDateTime)
     real_run_context = session.run_context
 

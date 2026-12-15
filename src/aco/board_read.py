@@ -226,7 +226,7 @@ def _board_relations(
     landing: LandingReads | None,
 ) -> Future[BoardRelations]:
     """The relations of `issues`: the read on `pool`, or the ones a merged release already
-    read for this candidate set (`cmd_release._release_landing`)."""
+    read for this candidate set (`claim_release._release_landing`)."""
     if landing is None:
         return pool.submit(fetch_relations, client, issues)
     held = landing.relations

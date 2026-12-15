@@ -7,7 +7,6 @@ from . import (
     board_read,
     body,
     claim_names,
-    cmd_cut,
     cmd_item_edit,
     decide,
     forge,
@@ -25,9 +24,13 @@ from .cmd_item_common import (
     PartialWriteError,
     body_shape_defects,
     label_as_an_attempt,
+    numbered_titles,
+    open_container,
     refuse_an_unreadable_relative,
     refuse_item_body_invalid,
     refuse_partial_write,
+    refuse_possible_twin,
+    requested_body_scope,
     state_ref_board,
 )
 from .session import RunContext
@@ -57,7 +60,7 @@ def _cmd_item_new(parsed: argparse.Namespace, context: RunContext) -> int:
     """`aco item new`: one fresh item under
     either storage pin, each through its own adapter's write
     (`_item_new_on_github`, `_item_new_on_state_ref`), both behind the same
-    twin search `cut` runs (`cmd_cut.refuse_possible_twin`). Every refusal but a
+    twin search `cut` runs (`refuse_possible_twin`). Every refusal but a
     malformed piped body or a partial GitHub write reports through the
     shared envelope as `precondition_failed`."""
     as_json = parsed.json
@@ -92,7 +95,7 @@ def _read_item_new_input() -> str:
 def _item_new_block_fields(parsed: argparse.Namespace) -> dict[str, object]:
     """Every block field `item new`'s own flags name, keyed as the block
     writes it -- only the flags given."""
-    scope = cmd_cut.requested_body_scope(parsed.scope)
+    scope = requested_body_scope(parsed.scope)
     requested: dict[str, object | None] = {
         **{key: getattr(parsed, key) for key, _meaning in ITEM_NEW_PROJECTION_FLAGS},
         "scope": None if scope is None else list(scope),
@@ -154,13 +157,13 @@ def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
     parent = (
         None
         if parsed.parent is None
-        else cmd_cut.open_container(open_issues, parsed.parent, storage, _ITEM_PARENT_KINDS)
+        else open_container(open_issues, parsed.parent, storage, _ITEM_PARENT_KINDS)
     )
     if not parsed.not_a_twin:
-        cmd_cut.refuse_possible_twin(
+        refuse_possible_twin(
             client,
             parsed.title,
-            cmd_cut.numbered_titles(open_issues),
+            numbered_titles(open_issues),
             parent=parsed.parent,
             storage=storage,
         )
@@ -235,7 +238,7 @@ def _item_new_on_state_ref(parsed: argparse.Namespace, context: RunContext) -> i
     if parent is not None and client.item_reference(parent).state is forge.ItemState.MISSING:
         raise protocol.ClaimUnavailableError(f"{items.item_label(parent, storage)} does not exist")
     if not parsed.not_a_twin:
-        cmd_cut.refuse_possible_twin(
+        refuse_possible_twin(
             client, parsed.title, client.open_item_titles(), parent=parsed.parent, storage=storage
         )
     new_item = client.compose_item(
@@ -344,7 +347,7 @@ def _closable_parent_of_a_closed_item(
 def _item_close_freed(client: forge.ForgeReader, number: int) -> tuple[int, ...]:
     """Every open item `number`'s own close just freed -- the existing
     derivation, reused rather than reinvented, the same base-issues-plus-
-    dependency-fetch wave `cmd_release._release_landing` runs for a merged release, read
+    dependency-fetch wave `claim_release._release_landing` runs for a merged release, read
     fresh off `client`'s own already-closed view so `number` itself never
     appears among its own candidates."""
     issues = client.list_open_board_issues()

@@ -87,7 +87,7 @@ flowchart LR
   that cannot do an operation raises `ForgeUnsupportedError`. GitHub is the only forge adapter; the state-ref item
   store implements the same port. The seam is not exclusive: `cmd_land` depends
   on `GitHubForge` for the whole landing, `cmd_item`, `cmd_item_edit` and
-  `cmd_item_common` on `StateRefBoard` and `cmd_release` on both, so another
+  `cmd_item_common` on `StateRefBoard` and `claim_release` on both, so another
   forge needs its own contract for them before it can attach (the module
   docstring of `forge.py`).
 - The **ruling search** (`forge.RulingSearch`) is a port of its own, because it

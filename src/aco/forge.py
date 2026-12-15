@@ -6,7 +6,7 @@ operation raises `ForgeUnsupportedError`. `RulingSearch` is a port apart from
 them: it searches ruling items across the owners a query names, where they are
 bound to one repository. `BoardProbe` is the other: it tells whether an issue,
 or a repository's newest one, changed since a token. `cmd_land` depends on `GitHubForge`
-directly, `cmd_item` on `StateRefBoard`, and `cmd_release` on both, so a
+directly, `cmd_item` on `StateRefBoard`, and `claim_release` on both, so a
 further forge needs its own contract for them first.
 """
 

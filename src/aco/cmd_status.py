@@ -21,7 +21,6 @@ from . import (
 )
 from .session import (
     LaneSharedReading,
-    LaneSharedUnavailable,
     RunContext,
     trunk_lane_shared_reading,
 )
@@ -148,7 +147,7 @@ def _status(
     if related:
         context = _ClaimReportContext(index, storage, read.held)
         exit_code = _print_related_claims(read.claims, related, context, ages, observed_at)
-        shared = lane_shared_line(read.lane_shared)
+        shared = claim_overlap.lane_shared_line(read.lane_shared)
         if shared is not None:
             terminal.say(shared)
         return exit_code
@@ -217,42 +216,9 @@ def _status_json(
         issue=issue,
         tip=tip,
         claims=claims_payload,
-        **lane_shared_json(read.lane_shared),
+        **claim_overlap.lane_shared_json(read.lane_shared),
     )
     return 2 if reason is _StatusReason.CONFLICT else 0
-
-
-def _lane_shared_unavailable_line(unavailable: LaneSharedUnavailable) -> str:
-    return f"lane-shared: unavailable ({unavailable.defect})"
-
-
-def lane_shared_line(lane_shared: LaneSharedReading) -> str | None:
-    """The one line `status` and `brief` name the repository's lane-shared
-    entries with, so a builder comparing its changes
-    with its claim scope counts them as allowed: an entry naming no path the
-    trunk tracks is marked so, never shown as a grant, and a defective trunk
-    configuration names its defect; `None` when none is
-    configured."""
-    if isinstance(lane_shared, LaneSharedUnavailable):
-        return _lane_shared_unavailable_line(lane_shared)
-    if not lane_shared:
-        return None
-    return "lane-shared: " + ", ".join(
-        entry.path if entry.tracked else f"{entry.path} (names no tracked path)"
-        for entry in lane_shared
-    )
-
-
-def lane_shared_json(lane_shared: LaneSharedReading) -> dict[str, object]:
-    """`lane_shared` and `lane_shared_unavailable`, the `--json` form of
-    `lane_shared_line`: the entries with whether each names a
-    trunk-tracked path, or `null` beside the defect that hides them."""
-    if isinstance(lane_shared, LaneSharedUnavailable):
-        return {"lane_shared": None, "lane_shared_unavailable": lane_shared.defect}
-    return {
-        "lane_shared": [{"path": entry.path, "tracked": entry.tracked} for entry in lane_shared],
-        "lane_shared_unavailable": None,
-    }
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:

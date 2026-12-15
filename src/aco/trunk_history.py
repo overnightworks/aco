@@ -191,7 +191,7 @@ def verify_landing_authority(
     merge_commit: str,
     storage: body.Storage,
 ) -> None:
-    """`cmd_release._verify_merged_release`'s trailer authority check on the fetched
+    """`claim_release._verify_merged_release`'s trailer authority check on the fetched
     trunk's `landings`."""
     if isinstance(identity, protocol.LaneIdentity):
         defect = _trunk_no_item_landing_defect(landings, merge_commit, pull_request)
@@ -272,7 +272,7 @@ def _verify_merge_commit_authority(
 ) -> None:
     """Refuse a github `release --merged <pr>` whose merge commit does not
     authorize closing `number`: `number` is the
-    claim's own issue, resolved before `cmd_release._verify_merged_release` ever calls
+    claim's own issue, resolved before `claim_release._verify_merged_release` ever calls
     this -- never the pull request's own mutable body -- and this merge
     commit trailer is the actual authority, the same `_trunk_landing_defect`
     reads for `storage = state-ref`."""

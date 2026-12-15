@@ -2,10 +2,8 @@
 
 import argparse
 import os
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import cast
@@ -24,31 +22,15 @@ from . import (
     terminal,
 )
 from .body_planned import PLANNED_AT_FIRST_CUT_KEY
-from .cmd_item_common import PartialWriteError, refuse_partial_write
+from .cmd_item_common import (
+    PartialWriteError,
+    numbered_titles,
+    open_container,
+    refuse_partial_write,
+    refuse_possible_twin,
+    requested_body_scope,
+)
 from .session import RunContext
-
-_CONTAINER_KINDS = frozenset({body.ItemKind.CONTAINER})
-
-
-def open_container(
-    open_issues: Iterable[forge_records.Issue],
-    number: int,
-    storage: body.Storage,
-    accepted_kinds: frozenset[body.ItemKind] = _CONTAINER_KINDS,
-) -> forge_records.Issue:
-    """`number`'s open issue when its type is one of `accepted_kinds` --
-    `cut`'s own target and `item new --parent` -- or why it is
-    not."""
-    target = next((issue for issue in open_issues if issue.number == number), None)
-    if target is None:
-        raise protocol.ClaimUnavailableError(
-            f"{items.item_label(number, storage)} is not an open container"
-        )
-    if target.kind not in accepted_kinds:
-        raise protocol.ClaimUnavailableError(
-            f"{items.item_label(number, storage)} is not a container"
-        )
-    return target
 
 
 def _cut_target(
@@ -190,14 +172,6 @@ def _print_cut_result(outcome: _CutOutcome, storage: body.Storage, *, as_json: b
     terminal.say(f"{verb} {container_label}{suffix} -> {items.item_label(outcome.child, storage)}")
 
 
-def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:
-    """A repeated `--scope` flag's canonical value, or `None` when it was
-    never given -- `item new` and `cut` both take an optional
-    `--scope`, so this is the one place either turns the raw flag list into
-    the same canonical form `protocol.valid_scope` produces for `claim`."""
-    return None if raw is None else protocol.valid_scope(raw)
-
-
 # Fixed text naming no child number, so the child is
 # written once, in the same create call that mints its number.
 _CUT_CHILD_NEXT = f"Build this slice; claim it with {advice.advice_command('start')}."
@@ -311,75 +285,6 @@ def _adopt_existing_child(
         f"{items.item_label(closed.number, config.storage)} titled {title!r}; "
         "reopen it or remove the row by hand"
     )
-
-
-# How far back a closed issue still counts for the twin search:
-# a duplicate usually repeats an item closed weeks, not months, ago.
-_TWIN_SEARCH_CLOSED_WINDOW = timedelta(days=30)
-
-
-# Two titles are possible twins when at least this share of their combined
-# distinct casefolded words appears in both.
-_TWIN_TITLE_WORD_OVERLAP = 0.6
-
-
-_TITLE_WORD = re.compile(r"\w+")
-
-
-def _title_words(title: str) -> frozenset[str]:
-    return frozenset(_TITLE_WORD.findall(title.casefold()))
-
-
-def _title_overlap(title: str, other: str) -> float:
-    """The share of both titles' combined distinct words they have in
-    common; an identical title overlaps fully even without a single word,
-    so a re-run is always named as its own earlier run's twin."""
-    if other == title:
-        return 1.0
-    first, second = _title_words(title), _title_words(other)
-    combined = first | second
-    return len(first & second) / len(combined) if combined else 0.0
-
-
-def numbered_titles(issues: Iterable[forge_records.Issue]) -> tuple[tuple[int, str], ...]:
-    return tuple((issue.number, issue.title) for issue in issues)
-
-
-def _possible_twin(title: str, candidates: Iterable[tuple[int, str]]) -> int | None:
-    """The candidate whose title overlaps `title` most, at least
-    `_TWIN_TITLE_WORD_OVERLAP`, the lower number on a tie; `None` when no
-    candidate reaches it."""
-    hits = [
-        (overlap, number)
-        for number, other in candidates
-        if (overlap := _title_overlap(title, other)) >= _TWIN_TITLE_WORD_OVERLAP
-    ]
-    return min(hits, key=lambda hit: (-hit[0], hit[1]))[1] if hits else None
-
-
-def refuse_possible_twin(
-    client: forge.ForgeReader,
-    title: str,
-    open_titles: Iterable[tuple[int, str]],
-    *,
-    parent: int | None,
-    storage: body.Storage,
-) -> None:
-    """The one twin search `item new` and `cut` run before they create an
-    issue: `open_titles` -- every open issue's number and title
-    -- and the titles of every issue closed within `_TWIN_SEARCH_CLOSED_WINDOW`,
-    never the new issue's own `parent`. A hit refuses by number;
-    `--not-a-twin` is the caller's way past it."""
-    since = datetime.now(UTC) - _TWIN_SEARCH_CLOSED_WINDOW
-    candidates = [
-        *open_titles,
-        *((issue.number, issue.title) for issue in client.list_recently_closed_issues(since)),
-    ]
-    twin = _possible_twin(title, (entry for entry in candidates if entry[0] != parent))
-    if twin is not None:
-        raise protocol.ClaimUnavailableError(
-            f"possible twin {items.item_label(twin, storage)}; pass --not-a-twin"
-        )
 
 
 def _cut_link(
