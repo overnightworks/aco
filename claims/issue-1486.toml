@@ -1,0 +1,8 @@
+claim_id = "b38407a1bd254bf7bd52245c23a31f20"
+agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
+role = "builder"
+base = "40d8e1f79e579511c4e5da498c83fbb3c12a6621"
+branch = "claude/issue-1486-rules-below-the-command-row"
+scope = ["docs/ARCHITECTURE.md", "pyproject.toml", "quality/baseline.toml", "src/aco/board_read.py", "src/aco/checkout.py", "src/aco/claim_overlap.py", "src/aco/claim_release.py", "src/aco/cmd_brief.py", "src/aco/cmd_cut.py", "src/aco/cmd_item.py", "src/aco/cmd_item_common.py", "src/aco/cmd_land.py", "src/aco/cmd_release.py", "src/aco/cmd_status.py", "src/aco/forge.py", "src/aco/forge_records.py", "src/aco/landed_worktree.py", "src/aco/trunk_history.py", "tests/support/cli_fixtures.py", "tests/test_cli.py"]
+opened_commit = "279d174726bf11526029dcbed4951e24f822f144"
+whole_reason = "One boundary move: the three edges go together with the Layers contract, and the release step cannot move in halves without temporary public names."
