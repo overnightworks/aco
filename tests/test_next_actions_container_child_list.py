@@ -16,10 +16,11 @@ from board_fixtures import (
 from cli_fixtures import freeze_cli_now, run_cli, track_board_config
 from github_fixtures import FakeForge, assert_github_world, serve_forge
 
-from aco import forge_records, workboard
+from aco import forge_records, next_actions
 from aco.board_config import BoardConfig
 from aco.body import ContractDefect, ItemKind, Storage
-from aco.workboard import CloseContainerAction, ContainerProgress
+from aco.next_actions import CloseContainerAction
+from aco.workboard import ContainerProgress
 
 pytestmark = pytest.mark.imports_adapter
 
@@ -49,7 +50,7 @@ def test_a_summary_still_counting_an_open_child_yields_to_a_list_of_closed_child
     projected = projected_board(
         (container,), (), (), (), BoardConfig(), now=NOW, children={CONTAINER: children}
     )
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
 
     assert _progress_figures(projected.items[0].container) == (2, 2, ())
     assert isinstance(action, CloseContainerAction)
@@ -70,8 +71,8 @@ def test_a_summary_counting_every_child_closed_yields_to_a_list_holding_an_open_
     assert (
         _progress_figures(item.container),
         item.actionable_reason,
-        workboard.zero_cost_closes(projected),
-        isinstance(workboard.next_action(projected), CloseContainerAction),
+        next_actions.zero_cost_closes(projected),
+        isinstance(next_actions.next_action(projected), CloseContainerAction),
     ) == ((1, 2, (244,)), "container; claim a child", (), False)
 
 
@@ -154,8 +155,8 @@ def test_an_open_child_in_another_repository_keeps_its_container_from_closing() 
     )
 
     assert (
-        workboard.zero_cost_closes(projected),
-        isinstance(workboard.next_action(projected), CloseContainerAction),
+        next_actions.zero_cost_closes(projected),
+        isinstance(next_actions.next_action(projected), CloseContainerAction),
     ) == ((), False)
 
 
@@ -184,7 +185,7 @@ def test_a_landed_container_is_offered_for_closing_only_while_no_foreign_child_i
     )
 
     assert (
-        CONTAINER in workboard.zero_cost_closes(projected),
+        CONTAINER in next_actions.zero_cost_closes(projected),
         CONTAINER in [item.number for item in projected.recovery],
     ) == (offered, offered)
 
@@ -208,7 +209,7 @@ def test_a_container_is_named_closable_only_while_no_child_in_another_repository
         forge_records.ForeignChild(FOREIGN_CHILD, foreign_state),
     )
 
-    assert workboard.closable_container_number(parent, children, Storage.GITHUB) == closable
+    assert next_actions.closable_container_number(parent, children, Storage.GITHUB) == closable
 
 
 def test_a_container_with_an_unreadable_and_a_foreign_open_child_names_both() -> None:
@@ -259,6 +260,6 @@ def test_a_container_shaped_item_the_forge_reports_no_kind_for_is_never_named_to
     )
 
     assert (
-        workboard.zero_cost_closes(projected),
-        isinstance(workboard.next_action(projected), CloseContainerAction),
+        next_actions.zero_cost_closes(projected),
+        isinstance(next_actions.next_action(projected), CloseContainerAction),
     ) == ((), False)

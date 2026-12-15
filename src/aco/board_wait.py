@@ -4,7 +4,7 @@ when `aco next` names an action or a line that waited on the operator no longer 
 A cheap check only decides when to read: the signal files of items with a waiting line
 (`decide.item_signal_path`), the forge's conditional probes, a `ls-remote` of the state ref,
 the hour and the earliest `until` date; a moved signal rereads that item alone. What the
-board read means is `board_read.observed_board` and `workboard.next_action`'s alone."""
+board read means is `board_read.observed_board` and `next_actions.next_action`'s alone."""
 
 import os
 from collections.abc import Callable, Iterable, Sequence
@@ -20,6 +20,7 @@ from . import (
     forge,
     forge_records,
     item_wait,
+    next_actions,
     protocol,
     repositories,
     store,
@@ -266,10 +267,10 @@ def read_board(
     observed = board_read.observed_board(context, listings=listings)
     projected = observed.board
     storage = context.config.storage
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
     github = storage is body.Storage.GITHUB
     return BoardReading(
-        actionable_item=None if action is None else workboard.next_action_item(action).number,
+        actionable_item=None if action is None else next_actions.next_action_item(action).number,
         lines=_line_statuses(issues, storage),
         foreign_blockers=_foreign_blockers(projected, context.repository_id.path) if github else (),
         earliest_until=earliest_pending_until(
