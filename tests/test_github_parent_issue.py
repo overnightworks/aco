@@ -22,7 +22,6 @@ FOREIGN = "overnightworks/other-repo"
 CHILD = 72
 PARENT = 79
 PARENT_BODY = "## Next\nCut."
-CONDITION = "If-None-Match: {}"
 
 
 def issue_read(number: int, repository: str = str(REPOSITORY)) -> str:
@@ -163,11 +162,22 @@ def test_a_parent_answer_whose_body_is_not_text_fails_loud(gh_server: FakeGh) ->
         client.parent_issue(CHILD)
 
 
-def test_a_refused_read_of_the_parent_is_the_forges_transient_failure(gh_server: FakeGh) -> None:
+@pytest.mark.parametrize(
+    ("closing", "status", "error"),
+    [
+        pytest.param(
+            "gh: Server Error (HTTP 502)", "502 Bad Gateway", forge.ForgeTransientError, id="5xx"
+        ),
+        pytest.param(REST_REFUSAL, "403 Forbidden", forge.ForgeRateLimitedError, id="rate-limited"),
+    ],
+)
+def test_a_refused_read_of_the_parent_is_the_forges_failure_of_that_refusal(
+    gh_server: FakeGh, closing: str, status: str, error: type[forge.ForgeError]
+) -> None:
     """Spec: LAND-102."""
     serve_child(gh_server, **parent_url())
-    gh_server.refuse(issue_read(PARENT), "403 Forbidden", REST_REFUSAL)
+    gh_server.refuse(issue_read(PARENT), status, closing)
     client = github.GitHubForge(REPOSITORY)
 
-    with pytest.raises(forge.ForgeRateLimitedError):
+    with pytest.raises(error):
         client.parent_issue(CHILD)
