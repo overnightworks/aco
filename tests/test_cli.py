@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import errno
 import io
 import json
 import os
@@ -11345,5 +11346,9 @@ def test_a_command_whose_standard_output_fails_at_exit_keeps_its_status_and_the_
     """OUT-20."""
     result = run_with_failing_stdout(["--version"], failure)
 
-    assert (result.returncode, "ignored" in result.stderr) == (0, False)
-    assert ("standard output failed" in result.stderr) == (failure is FailingStdout.FULL_DEVICE)
+    full_device_error = OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+    warning = {
+        FailingStdout.FULL_DEVICE: f"WARNING: standard output failed: {full_device_error}\n",
+        FailingStdout.CLOSED_PIPE: "",
+    }[failure]
+    assert (result.returncode, result.stderr) == (0, warning)
