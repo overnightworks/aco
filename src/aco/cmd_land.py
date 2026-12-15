@@ -14,11 +14,11 @@ from . import (
     body,
     checkout,
     claim_names,
+    claim_release,
     cmd_land_checks,
     cmd_land_door,
     cmd_land_merge,
     cmd_land_queue,
-    cmd_release,
     forge,
     github,
     items,
@@ -230,7 +230,7 @@ def _refuse_unlandable_item(
         raise protocol.ClaimUnavailableError(
             f"work item #{number} is not open; it cannot be landed"
         )
-    cmd_release.refuse_running_attempt(number, reference)
+    claim_release.refuse_running_attempt(number, reference)
     return context.holding(number, reference)
 
 
@@ -256,7 +256,7 @@ def _land_preflight(
     LANDCMD-08, then LANDCMD-101, before claim validation --
     then `claims_provider`, the local read of `refs/aco/state` (`run` read it before, for the
     stored runs), and finally this session's own authorization against the
-    exact claim just proven to exist (`cmd_release.authorize_releaser`, `release`'s
+    exact claim just proven to exist (`claim_release.authorize_releaser`, `release`'s
     own claimant check): a claim held by another agent refuses here, before the merge,
     rather than only once the delegated `release --merged` step runs after
     it, and a claim that stores no run, without `--record`, refuses as LANREC-100
@@ -305,7 +305,7 @@ def _land_authorized_claim(
     selected = claim_names.selected_store_claim(
         observed, identity, detail.source_branch, context.storage
     )
-    cmd_release.authorize_releaser(parsed, selected, items.item_labeller(context.storage))
+    claim_release.authorize_releaser(parsed.agent, selected, items.item_labeller(context.storage))
     release_record.require_lane_record(
         context.run.toplevel, observed, selected, parsed.record, parsed.head
     )
@@ -468,7 +468,7 @@ def _land_release_routing(
     request's own mutable body. `classification` is `None` only for a rerun
     against a pull request `run` found already merged -- preflight
     never ran this time -- so this reads the merge commit's own trailer
-    instead, exactly as `cmd_release._verify_merged_release` does: the same authority a lane
+    instead, exactly as `claim_release._verify_merged_release` does: the same authority a lane
     release itself checks, never the pull
     request's `body`, which stays mutable long after the merge. Runs inside
     the `release` step's own `_land_step`, so a
@@ -500,32 +500,30 @@ def _land_release(
     context: RunContext,
     issue: int | None,
     branch: str,
-) -> cmd_release.ReleaseEnding:
+) -> claim_release.ReleaseEnding:
     """`aco land`'s own delegated call into the existing `release --merged` path: never a second
     copy of its close/release/report/cleanup -- `--branch` selects the lane by name without
     requiring this checkout to be on it: the release may run from the coordinator's primary
-    checkout, exactly where `land` runs from. Calls `cmd_release.release_transition` directly,
+    checkout, exactly where `land` runs from. Calls `claim_release.release_transition` directly,
     never `cmd_release.run`: `land` needs a raised `ClaimError` here so `_land_step` can convert
     it into its own ruled `MERGED ... follow-up incomplete: release` line, not `cmd_release.run`'s
     own caught-and-printed `--json` refusal, which `land` never uses and which would print the
     sentence twice. The release reads through a fresh `context`: the fast-forward just wrote
     the landed trunk into this very checkout, so the configuration and forge read before it no
     longer answer for it."""
-    release_parsed = argparse.Namespace(
-        issue=issue,
+    request = claim_release.ReleaseRequest(
         agent=parsed.agent,
-        branch=branch,
-        merged=str(parsed.pull_request),
-        abandoned=None,
+        issue=issue,
+        explicit_branch=branch,
+        requested=claim_release.Merged(str(parsed.pull_request)),
         record=parsed.record,
         keep_worktree=parsed.keep_worktree,
         # `land` has no `--json` mode of its own (docs/specs/land.spec.md): the
         # delegated release path always reports in text, exactly as every
         # other line `land` itself prints does.
-        json=False,
-        repo=parsed.repo,
+        as_json=False,
     )
-    return cmd_release.release_transition(release_parsed, context.fresh(), branch)
+    return claim_release.release_transition(request, context.fresh(), branch)
 
 
 def _land_is_own_repository(toplevel: Path) -> bool:
@@ -774,5 +772,5 @@ def _land_after_merge(
         ),
     )
     # The run whose release succeeded already printed it (LANDCMD-38).
-    if ending is cmd_release.ReleaseEnding.RELEASED:
+    if ending is claim_release.ReleaseEnding.RELEASED:
         _land_print_released_notes(client, merge_sha, toplevel)

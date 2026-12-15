@@ -92,6 +92,7 @@ layers = [
     "__main__",
     "cli",
     "cmd_adopt | cmd_board | cmd_bootstrap | cmd_brief | cmd_check | cmd_claim | cmd_cut | cmd_fleet_plans | cmd_handover | cmd_item | cmd_land | cmd_lane_record | cmd_mcp | cmd_next | cmd_outcome | cmd_peer | cmd_release | cmd_rescope | cmd_reset | cmd_rule | cmd_recording | cmd_rulings | cmd_serve | cmd_start | cmd_stats | cmd_status | cmd_wait | cmd_withdraw",
+    "claim_release",
     "next_digest",
     "cmd_land_door | cmd_land_checks",
     "cmd_land_merge | cmd_land_queue | landed_worktree",
@@ -159,16 +160,11 @@ layers = [
     "terminal | presence",
 ]
 # `items` may import `body`, never the reverse.
-# The five cmd_* -> cmd_* edges: land.spec cites the release rules;
-# start.spec cites the claim rules CLM-05/06/18; adopt.spec ADOPT-14 cites CLM-18
-# and CLAIM-31; brief.spec BRIEF-26 cites
-# STAT-19..21 and BRIEF-10 cites STAT-22; item.spec ITEM-32/34 cite CUT-17/28
-# and ITEM-33 cites CUT-29..31;
+# `aco start` and `aco adopt` still call the lane-claim rules in `cmd_claim` (start.spec
+# CLM-05/06/18; adopt.spec ADOPT-14 cites CLM-18 and CLAIM-31); removing `aco claim` and
+# `aco adopt` moves those rules out of `cmd_claim` and deletes both entries.
 ignore_imports = [
     "aco.cmd_adopt -> aco.cmd_claim",
-    "aco.cmd_brief -> aco.cmd_status",
-    "aco.cmd_item -> aco.cmd_cut",
-    "aco.cmd_land -> aco.cmd_release",
     "aco.cmd_start -> aco.cmd_claim",
 ]
 

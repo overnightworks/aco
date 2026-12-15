@@ -1428,7 +1428,7 @@ class BranchRemoval:
 class WorktreeCleanupOutcome:
     """`release --merged`'s own worktree/branch cleanup result, in two parts: this module owns the
     policy that
-    decides it, `cmd_release` only renders it."""
+    decides it, `claim_release` only renders it."""
 
     worktree: WorktreeRemoval
     branch: BranchRemoval

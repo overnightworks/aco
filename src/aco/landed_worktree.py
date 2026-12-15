@@ -1,6 +1,5 @@
 """The cleanup of a landed lane's worktree and local branch after a `--merged` release."""
 
-import argparse
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import partial
@@ -77,7 +76,7 @@ def worktree_cleanup_outcome_text(outcome: checkout.WorktreeCleanupOutcome) -> s
 
 
 def cleanup_landed_worktree(
-    parsed: argparse.Namespace,
+    keep_worktree: bool,
     lane: LandedLane,
     context: RunContext,
     fetched_trunk_ref: Callable[[], str],
@@ -95,7 +94,7 @@ def cleanup_landed_worktree(
     release judged the landing on -- asked only here, so a failure to resolve it reads as
     `kept` too. The lane's `proven_tips` are the tips it may be removed on besides trunk. The
     remote branch stays the forge merge's own business either way."""
-    if parsed.keep_worktree:
+    if keep_worktree:
         return checkout.worktree_cleanup_kept(_WORKTREE_KEPT_FLAG_REASON)
     branch = lane.branch
     try:

@@ -14,7 +14,6 @@ from . import (
     claim_json,
     claim_names,
     claim_overlap,
-    cmd_status,
     expectations,
     forge,
     protocol,
@@ -191,7 +190,7 @@ def _print_brief_claim(
         terminal.say(f"  {path}")
     if claim.whole_reason is not None:
         terminal.say(f"  whole: {protocol.terminal_text(claim.whole_reason)}")
-    shared = cmd_status.lane_shared_line(lane_shared)
+    shared = claim_overlap.lane_shared_line(lane_shared)
     if shared is not None:
         terminal.say(f"  {shared}")
 
@@ -280,7 +279,7 @@ def _brief_claim_json(
         "scope": list(claim.scope),
         "whole": claim.whole_reason,
         "age": claim_names.claim_age_fields(live.opened_at, observed_at)[0],
-        **cmd_status.lane_shared_json(lane_shared),
+        **claim_overlap.lane_shared_json(lane_shared),
     }
 
 

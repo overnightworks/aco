@@ -3,7 +3,8 @@
 A claim's held paths are its stored scope plus the paths its branch changed
 outside it, derived from the branch at each read and never stored. Claim,
 start, adopt and status judge overlap over the held paths; `brief` reads the
-same tip and changed paths through `lane_change`."""
+same tip and changed paths through `lane_change`. `status` and `brief` name the lane-shared
+allowance the same way, through `lane_shared_line` and `lane_shared_json`."""
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
@@ -13,6 +14,7 @@ from pathlib import Path
 from . import body, checkout, claim_names, protocol, refusal_text
 from .session import (
     LaneSharedReading,
+    LaneSharedUnavailable,
     RunContext,
     trunk_lane_shared_reading,
     uncovered_paths,
@@ -220,3 +222,36 @@ def landing_notes(
         if overlap.touches:
             lines.append(_overlap_summary(overlap, context.config.storage))
     return tuple(lines)
+
+
+def _lane_shared_unavailable_line(unavailable: LaneSharedUnavailable) -> str:
+    return f"lane-shared: unavailable ({unavailable.defect})"
+
+
+def lane_shared_line(lane_shared: LaneSharedReading) -> str | None:
+    """The one line `status` and `brief` name the repository's lane-shared
+    entries with, so a builder comparing its changes
+    with its claim scope counts them as allowed: an entry naming no path the
+    trunk tracks is marked so, never shown as a grant, and a defective trunk
+    configuration names its defect; `None` when none is
+    configured."""
+    if isinstance(lane_shared, LaneSharedUnavailable):
+        return _lane_shared_unavailable_line(lane_shared)
+    if not lane_shared:
+        return None
+    return "lane-shared: " + ", ".join(
+        entry.path if entry.tracked else f"{entry.path} (names no tracked path)"
+        for entry in lane_shared
+    )
+
+
+def lane_shared_json(lane_shared: LaneSharedReading) -> dict[str, object]:
+    """`lane_shared` and `lane_shared_unavailable`, the `--json` form of
+    `lane_shared_line`: the entries with whether each names a
+    trunk-tracked path, or `null` beside the defect that hides them."""
+    if isinstance(lane_shared, LaneSharedUnavailable):
+        return {"lane_shared": None, "lane_shared_unavailable": lane_shared.defect}
+    return {
+        "lane_shared": [{"path": entry.path, "tracked": entry.tracked} for entry in lane_shared],
+        "lane_shared_unavailable": None,
+    }
