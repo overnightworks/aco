@@ -70,6 +70,12 @@ def test_show_names_the_recorded_parent_or_refuses_one_items_lacks(
             "First\nSecond",
             id="a-literal-and-a-multi-line-string",
         ),
+        pytest.param(
+            'version = 1\nnow = "Basic."\nnext = "Step."\ndone_when = \'x\'\n',
+            "Basic.",
+            "Step.",
+            id="basic-strings",
+        ),
     ],
 )
 def test_show_json_carries_the_blocks_now_and_next(
