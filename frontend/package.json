@@ -24,7 +24,7 @@
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@testing-library/jest-dom": "7.0.1",
 		"@testing-library/svelte": "5.4.2",
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"@vitest/coverage-v8": "4.1.12",
 		"eslint": "10.17.0",
 		"eslint-config-prettier": "10.2.0",
