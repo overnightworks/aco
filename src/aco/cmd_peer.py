@@ -47,7 +47,7 @@ class RepoNotMeaningfulError(protocol.ClaimError):
 
 
 class InvalidTargetError(protocol.ClaimError):
-    """PEER-09, PEER-10: a target that is neither a repository label nor an agent name."""
+    """PEER-09, PEER-10, PEER-25: a target that is neither a repository label nor an agent name."""
 
 
 class UnprintableMessagesError(protocol.ClaimUnavailableError):

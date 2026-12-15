@@ -11,7 +11,7 @@ Decided by the head.
 | `--repo` given | PEER-01 | PEER-01 | PEER-23 |
 | the session has no address, its root cannot be scanned, or git fails in its checkout | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-23 |
 | a body that is blank, not UTF-8 or over 4096 bytes | PEER-06, PEER-07 | — | PEER-23 |
-| a target that is no head | PEER-08, PEER-09, PEER-10 | — | PEER-23 |
+| a target that is no head | PEER-08, PEER-09, PEER-10, PEER-25 | — | PEER-23 |
 | 64 unread messages in the target's mailbox | PEER-12 | — | PEER-23 |
 | a message sent | PEER-11, PEER-13, PEER-16 | — | PEER-14 |
 | messages waiting | — | PEER-17, PEER-19, PEER-24 | PEER-18 |
@@ -27,7 +27,7 @@ Decided by the head.
 - PEER-06: A blank or absent stdin refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
 - PEER-07: A body over 4096 bytes refuses `the body is <n> bytes; at most 4096 are sent`, `reason: "too_large"`.
 - PEER-08: `ADDRESS` with a `/` is the `owner/name` of a repository found under the root, else `no repository <label> found`, `reason: "not_found"`.
-- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`; an empty or blank address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, the same reason (see E-PEER-05).
+- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`.
 - PEER-10: An address equal to a found repository's short name in any case refuses `address the head of <label> as <label>`, `reason: "invalid_usage"`.
 - PEER-11: The sender is the session's own address; no flag names it.
 - PEER-12: A mailbox holds at most 64 unread messages; the 65th refuses `<address>'s mailbox holds 64 unread messages; send again once its head has read them`, `reason: "mailbox_full"`, writing nothing.
@@ -43,6 +43,7 @@ Decided by the head.
 - PEER-22: A non-record entry refuses `<path> is no peer message: <detail>; remove it by hand`, `reason: "unreadable_message"`, before printing or removing; `.incoming-` files are no entries (see E-PEER-04).
 - PEER-23: `--json` on a refusal prints the envelope with the `reason` named above and the sentence as `message`, exit `2`.
 - PEER-24: A body prints with each line indented two spaces and each display control but the line feed and TAB shown as its escape (NEXT-37).
+- PEER-25: An empty or blank address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"` (see E-PEER-05).
 
 ## Never
 

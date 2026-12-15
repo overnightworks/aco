@@ -379,7 +379,7 @@ class TestSending:
         reason: str,
         sentence: str,
     ) -> None:
-        """Spec: PEER-08, PEER-09, PEER-10 -- a label is one the scan found, never a short name."""
+        """Spec: PEER-08, PEER-09, PEER-10, PEER-25 -- a target is a found label."""
         as_head_of(monkeypatch, heads.alpha)
 
         result, payload = run_json(["peer", "send", target], capsys, stdin="hello")
