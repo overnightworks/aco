@@ -3,7 +3,6 @@ writes while it waits, or before an attached child process runs, reaches the ter
 through here; the streams are read at call time so a redirected stream is honoured."""
 # ruff: noqa: T201 - the one writer of the aco program's standard output and standard error
 
-import io
 import os
 import sys
 
@@ -60,10 +59,7 @@ def require_stdout() -> None:
 def abandon_stdout() -> None:
     """Point standard output at the null device, so that a stream that failed leaves nothing
     for the interpreter's own flush at exit to fail on and change the exit status."""
-    try:
-        descriptor = sys.stdout.fileno()
-    except AttributeError, io.UnsupportedOperation:
-        return
+    descriptor = sys.stdout.fileno()
     devnull = os.open(os.devnull, os.O_WRONLY)
     try:
         os.dup2(devnull, descriptor)

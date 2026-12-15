@@ -17,13 +17,6 @@ def full_device_warning() -> str:
     return f"WARNING: standard output failed: {full_device_error}\n"
 
 
-class UnflushableStream(io.StringIO):
-    """A text stream without a descriptor whose flush fails."""
-
-    def flush(self) -> None:
-        raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
-
-
 @contextmanager
 def stdout_on(descriptor: int) -> Iterator[io.TextIOWrapper]:
     """Standard output writing through `descriptor`, with unflushed text in its buffer."""
@@ -31,16 +24,6 @@ def stdout_on(descriptor: int) -> Iterator[io.TextIOWrapper]:
     stream.write("unflushed")
     yield stream
     os.close(descriptor)
-
-
-def test_a_stream_without_a_descriptor_that_fails_is_reported_and_left_alone(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setattr(sys, "stdout", UnflushableStream())
-
-    terminal.settle_stdout()
-
-    assert capsys.readouterr().err == full_device_warning()
 
 
 @pytest.mark.parametrize(
