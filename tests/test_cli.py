@@ -10860,6 +10860,8 @@ def test_item_show_as_json_reads_the_fake_forge_body_under_github_storage(
         "parent": items.format_item_id(7),
         "origin": None,
         "body": "Body text.\n",
+        "now": None,
+        "next": None,
     }
     assert re.fullmatch(r"sha256:[0-9a-f]{64}", body_hash)
 
