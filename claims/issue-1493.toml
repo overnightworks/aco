@@ -1,8 +1,0 @@
-claim_id = "d20ae226dae5409d9d3ea2ade1a1ff8e"
-agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
-role = "builder"
-base = "f5b7b2dc2c5f5125b6667b43b139747ff5d089ae"
-branch = "claude/issue-1493-check-parent-from-issue-answer"
-scope = ["docs/specs/check.spec.md", "docs/specs/github-calls.spec.md", "docs/specs/land.spec.md", "docs/specs/landing-grammar.spec.md", "quality/baseline.toml", "src/aco/github.py", "src/aco/github_calls.py", "src/aco/github_issue_payload.py", "tests/support/fake_gh.py", "tests/support/github_pages.py", "tests/support/issue_on_github.py", "tests/test_cmd_check_reads.py", "tests/test_github.py", "tests/test_github_calls.py", "tests/test_github_issue_payload.py", "tests/test_github_parent_issue.py", "tests/test_github_renamed_repository.py", "tests/test_github_responses.py"]
-opened_commit = "da01d4c79a9a003129cb2b41d9daceff1a59a966"
-whole_reason = "One read change: the parent read, its spec sentences and its proofs at the forge boundary move together."
