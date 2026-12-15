@@ -706,6 +706,14 @@ def _run_repository_command(
 
 
 def main(arguments: list[str] | None = None) -> int:
+    """The command's exit status; standard output is settled however it ends (OUT-20)."""
+    try:
+        return _dispatch(arguments)
+    finally:
+        terminal.settle_stdout()
+
+
+def _dispatch(arguments: list[str] | None) -> int:
     # A refusal the parse raises (argparse's usage errors, a `type=` raising `ClaimError`) fires
     # before any namespace carries `--json`, so the mode is read off the parsers reached and
     # reported as `invalid_usage`; past the parse the plain sentence stands, undressed.

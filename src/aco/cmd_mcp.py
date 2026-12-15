@@ -5,7 +5,7 @@ import argparse
 import os
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TextIO, cast
@@ -32,7 +32,6 @@ from . import (
     report,
     repositories,
     rulings,
-    terminal,
     usage,
 )
 from .session import RunContext
@@ -455,8 +454,6 @@ def run(parsed: argparse.Namespace, _context: RunContext) -> int:
     with `--direct`, else by handing each line to a fresh `aco mcp --direct`."""
     if parsed.repo is not None:
         return report.render_error(protocol.ClaimError(_GLOBAL_REPO_MESSAGE))
-    try:
+    with suppress(BrokenPipeError):
         (serve if parsed.direct else mcp_relay.relay)(sys.stdin.buffer, sys.stdout)
-    except BrokenPipeError:
-        terminal.abandon_stdout()
     return 0
