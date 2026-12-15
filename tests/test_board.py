@@ -42,6 +42,7 @@ from aco import (
     forge_records,
     items,
     landing_grammar,
+    next_actions,
     protocol,
     trunk_history,
     workboard,
@@ -595,7 +596,7 @@ def test_waiting_item_leaves_actionable_and_frees_when_the_wait_is_removed() -> 
     assert item.actionable_reason == f"waiting: {WAIT_TRIGGER}"
     assert item.wait == WAIT_TRIGGER
     assert item not in projected_while_frozen.ready_now
-    assert workboard.highest_scored_actionable(projected_while_frozen) is None
+    assert next_actions.highest_scored_actionable(projected_while_frozen) is None
 
     thawed = board_issue(
         301, "Highest scored", complete_contract("Claim #301.", scope=["src/widget.py"])
@@ -614,7 +615,7 @@ def test_waiting_item_leaves_actionable_and_frees_when_the_wait_is_removed() -> 
     assert thawed_item.actionable_reason is None
     assert thawed_item.wait is None
     assert thawed_item in projected_after_thaw.ready_now
-    assert workboard.highest_scored_actionable(projected_after_thaw) is thawed_item
+    assert next_actions.highest_scored_actionable(projected_after_thaw) is thawed_item
     # The wait alone changes actionability, never the score itself.
     assert item.score == thawed_item.score
 
@@ -1146,9 +1147,9 @@ def test_next_action_names_the_top_actionable_work_item() -> None:
         (item,), (), (), (), BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
 
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
 
-    assert isinstance(action, workboard.WorkItemAction)
+    assert isinstance(action, next_actions.WorkItemAction)
     assert action.item.number == 10
 
 
@@ -1171,11 +1172,11 @@ def test_next_action_closes_a_container_with_an_empty_slice_table_and_next_prose
         (container,), (), (), (), BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
 
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
 
-    assert isinstance(action, workboard.CloseContainerAction)
+    assert isinstance(action, next_actions.CloseContainerAction)
     assert action.container.number == 130
-    assert workboard.zero_cost_closes(projected) == (130,)
+    assert next_actions.zero_cost_closes(projected) == (130,)
 
 
 def test_next_action_closes_a_container_with_no_open_child_and_no_uncut_row() -> None:
@@ -1192,9 +1193,9 @@ def test_next_action_closes_a_container_with_no_open_child_and_no_uncut_row() ->
         children={140: container_children},
     )
 
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
 
-    assert isinstance(action, workboard.CloseContainerAction)
+    assert isinstance(action, next_actions.CloseContainerAction)
     assert action.container.number == 140
     assert action.container_progress == workboard.ContainerProgress(3, 3, ())
 
@@ -1218,7 +1219,7 @@ def test_zero_cost_closes_names_a_closable_container_that_also_landed_once() -> 
         (container,), (), (landing,), (), BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
 
-    assert workboard.zero_cost_closes(projected) == (140,)
+    assert next_actions.zero_cost_closes(projected) == (140,)
 
 
 @pytest.mark.parametrize("next_line", ["", "keiner", "Danach die Abnahme planen."])
@@ -1242,9 +1243,9 @@ def test_next_action_cuts_a_container_with_an_uncut_row_whatever_its_next_line_s
         (container,), (), (), (), BoardConfig(), now=datetime(2026, 8, 21, tzinfo=UTC)
     )
 
-    action = workboard.next_action(projected)
+    action = next_actions.next_action(projected)
 
-    assert isinstance(action, workboard.CutSliceAction)
+    assert isinstance(action, next_actions.CutSliceAction)
     assert action.container.number == 141
     assert action.cut_title == "Scheibe C"
 
@@ -1357,7 +1358,7 @@ def test_next_action_skips_a_container_that_still_holds_an_open_child() -> None:
         children={150: (forge_records.ChildItem(151, forge_records.ChildState.OPEN, "Child"),)},
     )
 
-    assert workboard.next_action(projected) is None
+    assert next_actions.next_action(projected) is None
 
 
 def test_next_names_the_boards_top_row_even_when_it_is_not_the_highest_score() -> None:
@@ -1391,7 +1392,7 @@ def test_next_names_the_boards_top_row_even_when_it_is_not_the_highest_score() -
     assert by_number[50].score > by_number[51].score
     assert projected.items[0].number == 51
 
-    recommended = workboard.highest_scored_actionable(projected)
+    recommended = next_actions.highest_scored_actionable(projected)
     assert recommended is not None
     assert recommended.number == 51
 
@@ -2103,7 +2104,7 @@ def test_next_action_skips_a_childless_container_whose_body_is_unreadable(
 
     projected = projected_board((container,), (), (), (), BoardConfig())
 
-    assert (workboard.next_action(projected), projected.items[0].actionable_reason) == (
+    assert (next_actions.next_action(projected), projected.items[0].actionable_reason) == (
         None,
         reason,
     )
@@ -2179,7 +2180,7 @@ def test_closable_container_number_decides_by_kind_children_uncut_rows_and_body_
     this one decision with `next`'s `CloseContainerAction` branch."""
     parent = forge_records.ParentIssue(PARENT_ISSUE_REFERENCE, body, kind)
 
-    assert workboard.closable_container_number(parent, children, Storage.GITHUB) == expected
+    assert next_actions.closable_container_number(parent, children, Storage.GITHUB) == expected
 
 
 @pytest.mark.parametrize(
@@ -2213,7 +2214,7 @@ def test_closable_container_number_leaves_a_parent_with_an_uncut_row_open_under_
     parent = forge_records.ParentIssue(PARENT_ISSUE_REFERENCE, body, ItemKind.CONTAINER)
     children = (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),)
 
-    assert workboard.closable_container_number(parent, children, storage) == expected
+    assert next_actions.closable_container_number(parent, children, storage) == expected
 
 
 def test_a_complete_block_item_is_body_complete_with_no_dependency_projection() -> None:
@@ -2372,7 +2373,7 @@ def test_the_idea_label_alone_decides_over_freeze_claim_and_blocker(
 
     assert item not in projected.ready_now
     assert (item.idea, item.actionable_reason) == (True, workboard.IDEA_REASON)
-    assert workboard.ideas(projected) == (idea.number,)
+    assert next_actions.ideas(projected) == (idea.number,)
 
 
 def test_an_idea_without_a_priority_label_follows_the_regular_score_order() -> None:
@@ -2393,7 +2394,7 @@ def test_an_idea_without_a_priority_label_follows_the_regular_score_order() -> N
     assert [item.number for item in projected.items] == [regular_work.number, idea.number]
     assert [item.priority_bucket for item in projected.items] == ["unlabelled", "unlabelled"]
     assert [item.score for item in projected.items] == [-10, -20]
-    assert workboard.highest_scored_actionable(projected) == projected.items[0]
+    assert next_actions.highest_scored_actionable(projected) == projected.items[0]
 
 
 def test_highest_scored_actionable_skips_a_scopeless_sliceless_item() -> None:
@@ -2415,8 +2416,10 @@ def test_highest_scored_actionable_skips_a_scopeless_sliceless_item() -> None:
     )
 
     assert [item.number for item in projected.items] == [unscoped_epic.number, scoped_work.number]
-    assert workboard.next_action(projected) == workboard.WorkItemAction(projected.items[0], None)
-    recommended = workboard.highest_scored_actionable(projected)
+    assert next_actions.next_action(projected) == next_actions.WorkItemAction(
+        projected.items[0], None
+    )
+    recommended = next_actions.highest_scored_actionable(projected)
     assert recommended is not None
     assert recommended.number == scoped_work.number
 
@@ -2438,7 +2441,7 @@ def test_highest_scored_actionable_accepts_a_scopeless_item_with_a_slice_row() -
         now=datetime(2026, 8, 21, tzinfo=UTC),
     )
 
-    recommended = workboard.highest_scored_actionable(projected)
+    recommended = next_actions.highest_scored_actionable(projected)
     assert recommended is not None
     assert recommended.number == sliced.number
 

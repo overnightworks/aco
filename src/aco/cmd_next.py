@@ -16,6 +16,7 @@ from . import (
     expectations,
     forge_records,
     items,
+    next_actions,
     next_digest,
     policy,
     protocol,
@@ -46,7 +47,7 @@ def _ruling_pull_hint(item: workboard.BoardItem) -> str | None:
 
 
 def _next_action_command(
-    action: workboard.WorkItemAction | workboard.CutSliceAction,
+    action: next_actions.WorkItemAction | next_actions.CutSliceAction,
     storage: body.Storage,
     *,
     site: _PullSite,
@@ -56,7 +57,7 @@ def _next_action_command(
     command for the same action. `close_container` has none: there is no
     command to run, and neither grammar invents one.
 
-    A `workboard.WorkItemAction` is `start` with the slug `start` itself
+    A `next_actions.WorkItemAction` is `start` with the slug `start` itself
     derives from the title, so the advice runs as printed from any checkout.
     It drops `--scope` entirely for
     an item carrying its own top-level `scope`; an item whose one `[[slice]]` row names paths claims
@@ -66,12 +67,12 @@ def _next_action_command(
     `--whole <reason>`. All render through `advice.advice_command`, so the line
     runs as printed.
     """
-    if isinstance(action, workboard.CutSliceAction):
+    if isinstance(action, next_actions.CutSliceAction):
         return advice.cut_command(action.container.number, storage)
     item = action.item
-    pull = workboard.PullScope(item.scope, action.scope, item.whole, site.scope_is_wide)
+    pull = next_actions.PullScope(item.scope, action.scope, item.whole, site.scope_is_wide)
     slug = _advised_slug(item.number, item.title, storage)
-    return workboard.work_item_start_command(item.number, storage, slug, pull)
+    return next_actions.work_item_start_command(item.number, storage, slug, pull)
 
 
 def _advised_slug(number: int, title: str, storage: body.Storage) -> str:
@@ -92,8 +93,8 @@ class _PullSite:
     scope_is_wide: bool
 
 
-def _pull_site(action: workboard.NextAction | None, context: session.RunContext) -> _PullSite:
-    scope = action.scope if isinstance(action, workboard.WorkItemAction) else None
+def _pull_site(action: next_actions.NextAction | None, context: session.RunContext) -> _PullSite:
+    scope = action.scope if isinstance(action, next_actions.WorkItemAction) else None
     return _PullSite(scope_is_wide=scope is not None and _checkout_scope_is_wide(scope, context))
 
 
@@ -117,21 +118,21 @@ class _NextReason(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
-def _next_action_reason(action: workboard.NextAction) -> _NextReason:
-    if isinstance(action, workboard.WorkItemAction):
+def _next_action_reason(action: next_actions.NextAction) -> _NextReason:
+    if isinstance(action, next_actions.WorkItemAction):
         return _NextReason.WORK_ITEM
-    if isinstance(action, workboard.CutSliceAction):
+    if isinstance(action, next_actions.CutSliceAction):
         return _NextReason.CUT_SLICE
     return _NextReason.CLOSE_CONTAINER
 
 
 def _next_action_payload(
-    action: workboard.NextAction, storage: body.Storage, *, site: _PullSite
+    action: next_actions.NextAction, storage: body.Storage, *, site: _PullSite
 ) -> dict[str, object]:
     """The action-specific fields `_next_json` adds beyond `recovery`/`skipped`
     -- `_next_action_reason` names the action, so no `"action"` key is needed."""
-    number = items.item_json_reference(workboard.next_action_item(action).number, storage)
-    if isinstance(action, workboard.WorkItemAction):
+    number = items.item_json_reference(next_actions.next_action_item(action).number, storage)
+    if isinstance(action, next_actions.WorkItemAction):
         item = action.item
         payload: dict[str, object] = {
             "number": number,
@@ -146,7 +147,7 @@ def _next_action_payload(
         if hint is not None:
             payload["ruling_hint"] = hint
         return payload
-    if isinstance(action, workboard.CutSliceAction):
+    if isinstance(action, next_actions.CutSliceAction):
         return {
             "number": number,
             "title": action.container.title,
@@ -171,13 +172,15 @@ _PARALLEL_UNKNOWN_LINE = "parallel: unknown (first action names no scope)"
 _PARALLEL_TEXT_LIMIT = 3
 
 
-def _parallel_overlap_note(overlap: workboard.ParallelOverlap, storage: body.Storage) -> str:
+def _parallel_overlap_note(overlap: next_actions.ParallelOverlap, storage: body.Storage) -> str:
     """One overlap in CLAIM-31's grammar, its paths capped as CLAIM-34 caps them."""
     paths = protocol.named_with_overflow_count(overlap.paths)
     return f"{claim_names.holder_subject(overlap.holder, storage)} on {paths}"
 
 
-def _parallel_candidate_label(candidate: workboard.ParallelCandidate, storage: body.Storage) -> str:
+def _parallel_candidate_label(
+    candidate: next_actions.ParallelCandidate, storage: body.Storage
+) -> str:
     label = items.item_label(candidate.number, storage)
     count = len(candidate.scope)
     unit = "path" if count == 1 else "paths"
@@ -186,7 +189,7 @@ def _parallel_candidate_label(candidate: workboard.ParallelCandidate, storage: b
     return f"{label} ({count} {unit}{overlaps})"
 
 
-def _parallel_line(parallel: workboard.ParallelSet, storage: body.Storage) -> str:
+def _parallel_line(parallel: next_actions.ParallelSet, storage: body.Storage) -> str:
     """`next`'s own `parallel:` line: the unknown sentence when the first
     action itself names no scope, `none` when the walk placed nothing,
     otherwise every placed candidate capped at `_PARALLEL_TEXT_LIMIT` --
@@ -202,7 +205,7 @@ def _parallel_line(parallel: workboard.ParallelSet, storage: body.Storage) -> st
     return f"parallel: {protocol.named_with_overflow_count(labels, limit=_PARALLEL_TEXT_LIMIT)}"
 
 
-def _scope_unknown_line(parallel: workboard.ParallelSet, storage: body.Storage) -> str:
+def _scope_unknown_line(parallel: next_actions.ParallelSet, storage: body.Storage) -> str:
     if not parallel.scope_unknown:
         return "scope unknown: none"
     named = ", ".join(items.item_label(number, storage) for number in parallel.scope_unknown)
@@ -220,7 +223,7 @@ def _next_json_numbers(numbers: Iterable[int], storage: body.Storage) -> list[in
 
 
 def _parallel_overlap_json(
-    overlap: workboard.ParallelOverlap, storage: body.Storage
+    overlap: next_actions.ParallelOverlap, storage: body.Storage
 ) -> dict[str, object]:
     holder = overlap.holder
     return {
@@ -231,7 +234,7 @@ def _parallel_overlap_json(
     }
 
 
-def _parallel_json(parallel: workboard.ParallelSet, storage: body.Storage) -> dict[str, object]:
+def _parallel_json(parallel: next_actions.ParallelSet, storage: body.Storage) -> dict[str, object]:
     return {
         "first_scope_unknown": parallel.first_scope_unknown,
         "candidates": [
@@ -259,10 +262,10 @@ class _NextReport:
     labelled as ideas, and whether `claim` accepts this checkout, which picks
     `claim` or `start` as the advice."""
 
-    action: workboard.NextAction | None
+    action: next_actions.NextAction | None
     skipped: tuple[workboard.BoardItem, ...]
     recovery: tuple[workboard.BoardItem, ...]
-    parallel: workboard.ParallelSet
+    parallel: next_actions.ParallelSet
     close: tuple[int, ...]
     waiting: tuple[int, ...]
     ideas: tuple[int, ...]
@@ -451,13 +454,13 @@ def _next_json(next_report: _NextReport, storage: body.Storage) -> None:
 
 
 def _next_action_lines(
-    action: workboard.NextAction, storage: body.Storage, *, site: _PullSite
+    action: next_actions.NextAction, storage: body.Storage, *, site: _PullSite
 ) -> list[str]:
     """The action-specific lines `_next` prints before `parallel:`/`close:`."""
-    if isinstance(action, workboard.WorkItemAction):
+    if isinstance(action, next_actions.WorkItemAction):
         item = action.item
         lines = [
-            workboard.item_headline(item, storage),
+            next_actions.item_headline(item, storage),
             f"Next: {protocol.terminal_text(str(item.next_step))}",
             f"Run: {_next_action_command(action, storage, site=site)}",
         ]
@@ -468,7 +471,7 @@ def _next_action_lines(
             lines.append(hint)
         return lines
     container_label = items.item_label(action.container.number, storage)
-    if isinstance(action, workboard.CutSliceAction):
+    if isinstance(action, next_actions.CutSliceAction):
         return [
             f"cut_slice {container_label}: {protocol.terminal_text(action.cut_title)}",
             f"Next: {_next_action_command(action, storage, site=site)}",
@@ -534,10 +537,10 @@ def _unworkable(projected: workboard.Board) -> tuple[workboard.BoardItem, ...]:
     return tuple(item for item in projected.items if not item.actionable)
 
 
-def _next_action_container_number(action: workboard.NextAction | None) -> int | None:
+def _next_action_container_number(action: next_actions.NextAction | None) -> int | None:
     """The container `action` targets, when it targets one -- excluded from
     `SKIPPED` below since a container is always non-actionable itself."""
-    if action is None or isinstance(action, workboard.WorkItemAction):
+    if action is None or isinstance(action, next_actions.WorkItemAction):
         return None
     return action.container.number
 
@@ -571,15 +574,15 @@ def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
             else None
         )
         storage = context.config.storage
-        action = workboard.next_action(projected)
+        action = next_actions.next_action(projected)
         site = _pull_site(action, context)
     except session.RepoMeaninglessUnderStateRefError as error:
         return report.refuse(_NextReason.INVALID_USAGE, error, as_json=as_json)
     except protocol.ClaimError as error:
         return report.refuse(_NextReason.UNAVAILABLE, error, as_json=as_json)
-    close = workboard.zero_cost_closes(projected)
-    waiting = workboard.waiting_on_operator(projected)
-    ideas = workboard.ideas(projected)
+    close = next_actions.zero_cost_closes(projected)
+    waiting = next_actions.waiting_on_operator(projected)
+    ideas = next_actions.ideas(projected)
     with_head = _with_head(issues, storage)
     already_named = {_next_action_container_number(action), *close, *waiting, *ideas}
     skipped = tuple(item for item in _unworkable(projected) if item.number not in already_named)
@@ -588,7 +591,7 @@ def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
         action=action,
         skipped=skipped,
         recovery=projected.recovery,
-        parallel=workboard.parallel_set(projected, observed.live_claims, action),
+        parallel=next_actions.parallel_set(projected, observed.live_claims, action),
         close=close,
         waiting=waiting,
         ideas=ideas,

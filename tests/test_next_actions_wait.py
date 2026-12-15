@@ -14,7 +14,7 @@ from board_fixtures import (
     store_claim_from_request,
 )
 
-from aco import forge_records, workboard
+from aco import forge_records, next_actions, workboard
 from aco.board_config import BoardConfig
 from aco.body import ItemKind
 
@@ -63,7 +63,7 @@ def test_a_waiting_item_is_never_ready_and_never_named_first(
     assert item.actionable_reason == reason
     assert item.wait == reason.removeprefix("waiting: ")
     assert item not in board.ready_now
-    assert workboard.highest_scored_actionable(board) is None
+    assert next_actions.highest_scored_actionable(board) is None
 
 
 def test_an_operator_wait_without_the_label_waits_on_the_operator() -> None:
@@ -127,7 +127,7 @@ def test_a_container_with_a_wait_and_an_uncut_row_is_never_cut(
     board = _waiting_container_board(wait, slice_entries("Scheibe A"))
     item = board.items[0]
 
-    assert workboard.next_action(board) is None
+    assert next_actions.next_action(board) is None
     assert item.actionable_reason == reason
     assert not item.waits_on_operator
 
@@ -157,7 +157,7 @@ def test_a_container_with_an_open_blocker_and_an_uncut_row_is_never_cut() -> Non
         dependencies={NUMBER: (block_dependency(9),)},
     )
 
-    assert workboard.next_action(board) is None
+    assert next_actions.next_action(board) is None
     assert board.items[0].actionable_reason == "blocked by #9"
 
 
@@ -169,8 +169,8 @@ def test_a_container_with_a_wait_and_no_uncut_row_is_closed_never_named_first(
     board = _waiting_container_board(wait, [])
     item = board.items[0]
 
-    assert workboard.next_action(board) is None
-    assert workboard.zero_cost_closes(board) == (NUMBER,)
+    assert next_actions.next_action(board) is None
+    assert next_actions.zero_cost_closes(board) == (NUMBER,)
     assert item.actionable_reason == reason
 
 
@@ -178,8 +178,8 @@ def test_a_container_with_an_operator_wait_and_no_uncut_row_is_held_never_closed
     """NEXT-39, NEXT-73."""
     board = _waiting_container_board({"operator": STEP}, [])
 
-    assert workboard.next_action(board) is None
-    assert (workboard.zero_cost_closes(board), workboard.waiting_on_operator(board)) == (
+    assert next_actions.next_action(board) is None
+    assert (next_actions.zero_cost_closes(board), next_actions.waiting_on_operator(board)) == (
         (),
         (NUMBER,),
     )
@@ -201,4 +201,4 @@ def test_an_until_wait_frees_the_item_once_the_injected_today_reaches_the_date(
 
     assert item.actionable_reason is None
     assert item.wait is None
-    assert workboard.highest_scored_actionable(board) is item
+    assert next_actions.highest_scored_actionable(board) is item
