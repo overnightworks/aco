@@ -1,8 +1,0 @@
-claim_id = "a35c85533ff647cda1f2ab6bdebad62c"
-agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
-role = "builder"
-base = "cbff8226e39f696eddf9701459500d0f0e1a3809"
-branch = "claude/issue-1469-closed-walk-oldest-first"
-scope = ["docs/specs/github-calls.spec.md", "docs/specs/github-responses.spec.md", "quality/baseline.toml", "src/aco/github.py", "src/aco/github_pull_requests.py", "tests/support/board_fixtures.py", "tests/test_github.py", "tests/test_github_calls.py", "tests/test_github_pull_requests.py", "tests/test_workboard_merged_order.py"]
-opened_commit = "5e2300ee384cff74d2250976d891f736ef0d66ae"
-whole_reason = "One request-shape change: the closed walk's order, the twin search's day start, their spec sentences and their proofs move together."
