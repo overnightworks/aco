@@ -229,7 +229,7 @@ class BoardRequestHandler(BaseHTTPRequestHandler):
 
     def _request_line(self, headers: Iterable[tuple[str, str]] = ()) -> RequestLine:
         """The line of the request being answered; the first call opens it.
-        `headers` only carry the trace context."""
+        `headers` are the request's; logline reads only the trace context from them."""
         if self._line is None:
             line = RequestLine(self.command, headers, ip=self.client_address[0])
             self._line = self._request_scope.enter_context(line)
