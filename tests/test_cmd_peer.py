@@ -33,7 +33,7 @@ from discovery_fixtures import (
 )
 
 import aco
-from aco import peer_mailbox, terminal
+from aco import peer_mailbox, process, terminal
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("peer_ids")]
 
@@ -202,6 +202,26 @@ class TestTheAddress:
             True,
         )
 
+    def test_a_session_whose_git_cannot_start_sees_git_s_error_not_no_address(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        heads: Heads,
+    ) -> None:
+        """Spec: PEER-03, PEER-04 -- only a git directory is no checkout; a git that cannot
+        launch is git's own error."""
+
+        def cannot_launch(_command: list[str], **_options: object) -> object:
+            raise PermissionError("denied")
+
+        as_head_of(monkeypatch, heads.alpha)
+        monkeypatch.setattr(process, "run_captured", cannot_launch)
+
+        result, payload = run_json(["peer", "read"], capsys)
+
+        assert (result.status, payload["reason"]) != (2, "no_address")
+        assert "git failed to launch: denied" in str(payload["message"])
+
     def test_a_session_whose_root_has_no_config_file_is_refused_as_unavailable(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -333,6 +353,7 @@ class TestSending:
                 id="a-short-name-in-another-case",
             ),
             pytest.param("probe agy", "invalid_usage", NOT_AN_ADDRESS, id="a-name-with-a-space"),
+            pytest.param("", "invalid_usage", "the address is empty: use", id="an-empty-address"),
         ],
     )
     def test_a_target_that_names_no_head_is_refused_and_nothing_is_written(

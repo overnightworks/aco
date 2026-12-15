@@ -549,7 +549,7 @@ def resolve_path_checkout(directory: Path) -> PathCheckout | None:
     repository here"). Inside
     a git directory itself -- a checkout's `.git/` or a bare repository --
     the failure is raised as
-    `inside_git_directory_reason`'s sentence rather than git's own
+    `InsideGitDirectoryError`'s sentence rather than git's own
     localized text. A `directory` that does not exist yet is
     never inside a repository -- `git -C` cannot even enter it -- so it
     stays `None` whatever sits above it, even an outer checkout's `.git`.
@@ -589,7 +589,7 @@ def _refuse_a_failure_inside_a_git_directory(directory: Path, error: ClaimError)
     itself; returns otherwise."""
     git_directory = _enclosing_git_directory(directory)
     if git_directory is not None:
-        raise ClaimError(inside_git_directory_reason(git_directory)) from error
+        raise InsideGitDirectoryError(git_directory) from error
 
 
 def _environment_selects_a_repository() -> bool:
@@ -599,8 +599,11 @@ def _environment_selects_a_repository() -> bool:
     return any(name in os.environ for name in REPOSITORY_SELECTING_ENVIRONMENT_VARIABLES)
 
 
-def inside_git_directory_reason(git_directory: Path) -> str:
-    return f"not a checkout: {git_directory} is a git directory"
+class InsideGitDirectoryError(ClaimError):
+    """A path sits inside a git directory itself (RESC-31)."""
+
+    def __init__(self, git_directory: Path) -> None:
+        super().__init__(f"not a checkout: {git_directory} is a git directory")
 
 
 def resolve_named_path_checkout(path: Path) -> PathCheckout | None:
