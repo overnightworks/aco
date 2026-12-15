@@ -76,17 +76,24 @@ def test_the_parent_read_revalidates_the_answer_the_work_items_own_read_kept(
     assert conditions_of(gh_server.calls()) == [False, True]
 
 
+@pytest.mark.parametrize(
+    ("parent_type", "kind"),
+    [
+        pytest.param({"name": "Container"}, ItemKind.CONTAINER, id="container-parent"),
+        pytest.param(None, None, id="parent-of-no-kind"),
+    ],
+)
 def test_the_parent_is_the_issue_the_work_items_answer_names_with_its_own_body_and_kind(
-    gh_server: FakeGh,
+    gh_server: FakeGh, parent_type: dict[str, str] | None, kind: ItemKind | None
 ) -> None:
     """Spec: LAND-102."""
     serve_child(gh_server, **parent_url())
-    serve_parent(gh_server)
+    serve_parent(gh_server, type=parent_type)
 
     parent = github.GitHubForge(REPOSITORY).parent_issue(CHILD)
 
     assert parent == forge_records.ParentIssue(
-        forge_records.IssueReference(str(REPOSITORY), PARENT), PARENT_BODY, ItemKind.CONTAINER
+        forge_records.IssueReference(str(REPOSITORY), PARENT), PARENT_BODY, kind
     )
 
 

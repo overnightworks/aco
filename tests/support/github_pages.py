@@ -165,11 +165,12 @@ def api_issue(**overrides: object) -> dict[str, object]:
 
 def filtered_issue_row(**overrides: object) -> dict[str, object]:
     """One issue as the adapter's `--jq` filter selects it from the single-issue read: open, of
-    no kind, with no parent, and no pull request."""
+    no kind, from a stranger, with no parent, and no pull request."""
     return {
         "state": "open",
         "title": "Work",
         "body": "",
+        "author_association": None,
         "labels": [],
         "kind": None,
         "parent": None,
