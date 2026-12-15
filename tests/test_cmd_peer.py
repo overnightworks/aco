@@ -213,7 +213,7 @@ class TestTheAddress:
         detail: str,
     ) -> None:
         """Spec: PEER-05 -- a git read that fails in the session's checkout is git's own
-        error, whichever way the discovery read fails: inside a checkout, exit 128 is no "outside"."""
+        error, exit 128 of the discovery read included: inside a checkout it is no "outside"."""
         as_head_of(monkeypatch, heads.alpha)
         injected = inject(
             monkeypatch,
