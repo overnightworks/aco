@@ -3,5 +3,5 @@ agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
 role = "builder"
 base = "dcbd75a85579e5e42d6cb95b0fe2db4804576211"
 branch = "dependabot/npm_and_yarn/frontend/vite-8.4.2"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
+scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static/assets/index.js"]
 opened_commit = "8949d0a5e446678ef930355498056fd1f5aa6ae0"
