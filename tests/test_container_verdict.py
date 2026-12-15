@@ -14,7 +14,7 @@ from board_fixtures import (
 )
 from option_cards import open_option_entry, returned_option_entry
 
-from aco import container_verdict, forge_records, workboard
+from aco import container_verdict, forge_records, next_actions
 from aco.body import BodyReadState, ItemKind, Storage, parse_body
 
 CHILDREN = (forge_records.ChildItem(80, forge_records.ChildState.CLOSED, "Child"),)
@@ -133,7 +133,7 @@ def test_a_childless_container_is_decided_by_its_first_hold(
     assert parsed.read_state is BodyReadState.VALID
     assert (
         describe(container_verdict.childless_container_verdict(parsed)),
-        workboard.closable_container_number(parent, CHILDREN, Storage.GITHUB),
+        next_actions.closable_container_number(parent, CHILDREN, Storage.GITHUB),
     ) == (expected, closable)
 
 
