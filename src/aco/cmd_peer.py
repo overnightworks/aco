@@ -89,7 +89,7 @@ def _target(label: str, discover: Callable[[], repositories.Discovery]) -> str:
     if "/" in label:
         return inbox.repository_labelled(discover(), label).label
     if not peer_mailbox.is_agent_name(label):
-        named = f"{label} is no peer address" if label else "the address is empty"
+        named = f"{label} is no peer address" if label.strip() else "the address is empty"
         raise InvalidTargetError(
             f"{named}: use {peer_mailbox.AGENT_NAME_RULE}, or the owner/name of a repository"
         )

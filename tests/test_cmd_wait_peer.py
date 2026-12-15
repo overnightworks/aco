@@ -11,7 +11,13 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import FakeBoardProbe, serve_board_probe
-from cli_fixtures import CliRun, freeze_cli_now, real_git, run_cli
+from cli_fixtures import (
+    CliRun,
+    freeze_cli_now,
+    inject_launch_failure,
+    real_git,
+    run_cli,
+)
 from discovery_fixtures import (
     ALPHA,
     Heads,
@@ -312,6 +318,22 @@ class TestTheBareWait:
         as_session(monkeypatch, heads.alpha, agent="probe agy")
 
         assert_said_once(run_cli(["wait"], capsys), "is no peer address")
+
+    def test_a_session_whose_git_cannot_launch_is_said_once_and_the_board_wait_goes_on(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        waiting: Waiting,
+        heads: Heads,
+    ) -> None:
+        """Spec: WAIT-37 -- a git that fails in the session's checkout is no mail watched."""
+        waiting.ticks.afterwards[10] = waiting.gain_an_action
+        as_session(monkeypatch, heads.alpha)
+        inject_launch_failure(
+            monkeypatch, ["rev-parse", "--path-format=absolute", "--show-toplevel"]
+        )
+
+        assert_said_once(run_cli(["wait"], capsys), "git failed to launch: denied")
 
     def test_an_unreadable_config_file_is_said_once_and_the_board_wait_goes_on(
         self,

@@ -361,6 +361,7 @@ class TestSending:
             ),
             pytest.param("probe agy", "invalid_usage", NOT_AN_ADDRESS, id="a-name-with-a-space"),
             pytest.param("", "invalid_usage", "the address is empty: use", id="an-empty-address"),
+            pytest.param(" ", "invalid_usage", "the address is empty: use", id="a-blank-address"),
         ],
     )
     def test_a_target_that_names_no_head_is_refused_and_nothing_is_written(

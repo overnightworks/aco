@@ -27,7 +27,7 @@ Decided by the head.
 - PEER-06: A blank or absent stdin refuses `the body is empty: pipe the message on stdin`, a non-UTF-8 one `stdin is not valid UTF-8: <error>; pipe the body as UTF-8 text`, `reason: "invalid_usage"`.
 - PEER-07: A body over 4096 bytes refuses `the body is <n> bytes; at most 4096 are sent`, `reason: "too_large"`.
 - PEER-08: `ADDRESS` with a `/` is the `owner/name` of a repository found under the root, else `no repository <label> found`, `reason: "not_found"`.
-- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`; an empty address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, the same reason (see E-PEER-05).
+- PEER-09: An address without a `/` follows PEER-02's shape rule, else `<address> is no peer address: use <that rule>, or the owner/name of a repository`, `reason: "invalid_usage"`; an empty or blank address refuses `the address is empty: use <that rule>, or the owner/name of a repository`, the same reason (see E-PEER-05).
 - PEER-10: An address equal to a found repository's short name in any case refuses `address the head of <label> as <label>`, `reason: "invalid_usage"`.
 - PEER-11: The sender is the session's own address; no flag names it.
 - PEER-12: A mailbox holds at most 64 unread messages; the 65th refuses `<address>'s mailbox holds 64 unread messages; send again once its head has read them`, `reason: "mailbox_full"`, writing nothing.
