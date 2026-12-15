@@ -1,5 +1,6 @@
 import argparse
 import contextlib
+import errno
 import io
 import json
 import os
@@ -47,6 +48,7 @@ from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import (
     ITEM_NEW_BODY,
     RECORDED_ORIGIN_HEAD_READ,
+    FailingStdout,
     FixedDateTime,
     arguments_bash_hands_aco,
     assert_missing_identity_message,
@@ -72,6 +74,7 @@ from cli_fixtures import (
     real_git,
     real_repository_with_bare_remote,
     run_cli,
+    run_with_failing_stdout,
     set_agent_identity_env,
     stub_board_config_tracked,
     stub_every_remote_configured,
@@ -11337,3 +11340,18 @@ def test_a_command_reads_its_static_facts_and_the_state_ref_once_per_directory(
         run.config_reads,
         run.observations,
     )
+
+
+@pytest.mark.parametrize("failure", list(FailingStdout), ids=lambda failure: failure.name)
+def test_a_command_whose_standard_output_fails_at_exit_keeps_its_status_and_the_interpreter_quiet(
+    failure: FailingStdout,
+) -> None:
+    """OUT-20."""
+    result = run_with_failing_stdout(["--version"], failure)
+
+    full_device_error = OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+    warning = {
+        FailingStdout.FULL_DEVICE: f"WARNING: standard output failed: {full_device_error}\n",
+        FailingStdout.CLOSED_PIPE: "",
+    }[failure]
+    assert (result.returncode, result.stderr) == (0, warning)

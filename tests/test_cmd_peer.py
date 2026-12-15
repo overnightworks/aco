@@ -16,11 +16,13 @@ import pytest
 from cli_fixtures import (
     GIT_FAILURE_INJECTIONS,
     CliRun,
+    FailingStdout,
     closed_stdin,
     devnull_on_stdin,
     empty_harness_socket_on_stdin,
     real_git,
     run_cli,
+    run_with_failing_stdout,
     terminal_on_stdin,
 )
 from discovery_fixtures import (
@@ -731,3 +733,15 @@ class TestReading:
         shown = run_cli(["peer", "read"], capsys).stdout.splitlines()
 
         assert [line for line in shown if line.startswith("  ")] == ["  first", "  second"]
+
+
+@pytest.mark.parametrize("failure", list(FailingStdout), ids=lambda failure: failure.name)
+def test_a_send_whose_standard_output_fails_at_exit_still_exits_zero(
+    monkeypatch: pytest.MonkeyPatch, heads: Heads, failure: FailingStdout
+) -> None:
+    """Spec: PEER-13, OUT-20 -- the message is delivered, so the status says so."""
+    as_head_of(monkeypatch, heads.alpha, agent="probe-agy")
+
+    result = run_with_failing_stdout(["peer", "send", "probe-agy"], failure, stdin="hello")
+
+    assert (result.returncode, "ignored" in result.stderr) == (0, False)

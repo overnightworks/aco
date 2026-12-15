@@ -879,3 +879,43 @@ def empty_harness_socket_on_stdin(_tmp_path: Path) -> Iterator[TextIO]:
     harness_end.settimeout(1)
     with harness_end, other_end, harness_end.makefile("r") as stdin:
         yield stdin
+
+
+class FailingStdout(Enum):
+    """How standard output of a real `python -m aco` process fails."""
+
+    FULL_DEVICE = "/dev/full"
+    CLOSED_PIPE = "a pipe whose reader is gone"
+
+
+def run_with_failing_stdout(
+    arguments: list[str], failure: FailingStdout, *, stdin: str = "", cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    """`python -m aco <arguments>` as a process whose standard output fails at its flush."""
+    command = [sys.executable, "-m", "aco", *arguments]
+    environment = {**os.environ, "PYTHONPATH": str(Path(cli.__file__).parent.parent)}
+    if failure is FailingStdout.FULL_DEVICE:
+        with Path("/dev/full").open("wb") as full:
+            return subprocess.run(
+                command,
+                input=stdin,
+                stdout=full,
+                stderr=subprocess.PIPE,
+                cwd=cwd,
+                env=environment,
+                text=True,
+                check=False,
+            )
+    with subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        cwd=cwd,
+        env=environment,
+        text=True,
+    ) as child:
+        assert child.stdout is not None
+        child.stdout.close()
+        _, error = child.communicate(stdin)
+    return subprocess.CompletedProcess(command, child.returncode, "", error)
