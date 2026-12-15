@@ -158,9 +158,6 @@ def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:
     return None if raw is None else protocol.valid_scope(raw)
 
 
-# Fixed text naming no child number, so the child is
-
-
 # How far back a closed issue still counts for the twin search:
 # a duplicate usually repeats an item closed weeks, not months, ago.
 _TWIN_SEARCH_CLOSED_WINDOW = timedelta(days=30)
