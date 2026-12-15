@@ -56,7 +56,7 @@ Decided by the head.
 - OUT-17: When OUT-15's read fails the write refuses `#<n> body not written: its edit history could not be read (<cause>)`, exit `2`, nothing written; under `--json` `reason: "not_written"`, `message` last.
 - OUT-18: A body that differs from its newest revision with no transfer after that revision refuses as OUT-15 says, with the check's other sentence.
 - OUT-19: A body equal to the newest revision, an issue with no revision or a deleted newest revision, and an issue transferred after its newest revision are written.
-- OUT-20: When standard output fails at the command's final flush, the command keeps its own exit status and the interpreter's `Exception ignored` line never appears; a closed pipe adds nothing, any other failure prints `WARNING: standard output failed: <error>` on standard error.
+- OUT-20: When standard output fails at the command's final flush, the command keeps its exit status and the interpreter's `Exception ignored` line never appears; a closed pipe adds nothing, any other failure prints `WARNING: standard output failed: <error>` on stderr.
 - OUT-04 (retired).
 - The check's sentence is `#<n> body written, but overwritten in the meantime by <editor> at <time>`, `#<n> body written over a change by <editor> at <time> aco had not read; that change is only in the edit history` (`kept` true) or `#<n> body written, not verified (<cause>)`.
 - In OUT-10 and its sentence, a change aco had not read is one saved between OUT-15's read and the PATCH.
