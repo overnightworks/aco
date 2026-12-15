@@ -14,7 +14,9 @@ from cli_fixtures import real_git, set_agent_identity_env
 from github_fixtures import FakeForge, serve_forge
 from github_pages import (
     api_head,
+    api_issue_url,
     api_pull_request,
+    filtered_issue_row,
     listing_answer,
     relation_connection,
     relation_node,
@@ -44,8 +46,10 @@ class Site:
     read: Callable[[GitHubForge], object]
 
 
-def _reference_url(repository: str) -> str:
-    return f"https://api.github.com/repos/{repository}"
+def _child_row_reply(repository: str) -> str:
+    """The issue read as the adapter's own filter selects it, whose parent is issue 79 of
+    `repository`; the same answer serves the read of the parent."""
+    return json.dumps(filtered_issue_row(title="", parent=api_issue_url(repository, 79)))
 
 
 def _pull_request_reply(repository: str) -> str:
@@ -68,9 +72,7 @@ SITES = {
         lambda client: client.board_relations([79]),
     ),
     "parent": Site(
-        lambda repository: json.dumps(
-            {"number": 79, "repository": _reference_url(repository), "body": ""}
-        ),
+        _child_row_reply,
         lambda client: client.parent_issue(72),
     ),
     "blocker": Site(

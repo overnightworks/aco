@@ -53,7 +53,6 @@ _PATH_WORDS = frozenset(
         "issues",
         "labels",
         "merge",
-        "parent",
         "pulls",
         "refs",
         "repos",

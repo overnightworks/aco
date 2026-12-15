@@ -121,6 +121,11 @@ class FakeGh:
         return [call for call in self.calls() if any(a.endswith(path_end) for a in call)]
 
 
+def conditions_of(calls: list[list[str]]) -> list[bool]:
+    """Whether each call asked with the ETag of a kept answer."""
+    return [any(argument.startswith("If-None-Match: ") for argument in call) for call in calls]
+
+
 def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeGh:
     shims = tmp_path / "gh-bin"
     shims.mkdir()

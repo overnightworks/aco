@@ -162,10 +162,15 @@ def board_issue(value: object) -> forge_records.Issue:
     )
 
 
-def item_reference(value: object) -> forge.ItemReference:
-    """The single-item read of an existing issue or pull request."""
-    if not isinstance(value, dict):
+def issue_row(values: tuple[object, ...]) -> dict[str, object]:
+    """The one row `--jq` selected from the single-item read of an issue or pull request."""
+    if len(values) != 1 or not isinstance(values[0], dict):
         raise forge.ForgeMalformedResponseError(_MALFORMED_ITEM_REFERENCE)
+    return values[0]
+
+
+def item_reference(value: dict[str, object]) -> forge.ItemReference:
+    """The single-item read of an existing issue or pull request."""
     state = value.get("state")
     title = value.get("title")
     body = value.get("body")

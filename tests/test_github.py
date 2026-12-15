@@ -21,6 +21,7 @@ from github_pages import (
     api_head,
     api_pull_request,
     board_issue_page_client,
+    filtered_issue_row,
     listing_answer,
     listing_pages,
     listing_runner,
@@ -29,7 +30,7 @@ from github_pages import (
 )
 from process_fixtures import UnstoppableProcess, reap
 
-from aco import board_config, forge, forge_records, github, github_actions, process
+from aco import board_config, forge, github, github_actions, process
 from aco.body import ItemKind
 from aco.github_actions import CHECK_RUNS_JQ
 from aco.protocol import ClaimError
@@ -1336,9 +1337,7 @@ def test_github_adapter_runs_gh_when_no_fake_run_is_given(monkeypatch: pytest.Mo
 def test_github_adapter_item_reference_reads_state_title_and_body() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(
-            {"state": "open", "title": "Work", "body": "Do it.", "labels": [], "is_landing": False}
-        ),
+        run=lambda _arguments: json.dumps(filtered_issue_row(body="Do it.")),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.OPEN, "Work", "Do it.")
@@ -1350,7 +1349,7 @@ def test_github_adapter_item_reference_reports_a_pull_request_as_a_landing() -> 
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
         run=lambda _arguments: json.dumps(
-            dict(state="open", title="Land it", body="Work-Item: #7", labels=[], is_landing=True)
+            filtered_issue_row(title="Land it", body="Work-Item: #7", is_landing=True)
         ),
     )
 
@@ -1362,9 +1361,7 @@ def test_github_adapter_item_reference_reports_a_pull_request_as_a_landing() -> 
 def test_github_adapter_item_reference_reads_a_closed_issue_with_no_body() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(
-            {"state": "closed", "title": "Work", "body": None, "labels": [], "is_landing": False}
-        ),
+        run=lambda _arguments: json.dumps(filtered_issue_row(state="closed", body=None)),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.CLOSED, "Work", "")
@@ -2084,99 +2081,6 @@ def test_github_adapter_refuses_a_default_branch_over_the_length_bound() -> None
 
     with pytest.raises(ClaimError, match="malformed default branch"):
         client.default_branch()
-
-
-API_REPOSITORY_URL = f"https://api.github.com/repos/{REPOSITORY}"
-
-
-def test_github_adapter_reads_a_recorded_parent() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        return json.dumps({"number": 79, "repository": API_REPOSITORY_URL, "body": "## Next\nCut."})
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=run)
-
-    assert client.parent_issue(72) == forge_records.ParentIssue(
-        forge_records.IssueReference(REPOSITORY, 79), "## Next\nCut."
-    )
-
-
-def test_github_adapter_reads_an_issue_without_a_parent_as_parentless() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        raise forge.ForgeNotFoundError("gh: No parent issue found (HTTP 404)")
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=run)
-
-    assert client.parent_issue(72) is None
-
-
-def test_github_adapter_reads_the_parents_native_kind() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        return json.dumps(
-            {
-                "number": 79,
-                "repository": API_REPOSITORY_URL,
-                "body": "## Next\nCut.",
-                "kind": "Container",
-            }
-        )
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=run)
-
-    assert client.parent_issue(72) == forge_records.ParentIssue(
-        forge_records.IssueReference(REPOSITORY, 79), "## Next\nCut.", ItemKind.CONTAINER
-    )
-
-
-def test_github_adapter_fails_loud_on_a_malformed_parent_kind() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        return json.dumps(
-            {"number": 79, "repository": API_REPOSITORY_URL, "body": "## Next\nCut.", "kind": 5}
-        )
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=run)
-
-    with pytest.raises(ClaimError, match="malformed parent issue"):
-        client.parent_issue(72)
-
-
-def test_github_adapter_fails_loud_when_the_parent_issue_response_is_not_one_object() -> None:
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: json.dumps([])
-    )
-
-    with pytest.raises(ClaimError, match="malformed parent issue"):
-        client.parent_issue(72)
-
-
-def test_github_adapter_fails_loud_when_the_parent_issue_body_is_not_text() -> None:
-    client = GitHubForge(
-        github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps(
-            {"number": 79, "repository": API_REPOSITORY_URL, "body": 5}
-        ),
-    )
-
-    with pytest.raises(ClaimError, match="malformed parent issue"):
-        client.parent_issue(72)
-
-
-@pytest.mark.parametrize(
-    "overrides",
-    [
-        pytest.param({"number": True}, id="number-is-a-bool"),
-        pytest.param({"repository": "not-a-repository-url"}, id="repository-unparsable"),
-    ],
-)
-def test_github_adapter_fails_loud_on_a_malformed_parent_reference(
-    overrides: dict[str, object],
-) -> None:
-    value = {"number": 79, "repository": API_REPOSITORY_URL, "body": "## Next\nCut.", **overrides}
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: json.dumps(value)
-    )
-
-    with pytest.raises(ClaimError, match="malformed parent issue"):
-        client.parent_issue(72)
 
 
 @pytest.mark.parametrize(

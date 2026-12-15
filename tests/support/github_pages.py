@@ -151,6 +151,38 @@ def api_pull_request(**overrides: object) -> dict[str, object]:
     } | overrides
 
 
+def api_issue(**overrides: object) -> dict[str, object]:
+    """One issue as REST's single-issue answer carries it: open, of no kind, with no parent."""
+    return {
+        "state": "open",
+        "title": "Work item",
+        "body": "",
+        "author_association": "MEMBER",
+        "labels": [],
+        "type": None,
+    } | overrides
+
+
+def filtered_issue_row(**overrides: object) -> dict[str, object]:
+    """One issue as the adapter's `--jq` filter selects it from the single-issue read: open, of
+    no kind, from a stranger, with no parent, and no pull request."""
+    return {
+        "state": "open",
+        "title": "Work",
+        "body": "",
+        "author_association": None,
+        "labels": [],
+        "kind": None,
+        "parent": None,
+        "is_landing": False,
+    } | overrides
+
+
+def api_issue_url(repository: str, number: int) -> str:
+    """The `parent_issue_url` of an issue row whose parent is `repository`#`number`."""
+    return f"https://api.github.com/repos/{repository}/issues/{number}"
+
+
 def open_issues(numbers: range) -> str:
     """One page of the open-issue listing: a row per number."""
     rows = [

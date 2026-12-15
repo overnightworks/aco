@@ -9,6 +9,7 @@ from github_pages import (
     api_head,
     api_pull_request,
     board_issue_page_client,
+    filtered_issue_row,
     gh_api_prints,
     raw_board_issue,
     rest_board_issue_page_client,
@@ -22,14 +23,7 @@ pytestmark = pytest.mark.imports_adapter
 
 
 def _item_reference_client(**fields: object) -> github.GitHubForge:
-    payload = {
-        "state": "open",
-        "title": "Work",
-        "body": "",
-        "labels": [],
-        "is_landing": False,
-        **fields,
-    }
+    payload = filtered_issue_row(**fields)
     return github.GitHubForge(
         github.repository_id(REPOSITORY), run=lambda _arguments: json.dumps(payload)
     )
