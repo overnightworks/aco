@@ -1,0 +1,8 @@
+claim_id = "146a3e06417346af99576266f626079f"
+agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
+role = "builder"
+base = "53602f07c032a996636c00ba6dc65bcb84fe178f"
+branch = "claude/issue-1489-logline-1-21"
+scope = ["pyproject.toml", "src/aco/board/server.py", "tests/board/test_board_server_request_line.py", "uv.lock"]
+opened_commit = "4037bbfd42ea87ba6e174d4cfb2407555e520326"
+whole_reason = "One dependency bump: the pin, its lock, the filter it makes redundant and that filter's test move together."
