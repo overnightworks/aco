@@ -9,7 +9,7 @@ Decided by the head.
 | state \ trigger | `aco peer send ADDRESS` | `aco peer read` | `--json` |
 |---|---|---|---|
 | `--repo` given | PEER-01 | PEER-01 | PEER-23 |
-| the session has no address, or its root cannot be scanned | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-23 |
+| the session has no address, its root cannot be scanned, or git fails in its checkout | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-02, PEER-03, PEER-04, PEER-05 | PEER-23 |
 | a body that is blank, not UTF-8 or over 4096 bytes | PEER-06, PEER-07 | — | PEER-23 |
 | a target that is no head | PEER-08, PEER-09, PEER-10 | — | PEER-23 |
 | 64 unread messages in the target's mailbox | PEER-12 | — | PEER-23 |

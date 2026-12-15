@@ -203,10 +203,7 @@ class TestTheAddress:
             True,
         )
 
-    @pytest.mark.parametrize(
-        ("inject", "detail"),
-        [case for case in GIT_FAILURE_INJECTIONS if case.id != "exit-128"],
-    )
+    @pytest.mark.parametrize(("inject", "detail"), GIT_FAILURE_INJECTIONS)
     def test_a_session_whose_git_read_fails_sees_git_s_error_not_no_address(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -216,9 +213,18 @@ class TestTheAddress:
         detail: str,
     ) -> None:
         """Spec: PEER-05 -- a git read that fails in the session's checkout is git's own
-        error; exit 128 of the discovery read is git's answer "no repository", so it is no case."""
+        error, whichever way the discovery read fails: inside a checkout, exit 128 is no "outside"."""
         as_head_of(monkeypatch, heads.alpha)
-        injected = inject(monkeypatch, ["rev-parse", "--path-format=absolute", "--show-toplevel"])
+        injected = inject(
+            monkeypatch,
+            [
+                "rev-parse",
+                "--path-format=absolute",
+                "--show-toplevel",
+                "--git-dir",
+                "--git-common-dir",
+            ],
+        )
 
         result, payload = run_json(["peer", "read"], capsys)
 
