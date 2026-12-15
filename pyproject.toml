@@ -16,7 +16,7 @@ authors = [{name = "aco contributors"}]
 # install` reads none), so the pin is the release tag's full commit, the tag
 # named beside it.
 serve = [
-    "overnightworks-logline @ git+https://github.com/overnightworks/logline@ea8660e216506ba34bfb6eeb392bf5fae4e300f6",  # v1.16.0
+    "overnightworks-logline @ git+https://github.com/overnightworks/logline@7049f1c69cd3b6ecb131ca4d4b9da66925eec378",  # v1.21.0
 ]
 
 [project.scripts]

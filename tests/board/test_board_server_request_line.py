@@ -171,18 +171,6 @@ def test_no_line_holds_the_token_a_path_a_query_or_a_header_value(
         b"GET /api/board?t={token}&q=" + secret_marker + _HEADERS + _TOKEN_HEADER + b"\r\n",
         b"GET /" + secret_marker + _HEADERS + b"X-Other: " + secret_marker + b"\r\n\r\n",
         b"GET /" + _HEADERS + b"traceparent: not-a-traceparent-" + secret_marker + b"\r\n\r\n",
-        b"GET /"
-        + _HEADERS
-        + b"traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01\r\n"
-        + b"tracestate: vendor="
-        + secret_marker
-        + b"\r\n\r\n",
-        b"GET /"
-        + _HEADERS
-        + b"traceparent: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01\r\n"
-        + b"tracestate: "
-        + secret_marker
-        + b"\r\n\r\n",
         b"GET http://[{token}]/ HTTP/1.1\r\nHost: x\r\n\r\n",
         b"GET http://[" + secret_marker + b"]/ HTTP/1.1\r\nHost: x\r\n\r\n",
     ]
@@ -194,7 +182,37 @@ def test_no_line_holds_the_token_a_path_a_query_or_a_header_value(
     written = logged.text() + capsys.readouterr().err
     assert len(logged.with_event(_REQUEST_EVENT)) == len(requests)
     assert [secret_marker.decode() in written, board.token in written] == [False, False]
-    assert "0af7651916cd43dd8448eb211c80319c" in written
+
+
+@pytest.mark.parametrize(
+    "tracestate",
+    [b"vendor=marker-4f2a9", b"marker-4f2a9"],
+    ids=["valid-member", "malformed-member"],
+)
+def test_a_tracestate_header_continues_the_trace_and_its_member_reaches_no_line(
+    board: BoardClient,
+    logged: LoggedLines,
+    capsys: pytest.CaptureFixture[str],
+    tracestate: bytes,
+) -> None:
+    """ABRD-182."""
+    trace_id = "0af7651916cd43dd8448eb211c80319c"
+    request = (
+        b"GET /"
+        + _HEADERS
+        + b"traceparent: 00-"
+        + trace_id.encode()
+        + b"-b7ad6b7169203331-01\r\ntracestate: "
+        + tracestate
+        + b"\r\n\r\n"
+    )
+
+    board.send_raw(request)
+    wait_for_request_handlers()
+
+    [record] = logged.with_event(_REQUEST_EVENT)
+    assert record["trace_id"] == trace_id
+    assert "marker-4f2a9" not in logged.text() + capsys.readouterr().err
 
 
 class _FailingSource:

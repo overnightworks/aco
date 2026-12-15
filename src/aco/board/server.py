@@ -38,7 +38,6 @@ from . import api, static
 from .board import Boards, RepositoriesUnavailableError, all_repos_unavailable
 from .ports import DecisionResult
 
-_TRACEPARENT_HEADER = "traceparent"
 TOKEN_HEADER = "X-Board-Token"  # noqa: S105 - names the header that carries the token and holds no secret
 API_PREFIX = "/api/"
 API_BOARD_PATH = "/api/board"
@@ -228,17 +227,9 @@ class BoardRequestHandler(BaseHTTPRequestHandler):
             except _ClientDisconnectedError:
                 self.close_connection = True
 
-    def _trace_headers(self) -> list[tuple[str, str]]:
-        """Only `traceparent`: OpenTelemetry's warning for a malformed
-        `tracestate` member names the member, and the board writes no header
-        value."""
-        return [
-            (_TRACEPARENT_HEADER, value) for value in self.headers.get_all(_TRACEPARENT_HEADER, [])
-        ]
-
     def _request_line(self, headers: Iterable[tuple[str, str]] = ()) -> RequestLine:
         """The line of the request being answered; the first call opens it.
-        `headers` only carry the trace context."""
+        `headers` are the request's; logline reads only the trace context from them."""
         if self._line is None:
             line = RequestLine(self.command, headers, ip=self.client_address[0])
             self._line = self._request_scope.enter_context(line)
@@ -302,7 +293,7 @@ class BoardRequestHandler(BaseHTTPRequestHandler):
         if not super().parse_request():
             return False
         # Opened before the path is read, so a path `urlsplit` refuses still ends in a line.
-        line = self._request_line(self._trace_headers())
+        line = self._request_line(self.headers.items())
         try:
             path = urlsplit(self.path).path
         except ValueError:
