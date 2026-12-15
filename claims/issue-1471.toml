@@ -1,5 +1,5 @@
 claim_id = "f393b1d3804e450d8d4f16b4ced74122"
-agent = "Claude c365e9cc-8f05-49d9-b10b-c11f9b86dc46"
+agent = "Claude 2a5e609e-ff2c-4b5f-ade9-2beacf2e3b7f"
 role = "builder"
 base = "c375bb659f673d34e85160f5340f00e3590f4349"
 branch = "claude/issue-1471-next-actions"
