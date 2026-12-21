@@ -4,7 +4,50 @@
     {
       "run": "deps-1498",
       "start_tip": null,
-      "follows": true
+      "follows": true,
+      "end_tip": "197de54cdf0499eb5e4f3ce84e187e72f9c40fb6",
+      "ran": [
+        "review"
+      ],
+      "record": {
+        "version": 1,
+        "stages": {
+          "build": "none",
+          "fix": "none",
+          "review": "sonnet-5.5/high",
+          "test": "none",
+          "gate": "none",
+          "land": "haiku-5.5/low"
+        },
+        "fix_rounds": {
+          "review": 0,
+          "gate": 0,
+          "ci": 0,
+          "test": 0
+        },
+        "blocking": {
+          "review": 0,
+          "gate": 0,
+          "ci": 0,
+          "test": 0
+        },
+        "misses": {
+          "review": 0,
+          "gate": 0,
+          "ci": 0,
+          "test": 0
+        },
+        "verdicts": [
+          {
+            "stage": "review",
+            "verdict": "approve",
+            "sha": "197de54cdf0499eb5e4f3ce84e187e72f9c40fb6"
+          }
+        ],
+        "risk": "normal",
+        "sample": "none",
+        "recut": false
+      }
     }
   ]
 }
