@@ -3,6 +3,6 @@ agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
 role = "builder"
 base = "25c10345424dc35a50200fc7d3e1243e19ad9ab6"
 branch = "claude/issue-1504-gh-stderr-stays-out-of-answers"
-scope = ["docs/specs/output.spec.md", "quality/baseline.toml", "src/aco/__init__.py", "src/aco/github.py", "src/aco/mcp_relay.py", "src/aco/process.py", "src/aco/store.py", "tests"]
+scope = ["docs/specs/output.spec.md", "quality/baseline.toml", "src/aco/__init__.py", "src/aco/github.py", "src/aco/github_responses.py", "src/aco/mcp_relay.py", "src/aco/process.py", "src/aco/store.py", "tests"]
 opened_commit = "a2fc484b73dd4a261044ccc87278b0ec91899e9d"
 whole_reason = "One runner loses its merged mode: its call site, its callers' names and the tests that fake it change together."
