@@ -1,0 +1,8 @@
+claim_id = "97230530e145473ca27351aa4fdb0f62"
+agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
+role = "builder"
+base = "73df502170a5bf4edde17abdc17a530c08c7fc57"
+branch = "claude/issue-1507-aco-start-shows-the-ahead-of-caller-entr"
+scope = ["README.md", "docs/specs/ahead-of-caller.spec.md", "docs/specs/claim.spec.md", "docs/specs/start.spec.md", "quality/baseline.toml", "src/aco/ahead_of_caller.py", "src/aco/board_read.py", "src/aco/cmd_claim.py", "src/aco/cmd_next.py", "src/aco/cmd_start.py", "tests/test_ahead_of_caller.py", "tests/test_cmd_start_ahead_of_caller.py"]
+opened_commit = "ab4b39b02a9dd4b123a4d79e95853a7ed7f2d38c"
+whole_reason = "The shared line forms leave cmd_next and the claim printer uses them, so reader, printer, spec and tests change together."
