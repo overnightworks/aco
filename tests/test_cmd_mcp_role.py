@@ -20,7 +20,7 @@ from mcp_lines import (
 )
 
 from aco import body
-from aco.cmd_mcp import ROLE_ENV
+from aco.agent_identity import ROLE_ENV
 
 TITLE = "Rotate the deploy key"
 

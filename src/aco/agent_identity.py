@@ -1,5 +1,5 @@
 """Who the agent is and how `start` names its branch: the identity environment
-names, the session identity, the branch prefix and the slug rules."""
+names, the session identity and role, the branch prefix and the slug rules."""
 
 import os
 import re
@@ -7,6 +7,7 @@ import re
 from .protocol import (
     AGENT_MAX_LENGTH,
     ClaimError,
+    has_line_control,
     is_safe_branch_name,
     outbound_text,
 )
@@ -14,6 +15,9 @@ from .protocol import (
 ACO_AGENT_ENV = "ACO_AGENT"
 GROK_SESSION_ID_ENV = "GROK_SESSION_ID"
 CLAUDE_CODE_SESSION_ID_ENV = "CLAUDE_CODE_SESSION_ID"
+ROLE_ENV = "ACO_ROLE"
+ASKED_BY_MINIMUM_LENGTH = 1
+ASKED_BY_MAXIMUM_LENGTH = 512
 # `session_agent`'s own order, for the sentences built from it: `claim`'s and
 # `start`'s identity refusals and `--agent`'s help.
 IDENTITY_ENVIRONMENT_ORDER = (
@@ -54,6 +58,33 @@ def session_agent() -> str | None:
     if claude_session:
         return outbound_text(f"Claude {claude_session}", "agent", maximum=AGENT_MAX_LENGTH)
     return None
+
+
+def asked_by_defect(value: object) -> str | None:
+    """Why `value` is no `asked_by`, the opaque one-line role name of an option line or a
+    step table that asked, unpadded and of at most `ASKED_BY_MAXIMUM_LENGTH` characters;
+    `None` when it is one."""
+    if (
+        isinstance(value, str)
+        and not has_line_control(value)
+        and value == value.strip()
+        and ASKED_BY_MINIMUM_LENGTH <= len(value) <= ASKED_BY_MAXIMUM_LENGTH
+    ):
+        return None
+    return f"must be one unpadded non-empty line of at most {ASKED_BY_MAXIMUM_LENGTH} characters"
+
+
+def session_role() -> str | None:
+    """The role this session's starter named in its environment as `ACO_ROLE`: `None` when it
+    names none (unset or empty), never a default. Raises `protocol.ClaimError` naming the
+    variable when it holds no valid role."""
+    role = os.environ.get(ROLE_ENV)
+    if not role:
+        return None
+    reason = asked_by_defect(role)
+    if reason is not None:
+        raise ClaimError(f"{ROLE_ENV} {reason}")
+    return role
 
 
 # One owner for `start`'s own path/branch naming scheme: the same shape

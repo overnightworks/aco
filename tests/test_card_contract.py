@@ -430,6 +430,7 @@ def test_importing_the_contract_adds_only_the_standard_library_and_the_card_gram
     """Spec: CARD-16"""
     allowed = {
         "aco",
+        "aco.agent_identity",
         "aco.card_contract",
         "aco.expectation_grammar",
         "aco.card_picture",
