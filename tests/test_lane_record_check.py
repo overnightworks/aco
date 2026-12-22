@@ -53,6 +53,9 @@ VALID_RECORDS = [
     pytest.param(record_text_with("stages", "fix", "grok-4.6/high"), id="a-fix-stage-that-ran"),
     pytest.param(record_text_with("blocking", "ci", 999), id="the-largest-count"),
     pytest.param(record_text_with("stages", "build", "none"), id="a-build-stage-no-agent-ran"),
+    pytest.param(
+        json.dumps(lane_record_object(experiment="x" * 40)), id="an-experiment-at-the-bound"
+    ),
     *(
         pytest.param(json.dumps(lane_record_object(sample=sample)), id=f"a-sample-{sample}")
         for sample in ("taken", "skipped", "none")
@@ -279,10 +282,17 @@ MALFORMED_RECORDS = [
         "experiment must be 1 to 40 lowercase letters, digits and `-`",
         id="an-experiment-past-the-bound",
     ),
-    pytest.param(
-        json.dumps(lane_record_object(experiment="Builder-sonnet")),
-        "experiment must be 1 to 40 lowercase letters, digits and `-`",
-        id="an-experiment-with-an-uppercase-letter",
+    *(
+        pytest.param(
+            json.dumps(lane_record_object(experiment=tag)),
+            "experiment must be 1 to 40 lowercase letters, digits and `-`",
+            id=f"an-experiment-{name}",
+        )
+        for name, tag in (
+            ("with-an-uppercase-letter", "Builder-sonnet"),
+            ("with-an-underscore", "builder_sonnet"),
+            ("that-is-empty", ""),
+        )
     ),
 ]
 
@@ -292,7 +302,8 @@ def test_a_valid_record_file_is_accepted_and_left_as_it_is(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
 ) -> None:
     """Spec: LANREC-30, LANREC-32, LANREC-33, LANREC-34, LANREC-35, LANREC-36,
-    LANREC-17, LANREC-37, LANREC-48, LANREC-49, LANREC-105, LANREC-107. Example: E-LANREC-11."""
+    LANREC-17, LANREC-20, LANREC-37, LANREC-48, LANREC-49, LANREC-105, LANREC-107.
+    Example: E-LANREC-11."""
     path = tmp_path / "lane-record.json"
     path.write_text(text, encoding="utf-8")
 
