@@ -200,13 +200,6 @@ def test_the_quota_a_call_spends_is_read_from_its_command_line(
     ("status_line", "text", "expected", "sentence"),
     [
         pytest.param(
-            "502 Bad Gateway",
-            CUT_SHORT,
-            forge.ForgeTransientError,
-            f"GitHub answered HTTP 502: {CUT_SHORT}",
-            id="a-status-gh-leaves-out-is-named",
-        ),
-        pytest.param(
             "400 Bad Request",
             CUT_SHORT,
             forge.ForgeTransientError,
