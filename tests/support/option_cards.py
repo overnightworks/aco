@@ -324,3 +324,8 @@ def ruled_attached_card(*, keys: str | None = None) -> str:
     """The attached card ruled `A` with the hash of the card shown."""
     decision = RULED_KEYS.replace(GOLDEN_CARD_HASH, ATTACHED_CARD_HASH)
     return attached_card(("question = ", decision + "question = "), keys=keys)
+
+
+def printed_defects(raw: str) -> list[str]:
+    """The sentences `aco check` prints for the body `raw`, none when it reads."""
+    return [body.body_defect_text(defect) for defect in body.parse_body(raw).contract.defects]

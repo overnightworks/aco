@@ -1,20 +1,22 @@
-"""`attachments` in the rows `aco rulings --json` prints (RUL-30): present only on a line
+"""`attachments` in the line `aco rulings --json` prints (RUL-30): present only on a line
 that stores it, right before `options`."""
 
+import json
+
 import pytest
-from option_card_world import rulings_line_json
 from option_cards import (
     ATTACHMENT_DIGESTS,
     attached_card,
     attached_keys,
     card,
+    card_body,
     recorded_keys,
 )
 
-pytestmark = pytest.mark.imports_adapter
+from aco import rulings
+from aco.expectations import expectation_lines
 
 
-@pytest.mark.usefixtures("github_world")
 @pytest.mark.parametrize(
     ("line_text", "last_keys", "printed"),
     [
@@ -34,13 +36,10 @@ pytestmark = pytest.mark.imports_adapter
     ],
 )
 def test_a_line_prints_its_attachments_only_when_it_stores_them(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    line_text: str,
-    last_keys: list[str],
-    printed: list[str] | None,
+    line_text: str, last_keys: list[str], printed: list[str] | None
 ) -> None:
     """Spec: RUL-30."""
-    line = rulings_line_json(monkeypatch, capsys, line_text)
-    assert list(line)[-len(last_keys) :] == last_keys
-    assert line.get("attachments") == printed
+    [line] = expectation_lines(card_body(line_text))
+    wire = json.loads(json.dumps(rulings.line_json(line)))
+    assert list(wire)[-len(last_keys) :] == last_keys
+    assert wire.get("attachments") == printed
