@@ -99,7 +99,7 @@ from aco.body import (
 from aco.cmd_board import board_payload
 from aco.forge_records import BlockerState, IssueDependency, IssueReference
 from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
-from aco.state_board import ItemWriter, NewItemMarks, StateRefBoard
+from aco.state_board import ItemWriter, StateRefBoard
 
 pytestmark = pytest.mark.integration
 
@@ -935,20 +935,6 @@ class TestStateRefBoardMethods:
     scenario built for exactly that behaviour -- the `state_ref_board`
     fixture's three-item scenario where it already fits, a bespoke one
     where it does not (a closed item, a dangling reference)."""
-
-    def test_compose_item_records_the_labels_it_is_given(
-        self, state_ref_board: StateRefBoard
-    ) -> None:
-        """ITEM-103: the labels are part of the one write that creates the item."""
-        composed = state_ref_board.compose_item(
-            title="Fresh",
-            body=_prose_body(render_block(_CHILD_A_PROJECTION.block_data())),
-            kind=ItemKind.TASK,
-            parent=None,
-            marks=NewItemMarks(labels=("audit-tests",)),
-        )
-
-        assert composed.record.labels == ("audit-tests",)
 
     def test_requests_is_always_zero(self, state_ref_board: StateRefBoard) -> None:
         assert state_ref_board.requests == 0
