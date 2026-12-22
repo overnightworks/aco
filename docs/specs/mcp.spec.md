@@ -179,6 +179,7 @@ The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-
 - MCP-26: A card whose picture holds a code-fence line is stored: the body keeps its one `aco` block and the picture reads back unchanged.
 - MCP-27: An unknown argument, a state key (`asked_on`, `asked_by`, `ruling`, `card_hash`, ...), a `repository` that is no string or an `item` that is no integer is a tool error naming each; nothing is written.
 - MCP-28: A write whose check answers `not verified` or `overwritten` is a tool error with that sentence; asking the same card again then answers the line if it stands, else writes it.
+
 ## The schema `ask` lists
 
 Decided by the head.

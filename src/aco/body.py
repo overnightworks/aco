@@ -897,8 +897,10 @@ def _render_record(data: Mapping[str, object]) -> list[str]:
     ]
     if record.get("kind") is not None:
         lines.append(f"kind = {toml_string(record['kind'])}")
-    lines.append(f"labels = {toml_string_array(record.get('labels', []))}")
-    lines.append(f"blocked_by = {toml_string_array(record.get('blocked_by', []))}")
+    lines.append(f"labels = {toml_string_array(cast('list[str]', record.get('labels', [])))}")
+    lines.append(
+        f"blocked_by = {toml_string_array(cast('list[str]', record.get('blocked_by', [])))}"
+    )
     if record.get("parent") is not None:
         lines.append(f"parent = {toml_string(record['parent'])}")
     if record.get("origin") is not None:

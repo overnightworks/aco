@@ -45,9 +45,9 @@ def toml_string(value: object) -> str:
     return f'"{escaped}"'
 
 
-def toml_string_array(values: object) -> str:
+def toml_string_array(values: Iterable[object]) -> str:
     """A one-line TOML array of `values`, each a basic string as `toml_string` writes it."""
-    return "[" + ", ".join(toml_string(value) for value in cast("Iterable[str]", values)) + "]"
+    return "[" + ", ".join(toml_string(value) for value in values) + "]"
 
 
 def toml_multiline_string(value: str) -> str:
