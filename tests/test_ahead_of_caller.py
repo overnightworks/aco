@@ -158,3 +158,34 @@ def test_only_an_open_item_is_silent(
 def test_an_unreadable_item_is_red() -> None:
     """Spec: AHEAD-12."""
     assert ahead_of_caller.is_red(ahead_of_caller.ItemState.UNREADABLE)
+
+
+@pytest.mark.parametrize(
+    ("path", "scope", "met"),
+    [
+        ("src/token.py", "src/token.py", True),
+        ("src/token.py", "src", True),
+        ("src/conformance", "src/conformance/check.py", True),
+        ("src/token.py", "src/other.py", False),
+        ("docs2/guide.md", "docs", False),
+        ("docs", "docs2", False),
+    ],
+    ids=[
+        "equals the scope path",
+        "lies under the scope path",
+        "holds the scope path",
+        "a sibling file",
+        "under a directory sharing the prefix",
+        "a directory sharing the prefix",
+    ],
+)
+def test_an_entry_meets_a_scope_that_equals_holds_or_lies_under_its_path(
+    path: str, scope: str, met: bool
+) -> None:
+    """Spec: START-46."""
+    listed = ahead_of_caller.parse(listing(VALID_ENTRY.replace("src/token.py", path)))
+    assert isinstance(listed, tuple)
+
+    meeting = ahead_of_caller.entries_meeting(listed, (scope,))
+
+    assert meeting == (listed if met else ())

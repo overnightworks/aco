@@ -92,7 +92,8 @@ other key is refused by name (`docs/specs/storage-pin.spec.md`).
 Code built ahead of its caller is listed in a tracked
 `.aco/ahead-of-caller.toml` as `[[code]]` entries (`path`, `item`, `reason`);
 `aco next` prints a line for each entry whose item is closed, missing, a pull
-request or unreadable (`docs/specs/ahead-of-caller.spec.md`).
+request or unreadable (`docs/specs/ahead-of-caller.spec.md`), and `aco start`
+prints each entry the claimed scope meets (`docs/specs/start.spec.md`).
 
 ## Board
 
