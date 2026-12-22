@@ -256,7 +256,7 @@ def test_the_ask_schema_takes_its_keys_and_values_from_the_card_grammar() -> Non
         "repository",
         "item",
         "text",
-        *grammar.OPTION_LINE_KEYS,
+        *(set(grammar.OPTION_LINE_KEYS) - {grammar.ATTACHMENTS}),
         "options",
     }
     assert set(schema["required"]) == {
@@ -278,16 +278,17 @@ def test_the_ask_schema_takes_its_keys_and_values_from_the_card_grammar() -> Non
 
 
 def test_the_ask_schema_is_the_envelope_merged_with_the_card_schema() -> None:
-    """Spec: MCP-131"""
+    """Spec: MCP-131, MCP-171"""
     schema = _tools()["ask"]["inputSchema"]
     card = cast(dict[str, Any], card_contract.card_schema())
+    asked = {key: value for key, value in card["properties"].items() if key != "attachments"}
 
     envelope = ["repository", "item"]
 
-    assert list(schema["properties"]) == [*envelope, *card["properties"]]
+    assert list(schema["properties"]) == [*envelope, *asked]
     assert {
         key: value for key, value in schema["properties"].items() if key not in envelope
-    } == card["properties"]
+    } == asked
     assert schema["required"] == [*envelope, *card["required"]]
     assert schema["additionalProperties"] is False
 
@@ -409,6 +410,11 @@ def _raising(error: Exception) -> Callable[..., NoReturn]:
 _ARGUMENT_DEFECTS = {
     "ask": [
         pytest.param(card_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
+        pytest.param(
+            card_arguments(attachments=["sha256:" + "a" * 64]),
+            "unknown argument: attachments",
+            id="attachments",
+        ),
         pytest.param(
             card_arguments(asked_on="2026-11-08"), "unknown argument: asked_on", id="state"
         ),

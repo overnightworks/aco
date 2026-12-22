@@ -40,8 +40,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
-| option line defective | BODY-69..BODY-84, BODY-86, BODY-87, BODY-90, BODY-91, BODY-93, BODY-101, BODY-102, BODY-107, BODY-108, BODY-139, BODY-140, BODY-142 | BODY-50 | BODY-52 |
-| complete option line, open or ruled | BODY-85, BODY-89, BODY-138, BODY-141 | — | — |
+| option line defective | BODY-69..BODY-84, BODY-86, BODY-87, BODY-90, BODY-91, BODY-93, BODY-101, BODY-102, BODY-107, BODY-108, BODY-139, BODY-140, BODY-142, BODY-184..BODY-186 | BODY-50 | BODY-52 |
+| complete option line, open or ruled | BODY-85, BODY-89, BODY-138, BODY-141, BODY-183, BODY-187 | — | — |
 | option line ruled `other` | BODY-92 | — | — |
 | an open option line with its head | BODY-94 | — | — |
 | an open or returned option line breaking line 14's card rules | BODY-95..BODY-99 | BODY-50 | BODY-52 |
@@ -158,7 +158,7 @@ line, read-only history judged by BODY-26..BODY-42. Its keys, in the order a rew
 writes them:
 
 - `text`, then `asked_on` (a TOML local date: today's UTC date when the head asked the line, as `ruled_on` is dated, required until it is ruled, never covered by the card hash; the head writes it with the card, or the `ask` tool writes today's UTC date, and aco never changes it, and a line sent back and asked again carries the day it is asked again), then optionally `asked_by` (the role that asked, an opaque name of BODY-141's limits, never covered by the card hash, kept on a ruled line), then the decided state `ruling`, `ruled_on`, `card_hash`, `via` (all four, or none while open), and `other` exactly when `ruling` is `other`, then `returned_on` and an optional `returned_note` while the line is open and with its head;
-- `question`, `problem`, `decision_kind`, `area`, `topic`, `recommended`, `reason`, each required, and `picture` (TODAY) with its `caption`, each optional, then `recording` (the content hash of a stored recording the card presents) with its `rollback` (what is rolled back if he rejects the recording), optional and valid only together (BODY-138..BODY-140);
+- `question`, `problem`, `decision_kind`, `area`, `topic`, `recommended`, `reason`, each required, and `picture` (TODAY) with its `caption`, each optional, then `recording` (the content hash of a stored recording the card presents) with its `rollback` (what is rolled back if he rejects the recording), optional and valid only together (BODY-138..BODY-140), then `attachments` (the content hashes of the files shown with the card, in their order), optional (BODY-183..BODY-187);
 - 2 to 4 `[[expectation.option]]` tables, each `name`, `effect`, then at most one of `picture` with an optional `caption` and `same_as_today = true`, then `notice`, `cost`, `undo`, `undo_how`, `contract`.
 
 `decision_kind` names what the choice puts at stake. Pick the first that fits, in this order:
@@ -185,7 +185,7 @@ other refusal fired.
 - BODY-69: An `option` that is not an array of tables prints `body malformed: expectation[0].option: expectation[0].option must be an array of tables`, exit `2` (see E-BODY-11).
 - BODY-70: Fewer than 2 or more than 4 options print `body malformed: expectation[0].option: expectation[0] must carry 2 to 4 options`, exit `2` (see E-BODY-11).
 - BODY-71: An option that is not a table prints `body malformed: expectation[0].option[1]: expectation[0].option[1] must be a table`, exit `2` (see E-BODY-11).
-- BODY-72: A missing line key other than `picture`, `caption`, `recording` and `rollback` prints `body malformed: expectation[0].<key>: expectation[0].<key> is required`, exit `2` (see E-BODY-11).
+- BODY-72: A missing line key other than `picture`, `caption`, `recording`, `rollback` and `attachments` prints `body malformed: expectation[0].<key>: expectation[0].<key> is required`, exit `2` (see E-BODY-11).
 - BODY-73: An option missing a key prints `body malformed: expectation[0].option[1].<key>: expectation[0].option[1].<key> is required`, exit `2` (see E-BODY-11).
 - BODY-74: A blank or non-string text key of the line or an option prints `body malformed: <field>: <field> must be a non-empty string`, exit `2`; a long `question` stays BODY-34 (see E-BODY-11).
 - BODY-75: Another `decision_kind` prints `body malformed: expectation[0].decision_kind: expectation[0].decision_kind must be product, technical, data_risk, money, access, wording, or release` (see E-BODY-11).
@@ -200,7 +200,7 @@ other refusal fired.
 - BODY-107: A line `caption` without a line `picture` prints `body malformed: expectation[0].caption: expectation[0].caption needs a picture beside it`, exit `2` (see E-BODY-11).
 - BODY-81: Every picture, TODAY's and each option's, keeps BODY-37..BODY-42 under its own path, as `expectation[0].option[0].picture must not contain <script>` (see E-BODY-11).
 - BODY-82: All of a line's pictures over 16384 UTF-8 bytes together print `body malformed: expectation[0]: expectation[0] pictures must total at most 16384 bytes`, exit `2` (see E-BODY-11).
-- BODY-83: An option-line key (`problem` to `rollback`) on a yes/no line prints `body malformed: expectation[0].<key>: expectation[0].<key> belongs to an option line; this line has none` (see E-BODY-11).
+- BODY-83: An option-line key (`problem` to `attachments`) on a yes/no line prints `body malformed: expectation[0].<key>: expectation[0].<key> belongs to an option line; this line has none` (see E-BODY-11).
 - BODY-84: An option key it does not know, `letter` included, prints `body malformed: expectation[0].option[0].<key>: unknown key expectation[0].option[0].<key>`, exit `2` (see E-BODY-11).
 - BODY-85: A complete option line, open or ruled with its card's hash, prints `body ok` on stdout, exit `0`; one with no picture at all, TODAY's or any option's, is complete too (see E-BODY-10).
 - BODY-86: A partial decided state prints exactly one sentence, by which keys it carries, exit `2`; a ruled line's `card_hash` must be `sha256:` and 64 lowercase hex digits (see E-BODY-12):
@@ -260,6 +260,18 @@ the decided state. It never covers the item title, the index, `asked_on`, `asked
 endings cannot change it.
 
 `rollback` is a line key and not an option key because a rejection in his own words picks no option, so the option keys cannot say what it takes back; `aco` refuses a recording without it. The check reads only the form of `recording`: whether the store holds that file is not the body's to say.
+
+## Attachments of an option line
+
+Decided by the head.
+
+- BODY-183: An option line carrying `attachments`, a non-empty array of different content hashes, open, returned or ruled, with or without `recording`, prints `body ok`, exit `0` (see E-BODY-33).
+- BODY-184: An empty or non-array `attachments` prints `body malformed: expectation[0].attachments: expectation[0].attachments must be a non-empty array of content hashes`, exit `2` (see E-BODY-33).
+- BODY-185: An entry that is no content hash prints `body malformed: expectation[0].attachments: expectation[0].attachments entries must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-33).
+- BODY-186: One naming a content hash twice prints `body malformed: expectation[0].attachments: expectation[0].attachments must not name a content hash twice`, exit `2` (see E-BODY-33).
+- BODY-187: The card hash covers `attachments` in its order, so another order is another hash; a line without the key hashes as BODY-89 says, the key left out.
+
+`attachments` stands beside `recording` and takes over none of its rules. The check reads only the form of `attachments`: whether the centre holds those files is not the body's to say.
 
 ## Withdrawn lines
 
@@ -1555,3 +1567,34 @@ exit 2
 ````
 
 Without `shown` it prints `body malformed: attempt.shown: attempt.shown is required beside outcome kept`, and with `outcome = "dropped"` and `shown` it prints `body malformed: attempt.shown: attempt.shown belongs only to outcome kept`, exit `2` each.
+
+### E-BODY-33 — a card that names its attachments
+
+Setup: bare-remote, `storage = "github"`; E-BODY-10's body, where `<digest>` stands for `sha256:` and 64 lowercase hex digits
+
+````console
+$ aco check - <<'BODY'
+<E-BODY-10's body, with this line after its `reason`>
+attachments = ["<digest>"]
+BODY
+body ok
+exit 0
+$ aco check - <<'BODY'
+<E-BODY-10's body, with this line after its `reason`>
+attachments = []
+BODY
+2> body malformed: expectation[0].attachments: expectation[0].attachments must be a non-empty array of content hashes
+exit 2
+$ aco check - <<'BODY'
+<E-BODY-10's body, with this line after its `reason`>
+attachments = ["abc"]
+BODY
+2> body malformed: expectation[0].attachments: expectation[0].attachments entries must be sha256: followed by 64 lowercase hex digits
+exit 2
+$ aco check - <<'BODY'
+<E-BODY-10's body, with this line after its `reason`>
+attachments = ["<digest>", "<digest>"]
+BODY
+2> body malformed: expectation[0].attachments: expectation[0].attachments must not name a content hash twice
+exit 2
+````

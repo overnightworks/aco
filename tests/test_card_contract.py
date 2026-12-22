@@ -11,12 +11,14 @@ from typing import Any, cast
 
 import pytest
 from option_cards import (
+    ATTACHED_CARD_HASH,
     GOLDEN_CARD_HASH,
     RECORDED_CARD_HASH,
     RECORDING_DIGEST,
     arguments_json,
     ask_card,
     asked_form,
+    attached_card,
     card_body,
     open_options,
     option_changed,
@@ -95,6 +97,18 @@ def test_the_schema_holds_the_card_keys_and_requires_what_an_open_line_requires(
         False,
         False,
     )
+
+
+def test_the_schema_states_attachments_as_an_optional_array_of_at_least_one_string() -> None:
+    """Spec: CARD-26"""
+    schema = cast(dict[str, Any], card_contract.card_schema())
+
+    assert schema["properties"]["attachments"] == {
+        "type": "array",
+        "minItems": 1,
+        "items": {"type": "string"},
+    }
+    assert "attachments" not in schema["required"]
 
 
 def valid_arguments() -> AskArguments:
@@ -273,6 +287,7 @@ def test_the_schema_is_built_anew_on_every_call() -> None:
         pytest.param(ask_card(options="A"), id="options-a-string"),
         pytest.param(ask_card(options=[*open_options()[:1], "A"]), id="option-a-string"),
         pytest.param(ask_card(recording=RECORDING_DIGEST), id="recording-without-rollback"),
+        pytest.param(ask_card(attachments=["abc"]), id="attachment-that-is-no-content-hash"),
         pytest.param(
             ask_card(picture="<svg>" + "<!--" + "x" * 17000 + "--></svg>"), id="picture-over-budget"
         ),
@@ -351,6 +366,7 @@ def test_a_card_key_outside_the_card_keys_is_named_sorted_before_the_grammars_de
     [
         pytest.param(ask_card(), id="the-open-card"),
         pytest.param(asked_form(recorded_card()), id="a-recorded-card"),
+        pytest.param(asked_form(attached_card()), id="an-attached-card"),
         pytest.param(asked_form(pictureless_card()), id="a-card-without-pictures"),
     ],
 )
@@ -367,6 +383,7 @@ def test_a_cards_hash_is_the_hash_its_line_shows_in_a_body_asked_by_any_role(
     [
         pytest.param(ask_card(), GOLDEN_CARD_HASH, id="the-open-card"),
         pytest.param(asked_form(recorded_card()), RECORDED_CARD_HASH, id="a-recorded-card"),
+        pytest.param(asked_form(attached_card()), ATTACHED_CARD_HASH, id="an-attached-card"),
     ],
 )
 def test_a_cards_hash_is_the_published_hash_of_its_example(

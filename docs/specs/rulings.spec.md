@@ -33,6 +33,7 @@ it, `<k>` an expectation line's 1-based index.
 | an option line ruled `other` | RUL-02, RUL-16 | RUL-16 |
 | an option line with its head | RUL-18 | RUL-17 |
 | an option line storing `recording` and `rollback` | — | RUL-27 |
+| an option line storing `attachments` | — | RUL-30 |
 | an option line storing `asked_by` | RUL-29 | RUL-28 |
 | no item on the whole board carries an expectation line | RUL-07 | RUL-08 |
 | a title or line holds a display control | RUL-11 | RUL-10, RUL-11 |
@@ -58,6 +59,7 @@ Decided by the head.
 - RUL-25: An `<item>` in neither number space prints `REFUSED: <label> does not exist in <repository>` on stderr, exit `2`; `--json` is CHECK-03's `missing` envelope (see E-RUL-10).
 - RUL-26: An `<item>` naming a pull request prints `ERROR: #<n> is a pull request, not an issue; rulings needs an issue`, exit `2`; `--json` reason `invalid_item` (see E-RUL-10).
 - RUL-27: An option line that stores `recording` and `rollback` carries both keys between `reason` and `options`, as stored (BODY-138); a line that stores neither prints neither (see E-RUL-11).
+- RUL-30: An option line that stores `attachments` carries it as stored, right before `options`; a line that stores none carries no such key.
 
 ## `--json`
 
@@ -79,7 +81,7 @@ Ruled by the operator.
 - RUL-23: A withdrawn line is exactly `{"index", "form": "withdrawn", "text", "withdrawn_on"}`; it never carries `ruling`, which would read as open (see E-RUL-08).
 
 An option line's keys after `returned_note` are `question`, `problem`, `picture` and
-`caption` (each only when given), `decision_kind`, `area`, `topic`, `recommended`, `reason`, `recording` and `rollback` (both, only when stored),
+`caption` (each only when given), `decision_kind`, `area`, `topic`, `recommended`, `reason`, `recording` and `rollback` (both, only when stored), `attachments` (only when stored),
 `options`; each option is `{"letter", "name", "effect", "picture"` or
 `"same_as_today": true` (neither when the option gives no result), `"caption"` when stored, `"notice", "cost", "undo",
 "undo_how", "contract"}`.
