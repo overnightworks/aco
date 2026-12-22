@@ -22,11 +22,6 @@ pytestmark = pytest.mark.integration
 LEAKED = f"Open http://127.0.0.1:8765/#t={'t' * 43} now."
 
 
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
-
-
 @pytest.mark.parametrize(
     "write",
     [
@@ -58,8 +53,10 @@ def test_a_body_holding_a_tokened_address_is_not_stored(
     write: Callable[[pytest.CaptureFixture[str]], CliRun],
     seed_item: SeedItem,
     bare_remote: Path,
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    set_git_identity(monkeypatch)
     seed_item(state_ref_body("Stored.").encode())
     before = state_ref_listing(bare_remote)
 
@@ -80,9 +77,13 @@ def test_a_body_holding_a_tokened_address_is_not_stored(
     ],
 )
 def test_an_item_already_holding_a_tokened_address_is_still_closed_and_retyped(
-    command: list[str], seed_item: SeedItem, capsys: pytest.CaptureFixture[str]
+    command: list[str],
+    seed_item: SeedItem,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """OUT-22."""
+    set_git_identity(monkeypatch)
     seed_item(state_ref_body(LEAKED).encode())
 
     result = run_cli(command, capsys)
