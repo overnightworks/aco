@@ -1,0 +1,8 @@
+claim_id = "bf494a439b6946ee83b816d8bb2a5c4f"
+agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
+role = "builder"
+base = "a0736e5e1acd05695f03ac7056cc7a93705b4453"
+branch = "claude/issue-1499-an-option-line-carries-attachments"
+scope = ["docs/specs/body-block.spec.md", "docs/specs/card-contract.spec.md", "docs/specs/mcp.spec.md", "docs/specs/rulings.spec.md", "quality/baseline.toml", "src/aco/body.py", "src/aco/card_contract.py", "src/aco/expectation_grammar.py", "src/aco/expectations.py", "src/aco/item_attempt.py", "src/aco/mcp_server.py", "src/aco/mcp_tools.py", "src/aco/rulings.py", "src/aco/state_files.py", "src/aco/toml_text.py", "tests/support/option_cards.py", "tests/test_body_option_line_rewrites.py", "tests/test_card_contract.py", "tests/test_expectation_grammar_attachments.py", "tests/test_expectation_grammar_recording.py", "tests/test_mcp_server.py", "tests/test_rulings_attachments.py"]
+opened_commit = "4e71a26ef778217c28d256e45f72e2783708ee54"
+whole_reason = "One key: its grammar, hash, schema, readers and the list renderer they share change together; split, a stored card could hold a key that a rewrite damages."
