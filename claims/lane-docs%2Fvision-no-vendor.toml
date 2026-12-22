@@ -1,0 +1,7 @@
+claim_id = "366269af9eca43b99f166e309096a542"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "cfd79a5ba9d4279069290b553cde7f3b9d814122"
+branch = "docs/vision-no-vendor"
+scope = ["docs/VISION.md"]
+opened_commit = "2d6c427db3e15d6d46de56f60736e7266efab1be"
