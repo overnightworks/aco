@@ -159,4 +159,4 @@ def test_a_failed_probe_is_transient_and_its_message_holds_no_header_line() -> N
     probe = github_probe.GitHubBoardProbe(_Gh(1, text))
     with pytest.raises(forge.ForgeTransientError) as raised:
         probe.changed_since(REPOSITORY_TARGET, ETAG)
-    assert str(raised.value) == "unexpected end of JSON input"
+    assert str(raised.value) == "GitHub answered HTTP 502: unexpected end of JSON input"

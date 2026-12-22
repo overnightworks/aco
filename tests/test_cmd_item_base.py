@@ -9,9 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from board_fixtures import MINIMAL_BLOCK_TOML, REPOSITORY, block_body
 from cli_fixtures import run_cli
+from fake_gh import CUT_SHORT, FakeGh, Resource
 from github_fixtures import serve_forge
+from github_pages import api_issue
+from issue_on_github import item_body_answer
 from item_base import edit_with_base, shown_body_hash
 from item_lock_witness import LockWitnessForge
 
@@ -270,3 +273,25 @@ def test_a_github_item_with_no_block_is_repaired_with_the_hash_show_printed(
 
     assert (result.status, result.stdout) == (0, f"EDITED #{scenario.number}\n")
     assert client.item_bodies == {scenario.number: scenario.replacement}
+
+
+def test_a_write_github_answers_with_an_error_and_no_body_names_the_status(
+    gh_server: FakeGh, scenario: Scenario, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: OUT-23 -- the real `gh` boundary, the status from the answer's own head."""
+    item = f"repos/{REPOSITORY}/issues/{scenario.number}"
+    row = api_issue(number=scenario.number, body=scenario.stored)
+    history = item_body_answer("Issue", scenario.stored, [])
+    gh_server.serve(item, Resource(json.dumps(row)))
+    gh_server.serve(
+        "timelineItems", Resource(json.dumps({"data": {"repository": {"n0": history}}}))
+    )
+    gh_server.refuse(f"PATCH {item}", "502 Bad Gateway", CUT_SHORT)
+    arguments = edit_with_base(scenario.argument, capsys)
+
+    result = run_cli(arguments, capsys, stdin=scenario.replacement)
+
+    assert (result.status, result.stderr) == (
+        2,
+        f"ERROR: GitHub answered HTTP 502: {CUT_SHORT}\n",
+    )

@@ -34,6 +34,7 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 | standard output failing at the command's final flush | OUT-20 |
 | `gh` writing to standard error | OUT-21 |
 | a write that would publish the board's access token | OUT-22 |
+| a failed `gh` call whose answer had an error status | OUT-23 |
 | a GitHub call refused under a rate limit | OUT-12, OUT-13, OUT-14 |
 
 ## The envelope
@@ -61,6 +62,7 @@ Decided by the head.
 - OUT-20: A failing final flush of standard output keeps the exit status and prints no `Exception ignored`; a closed pipe adds nothing, else stderr gets `WARNING: standard output failed: <error>`.
 - OUT-21: What `gh` writes to standard error while it exits 0 changes no aco answer, kept answer or call record; a `gh` call that fails is reported with its error text as before.
 - OUT-22: A text bound for GitHub, or an item body for the state-ref store, that holds the board's address with its token refuses, exit `2`, and is not written (see E-OUT-09).
+- OUT-23: A failed `gh` call answered HTTP 400 or above, whose text does not name that status, is told as `GitHub answered HTTP <status>: <text>`; a rate limit keeps OUT-13's sentence.
 - OUT-04 (retired).
 - The check's sentence is `#<n> body written, but overwritten in the meantime by <editor> at <time>`, `#<n> body written over a change by <editor> at <time> aco had not read; that change is only in the edit history` (`kept` true) or `#<n> body written, not verified (<cause>)`.
 - In OUT-10 and its sentence, a change aco had not read is one saved between OUT-15's read and the PATCH.
@@ -212,3 +214,13 @@ exit 2
 ```
 
 Nothing is written.
+
+### E-OUT-23 -- a body write GitHub answers with an error and no readable body names the status
+
+Setup: bare-remote, `storage = "github"`, fake `gh`, item `#90`, its body PATCH answered HTTP 502 with an empty body
+
+```console
+$ aco item edit 90 --base <hash> < body.md
+2> ERROR: GitHub answered HTTP 502: unexpected end of JSON input
+exit 2
+```

@@ -4,6 +4,7 @@ reset time GitHub names for it included."""
 import re
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from http import HTTPStatus
 
 from . import forge, github_head
 
@@ -112,20 +113,31 @@ def nonzero_exit_failure(
     same prose a human would; the fallback stays an unclassified `ForgeError`
     rather than guessing at retry safety. A rate limit is told first: gh words one
     as a 403 or a 429 too, and a primary limit's reset is the head's own `X-RateLimit-Reset`.
-    `quota` is the one the call that failed spends.
+    `quota` is the one the call that failed spends. The type is read from gh's text alone;
+    the head's status joins the sentence afterwards (OUT-23).
     """
     head, body = github_head.split_answer(output)
-    decoded = body if github_head.status(head) is not None else output
+    status = github_head.status(head)
+    decoded = body if status is not None else output
     limit = _rate_limit(decoded, quota)
     if limit is not None:
         return RateLimitedError(limit, _reset_time(head, limit))
+    sentence = _naming_status(decoded or f"{purpose} failed with exit {return_code}", status)
     if "HTTP 404" in decoded:
-        return forge.ForgeNotFoundError(decoded)
+        return forge.ForgeNotFoundError(sentence)
     if "HTTP 401" in decoded or "HTTP 403" in decoded:
-        return forge.ForgePermissionDeniedError(decoded)
+        return forge.ForgePermissionDeniedError(sentence)
     if _TRANSIENT_PATTERN.search(decoded):
-        return forge.ForgeTransientError(decoded)
-    return forge.ForgeError(decoded or f"{purpose} failed with exit {return_code}")
+        return forge.ForgeTransientError(sentence)
+    return forge.ForgeError(sentence)
+
+
+def _naming_status(text: str, status: int | None) -> str:
+    """`text` behind the error status of the response head, where `text` does not name it: for
+    a cut-short answer gh prints only its parse error."""
+    if status is None or status < HTTPStatus.BAD_REQUEST or f"HTTP {status}" in text:
+        return text
+    return f"GitHub answered HTTP {status}: {text}"
 
 
 def _reset_time(head: list[str], limit: RateLimit) -> datetime | None:
