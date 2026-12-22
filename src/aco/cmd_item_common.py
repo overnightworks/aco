@@ -3,7 +3,7 @@ vocabulary and the refusals and reads more than one subcommand makes."""
 
 import re
 import shlex
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import cast
@@ -107,35 +107,49 @@ def refuse_partial_write(error: PartialWriteError, reason: StrEnum, *, as_json: 
     return report.refuse(reason, error, as_json=as_json, written=error.written, failed=error.failed)
 
 
-def label_command(number: int, label: str) -> str:
-    """The command that sets `label` on issue `number` by hand."""
-    return f"gh issue edit {number} --add-label {shlex.quote(label)}"
+def label_command(number: int, *labels: str) -> str:
+    """The command that sets `labels` on issue `number` by hand."""
+    flags = " ".join(f"--add-label {shlex.quote(label)}" for label in labels)
+    return f"gh issue edit {number} {flags}"
 
 
-def add_item_label(writer: forge.ForgeWriter, number: int, label: str) -> None:
-    """Sets `label` on issue `number`, which is already written; a failure raises
-    `PartialWriteError`."""
-    try:
-        writer.add_label(number, label)
-    except protocol.ClaimError as error:
-        raise PartialWriteError(
-            f"#{number} is written, but the label {label} was not set: {error}",
-            written=number,
-            failed=f"set the label {label} on #{number}",
-            recovery=f"set it with {label_command(number, label)}",
-        ) from error
+def add_item_labels(writer: forge.ForgeWriter, number: int, labels: Sequence[str]) -> None:
+    """Sets `labels` in order on issue `number`, which is already written; a failure raises
+    `PartialWriteError` naming every label still unset."""
+    for index, label in enumerate(labels):
+        try:
+            writer.add_label(number, label)
+        except protocol.ClaimError as error:
+            unset = labels[index:]
+            noun, verb, pronoun = (
+                ("label", "was", "it") if len(unset) == 1 else ("labels", "were", "them")
+            )
+            named = f"{noun} {' and '.join(unset)}"
+            raise PartialWriteError(
+                f"#{number} is written, but the {named} {verb} not set: {error}",
+                written=number,
+                failed=f"set the {named} on #{number}",
+                recovery=f"set {pronoun} with {label_command(number, *unset)}",
+            ) from error
+
+
+def attempt_labels(storage: body.Storage, stored_body: str) -> tuple[str, ...]:
+    """The `attempt` label when a write of `stored_body` calls for it, the view of its
+    `attempt` table the read across boards lists by. A body without the table, and a
+    `state-ref` item, which carries no forge label, call for none."""
+    if storage is not body.Storage.GITHUB or not body.carries_block(stored_body):
+        return ()
+    if item_attempt.attempt_table(body.locate_block(stored_body).data) is None:
+        return ()
+    return (item_attempt.ATTEMPT_LABEL,)
 
 
 def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> None:
-    """Sets the `attempt` label on item `number` after a write of `stored_body`, the view of
-    its `attempt` table the read across boards lists by. A body without the table, and
-    a `state-ref` item, which carries no forge label, set none. A failure
-    raises `PartialWriteError`, the write standing."""
-    if context.config.storage is not body.Storage.GITHUB or not body.carries_block(stored_body):
-        return
-    if item_attempt.attempt_table(body.locate_block(stored_body).data) is None:
-        return
-    add_item_label(context.forge_writer, number, item_attempt.ATTEMPT_LABEL)
+    """Sets the `attempt` label on item `number` after a write of `stored_body` that calls
+    for it (`attempt_labels`). A failure raises `PartialWriteError`, the write standing."""
+    labels = attempt_labels(context.config.storage, stored_body)
+    if labels:
+        add_item_labels(context.forge_writer, number, labels)
 
 
 _CONTAINER_KINDS = frozenset({body.ItemKind.CONTAINER})

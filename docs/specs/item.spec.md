@@ -236,7 +236,7 @@ with every other flag of `item new`.
 
 - ITEM-102: `aco item new --audit NAME` labels the new item with the label of the `[[audit]]` entry `NAME` of the target checkout's `.aco/board.toml`, ITEM-67's under `--repo` (see E-ITEM-22).
 - ITEM-103: Under `storage = "state-ref"` that label is in the item's `[record]` `labels` from the one write that creates it.
-- ITEM-104: Under `github` the label is set after the create, a missing one made; one the forge will not set exits `2`, `partial_write`, naming `gh issue edit <n> --add-label <label>` (see E-ITEM-22).
+- ITEM-104: Under `github` the label is set after the create, made if missing; if refused, exit `2`, `partial_write`: `gh issue edit <n> --add-label <label>`, plus ITEM-83's unset one (see E-ITEM-22).
 - ITEM-105: A `github` type or `--parent` write failing after the create adds `; the label <label> was not set, set it with gh issue edit <n> --add-label <label>` to its ITEM-32 or ITEM-34 sentence.
 
 ## `--json` and the shared envelope

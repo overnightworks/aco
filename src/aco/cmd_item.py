@@ -23,9 +23,9 @@ from . import (
 from .cmd_item_common import (
     ItemReason,
     PartialWriteError,
-    add_item_label,
+    add_item_labels,
+    attempt_labels,
     body_shape_defects,
-    label_as_an_attempt,
     label_command,
     numbered_titles,
     open_container,
@@ -179,9 +179,8 @@ def _item_new_on_github(
         )
     _retype_task_parent(client, parent, storage)
     number = _create_github_item(client, parsed, new_body, audit_label)
-    if audit_label is not None:
-        add_item_label(client, number, audit_label)
-    label_as_an_attempt(context, number, new_body)
+    audit_labels = () if audit_label is None else (audit_label,)
+    add_item_labels(client, number, audit_labels + attempt_labels(storage, new_body))
     _print_item_new_result(
         items.item_label(number, body.Storage.GITHUB), number, as_json=parsed.json
     )

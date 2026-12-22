@@ -58,6 +58,23 @@ class TestGitHub:
         assert result.status == 0
         assert client.added_labels == [(900, LABEL), (900, item_attempt.ATTEMPT_LABEL)]
 
+    def test_a_refused_audit_label_names_the_attempt_label_as_unset_too(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Spec: ITEM-83, ITEM-85, ITEM-104."""
+        serve_forge(
+            monkeypatch,
+            FakeForge(add_label_error=protocol.ClaimError("label refused (simulated)")),
+        )
+
+        result = run_cli([*NEW_ITEM, NAME], capsys, stdin=hand_written(OPEN_TABLE))
+
+        attempt = item_attempt.ATTEMPT_LABEL
+        assert result.status == 2
+        assert result.stderr.endswith(
+            f"gh issue edit 900 --add-label {LABEL} --add-label {attempt}\n"
+        )
+
     @pytest.mark.parametrize(
         ("label", "command"),
         [
