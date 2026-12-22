@@ -1,8 +1,0 @@
-claim_id = "c56570eb55764aff829f1214f7f620d4"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "af05c70a848e12ee4f195019313fa3b1ad27ee81"
-branch = "dependabot/npm_and_yarn/frontend/jsdom-31.3.0"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
-opened_commit = "a5c87d4778a8496d490d67658057235992cf51d9"
-whole_reason = "One dependency update; the manifest, its lockfile and the board built from it change together."
