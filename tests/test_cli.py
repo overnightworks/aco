@@ -433,7 +433,7 @@ def test_board_json_pins_the_raw_envelope_text_for_a_single_item(
 
     item = (
         '{"number": 10, "title": "Plain item", '
-        '"labels": [], "kind": null, "priority_level": "normal", "priority_source": null, '
+        '"labels": [], "kind": null, "priority_level": "normal", '
         '"priority_category": 3, "priority_bucket": "unlabelled", '
         '"priority_order": 0, "container": null, "container_parent": null, "scope": null, '
         '"contract": {"now": "Work is ready.", "next": "Ship #10.", '
