@@ -121,9 +121,10 @@ def add_item_labels(writer: forge.ForgeWriter, number: int, labels: Sequence[str
             writer.add_label(number, label)
         except protocol.ClaimError as error:
             unset = labels[index:]
-            noun, verb, pronoun = (
-                ("label", "was", "it") if len(unset) == 1 else ("labels", "were", "them")
-            )
+            if len(unset) == 1:
+                noun, verb, pronoun = "label", "was", "it"
+            else:
+                noun, verb, pronoun = "labels", "were", "them"
             named = f"{noun} {' and '.join(unset)}"
             raise PartialWriteError(
                 f"#{number} is written, but the {named} {verb} not set: {error}",
