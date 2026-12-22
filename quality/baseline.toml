@@ -7,8 +7,8 @@
 "check_status.check" = 19
 
 [function_lines."src/aco/workboard.py"]
-"_board_item" = 91
-"build_board" = 90
+"_board_item" = 90
+"build_board" = 89
 
 [function_lines."tests/support/github_fixtures.py"]
 "landed_observations" = 61
