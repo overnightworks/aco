@@ -127,8 +127,8 @@ def ask_arguments_schema() -> dict[str, object]:
 def card_defects(card: object) -> tuple[str, ...]:
     """Every defect sentence of one card as an `ask` caller sends it, empty when it has none:
     a card that is no object, each key outside the card keys, then the grammar's defects of
-    the open option line the card would be, named under `card`, then a NUL character in a
-    string the grammar does not already refuse."""
+    the open option line the card would be, named under `card`, then each field holding a NUL
+    character, fixed-word fields excepted."""
     if not isinstance(card, Mapping):
         return (_CARD_NOT_AN_OBJECT,)
     shown = cast(Mapping[str, object], card)
