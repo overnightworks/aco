@@ -27,11 +27,13 @@ from fake_gh import NOT_FOUND, FakeGh, Resource
 from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
 from github_pages import api_head, api_issue, api_pull_request
 from issue_on_github import Revision
+from landing_world_parts import merge_on_the_forge
 from lane_run_entries import seed_landing_claim
 from rate_limit_fixtures import REST_REFUSAL
 from store_fixtures import claim_intent
 
 from aco import github_calls, github_responses, protocol
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 
@@ -198,10 +200,7 @@ def lane(github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch)
     )
     seed_landing_claim(github_clone, bare_remote, intent, head, stored_run=True)
     message = f"feat: land the lane (#12)\n\nWork-Item: #{WORK_ITEM_ISSUE}"
-    merged = real_git(
-        github_clone, "commit-tree", f"{head}^{{tree}}", "-p", base, "-m", message
-    ).stdout.strip()
-    real_git(github_clone, "push", "-q", "origin", f"{merged}:refs/heads/main")
+    merged = merge_on_the_forge(bare_remote, "main", LANDING_BRANCH, message, MergeMethod.SQUASH)
     return Lane(base, head, merged)
 
 
