@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from board_fixtures import REPOSITORY
 from cli_fixtures import pull_request_listing, real_git, run_cli, track_board_config
+from fake_gh import FakeGh, Resource
 from github_fixtures import (
     LANDING_BRANCH,
     MERGE_COMMIT_SHA,
@@ -17,6 +18,7 @@ from github_fixtures import (
     landing_pull_request,
     serve_forge,
 )
+from github_pages import api_head, api_issue, api_pull_request
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import board_config, body, forge, forge_records, protocol
@@ -38,6 +40,36 @@ README_LISTING = forge.PullRequestChanges(
     forge.ListingReading(MERGE_COMMIT_SHA, 1),
     (forge.ChangedFile("README.md", None),),
 )
+
+
+WORK_ITEM_PULL_REQUEST_ACCEPTED = (
+    f"PR #12 by ada declares Work-Item: {REPOSITORY}#{WORK_ITEM_ISSUE}\n"
+)
+
+
+def serve_json(gh: FakeGh, path: str, answer: object) -> None:
+    """`path` answered with `answer` behind an ETag."""
+    gh.serve(path, Resource(json.dumps(answer), etag=f"E-{path}"))
+
+
+def serve_work_item_pull_request(gh: FakeGh, clone: Path, remote: Path) -> None:
+    """Pull request #12, declaring Work-Item #72, served by `gh`, and its claim on `remote`."""
+    publish_claims_from_a_second_clone(clone, remote, (ITEM_CLAIM,))
+    repository = f"repos/{REPOSITORY}"
+    serve_json(gh, repository, {"default_branch": "main"})
+    serve_json(gh, f"{repository}/issues/{WORK_ITEM_ISSUE}", api_issue())
+    serve_json(
+        gh,
+        f"{repository}/pulls/12",
+        api_pull_request(
+            body=f"Work-Item: #{WORK_ITEM_ISSUE}\n\nCloses #{WORK_ITEM_ISSUE}",
+            head=api_head(ref=LANDING_BRANCH),
+            merged_at=None,
+        ),
+    )
+    serve_json(
+        gh, f"{repository}/pulls/12/files", [{"filename": "README.md", "status": "modified"}]
+    )
 
 
 def issue_reference_of_kind(kind: body.ItemKind | None) -> dict[int, forge.ItemReference]:

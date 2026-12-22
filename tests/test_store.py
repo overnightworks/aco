@@ -1223,14 +1223,14 @@ class _PushProcessProbe:
         self._replacement_command = command
 
     def expires_the_push_at_once(self) -> None:
-        unlimited = cast(Callable[..., process.CapturedResult], process.run_bounded_captured)
+        unlimited = cast(Callable[..., process.CapturedResult], process.run_bounded)
 
         def bounded(command: list[str], **options: object) -> process.CapturedResult:
             if "push" in command:
                 options["timeout"] = 0
             return unlimited(command, **options)
 
-        self._monkeypatch.setattr(process, "run_bounded_captured", bounded)
+        self._monkeypatch.setattr(process, "run_bounded", bounded)
 
     def cannot_stop_the_push(self) -> None:
         self._control_pushes()
@@ -1345,7 +1345,7 @@ def test_git_push_transport_names_the_cause_of_a_subclass_of_a_known_process_err
     def timing_out(command: list[str]) -> process.CapturedResult:
         raise ProcessTimedOutLater
 
-    monkeypatch.setattr(process, "run_bounded_captured", timing_out)
+    monkeypatch.setattr(process, "run_bounded", timing_out)
 
     transport = store.GitPushTransport()
 
