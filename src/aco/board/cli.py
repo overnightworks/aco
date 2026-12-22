@@ -12,7 +12,7 @@ from types import FrameType
 from logline import configure
 
 from .. import __version__, protocol, repositories, terminal
-from ..board_link import LOOPBACK_HOST
+from ..board_address import LOOPBACK_HOST
 from ..board_token import (
     MalformedTokenFileError,
     UnreadableTokenFileError,

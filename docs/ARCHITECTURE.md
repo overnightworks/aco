@@ -152,6 +152,9 @@ agent's word that the operator spoke and checks nothing of it. Against anyone
 else the forge's permissions enforce who may write, and its edit history
 records afterward what was written; neither stops an agent acting under the
 operator's own identity. Claimants need push rights to the canonical remote.
+The check that no text written to GitHub or to the state-ref item store holds the
+board's address with its token is a tripwire whose cases are OUT-22 in
+`docs/specs/output.spec.md`.
 The board adds its own boundary (`docs/specs/serve.spec.md`): a card reaches it only
 from an item a member of the repository wrote (GitHub's `OWNER`, `MEMBER` or
 `COLLABORATOR` author association; an unknown association counts as a
@@ -160,9 +163,9 @@ state ref can create one), because in a public repository a stranger can open an
 issue carrying a card. `inbox.py` owns that per-repository read; `aco rulings`
 and `aco next` stay unfiltered, and so is `read_startable` of `aco mcp`, which
 projects the board `aco board --json` builds in each repository's checkout.
-`aco next`'s order reads a `[caller]` only from a member's item (BOARD-71) and a
-level label only as the forge or the state ref lets a writer set it, so a
-stranger's issue never ranks first by its own text (NEXT-80, NEXT-81).
+`aco next`'s order reads no `[caller]`, and a level label only as the forge or
+the state ref lets a writer set it, so a stranger's issue never ranks first by
+its own text (NEXT-80, NEXT-81).
 `read_attempts` reads only members' items, as `inbox.py` does, and passes the response
 store. `aco mcp` and `aco fleet-plans` share the discovery and the concurrent read and keep no
 state of their own; their GitHub reads pass the response store. The write tools of `aco mcp` and the

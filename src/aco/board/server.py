@@ -33,7 +33,7 @@ from urllib.parse import urlsplit
 
 from logline import RequestLine
 
-from ..board_link import LOOPBACK_HOST, PAGE_PATH, board_url
+from ..board_address import LOOPBACK_HOST, PAGE_PATH, board_url
 from . import api, static
 from .board import Boards, RepositoriesUnavailableError, all_repos_unavailable
 from .ports import DecisionResult

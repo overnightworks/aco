@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import cast
 
-from . import board_link, board_read, items, protocol, report, terminal, workboard
+from . import board_address, board_link, board_read, items, protocol, report, terminal, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
 
 
@@ -199,14 +199,14 @@ def _usage_refusal(parsed: argparse.Namespace) -> str | None:
 
 def _selection(
     parsed: argparse.Namespace, context: RunContext
-) -> board_link.CardLink | board_link.StepLink | None:
+) -> board_address.CardLink | board_address.StepLink | None:
     """The card (`--line`) or step the URL opens, `None` for the board itself."""
     if parsed.item is None:
         return None
     repository = context.repository_id.path
     if parsed.line is None:
-        return board_link.StepLink(repository, parsed.item)
-    return board_link.CardLink(repository, parsed.item, parsed.line)
+        return board_address.StepLink(repository, parsed.item)
+    return board_address.CardLink(repository, parsed.item, parsed.line)
 
 
 def _print_url(parsed: argparse.Namespace, context: RunContext) -> int:
