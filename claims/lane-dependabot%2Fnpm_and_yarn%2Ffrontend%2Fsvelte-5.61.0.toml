@@ -1,8 +1,0 @@
-claim_id = "e64d5f9a5bad4a3b87cc86a9ba360b79"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "60ca8528d8d82b5c34f0dec4dea3a8f317bb864e"
-branch = "dependabot/npm_and_yarn/frontend/svelte-5.61.0"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static"]
-opened_commit = "04eff16112fb951889151eda8cc202064a1859eb"
-whole_reason = "One dependency update; the manifest, its lockfile and the board built from it change together."
