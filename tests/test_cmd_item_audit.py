@@ -58,22 +58,40 @@ class TestGitHub:
         assert result.status == 0
         assert client.added_labels == [(900, LABEL), (900, item_attempt.ATTEMPT_LABEL)]
 
-    def test_a_refused_audit_label_names_the_attempt_label_as_unset_too(
-        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    @pytest.mark.parametrize(
+        ("refused", "unset"),
+        [
+            pytest.param(LABEL, (LABEL, item_attempt.ATTEMPT_LABEL), id="the-audit-label"),
+            pytest.param(
+                item_attempt.ATTEMPT_LABEL,
+                (item_attempt.ATTEMPT_LABEL,),
+                id="the-attempt-label",
+            ),
+        ],
+    )
+    def test_a_refused_label_names_every_label_still_unset(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        refused: str,
+        unset: tuple[str, ...],
     ) -> None:
         """Spec: ITEM-83, ITEM-85, ITEM-104."""
-        serve_forge(
-            monkeypatch,
-            FakeForge(add_label_error=protocol.ClaimError("label refused (simulated)")),
-        )
+        client = serve_forge(monkeypatch, FakeForge())
+        add_label = client.add_label
+
+        def refuse_one(number: int, label: str) -> None:
+            if label == refused:
+                client.add_label_error = protocol.ClaimError("label refused (simulated)")
+            add_label(number, label)
+
+        monkeypatch.setattr(client, "add_label", refuse_one)
 
         result = run_cli([*NEW_ITEM, NAME], capsys, stdin=hand_written(OPEN_TABLE))
 
-        attempt = item_attempt.ATTEMPT_LABEL
+        flags = " ".join(f"--add-label {label}" for label in unset)
         assert result.status == 2
-        assert result.stderr.endswith(
-            f"gh issue edit 900 --add-label {LABEL} --add-label {attempt}\n"
-        )
+        assert result.stderr.endswith(f"gh issue edit 900 {flags}\n")
 
     @pytest.mark.parametrize(
         ("label", "command"),
