@@ -35,22 +35,9 @@ from merged_release import adopt_state_ref_storage, arrange_merged_pull_request,
 from store_fixtures import state_ref_tip
 
 from aco import agent_identity, lane_runs, protocol, store
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 
 pytestmark = pytest.mark.integration
-
-
-ROUTING_LINE_TRAILERS = (
-    "lane_build: sonnet-5.5/high",
-    "lane_fix: none",
-    "lane_review: opus-5.5/medium",
-    "lane_test: sonnet-5.5/medium",
-    "lane_gate: none",
-    "lane_land: haiku-5.5/low",
-    "lane_fix_rounds: 1",
-    "lane_blocking: 1",
-    "lane_experiment: builder-sonnet",
-)
 
 
 @pytest.fixture
@@ -129,17 +116,17 @@ def test_two_stored_runs_write_the_sample_and_the_recut_their_records_state(
 @pytest.mark.parametrize(
     ("record", "expected"),
     [
-        pytest.param(None, ROUTING_LINE_TRAILERS, id="the-routing-line"),
+        pytest.param(None, (), id="the-routing-line"),
         pytest.param("file", LANE_RECORD_TRAILERS, id="the-record-file"),
     ],
 )
-def test_a_release_without_a_runs_file_writes_the_record_files_trailers_else_the_routing_lines(
+def test_a_release_without_a_runs_file_writes_the_record_files_trailers_else_no_routing_figure(
     world: World,
     capsys: pytest.CaptureFixture[str],
     record: str | None,
     expected: tuple[str, ...],
 ) -> None:
-    """Spec: LANREC-42, LANREC-50."""
+    """Spec: LANREC-42, LANREC-50, LANREC-119."""
     flags = () if record is None else ("--record", str(world.record_file()))
 
     status, _stdout, stderr = abandon(world, capsys, ROUTING, *flags)

@@ -44,7 +44,7 @@ from aco import (
 from aco.board import board
 from aco.body import ItemKind
 from aco.lane_record import LaneOutcome, LaneRecord
-from aco.routing_line import RoutingLine
+from aco.routing_stage import RoutingFigures
 
 pytestmark = pytest.mark.integration
 
@@ -600,7 +600,7 @@ def test_the_progress_read_gives_each_closed_child_its_title_and_lane_actuals(
         kind=ItemKind.CONTAINER,
         children=[StoredChild(1, True, "Recorded"), StoredChild(2, True, "Unrecorded")],
     )
-    routing = RoutingLine(stages={}, fix_rounds=2, blocking=None, experiment=None)
+    routing = RoutingFigures(stages={}, fix_rounds=2, blocking=None, experiment=None)
     record = LaneRecord(LaneOutcome.LANDED, wall_seconds=90, routing=routing)
     seed_lane_records(repository, [ReleasedItem(1, record, 1_700_000_001)])
 

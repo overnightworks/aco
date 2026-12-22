@@ -14,7 +14,7 @@ def message_of(*lines: str) -> str:
     return "\n".join(["release lane", "", OUTCOME_LINE, *lines])
 
 
-def test_a_record_with_its_risk_and_stage_figures_renders_them_after_the_routing_lines() -> None:
+def test_a_record_with_its_risk_and_stage_figures_renders_them_after_the_routing_figures() -> None:
     """Spec: LANREC-43, LANREC-50."""
     record = LaneRecord(
         LaneOutcome.LANDED,

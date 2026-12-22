@@ -19,7 +19,7 @@ from github_fixtures import (
     serve_forge,
 )
 from landing_refusals import refusal_observations
-from lane_record_fixtures import lane_record_object, write_lane_record_file
+from lane_record_fixtures import ROUTING, lane_record_object, write_lane_record_file
 from lane_record_runs_world import (
     LANDING_CLAIM_ID,
     SINGLE_RUN_TRAILERS,
@@ -260,6 +260,25 @@ def test_a_landing_whose_last_stored_verdict_is_no_approval_of_the_head_refuses_
         standing, result, sentence.format(head=landing.head), queue_before
     )
     assert observed == expected
+
+
+def test_a_routing_line_pasted_into_the_pull_request_body_changes_no_figure_of_the_landing(
+    github_clone: Path,
+    bare_remote: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: LANREC-90, LANREC-119."""
+    body = f"Work-Item: #72\n\nCloses #72\n\n{ROUTING}"
+    lane = landed_world(github_clone, bare_remote, monkeypatch, body=body).landing
+    store_runs(lane, chained_runs(record_stating(verdicts=[verdict("approve", lane.head)])))
+
+    result = run_cli(["land", "12", "--head", lane.head], capsys)
+
+    merge_message = real_git(bare_remote, "log", "-1", "--format=%B", "main").stdout
+    assert (result.status, result.stderr) == (0, "")
+    assert routing_trailers_of(bare_remote) == SINGLE_RUN_TRAILERS
+    assert ROUTING in merge_message
 
 
 def test_an_issue_less_lane_lands_from_its_stored_runs_without_a_record_file(

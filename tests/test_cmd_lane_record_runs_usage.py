@@ -8,7 +8,7 @@ import pytest
 from lane_record_runs_world import END_TIP, FIRST_RUN, World, add_arguments, begin_arguments
 
 from aco import lane_runs
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 
 pytestmark = pytest.mark.integration
 

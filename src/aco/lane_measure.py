@@ -22,7 +22,7 @@ from .lane_record import (
     Sample,
     StageCounts,
 )
-from .routing_line import EXPERIMENT_TAG, RoutingStage
+from .routing_stage import EXPERIMENT_TAG, RoutingStage
 
 TAG_PREFIX = "tag:"
 _RANGE_SEPARATOR = ".."

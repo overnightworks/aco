@@ -9,7 +9,7 @@ import pytest
 from lane_record_fixtures import lane_record_object
 
 from aco import lane_record_file, lane_runs
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 
 pytestmark = pytest.mark.integration
 

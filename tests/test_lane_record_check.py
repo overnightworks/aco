@@ -266,6 +266,11 @@ MALFORMED_RECORDS = [
         "experiment must be 1 to 40 lowercase letters, digits and `-`",
         id="an-experiment-past-the-bound",
     ),
+    pytest.param(
+        json.dumps(lane_record_object(experiment="Builder-sonnet")),
+        "experiment must be 1 to 40 lowercase letters, digits and `-`",
+        id="an-experiment-with-an-uppercase-letter",
+    ),
 ]
 
 
@@ -274,7 +279,7 @@ def test_a_valid_record_file_is_accepted_and_left_as_it_is(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str
 ) -> None:
     """Spec: LANREC-30, LANREC-32, LANREC-33, LANREC-34, LANREC-35, LANREC-36,
-    LANREC-37, LANREC-48, LANREC-49, LANREC-105, LANREC-107. Example: E-LANREC-11."""
+    LANREC-17, LANREC-37, LANREC-48, LANREC-49, LANREC-105, LANREC-107. Example: E-LANREC-11."""
     path = tmp_path / "lane-record.json"
     path.write_text(text, encoding="utf-8")
 
@@ -292,8 +297,9 @@ def test_a_valid_record_file_is_accepted_and_left_as_it_is(
 def test_a_malformed_record_file_is_refused_with_its_defect(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, defect: str
 ) -> None:
-    """Spec: LANREC-31, LANREC-32, LANREC-33, LANREC-34, LANREC-35, LANREC-36,
-    LANREC-37, LANREC-46, LANREC-48, LANREC-104, LANREC-107. Example: E-LANREC-09, E-LANREC-23."""
+    """Spec: LANREC-17, LANREC-20, LANREC-31, LANREC-32, LANREC-33, LANREC-34, LANREC-35,
+    LANREC-36, LANREC-37, LANREC-46, LANREC-48, LANREC-104, LANREC-107. Example: E-LANREC-09,
+    E-LANREC-23."""
     path = tmp_path / "lane-record.json"
     path.write_text(text, encoding="utf-8")
 

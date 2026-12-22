@@ -16,10 +16,12 @@ from github_fixtures import (
 )
 from landing_refusals import refusal_observations
 from lane_record_fixtures import (
+    ROUTING,
     land_arguments_with_record,
     lane_record_object,
     write_lane_record_file,
 )
+from lane_record_runs_world import routing_trailers_of
 from queue_forge import LANDS, QueueForge
 
 from aco import cmd_land_queue, forge, protocol
@@ -78,7 +80,12 @@ def test_a_landing_with_a_record_file_merges(
 def test_a_rerun_of_a_merged_pull_request_needs_no_record_file(
     lane: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-101, LANDCMD-78 -- the rerun judges the claim nowhere."""
+    """Spec: LANREC-101, LANDCMD-78, LANREC-119 -- the rerun judges the claim nowhere and
+    reads no figure from the pull request body."""
+    pull_request = lane.forge.landings[NUMBER]
+    lane.forge.landings[NUMBER] = replace(
+        pull_request, body=f"Work-Item: #72\n\nCloses #72\n\n{ROUTING}"
+    )
     arrange_follow_up_failures(lane.forge, None, "branch deletion failed")
     merged = run_cli(["land", *land_arguments_with_record(tmp_path, lane.head, NUMBER)], capsys)
     lane.forge.delete_error = None
@@ -86,6 +93,7 @@ def test_a_rerun_of_a_merged_pull_request_needs_no_record_file(
     rerun = run_cli(["land", str(NUMBER), "--head", lane.head], capsys)
 
     assert (merged.status, rerun.status, rerun.stderr) == (2, 0, "")
+    assert routing_trailers_of(lane.remote) == ()
 
 
 def test_a_rerun_of_a_queued_pull_request_needs_no_record_file(
