@@ -56,7 +56,6 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-omit = ["scripts/vulture_whitelist.py"]
 
 [tool.coverage.report]
 fail_under = 100
@@ -409,7 +408,6 @@ dev = [
     "pytest-cov>=7.1.0",
     "build>=1",
     "ruff==0.17.8",
-    "vulture==2.16",
     "pyright==1.1.414",
     "pytest-xdist>=3.8.0",
     "pytest-randomly>=4",

@@ -8,3 +8,9 @@ job = "Frontend (svelte-check, lint, knip, vitest, assets fresh)"
 item = "#1058"
 date = 2026-11-23
 reason = "the built board bundle, rebuilt by pnpm --dir frontend build and proven by the step Assets fresh"
+
+[[dead.library]]
+module = "aco.card_contract"
+reason = "overnightworks/board imports its public names"
+item = "overnightworks/quality#1264"
+date = 2026-12-07
