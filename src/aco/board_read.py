@@ -451,19 +451,27 @@ def _item_state(
         return ahead_of_caller.ItemState.UNREADABLE, str(error)
 
 
-def ahead_of_caller_reading(
+def ahead_of_caller_list(
     context: RunContext,
-) -> tuple[ahead_of_caller.JudgedEntry, ...] | ahead_of_caller.Unavailable:
-    """The trunk's list of code built ahead of its caller with each entry's
-    item read once per distinct reference, or why the list is unavailable.
-    The trunk's copy counts, never the worktree's."""
+) -> tuple[ahead_of_caller.Entry, ...] | ahead_of_caller.Unavailable:
+    """The trunk's list of code built ahead of its caller, or why it is
+    unavailable; no item is read. The trunk's copy counts, never the
+    worktree's."""
     try:
         text = checkout.file_at_revision(
             ahead_of_caller.LIST_PATH, revision=context.trunk_ref, directory=context.toplevel
         )
     except (protocol.ClaimError, UnicodeDecodeError) as error:
         return ahead_of_caller.Unavailable(f"{ahead_of_caller.LIST_PATH} cannot be read: {error}")
-    parsed = ahead_of_caller.parse(text or "")
+    return ahead_of_caller.parse(text or "")
+
+
+def ahead_of_caller_reading(
+    context: RunContext,
+) -> tuple[ahead_of_caller.JudgedEntry, ...] | ahead_of_caller.Unavailable:
+    """`ahead_of_caller_list` with each entry's item read once per distinct
+    reference."""
+    parsed = ahead_of_caller_list(context)
     if isinstance(parsed, ahead_of_caller.Unavailable):
         return parsed
     states = {

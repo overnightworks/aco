@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePosixPath
 
-from . import forge, github, items, protocol
+from . import body, forge, github, items, protocol
 
 LIST_PATH = ".aco/ahead-of-caller.toml"
 
@@ -147,3 +147,30 @@ def parse(text: str) -> tuple[Entry, ...] | Unavailable:
         seen.add((parsed.path, parsed.item))
         entries.append(parsed)
     return tuple(entries)
+
+
+def entries_meeting(entries: tuple[Entry, ...], scope: tuple[str, ...]) -> tuple[Entry, ...]:
+    """The entries whose path equals a path of `scope`, lies under one or
+    holds one, in list order."""
+    return tuple(entry for entry in entries if protocol.scopes_overlap((entry.path,), scope))
+
+
+def item_name(target: ItemTarget, storage: body.Storage) -> str:
+    if target.repository is None:
+        return items.item_argument(target.number, storage)
+    return f"{target.repository.path}#{target.number}"
+
+
+def entry_line(entry: Entry, storage: body.Storage, *, state_phrase: str = "") -> str:
+    """The printed line of one entry; `state_phrase` says what is wrong with
+    its item, for a caller that read it."""
+    state = f" {state_phrase}" if state_phrase else ""
+    return (
+        f"ahead of caller: {protocol.terminal_text(entry.path)}: "
+        f"item {protocol.terminal_text(item_name(entry.item, storage))}{state} "
+        f"({protocol.terminal_text(entry.reason)})"
+    )
+
+
+def unavailable_line(unavailable: Unavailable) -> str:
+    return f"ahead of caller: unavailable ({protocol.terminal_text(unavailable.sentence)})"
