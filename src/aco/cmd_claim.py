@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import (
     agent_identity,
+    ahead_of_caller,
     board_read,
     body,
     checkout,
@@ -978,10 +979,12 @@ def print_claimed(
     *,
     versioning: ScopeVersioning,
     overlap: claim_overlap.ClaimOverlap,
-    storage: body.Storage,
+    context: session.RunContext,
 ) -> None:
     """`CLAIMED`, the cost line, and before them the warnings of an overlap
-    that could not read a branch or the trunk."""
+    that could not read a branch or the trunk; after them, the listed code
+    the claim's scope meets."""
+    storage = context.config.storage
     for warning in overlap.warnings:
         terminal.say(warning)
     terminal.say(f"CLAIMED {claim_names.claim_subject(claimed, storage)}: {claimed.claim_id}")
@@ -990,6 +993,16 @@ def print_claimed(
             versioning.versioned_files, versioning.versioned_files_total, overlap, storage
         )
     )
+    _print_listed_code(claimed.scope, context)
+
+
+def _print_listed_code(scope: tuple[str, ...], context: session.RunContext) -> None:
+    listed = board_read.ahead_of_caller_list(context)
+    if isinstance(listed, ahead_of_caller.Unavailable):
+        terminal.say(ahead_of_caller.unavailable_line(listed))
+        return
+    for entry in ahead_of_caller.entries_meeting(listed, scope):
+        terminal.say(ahead_of_caller.entry_line(entry, context.config.storage))
 
 
 def report_claim(
@@ -1007,7 +1020,7 @@ def report_claim(
         return _claim_json(
             claimed, versioning=plan.versioning, touches=overlap.touches, checks=plan.checks
         )
-    print_claimed(claimed, versioning=plan.versioning, overlap=overlap, storage=plan.storage)
+    print_claimed(claimed, versioning=plan.versioning, overlap=overlap, context=context)
     return 0
 
 

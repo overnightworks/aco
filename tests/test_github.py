@@ -1843,55 +1843,55 @@ def test_bounded_command_rejects_non_utf8_output() -> None:
     ("outcome", "expected_type", "expected_message"),
     [
         pytest.param(
-            process.BoundedResult(0, bytes((255,))),
+            process.CapturedResult(0, bytes((255,)), b""),
             forge.ForgeMalformedResponseError,
             "GitHub issue coordination returned non-UTF-8 output",
             id="malformed-non-utf8-output",
         ),
         pytest.param(
-            process.BoundedResult(1, b"HTTP 404 Not Found"),
+            process.CapturedResult(1, b"", b"HTTP 404 Not Found"),
             forge.ForgeNotFoundError,
             "HTTP 404 Not Found",
             id="http-404",
         ),
         pytest.param(
-            process.BoundedResult(1, b"HTTP 401 Unauthorized"),
+            process.CapturedResult(1, b"", b"HTTP 401 Unauthorized"),
             forge.ForgePermissionDeniedError,
             "HTTP 401 Unauthorized",
             id="http-401",
         ),
         pytest.param(
-            process.BoundedResult(1, b"HTTP 403 Forbidden"),
+            process.CapturedResult(1, b"", b"HTTP 403 Forbidden"),
             forge.ForgePermissionDeniedError,
             "HTTP 403 Forbidden",
             id="http-403",
         ),
         pytest.param(
-            process.BoundedResult(1, b"HTTP 502 Bad Gateway"),
+            process.CapturedResult(1, b"", b"HTTP 502 Bad Gateway"),
             forge.ForgeTransientError,
             "HTTP 502 Bad Gateway",
             id="http-5xx",
         ),
         pytest.param(
-            process.BoundedResult(1, b"connection reset by peer"),
+            process.CapturedResult(1, b"", b"connection reset by peer"),
             forge.ForgeTransientError,
             "connection reset by peer",
             id="connection-reset-signal",
         ),
         pytest.param(
-            process.BoundedResult(1, b"request timeout"),
+            process.CapturedResult(1, b"", b"request timeout"),
             forge.ForgeTransientError,
             "request timeout",
             id="decoded-timeout-signal",
         ),
         pytest.param(
-            process.BoundedResult(1, b""),
+            process.CapturedResult(1, b"", b""),
             forge.ForgeError,
             "GitHub issue coordination failed with exit 1",
             id="unclassified-empty-exit",
         ),
         pytest.param(
-            process.BoundedResult(1, b"some other prose"),
+            process.CapturedResult(1, b"", b"some other prose"),
             forge.ForgeError,
             "some other prose",
             id="unclassified-nonzero-exit",
@@ -1948,7 +1948,7 @@ def test_bounded_command_rejects_non_utf8_output() -> None:
 )
 def test_bounded_command_classifies_every_forge_failure_signal(
     monkeypatch: pytest.MonkeyPatch,
-    outcome: process.BoundedResult | process.ProcessError,
+    outcome: process.CapturedResult | process.ProcessError,
     expected_type: type[Exception],
     expected_message: str,
 ) -> None:
