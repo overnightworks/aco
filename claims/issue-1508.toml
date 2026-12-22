@@ -1,8 +1,0 @@
-claim_id = "dd6e24cdcf654280920991f4298d1186"
-agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
-role = "builder"
-base = "f00020da618660c0e0c13d4f6e1d68aae15c2674"
-branch = "claude/issue-1508-an-item-s-caller-no-longer-moves-the-ord"
-scope = ["docs/ARCHITECTURE.md", "docs/specs/board.spec.md", "docs/specs/next.spec.md", "quality/baseline.toml", "scripts/vulture_whitelist.py", "src/aco/board_priority.py", "src/aco/workboard.py", "tests/test_board_priority.py", "tests/test_cli.py", "tests/test_cmd_board_caller.py", "tests/test_cmd_board_priority.py", "tests/test_cmd_board_priority_state_ref.py", "tests/test_cmd_next_priority.py"]
-opened_commit = "afdb4ed9bda58ff34fc26b78c926ae015e1d54dc"
-whole_reason = "The level's source, its key, its sentences and their tests go together; split, the specs would promise an order the code does not have."
