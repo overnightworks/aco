@@ -19,11 +19,14 @@ from claim_worktrees import (
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from option_cards import (
+    ATTACHMENT_DIGESTS,
     assert_rewritten_alike,
     attached_card,
+    attached_keys,
     card,
     card_head,
     decide,
+    recorded_keys,
     ruled_attached_card,
     ruled_card,
     with_role,
@@ -97,7 +100,8 @@ def written_keys(raw: str) -> list[str]:
 
 def test_a_rewrite_writes_the_keys_in_the_order_the_card_names() -> None:
     """Spec: BODY-88 -- the item body's own key order is the order a rewrite writes."""
-    lines = "\n".join((card(), ruled_card(), attached_card()))
+    attached = attached_card(keys=recorded_keys() + attached_keys(*ATTACHMENT_DIGESTS))
+    lines = "\n".join((card(), ruled_card(), attached))
     raw = block_body((MINIMAL_BLOCK_TOML + "\n" + lines).rstrip("\n"))
     located = body.locate_block(raw)
     assert written_keys(body.replace_block(raw, located, located.data)) == written_keys(raw)
