@@ -64,11 +64,19 @@ def test_a_body_holding_a_tokened_address_is_not_stored(
     assert state_ref_listing(bare_remote) == before
 
 
-def test_an_item_already_holding_a_tokened_address_still_closes(
-    seed_item: SeedItem, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(["item", "close", SEEDED_ITEM_ID], id="close"),
+        pytest.param(["item", "edit", SEEDED_ITEM_ID, "--kind", "container"], id="retype"),
+    ],
+)
+def test_an_item_already_holding_a_tokened_address_is_still_closed_and_retyped(
+    command: list[str], seed_item: SeedItem, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """OUT-22."""
     seed_item(state_ref_body(LEAKED).encode())
 
-    result = run_cli(["item", "close", SEEDED_ITEM_ID], capsys)
+    result = run_cli(command, capsys)
 
     assert (result.status, result.stderr) == (0, "")
