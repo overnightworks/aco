@@ -53,7 +53,7 @@ def test_a_probe_answered_cut_short_is_one_warning_and_the_wait_goes_on(
     gh: FakeGh,
     failed_probes: int,
 ) -> None:
-    """Spec: WAIT-29, WAIT-30 -- a 502 with the cut-short text warns once without its head
+    """Spec: WAIT-29, WAIT-30, OUT-23 -- a cut-short 502 warns once, its status and no head line
     however long it lasts; the first probe that answers ends the wait by WAIT-14."""
     client = serve_forge(
         monkeypatch,
@@ -77,7 +77,7 @@ def test_a_probe_answered_cut_short_is_one_warning_and_the_wait_goes_on(
     )
     result = run_cli(["wait"], capsys)
     assert (result.status, result.stdout) == (0, f"ACTIONABLE #{OTHER_ITEM}\n")
-    assert result.stderr == f"{STILL_WAITING}{CUT_SHORT}\n"
+    assert result.stderr == f"{STILL_WAITING}GitHub answered HTTP 502: {CUT_SHORT}\n"
     assert_one_warning_without_a_header_line(result.stderr)
     assert len(ticks.pauses) == (failed_probes + 1) * PAUSES_PER_PROBE
 

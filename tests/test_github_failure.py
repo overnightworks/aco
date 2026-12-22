@@ -4,6 +4,7 @@ subject and a server failure, and the reset time GitHub names for a limit."""
 from datetime import UTC, datetime
 
 import pytest
+from fake_gh import CUT_SHORT
 from github_pages import head_block
 from rate_limit_fixtures import GRAPHQL_REFUSAL, REST_REFUSAL, SECONDARY_REFUSAL
 
@@ -193,3 +194,52 @@ def test_the_quota_a_call_spends_is_read_from_its_command_line(
     command: list[str], quota: Quota
 ) -> None:
     assert github_failure.quota_of(command) is quota
+
+
+@pytest.mark.parametrize(
+    ("status_line", "text", "expected", "sentence"),
+    [
+        pytest.param(
+            "502 Bad Gateway",
+            CUT_SHORT,
+            forge.ForgeTransientError,
+            f"GitHub answered HTTP 502: {CUT_SHORT}",
+            id="a-status-gh-leaves-out-is-named",
+        ),
+        pytest.param(
+            "422 Unprocessable Entity",
+            CUT_SHORT,
+            forge.ForgeTransientError,
+            f"GitHub answered HTTP 422: {CUT_SHORT}",
+            id="a-client-error-status-is-named",
+        ),
+        pytest.param(
+            "500 Internal Server Error",
+            "",
+            forge.ForgeError,
+            "GitHub answered HTTP 500: a test call failed with exit 1",
+            id="a-call-with-no-text-names-the-status",
+        ),
+        pytest.param(
+            "502 Bad Gateway",
+            "gh: Server Error (HTTP 502)",
+            forge.ForgeTransientError,
+            "gh: Server Error (HTTP 502)",
+            id="a-status-gh-names-is-not-repeated",
+        ),
+        pytest.param(
+            "200 OK",
+            "gh: Could not resolve to a Repository",
+            forge.ForgeError,
+            "gh: Could not resolve to a Repository",
+            id="an-answer-without-an-error-status-is-as-gh-words-it",
+        ),
+    ],
+)
+def test_a_failed_call_names_an_error_status_its_text_leaves_out(
+    status_line: str, text: str, expected: type[forge.ForgeError], sentence: str
+) -> None:
+    """Spec: OUT-23 -- the type is read from the text as gh words it."""
+    error = classified(head_block(status_line) + text)
+
+    assert (type(error), str(error)) == (expected, sentence)

@@ -2,6 +2,7 @@
 
 import pytest
 from board_fixtures import REPOSITORY
+from fake_gh import CUT_SHORT, FakeGh
 from github_fixtures import MERGE_COMMIT_SHA
 
 from aco import board_config, forge, github
@@ -53,3 +54,20 @@ def test_github_adapter_tells_a_moved_head_from_a_refused_or_pending_merge(
         )
 
     assert str(raised.value) == message
+
+
+def test_a_merge_answered_a_server_error_without_a_body_may_still_be_merging(
+    gh_server: FakeGh,
+) -> None:
+    """Spec: LANDCMD-71, OUT-23 -- the answer's head is the only place naming the 5xx."""
+    gh_server.refuse("merge", "502 Bad Gateway", CUT_SHORT)
+    client = github.GitHubForge(github.repository_id(REPOSITORY))
+
+    with pytest.raises(forge.ForgeMergeUnansweredError):
+        client.merge_landing(
+            57,
+            head_sha=MERGE_COMMIT_SHA,
+            method=board_config.MergeMethod.MERGE,
+            title="t",
+            body="Work-Item: #42\n",
+        )
