@@ -1,8 +1,0 @@
-claim_id = "6380ab577709460c9324b7bf74f5b9ca"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "8ab3aa557e03374dfe7dd35ccd04db968b889d50"
-branch = "claude/issue-1142-aco-item-new-labels-an-audit"
-scope = ["README.md", "docs/specs/item.spec.md", "quality/baseline.toml", "src/aco/cli.py", "src/aco/cmd_item.py", "src/aco/cmd_item_common.py", "src/aco/recurring_audit.py", "src/aco/state_board.py", "tests/test_cmd_item_audit.py", "tests/test_cmd_item_new_repo.py", "tests/test_recurring_audit.py", "tests/test_state_board.py"]
-opened_commit = "2dada1e73fd5728cab4a8be13556e0a0a2d659fe"
-whole_reason = "One flag: its parser, the entry lookup, both storages' writes and their one shared label step change together."
