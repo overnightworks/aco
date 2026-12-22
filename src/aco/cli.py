@@ -444,6 +444,11 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         new.add_argument(
             field.flag, choices=field.choices, metavar=field.metavar, help=field.new_help
         )
+    new.add_argument(
+        "--audit",
+        metavar="NAME",
+        help="label the fresh item as the [[audit]] entry NAME of .aco/board.toml names it",
+    )
     new.add_argument("--not-a-twin", action="store_true", help=NOT_A_TWIN_HELP)
     report.add_json_flag(new)
     show = item_commands.add_parser(

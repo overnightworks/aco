@@ -2,6 +2,7 @@
 vocabulary and the refusals and reads more than one subcommand makes."""
 
 import re
+import shlex
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -105,6 +106,25 @@ def refuse_partial_write(error: PartialWriteError, reason: StrEnum, *, as_json: 
     return report.refuse(reason, error, as_json=as_json, written=error.written, failed=error.failed)
 
 
+def label_command(number: int, label: str) -> str:
+    """The command that sets `label` on issue `number` by hand."""
+    return f"gh issue edit {number} --add-label {shlex.quote(label)}"
+
+
+def add_item_label(writer: forge.ForgeWriter, number: int, label: str) -> None:
+    """Sets `label` on issue `number`, which is already written; a failure raises
+    `PartialWriteError`."""
+    try:
+        writer.add_label(number, label)
+    except protocol.ClaimError as error:
+        raise PartialWriteError(
+            f"#{number} is written, but the label {label} was not set: {error}",
+            written=number,
+            failed=f"set the label {label} on #{number}",
+            recovery=f"set it with {label_command(number, label)}",
+        ) from error
+
+
 def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> None:
     """Sets the `attempt` label on item `number` after a write of `stored_body`, the view of
     its `attempt` table the read across boards lists by. A body without the table, and
@@ -114,16 +134,7 @@ def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> N
         return
     if item_attempt.attempt_table(body.locate_block(stored_body).data) is None:
         return
-    label = item_attempt.ATTEMPT_LABEL
-    try:
-        context.forge_writer.add_label(number, label)
-    except protocol.ClaimError as error:
-        raise PartialWriteError(
-            f"#{number} is written, but the label {label} was not set: {error}",
-            written=number,
-            failed=f"set the label {label} on #{number}",
-            recovery=f"set it with gh issue edit {number} --add-label {label}",
-        ) from error
+    add_item_label(context.forge_writer, number, item_attempt.ATTEMPT_LABEL)
 
 
 _CONTAINER_KINDS = frozenset({body.ItemKind.CONTAINER})

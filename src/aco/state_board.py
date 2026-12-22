@@ -189,6 +189,18 @@ class NewItemWrite:
     body: str
 
 
+@dataclass(frozen=True)
+class NewItemMarks:
+    """What a fresh item carries beyond its content and place: the foreign forge
+    issue it is bound to (`--origin`) and its labels."""
+
+    origin: str | None = None
+    labels: tuple[str, ...] = ()
+
+
+_NO_MARKS = NewItemMarks()
+
+
 def _valid_record(text: str) -> Mapping[str, object] | None:
     """`text`'s own `[record]` table when its `aco` block is VALID
     under `Storage.STATE_REF` -- the same block grammar `body.py` already
@@ -685,12 +697,12 @@ class StateRefBoard(forge.ItemBodyWriter):
         body: str,
         kind: ItemKind,
         parent: int | None,
-        origin: str | None = None,
+        marks: NewItemMarks = _NO_MARKS,
     ) -> NewItemWrite:
         """A fresh state-ref item's one write,
         composed -- its id minted, its `[record]` filled -- and refused
         before any write when the read would set it aside, but
-        not yet applied. `origin` binds the item to a foreign forge issue
+        not yet applied. `marks.origin` binds the item to a foreign forge issue
         (`--origin FORGE#N`, already grammar-checked by `items.parse_origin`)
         without aco governing that forge at all -- the principle that "the
         forge is pulled, never governed." `item new` composes before it
@@ -705,10 +717,10 @@ class StateRefBoard(forge.ItemBodyWriter):
             title=title,
             state=RecordState.OPEN,
             kind=kind.value,
-            labels=(),
+            labels=marks.labels,
             blocked_by=(),
             parent=None if parent is None else self._by_number[parent],
-            origin=origin,
+            origin=marks.origin,
             created_at=now,
             updated_at=now,
             closed_at=None,
