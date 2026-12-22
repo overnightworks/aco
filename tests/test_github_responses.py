@@ -157,7 +157,7 @@ def rewritten(**changes: object) -> Callable[[Path], None]:
         pytest.param(lambda entry: entry.write_text("{"), id="cut-short"),
         pytest.param(lambda entry: entry.write_text("[]"), id="not-an-object"),
         pytest.param(rewritten(key="another/key"), id="foreign-key"),
-        pytest.param(rewritten(version=0), id="old-format"),
+        pytest.param(rewritten(version=1), id="format-that-kept-standard-error"),
         pytest.param(rewritten(digest="0" * 64), id="wrong-digest"),
         pytest.param(rewritten(output=7), id="wrong-type"),
     ],

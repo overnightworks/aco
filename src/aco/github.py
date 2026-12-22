@@ -183,7 +183,9 @@ def response_command(
 ) -> tuple[str, int]:
     """`repository`, the `OWNER/REPO` the call works on, is what its call record names. A plain
     REST read goes through the response store: GitHub is asked each time, and its 304 answers
-    with the kept body."""
+    with the kept body. A call that exits 0 answers with its standard output alone, since `gh`
+    writes notices to standard error beside a good answer; a failed call answers with standard
+    output followed by standard error, which names what failed."""
     exchange = github_responses.begin(command)
     try:
         result = process.run_bounded(
@@ -199,9 +201,10 @@ def response_command(
     except process.ProcessError as error:
         github_calls.record(repository, command, None)
         raise _forge_failure(error, purpose) from error
-    github_calls.record(repository, command, result.exit_status, result.output)
-    exit_status, output = exchange.finish(result.exit_status, result.output)
-    return _decoded(output, purpose), exit_status
+    output = result.stdout if result.exit_status == 0 else result.stdout + result.stderr
+    github_calls.record(repository, command, result.exit_status, output)
+    exit_status, answer = exchange.finish(result.exit_status, output)
+    return _decoded(answer, purpose), exit_status
 
 
 def bounded_command(

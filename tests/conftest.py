@@ -98,7 +98,7 @@ def git_call_spy(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
     """Counts real git subprocess invocations by subcommand, patched at the
     `process` chokepoint both of `store`'s call shapes go through --
     `run_git` (`process.run_captured`) and `_run_git_with_input`
-    (`process.run_bounded_captured`) -- the proof that a transition's or a read's
+    (`process.run_bounded`) -- the proof that a transition's or a read's
     git-invocation count is independent of how many claims the state tree
     holds.
     """
@@ -116,5 +116,5 @@ def git_call_spy(monkeypatch: pytest.MonkeyPatch) -> Counter[str]:
         return wrapped
 
     monkeypatch.setattr(store.process, "run_captured", spy(process.run_captured))
-    monkeypatch.setattr(store.process, "run_bounded_captured", spy(process.run_bounded_captured))
+    monkeypatch.setattr(store.process, "run_bounded", spy(process.run_bounded))
     return counts

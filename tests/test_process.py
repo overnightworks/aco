@@ -10,7 +10,6 @@ translations of a failed git launch are covered in their own test modules."""
 import os
 import subprocess
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -135,16 +134,8 @@ class _FakeBoundedProcess:
         return 0
 
 
-bounded_runners = pytest.mark.parametrize(
-    "run_bounded_command",
-    [process.run_bounded, process.run_bounded_captured],
-    ids=["merged", "separated"],
-)
-
-
-@bounded_runners
 def test_bounded_run_times_out_even_when_the_child_already_exited(
-    monkeypatch: pytest.MonkeyPatch, run_bounded_command: Callable[..., object]
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A deadline already passed by the time I/O is awaited must fail loud even
     when the child happened to finish first -- stopping an already-exited
@@ -160,16 +151,15 @@ def test_bounded_run_times_out_even_when_the_child_already_exited(
     monkeypatch.setattr(process.time, "monotonic", already_past_deadline)
 
     with pytest.raises(process.ProcessTimedOutError):
-        run_bounded_command(["fake"], timeout=5.0)
+        process.run_bounded(["fake"], timeout=5.0)
 
     assert fake_process.events == []
     assert fake_process.stdout.closed is True
     assert fake_process.poll() is not None
 
 
-@bounded_runners
 def test_bounded_run_kills_a_child_that_ignores_termination(
-    monkeypatch: pytest.MonkeyPatch, run_bounded_command: Callable[..., object]
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A child that survives `terminate()` (ignoring the request to stop) must
     be `kill()`ed -- proven with a deterministic process fake controlling
@@ -180,16 +170,15 @@ def test_bounded_run_kills_a_child_that_ignores_termination(
     monkeypatch.setattr(process.time, "monotonic", lambda: 0.0)
 
     with pytest.raises(process.ProcessTimedOutError):
-        run_bounded_command(["fake"], timeout=-1.0)
+        process.run_bounded(["fake"], timeout=-1.0)
 
     assert fake_process.events == ["terminate", "kill"]
     assert fake_process.stdout.closed is True
     assert fake_process.poll() is not None
 
 
-@bounded_runners
 def test_bounded_run_reports_a_child_that_survives_being_killed_as_not_exiting(
-    monkeypatch: pytest.MonkeyPatch, run_bounded_command: Callable[..., object]
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A child still alive after `kill()` and its bounded wait is a typed
     `ProcessDidNotExitError`, never the raw `subprocess.TimeoutExpired`."""
@@ -199,7 +188,7 @@ def test_bounded_run_reports_a_child_that_survives_being_killed_as_not_exiting(
     monkeypatch.setattr(process.time, "monotonic", lambda: 0.0)
 
     with pytest.raises(process.ProcessDidNotExitError):
-        run_bounded_command(["fake"], timeout=-1.0)
+        process.run_bounded(["fake"], timeout=-1.0)
 
     assert fake_process.events[:2] == ["terminate", "kill"]
     assert fake_process.stdout.closed is True
@@ -221,7 +210,7 @@ def test_run_bounded_treats_a_broken_input_pipe_as_fully_sent(
         [sys.executable, "-c", "print('done')"],
         input_data=b"unread input",
     )
-    assert observed.output == b"done\n"
+    assert observed.stdout == b"done\n"
 
 
 def test_run_bounded_sends_input_the_pipe_accepts_in_pieces(
@@ -241,7 +230,7 @@ def test_run_bounded_sends_input_the_pipe_accepts_in_pieces(
         input_data=b"input sent in pieces",
     )
 
-    assert observed.output == b"input sent in pieces"
+    assert observed.stdout == b"input sent in pieces"
 
 
 def test_run_bounded_reaps_the_child_when_the_selector_fails_to_close(
@@ -273,30 +262,40 @@ def test_run_bounded_reaps_the_child_when_the_selector_fails_to_close(
     monkeypatch.setattr(process.selectors, "DefaultSelector", CloseFailingSelector)
 
     observed = process.run_bounded([sys.executable, "-c", "print('ok')"])
-    assert observed.output == b"ok\n"
+    assert observed.stdout == b"ok\n"
 
 
-def test_run_bounded_captured_keeps_stdout_and_stderr_apart_and_sends_input() -> None:
+def test_run_bounded_keeps_stdout_and_stderr_apart_and_sends_input() -> None:
     program = (
         "import sys; data = sys.stdin.buffer.read();"
         " sys.stdout.buffer.write(b'out:' + data); sys.stderr.buffer.write(b'err');"
         " sys.exit(3)"
     )
 
-    observed = process.run_bounded_captured([sys.executable, "-c", program], input_data=b"payload")
+    observed = process.run_bounded([sys.executable, "-c", program], input_data=b"payload")
 
     assert observed == process.CapturedResult(3, b"out:payload", b"err")
 
 
-@pytest.mark.parametrize("noisy_stream", ["stdout", "stderr"])
-def test_run_bounded_captured_refuses_output_past_the_bound_on_either_stream(
-    monkeypatch: pytest.MonkeyPatch, noisy_stream: str
+@pytest.mark.parametrize(
+    ("stdout_bytes", "stderr_bytes"),
+    [
+        pytest.param(100, 0, id="stdout-alone"),
+        pytest.param(0, 100, id="stderr-alone"),
+        pytest.param(5, 5, id="only-both-streams-together"),
+    ],
+)
+def test_run_bounded_refuses_output_past_the_bound(
+    monkeypatch: pytest.MonkeyPatch, stdout_bytes: int, stderr_bytes: int
 ) -> None:
     monkeypatch.setattr(process, "MAX_COMMAND_OUTPUT_BYTES", 8)
-    program = f"import sys; sys.{noisy_stream}.write('x' * 100)"
+    program = (
+        f"import sys; sys.stdout.write('x' * {stdout_bytes});"
+        f" sys.stderr.write('x' * {stderr_bytes})"
+    )
 
     with pytest.raises(process.ProcessOutputTooLargeError):
-        process.run_bounded_captured([sys.executable, "-c", program])
+        process.run_bounded([sys.executable, "-c", program])
 
 
 @pytest.mark.parametrize(
@@ -321,7 +320,7 @@ _PRINT_WHETHER_STDIN_IS_THE_NULL_DEVICE = (
 )
 
 
-@pytest.mark.parametrize("function", ["run_captured", "run_bounded_captured"])
+@pytest.mark.parametrize("function", ["run_captured", "run_bounded"])
 def test_a_child_started_without_input_reads_no_stdin(function: str) -> None:
     """MCP-20."""
     # The test runner's own descriptor 0 is the null device already, so the

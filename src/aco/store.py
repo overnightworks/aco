@@ -231,7 +231,7 @@ class GitPushTransport:
     def push(self, *, worktree: Path, remote: str, ref: str, new_oid: ObjectId) -> None:
         command = process.git_command(["push", remote, f"{new_oid}:{ref}"], directory=worktree)
         try:
-            result = process.run_bounded_captured(command)
+            result = process.run_bounded(command)
         except (process.ExecutableMissingError, process.ProcessStartFailedError) as error:
             raise PushNotStartedError(f"git push could not start: {error}") from error
         except process.ProcessError as error:
@@ -267,7 +267,7 @@ def run_git(
 def _run_git_with_input(worktree: Path, arguments: list[str], *, input_data: bytes) -> str:
     command = process.git_command(arguments, directory=worktree)
     try:
-        result = process.run_bounded_captured(command, input_data=input_data)
+        result = process.run_bounded(command, input_data=input_data)
     except process.ExecutableMissingError as error:
         raise ClaimError("git is required for the claim state store") from error
     except process.ProcessTimedOutError as error:

@@ -31,7 +31,7 @@ def relay(
 
 def _answer(request: bytes, timeout: float) -> str | None:
     try:
-        result = process.run_bounded_captured(child_command(), input_data=request, timeout=timeout)
+        result = process.run_bounded(child_command(), input_data=request, timeout=timeout)
     except process.ProcessError as error:
         return _unanswered(request, _reason(error, timeout))
     stderr = result.stderr.decode("utf-8", errors="replace")
