@@ -22,7 +22,8 @@ class ItemReason(StrEnum):
     (`body_shape_defects`, the same check `check -` runs), carrying
     `defects` the same way (`cmd_check._CheckReason`); `partial_write`
     only a GitHub issue `item new` created but could not type or record under
-    its `--parent`, `cut`'s own shape. Every other refusal -- a
+    its `--parent`, or a written issue whose label was not set, `cut`'s own shape.
+    Every other refusal -- a
     `storage = "github"` command, a missing item or parent, a possible twin,
     a pull request target, or a live claim still
     on the item -- is `precondition_failed`, this command family's single
