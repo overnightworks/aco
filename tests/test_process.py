@@ -277,12 +277,22 @@ def test_run_bounded_keeps_stdout_and_stderr_apart_and_sends_input() -> None:
     assert observed == process.CapturedResult(3, b"out:payload", b"err")
 
 
-@pytest.mark.parametrize("noisy_stream", ["stdout", "stderr"])
-def test_run_bounded_refuses_output_past_the_bound_on_either_stream(
-    monkeypatch: pytest.MonkeyPatch, noisy_stream: str
+@pytest.mark.parametrize(
+    ("stdout_bytes", "stderr_bytes"),
+    [
+        pytest.param(100, 0, id="stdout-alone"),
+        pytest.param(0, 100, id="stderr-alone"),
+        pytest.param(5, 5, id="only-both-streams-together"),
+    ],
+)
+def test_run_bounded_refuses_output_past_the_bound(
+    monkeypatch: pytest.MonkeyPatch, stdout_bytes: int, stderr_bytes: int
 ) -> None:
     monkeypatch.setattr(process, "MAX_COMMAND_OUTPUT_BYTES", 8)
-    program = f"import sys; sys.{noisy_stream}.write('x' * 100)"
+    program = (
+        f"import sys; sys.stdout.write('x' * {stdout_bytes});"
+        f" sys.stderr.write('x' * {stderr_bytes})"
+    )
 
     with pytest.raises(process.ProcessOutputTooLargeError):
         process.run_bounded([sys.executable, "-c", program])
