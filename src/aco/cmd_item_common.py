@@ -134,15 +134,15 @@ def add_item_labels(writer: forge.ForgeWriter, number: int, labels: Sequence[str
             ) from error
 
 
-def attempt_labels(storage: body.Storage, stored_body: str) -> tuple[str, ...]:
+def attempt_labels(storage: body.Storage, stored_body: str) -> list[str]:
     """The `attempt` label when a write of `stored_body` calls for it, the view of its
     `attempt` table the read across boards lists by. A body without the table, and a
     `state-ref` item, which carries no forge label, call for none."""
     if storage is not body.Storage.GITHUB or not body.carries_block(stored_body):
-        return ()
+        return []
     if item_attempt.attempt_table(body.locate_block(stored_body).data) is None:
-        return ()
-    return (item_attempt.ATTEMPT_LABEL,)
+        return []
+    return [item_attempt.ATTEMPT_LABEL]
 
 
 def label_as_an_attempt(context: RunContext, number: int, stored_body: str) -> None:
