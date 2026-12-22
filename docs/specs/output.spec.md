@@ -33,6 +33,7 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 | a refusal whose cause is a forge aco could not reach | OUT-12 |
 | standard output failing at the command's final flush | OUT-20 |
 | `gh` writing to standard error | OUT-21 |
+| a write that would publish the board's access token | OUT-22 |
 | a GitHub call refused under a rate limit | OUT-12, OUT-13, OUT-14 |
 
 ## The envelope
@@ -59,10 +60,13 @@ Decided by the head.
 - OUT-19: A body equal to the newest revision, an issue with no revision or a deleted newest revision, and an issue transferred after its newest revision are written.
 - OUT-20: A failing final flush of standard output keeps the exit status and prints no `Exception ignored`; a closed pipe adds nothing, else stderr gets `WARNING: standard output failed: <error>`.
 - OUT-21: What `gh` writes to standard error while it exits 0 changes no aco answer, kept answer or call record; a `gh` call that fails is reported with its error text as before.
+- OUT-22: A text bound for GitHub, or an item body for the state-ref store, that holds the board's address with its token refuses, exit `2`, and is not written (see E-OUT-09).
 - OUT-04 (retired).
 - The check's sentence is `#<n> body written, but overwritten in the meantime by <editor> at <time>`, `#<n> body written over a change by <editor> at <time> aco had not read; that change is only in the edit history` (`kept` true) or `#<n> body written, not verified (<cause>)`.
 - In OUT-10 and its sentence, a change aco had not read is one saved between OUT-15's read and the PATCH.
 - OUT-15's sentence is `#<n> body not written: changed by <editor> at <time> after aco read it; read it again and repeat the change` (`recorded` true), OUT-18's `#<n> body not written: it differs from its newest revision by <editor> at <time> without a revision of its own; restore that revision first: aco item edit <n> --restore-revision` (`recorded` false); `<editor>` and `<time>` are the newest revision's, `an unknown editor` and `an unknown time` when it has none.
+- In OUT-22 that address is `http://127.0.0.1` or `http://localhost`, any port or none, with `#t=` and 43 or more of `A-Z a-z 0-9 _ -`, and the sentence is `the text holds the local board's address with its access token; use the item's own GitHub link, and give the board link only in chat`.
+- In OUT-22 a state-ref close or retype of an item that already holds such an address writes it unchanged and is not refused.
 - The rate-limit sentence is `GitHub's <GraphQL|REST|search> rate limit is reached; it resets at <time>`, with `<time>` in UTC as `YYYY-MM-DDTHH:MM:SSZ` also when it is already past, `GitHub's <GraphQL|REST|search> rate limit is reached; its reset time could not be read`, or `GitHub's secondary rate limit is reached; try again in a minute`.
 - A forge that answered and refused (a 404, a 403 that names no rate limit) is not unreachable: it keeps its command's own token, and the text form keeps its sentence either way.
 
@@ -75,6 +79,7 @@ Decided by the head.
 - A parser refusal without `--json` never changes shape: stdout stays empty and stderr carries argparse's own usage block and sentence, exactly as it did before the envelope reached this refusal at all.
 - A command that declares no `--json` never answers in this envelope: `aco bootstrap --json` stays argparse's own text, and so does `aco release 42 --merged --jso`, an abbreviation OUT-09 refuses.
 - An abbreviation never stands for a destructive flag: `aco reset --conf --f` refuses before any read, never acting as `--confirm --force-unreadable`.
+- The board-address check of OUT-22 never reads the token file and never prints the address. It is an aid for cooperative agents, its cases are OUT-22's; `gh` used directly passes it by, and replacing the token is the remedy for a published one.
 - A `--repo` path, bare owner, third segment, or `.`/`..` name is never dropped for the checkout's own remote: it refuses by name (OUT-08).
 - Only the GitHub CLI's own closing message of a rate limit, or an HTTP 429, marks a rate limit: the same words inside a body, a diff or a JSON answer, and a 403 that names no rate limit, never do.
 - A non-zero exit never means a refusal on its own: a command may name a further code for an answer it did give, and its own spec owns that code.
@@ -194,3 +199,16 @@ exit 2
 ```
 
 No PATCH is sent. A body that a revision by `ghost` changed after aco read it prints the first sentence of OUT-15 with `recorded: true`; with the edit history unreadable instead, `ERROR: #90 body not written: its edit history could not be read (<cause>)` and `reason: "not_written"`.
+
+### E-OUT-09 -- a body holding the board's address with its token
+
+Setup: bare-remote, `storage = "state-ref"`, the piped body holding `http://127.0.0.1:8765/#t=<board token>` with a real token in place of `<board token>`
+
+```console
+$ aco item new --title Friction --kind task --json
+2> ERROR: the text holds the local board's address with its access token; use the item's own GitHub link, and give the board link only in chat
+{"ok": false, "reason": "precondition_failed", "message": "the text holds the local board's address with its access token; use the item's own GitHub link, and give the board link only in chat"}
+exit 2
+```
+
+Nothing is written.

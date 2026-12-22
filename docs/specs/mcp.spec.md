@@ -81,7 +81,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a step with a `purpose`, `paste` and `expected` | — | — | MCP-66, MCP-67, MCP-68 |
 | the same step call with other card fields | — | — | MCP-69 |
 | a step whose `purpose`, `paste` or `expected` is missing or blank | — | — | MCP-70 |
-| a step that breaks a rule of its `step`, `purpose`, `paste` or `expected` | — | — | MCP-90, MCP-91, MCP-92, MCP-93 |
+| a step that breaks a rule of its `step`, `purpose`, `paste` or `expected` | — | — | MCP-90, MCP-91, MCP-92, MCP-93, MCP-170 |
 | a step on a repository not found, or an item missing, a pull request, malformed, closed or a non-member's | — | — | MCP-50 |
 | a step in a repository under `state-ref` storage | — | — | MCP-51 |
 | an `answer_step` of Erfolgreich or of Fehlgeschlagen with a note | — | — | MCP-72, MCP-73, MCP-76, MCP-77 |
@@ -314,6 +314,7 @@ Decided by the head.
 - MCP-167: The same four tools refuse an `item` or `repository` that CARD-22 or CARD-25 refuses, or a `repository` with a NUL character, as a tool error naming the contract's sentence; nothing is written.
 - MCP-168: The `item` of the input schemas of `ask`, `record_answer`, `step` and `answer_step` states `minimum` 1 and `maximum` 2147483647, the constants of the card contract.
 - MCP-169: `ask` checks the card's strings for a NUL character (CARD-23); one is a tool error naming `card.<key> must not contain a NUL character`; nothing is written.
+- MCP-170: `step` refuses a `paste` holding an address OUT-22 names, with its sentence, before any read (E-MCP-22); `ask` and `step` describe their link as carrying the token, for chat only.
 
 ## Reading what can start
 
@@ -612,12 +613,13 @@ The fresh process ended with exit `1` and wrote its sentence on standard error; 
 
 ### E-MCP-22 -- a step that breaks a rule
 
-Setup: as E-MCP-12, with `paste` a newline between `a` and `b`, `ftp://host/x` or `make build; make test`
+Setup: as E-MCP-12, with `paste` a newline between `a` and `b`, `ftp://host/x`, `make build; make test` or `http://127.0.0.1:8765/#t=<board token>` with a real token in place of `<board token>`
 
 ```text
 < {"jsonrpc":"2.0","id":22,"result":{"content":[{"type":"text","text":"paste must be one line; write a script and paste its one call"}],"isError":true}}
 < {"jsonrpc":"2.0","id":23,"result":{"content":[{"type":"text","text":"paste is a link and must start with https:// or http://127.0.0.1, without spaces"}],"isError":true}}
 < {"jsonrpc":"2.0","id":24,"result":{"content":[{"type":"text","text":"paste must be one command, it holds \";\"; write a script and paste its one call"}],"isError":true}}
+< {"jsonrpc":"2.0","id":25,"result":{"content":[{"type":"text","text":"the text holds the local board's address with its access token; use the item's own GitHub link, and give the board link only in chat"}],"isError":true}}
 ```
 
 Nothing is read or written.

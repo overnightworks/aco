@@ -12,6 +12,7 @@ from typing import TextIO, cast
 
 from . import (
     attempts,
+    board_address,
     board_link,
     body,
     card_rules,
@@ -229,7 +230,7 @@ def ask(label: str, number: int, card: Mapping[str, object]) -> dict[str, object
         "written": asked.written,
         "line": rulings.line_json(asked.line),
         "link": board_link.configured_board_url_or_none(
-            board_link.CardLink(label, number, asked.line.index)
+            board_address.CardLink(label, number, asked.line.index)
         ),
         **_earlier(context, key, asked.line, tracked),
     }
@@ -354,7 +355,7 @@ def _step_answer(label: str, item: int, text: str, *, created: bool) -> dict[str
         "item": item,
         "step": text,
         "created": created,
-        "link": board_link.configured_board_url_or_none(board_link.StepLink(label, item)),
+        "link": board_link.configured_board_url_or_none(board_address.StepLink(label, item)),
     }
 
 

@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol, cast, override
 
-from . import forge, forge_records, items
+from . import board_address, forge, forge_records, items
 from .body import (
     BLOCK_FENCE_INFO,
     RECORD_KEY,
@@ -714,6 +714,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             closed_at=None,
         )
         new_body = _with_record(body, record)
+        board_address.refuse_tokened_address(new_body)
         _readable_content(new_body)
         return NewItemWrite(item_id=new_id, record=record, body=new_body)
 
@@ -795,6 +796,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             self._refuse_unresolved_repair(updated_record)
             expected = malformed.oid
         new_body = _with_record(body, updated_record)
+        board_address.refuse_tokened_address(new_body)
         new_oid = self._write_item(item_id, expected=expected, body=new_body)
         self._malformed.pop(item_id, None)
         self._items[item_id] = _DecodedItem(record=updated_record, body=new_body, oid=new_oid)

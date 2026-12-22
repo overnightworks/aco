@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from . import (
+    board_address,
     board_config,
     forge,
     forge_records,
@@ -279,6 +280,8 @@ class GitHubForge:
         counts every one exactly once. Locked because `board` fans reads out across worker
         threads. Forwards `input_data` only when a caller passed one: tests inject `run=`
         callables that take no such keyword."""
+        if input_data is not None:
+            board_address.refuse_tokened_address(input_data.decode("utf-8"))
         with self._requests_lock:
             self.requests += 1
         if input_data is None:
