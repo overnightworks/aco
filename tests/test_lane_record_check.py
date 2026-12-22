@@ -54,6 +54,10 @@ VALID_RECORDS = [
     pytest.param(record_text_with("blocking", "ci", 999), id="the-largest-count"),
     pytest.param(record_text_with("stages", "build", "none"), id="a-build-stage-no-agent-ran"),
     pytest.param(
+        record_text_with("stages", "build", "4o/x-high-2"),
+        id="a-model-starting-with-a-digit-and-an-effort-with-dashes-and-a-digit",
+    ),
+    pytest.param(
         json.dumps(lane_record_object(experiment="x" * 40)), id="an-experiment-at-the-bound"
     ),
     *(
@@ -154,6 +158,8 @@ MALFORMED_RECORDS = [
             ("a-model-starting-with-a-dot", ".sonnet/high"),
             ("a-model-starting-with-a-dash", "-sonnet/high"),
             ("a-dot-in-the-effort", "sonnet-5.5/x.high"),
+            ("an-uppercase-effort", "sonnet-5.5/High"),
+            ("no-effort", "sonnet-5.5"),
         )
     ),
     pytest.param(
