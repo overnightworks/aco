@@ -13,6 +13,7 @@ from store_fixtures import (
     SeedItem,
     state_ref_body,
     state_ref_listing,
+    stored_item_file,
 )
 
 from aco import board_address
@@ -79,6 +80,8 @@ def test_a_body_holding_a_tokened_address_is_not_stored(
 def test_an_item_already_holding_a_tokened_address_is_still_closed_and_retyped(
     command: list[str],
     seed_item: SeedItem,
+    bare_remote: Path,
+    worktree: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -89,3 +92,4 @@ def test_an_item_already_holding_a_tokened_address_is_still_closed_and_retyped(
     result = run_cli(command, capsys)
 
     assert (result.status, result.stderr) == (0, "")
+    assert LEAKED.encode() in stored_item_file(bare_remote, worktree, SEEDED_ITEM_ID)
