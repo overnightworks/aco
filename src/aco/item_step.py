@@ -10,6 +10,7 @@ from datetime import date
 from enum import StrEnum
 from typing import cast
 
+from .board_address import TOKENED_ADDRESS_REFUSAL, holds_tokened_address
 from .card_rules import (
     ASKED_BY,
     PROBLEM_MAXIMUM_WORDS,
@@ -160,6 +161,8 @@ def _line_reasons(field: str, text: str, maximum_words: int) -> list[str]:
 
 
 def _paste_reasons(paste: str) -> list[str]:
+    if holds_tokened_address(paste):
+        return [TOKENED_ADDRESS_REFUSAL]
     if not is_one_line(paste):
         return ["paste must be one line; write a script and paste its one call"]
     if paste_kind(paste) is PasteKind.LINK:

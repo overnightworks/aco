@@ -14,9 +14,10 @@ from board_fixtures import complete_contract, write_repository_config
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
 from fail_once import fail_once
+from mcp_echoes import rpc_request, serve
 from mcp_lines import STEP, call_line, result_text, serve_mcp, step_line
 
-from aco import body, forge, item_step, items, protocol, workboard
+from aco import board_address, body, forge, item_step, items, protocol, workboard
 
 TITLE = "Rotate the deploy key"
 _LABEL = workboard.NEEDS_OPERATOR_LABEL
@@ -480,3 +481,33 @@ def test_a_step_answers_the_link_that_opens_it_on_the_board(
     assert marked["structuredContent"]["link"] == (
         f"http://127.0.0.1:{board_unit.port}/#t={board_unit.token}&s=board-forge/here/{item}"
     )
+
+
+@pytest.mark.parametrize(
+    "paste",
+    [
+        pytest.param(f"http://127.0.0.1:8765/#t={'t' * 43}", id="a-link"),
+        pytest.param(f"xdg-open 'http://localhost:8765/#t={'t' * 43}'", id="a-command"),
+    ],
+)
+def test_a_paste_with_a_tokened_address_is_refused_before_any_read(
+    paste: str, here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-170, OUT-22"""
+    [result] = serve_mcp(monkeypatch, step_line(1, paste=paste))
+
+    assert (result["isError"], result_text(result)) == (True, board_address.TOKENED_ADDRESS_REFUSAL)
+    assert here.request_log() == ()
+
+
+@pytest.mark.parametrize("name", ["ask", "step"])
+def test_a_tool_that_answers_a_link_says_it_carries_the_token_and_is_for_chat_only(
+    name: str,
+) -> None:
+    """Spec: MCP-170"""
+    tools = serve(rpc_request("tools/list"))["result"]["tools"]
+
+    [tool] = [tool for tool in tools if tool["name"] == name]
+
+    assert "in chat only" in tool["description"]
+    assert "access token" in tool["description"]
