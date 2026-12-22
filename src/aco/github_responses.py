@@ -21,7 +21,7 @@ from . import forge, github_failure, github_head, github_paging, terminal, whole
 STORE_DIRECTORY = "github"
 PRUNE_MARKER = ".pruned"
 ENTRY_SUFFIX = ".json"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 UNREAD_ENTRY_SECONDS = 7 * 24 * 3600
 STALE_TEMPORARY_SECONDS = 3600
 PRUNE_INTERVAL_SECONDS = 24 * 3600

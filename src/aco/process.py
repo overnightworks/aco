@@ -80,14 +80,6 @@ class ProcessDidNotExitError(ProcessError):
 
 
 @dataclass(frozen=True)
-class BoundedResult:
-    """A finished bounded command: its exit status and merged stdout+stderr."""
-
-    exit_status: int
-    output: bytes
-
-
-@dataclass(frozen=True)
 class CapturedResult:
     """A finished captured command, with stdout and stderr kept separate."""
 
@@ -137,14 +129,13 @@ def _start_bounded_process(
     *,
     env: dict[str, str] | None,
     input_data: bytes | None,
-    separate_stderr: bool,
 ) -> subprocess.Popen[bytes]:
     with _spawn_failures(command):
         return subprocess.Popen(  # noqa: S603 - every caller passes an argv list and never a shell string
             command,
             stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE if separate_stderr else subprocess.STDOUT,
+            stderr=subprocess.PIPE,
             env=env,
         )
 
@@ -155,11 +146,12 @@ def _register_process_streams(
     input_data: bytes | None,
 ) -> dict[str, IO[bytes]]:
     """Registers the pipes `_start_bounded_process` requested and returns them by key."""
-    streams = {_STDOUT_KEY: presence.present(process_handle.stdout)}
-    selector.register(streams[_STDOUT_KEY], selectors.EVENT_READ, _STDOUT_KEY)
-    if process_handle.stderr is not None:
-        streams[_STDERR_KEY] = process_handle.stderr
-        selector.register(process_handle.stderr, selectors.EVENT_READ, _STDERR_KEY)
+    streams = {
+        _STDOUT_KEY: presence.present(process_handle.stdout),
+        _STDERR_KEY: presence.present(process_handle.stderr),
+    }
+    for key, stream in streams.items():
+        selector.register(stream, selectors.EVENT_READ, key)
     if input_data is not None:
         streams[_STDIN_KEY] = presence.present(process_handle.stdin)
         os.set_blocking(streams[_STDIN_KEY].fileno(), False)
@@ -283,48 +275,17 @@ def run_bounded(
     input_data: bytes | None = None,
     env: dict[str, str] | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
-) -> BoundedResult:
-    """Run `command` to completion, merging stdout and stderr, bounded by `timeout`
-    and `MAX_COMMAND_OUTPUT_BYTES`.
+) -> CapturedResult:
+    """Run `command` to completion with stdout and stderr captured separately, bounded by
+    `timeout` and by `MAX_COMMAND_OUTPUT_BYTES`, which covers both streams together. A caller
+    that reads stdout as data never finds a notice written to stderr in it.
 
     Raises a typed `ProcessError` subclass whenever the command cannot be run to
     completion. A nonzero exit status is not one of those failures -- it comes
-    back as an ordinary `BoundedResult` for the caller to interpret, since only
+    back as an ordinary `CapturedResult` for the caller to interpret, since only
     the caller knows what a nonzero exit from this particular command means.
     """
-    merged = _run_bounded_process(
-        command, input_data=input_data, env=env, timeout=timeout, separate_stderr=False
-    )
-    return BoundedResult(merged.exit_status, merged.stdout)
-
-
-def run_bounded_captured(
-    command: list[str],
-    *,
-    input_data: bytes | None = None,
-    env: dict[str, str] | None = None,
-    timeout: float = DEFAULT_TIMEOUT_SECONDS,
-) -> CapturedResult:
-    """`run_bounded` with stdout and stderr kept separate, for a caller that
-    parses stdout as data (a git object id) and must not find stderr noise in
-    it. The one bound `MAX_COMMAND_OUTPUT_BYTES` covers both streams together;
-    errors and the nonzero-exit contract are `run_bounded`'s."""
-    return _run_bounded_process(
-        command, input_data=input_data, env=env, timeout=timeout, separate_stderr=True
-    )
-
-
-def _run_bounded_process(
-    command: list[str],
-    *,
-    input_data: bytes | None,
-    env: dict[str, str] | None,
-    timeout: float,
-    separate_stderr: bool,
-) -> CapturedResult:
-    process_handle = _start_bounded_process(
-        command, env=env, input_data=input_data, separate_stderr=separate_stderr
-    )
+    process_handle = _start_bounded_process(command, env=env, input_data=input_data)
     return _exchange_bounded_io(process_handle, timeout=timeout, input_data=input_data)
 
 

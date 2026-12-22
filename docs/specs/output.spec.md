@@ -32,6 +32,7 @@ command that gives it, and the sentence of a GitHub rate limit (OUT-13).
 | a body write the forge's check refuses before writing | OUT-15 to OUT-19 |
 | a refusal whose cause is a forge aco could not reach | OUT-12 |
 | standard output failing at the command's final flush | OUT-20 |
+| `gh` writing to standard error | OUT-21 |
 | a GitHub call refused under a rate limit | OUT-12, OUT-13, OUT-14 |
 
 ## The envelope
@@ -57,6 +58,7 @@ Decided by the head.
 - OUT-18: A body that differs from its newest revision with no transfer after that revision refuses as OUT-15 says, with the check's other sentence.
 - OUT-19: A body equal to the newest revision, an issue with no revision or a deleted newest revision, and an issue transferred after its newest revision are written.
 - OUT-20: A failing final flush of standard output keeps the exit status and prints no `Exception ignored`; a closed pipe adds nothing, else stderr gets `WARNING: standard output failed: <error>`.
+- OUT-21: What `gh` writes to standard error while it exits 0 changes no aco answer, kept answer or call record; a `gh` call that fails is reported with its error text as before.
 - OUT-04 (retired).
 - The check's sentence is `#<n> body written, but overwritten in the meantime by <editor> at <time>`, `#<n> body written over a change by <editor> at <time> aco had not read; that change is only in the edit history` (`kept` true) or `#<n> body written, not verified (<cause>)`.
 - In OUT-10 and its sentence, a change aco had not read is one saved between OUT-15's read and the PATCH.

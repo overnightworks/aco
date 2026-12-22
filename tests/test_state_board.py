@@ -1142,9 +1142,6 @@ class TestStateRefBoardAgainstARealStateTree:
 
         monkeypatch.setattr(store.process, "run_captured", spy(process.run_captured))
         monkeypatch.setattr(store.process, "run_bounded", spy(process.run_bounded))
-        monkeypatch.setattr(
-            store.process, "run_bounded_captured", spy(process.run_bounded_captured)
-        )
         push_item_tree(bare_remote, worktree, _item_files())
 
         adapter = _fetch_state_ref_board(bare_remote, worktree)

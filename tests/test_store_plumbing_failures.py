@@ -18,7 +18,7 @@ def test_bootstrap_fails_loud_when_a_plumbing_write_exits_nonzero(
     def failing_write(*_args: object, **_kwargs: object) -> process.CapturedResult:
         return process.CapturedResult(exit_status=128, stdout=b"", stderr=b"fatal: bad input")
 
-    monkeypatch.setattr(store.process, "run_bounded_captured", failing_write)
+    monkeypatch.setattr(store.process, "run_bounded", failing_write)
 
     with pytest.raises(protocol.ClaimError, match="bad input"):
         store.bootstrap(worktree=worktree, remote=str(bare_remote))
@@ -143,7 +143,7 @@ def _bootstrap(worktree: Path, remote: Path) -> None:
     ("process_function", "entry_point"),
     [
         pytest.param("run_captured", _run_git_status, id="run_git-status"),
-        pytest.param("run_bounded_captured", _bootstrap, id="bootstrap"),
+        pytest.param("run_bounded", _bootstrap, id="bootstrap"),
     ],
 )
 def test_entry_point_translates_process_failures_to_claim_error(
