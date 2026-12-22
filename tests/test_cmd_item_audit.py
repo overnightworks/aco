@@ -9,11 +9,11 @@ import pytest
 from attempt_tables import OPEN_TABLE, hand_written
 from audit_world import LABEL, NAME, entry_toml
 from board_fixtures import board_issue, complete_contract, write_repository_config
-from cli_fixtures import run_cli, set_git_identity
+from cli_fixtures import forbid_github_construction, run_cli, set_git_identity
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import SeedItem, state_ref_body, state_ref_tip
 
-from aco import board_config, body, forge, github, item_attempt, protocol
+from aco import board_config, body, item_attempt, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -185,18 +185,11 @@ def test_an_unknown_name_refuses_before_the_forge_is_built(
 ) -> None:
     """Spec: ITEM-106 -- nothing of the forge is read or written."""
     write_repository_config(github_clone, refusal.entries)
-    built: list[forge.RepositoryId] = []
-
-    def build(repository: forge.RepositoryId) -> FakeForge:
-        built.append(repository)
-        return FakeForge()
-
-    monkeypatch.setattr(github, "GitHubForge", build)
+    forbid_github_construction(monkeypatch)
 
     result = run_cli([*NEW_ITEM, "nope"], capsys, stdin=BODY)
 
     assert (result.status, result.stderr) == (2, f"ERROR: {refusal.sentence}\n")
-    assert built == []
 
 
 class TestStateRef:
