@@ -1,6 +1,6 @@
 # `.aco/ahead-of-caller.toml`
 
-The list of code built ahead of its caller: one entry per piece of code, naming the path, the item that will call it and the reason. An entry whose item is not open is red. This file owns the file's place and format, the sentences that refuse a malformed file, how the items are read and what red is; `docs/specs/next.spec.md` owns what `aco next` prints and carries (NEXT-49..55). The file is read only from the trunk of the last fetch, never from the worktree. `<n>` is an item number or, in a refusal sentence, the entry's position counted from 1; `<sentence>` is one refusal sentence from the table below; `<list>` is `.aco/ahead-of-caller.toml`.
+The list of code built ahead of its caller: one entry per piece of code, naming the path, the item that will call it and the reason. An entry whose item is not open is red. This file owns the file's place and format, the sentences that refuse a malformed file, how the items are read and what red is; `docs/specs/next.spec.md` owns what `aco next` prints and carries (NEXT-49..55), `docs/specs/start.spec.md` what `aco start` prints (START-45..48). The file is read only from the trunk of the last fetch, never from the worktree. `<n>` is an item number or, in a refusal sentence, the entry's position counted from 1; `<sentence>` is one refusal sentence from the table below; `<list>` is `.aco/ahead-of-caller.toml`.
 
 ## Behavior table
 
@@ -56,7 +56,7 @@ Ruled by the operator.
 
 ## Never
 
-- A red entry and a malformed list on the trunk never block `aco land`, `aco check` or `aco status`; they show only in `aco next`. Only a pull request that lists the file and leaves it malformed at its head is refused, by `aco check <pr>` and `aco land` (LAND-94).
+- A red entry and a malformed list on the trunk never block `aco land`, `aco check` or `aco status`; a red entry shows only in `aco next`, a malformed list there and at `aco start` (START-47). Only a pull request that lists the file and leaves it malformed at its head is refused, by `aco check <pr>` and `aco land` (LAND-94).
 - The reading never writes anything.
 
 ## Examples
