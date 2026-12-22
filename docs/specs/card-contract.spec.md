@@ -1,6 +1,6 @@
 # The card contract
 
-`aco.card_contract` is aco's one public library surface besides `__version__`: what a second reader needs to check a card asked at the centre, to name it and to read the `ask` arguments from JSON and write its answer. The card is the open option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99), whose keys, rules, defects and hash stay that spec's; stdio `ask` is `docs/specs/mcp.spec.md`'s, which lists its schema from the one below, all but `attachments` (MCP-131, MCP-171). The contract reads no clock, file, network or environment and never writes.
+`aco.card_contract` is aco's one public library surface besides `__version__`: what a second reader needs to check a card asked at the centre, to name it and to read the `ask` arguments from JSON and write its answer. The card is the open option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99), whose keys, rules, defects and hash stay that spec's; stdio `ask` is `docs/specs/mcp.spec.md`'s, which lists its schema from the one below, all but `attachments` (MCP-131). The contract reads no clock, file, network or environment and never writes.
 
 ## Behavior table
 
@@ -21,7 +21,7 @@ Decided by the head.
 - CARD-01: `aco.card_contract` is aco's public contract of a card asked at the centre: `card_schema()`, `ask_arguments_schema()`, `card_defects`, `card_hash`, `AskArguments`, `AskAnswer` and `CardContractError`.
 - CARD-24: `aco.card_contract` also offers `card_nul_defects`, `repository_defects`, `item_defects`, `MINIMUM_ITEM`, `MAXIMUM_ITEM`, `OWNER_MAXIMUM_LENGTH` and `NAME_MAXIMUM_LENGTH`.
 - CARD-02: `card_schema()` holds `text`, the option-line card keys and 2 to 4 `options`, each required as an open option line requires it, with `additionalProperties` false at both levels.
-- CARD-26: `card_schema()` states `attachments` as an optional array of at least one string; the form of an entry and a repeat are `card_defects`' to refuse (BODY-185, BODY-186).
+- CARD-26: `card_schema()` states `attachments` as an optional array of at least one string; the form of an entry and a repeat are `card_defects`' to refuse (BODY-179, BODY-180).
 - CARD-03: A card of only card keys has the defects of the same open option line in an item body, in that order, named under `card` instead of `expectation[<i>]` (see E-CARD-03).
 - CARD-04: `card.option[<n>]` names the n-th entry of `options`, as stdio `ask` names it.
 - CARD-05: A card that is no JSON object has the one defect `card must be an object`.

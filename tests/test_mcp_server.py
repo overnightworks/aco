@@ -278,7 +278,7 @@ def test_the_ask_schema_takes_its_keys_and_values_from_the_card_grammar() -> Non
 
 
 def test_the_ask_schema_is_the_envelope_merged_with_the_card_schema() -> None:
-    """Spec: MCP-131, MCP-171"""
+    """Spec: MCP-131"""
     schema = _tools()["ask"]["inputSchema"]
     card = cast(dict[str, Any], card_contract.card_schema())
     asked = {key: value for key, value in card["properties"].items() if key != "attachments"}
@@ -614,7 +614,7 @@ def test_an_unexpected_writer_exception_is_a_tool_error_naming_its_type_and_mess
 def test_an_argument_defect_is_a_tool_error_naming_it_and_nothing_is_written(
     tool: str, arguments: dict[str, object], sentence: str
 ) -> None:
-    """Spec: MCP-27, MCP-35, MCP-55, MCP-166, MCP-171."""
+    """Spec: MCP-27, MCP-35, MCP-55, MCP-131, MCP-166."""
     writers: dict[str, Any] = {tool: reaches_nothing}
 
     result = serve(tool_call(arguments, name=tool), **writers)["result"]

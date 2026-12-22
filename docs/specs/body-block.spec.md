@@ -40,8 +40,8 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `[[expectation]]` defective | BODY-25..BODY-33 | BODY-50 | BODY-52 |
 | card field defective | BODY-34, BODY-36..BODY-42 | BODY-50 | BODY-52 |
 | `question` of exactly 160 characters | BODY-35 | — | — |
-| option line defective | BODY-69..BODY-84, BODY-86, BODY-87, BODY-90, BODY-91, BODY-93, BODY-101, BODY-102, BODY-107, BODY-108, BODY-139, BODY-140, BODY-142, BODY-184..BODY-186 | BODY-50 | BODY-52 |
-| complete option line, open or ruled | BODY-85, BODY-89, BODY-138, BODY-141, BODY-183, BODY-187 | — | — |
+| option line defective | BODY-69..BODY-84, BODY-86, BODY-87, BODY-90, BODY-91, BODY-93, BODY-101, BODY-102, BODY-107, BODY-108, BODY-139, BODY-140, BODY-142, BODY-178..BODY-180 | BODY-50 | BODY-52 |
+| complete option line, open or ruled | BODY-85, BODY-89, BODY-138, BODY-141, BODY-177, BODY-181 | — | — |
 | option line ruled `other` | BODY-92 | — | — |
 | an open option line with its head | BODY-94 | — | — |
 | an open or returned option line breaking line 14's card rules | BODY-95..BODY-99 | BODY-50 | BODY-52 |
@@ -158,7 +158,7 @@ line, read-only history judged by BODY-26..BODY-42. Its keys, in the order a rew
 writes them:
 
 - `text`, then `asked_on` (a TOML local date: today's UTC date when the head asked the line, as `ruled_on` is dated, required until it is ruled, never covered by the card hash; the head writes it with the card, or the `ask` tool writes today's UTC date, and aco never changes it, and a line sent back and asked again carries the day it is asked again), then optionally `asked_by` (the role that asked, an opaque name of BODY-141's limits, never covered by the card hash, kept on a ruled line), then the decided state `ruling`, `ruled_on`, `card_hash`, `via` (all four, or none while open), and `other` exactly when `ruling` is `other`, then `returned_on` and an optional `returned_note` while the line is open and with its head;
-- `question`, `problem`, `decision_kind`, `area`, `topic`, `recommended`, `reason`, each required, and `picture` (TODAY) with its `caption`, each optional, then `recording` (the content hash of a stored recording the card presents) with its `rollback` (what is rolled back if he rejects the recording), optional and valid only together (BODY-138..BODY-140), then `attachments` (the content hashes of the files shown with the card, in their order), optional (BODY-183..BODY-187);
+- `question`, `problem`, `decision_kind`, `area`, `topic`, `recommended`, `reason`, each required, and `picture` (TODAY) with its `caption`, each optional, then `recording` (the content hash of a stored recording the card presents) with its `rollback` (what is rolled back if he rejects the recording), optional and valid only together (BODY-138..BODY-140), then `attachments` (the content hashes of the files shown with the card, in their order), optional (BODY-177..BODY-181);
 - 2 to 4 `[[expectation.option]]` tables, each `name`, `effect`, then at most one of `picture` with an optional `caption` and `same_as_today = true`, then `notice`, `cost`, `undo`, `undo_how`, `contract`.
 
 `decision_kind` names what the choice puts at stake. Pick the first that fits, in this order:
@@ -265,11 +265,11 @@ endings cannot change it.
 
 Decided by the head.
 
-- BODY-183: An option line carrying `attachments`, a non-empty array of different content hashes, open, returned or ruled, with or without `recording`, prints `body ok`, exit `0` (see E-BODY-33).
-- BODY-184: An empty or non-array `attachments` prints `body malformed: expectation[0].attachments: expectation[0].attachments must be a non-empty array of content hashes`, exit `2` (see E-BODY-33).
-- BODY-185: An entry that is no content hash prints `body malformed: expectation[0].attachments: expectation[0].attachments entries must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-33).
-- BODY-186: One naming a content hash twice prints `body malformed: expectation[0].attachments: expectation[0].attachments must not name a content hash twice`, exit `2` (see E-BODY-33).
-- BODY-187: The card hash covers `attachments` in its order, so another order is another hash; a line without the key hashes as BODY-89 says, the key left out.
+- BODY-177: An option line carrying `attachments`, a non-empty array of different content hashes, open, returned or ruled, with or without `recording`, prints `body ok`, exit `0` (see E-BODY-33).
+- BODY-178: An empty or non-array `attachments` prints `body malformed: expectation[0].attachments: expectation[0].attachments must be a non-empty array of content hashes`, exit `2` (see E-BODY-33).
+- BODY-179: An entry that is no content hash prints `body malformed: expectation[0].attachments: expectation[0].attachments entries must be sha256: followed by 64 lowercase hex digits`, exit `2` (see E-BODY-33).
+- BODY-180: One naming a content hash twice prints `body malformed: expectation[0].attachments: expectation[0].attachments must not name a content hash twice`, exit `2` (see E-BODY-33).
+- BODY-181: The card hash covers `attachments` in its order, so another order is another hash; a line without the key hashes as BODY-89 says, the key left out.
 
 `attachments` stands beside `recording` and takes over none of its rules. The check reads only the form of `attachments`: whether the centre holds those files is not the body's to say.
 

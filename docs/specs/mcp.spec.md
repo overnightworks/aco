@@ -23,7 +23,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | a notification | — | MCP-05 | — |
 | `initialize` | — | MCP-06 | — |
 | `ping` | — | MCP-07 | — |
-| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146, MCP-157, MCP-165, MCP-168, MCP-171 | — |
+| `tools/list` | — | MCP-08, MCP-38, MCP-78, MCP-130, MCP-131, MCP-146, MCP-157, MCP-165, MCP-168 | — |
 | `server/discover` or any other method | — | MCP-09 | — |
 | an unknown tool or arguments that are no object | — | MCP-10 | — |
 | an open option line | — | — | MCP-11 |
@@ -167,7 +167,7 @@ Ruled by the operator.
 
 Ruled by the operator.
 
-The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99): `text`, the line keys and `options`, all but `attachments` (MCP-171), with no state key.
+The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-99): `text`, the line keys and `options`, all but `attachments` (MCP-131), with no state key.
 
 - MCP-21: `ask` appends one option line, dated today in UTC, to the open item, and answers `repository`, `item`, `written` true, the line as RUL-10 prints it (see E-MCP-04).
 - MCP-22: The same card asked again writes nothing, its recording still stored (MCP-101): `ask` answers `written` false and the line there, the first of several, with its ruling or return (see E-MCP-05).
@@ -184,8 +184,9 @@ The card is the option line `docs/specs/body-block.spec.md` owns (BODY-84..BODY-
 
 Decided by the head.
 
-- MCP-131: `tools/list` lists `ask`'s properties as `repository` and `item`, then the card schema's (CARD-02) without `attachments`, flat; its `required` is `repository`, `item`, then the card's.
-- MCP-171: `ask` takes no `attachments`, because the local board shows none; the key is an unknown argument (MCP-27).
+- MCP-131: `ask` takes `repository`, `item`, then the card's keys (CARD-02) but `attachments`, unknown (MCP-27); `tools/list` lists them flat, `required` being `repository`, `item`, then the card's.
+
+The local board shows no attachment, so a card asked there would be ruled without the files it names.
 
 ## Earlier rulings
 
