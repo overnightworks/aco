@@ -87,7 +87,7 @@ def abandon(
 def test_two_stored_runs_write_the_summed_trailers_and_the_runs_file_goes(
     world: World, capsys: pytest.CaptureFixture[str], reason: str
 ) -> None:
-    """Spec: LANREC-90, REL-67. Example: E-LANREC-17."""
+    """Spec: LANREC-11, LANREC-12, LANREC-90, REL-67. Example: E-LANREC-17."""
     store_two_runs(world, capsys)
 
     status, _stdout, stderr = abandon(world, capsys, reason)
@@ -232,7 +232,7 @@ def test_a_lane_with_a_lost_run_writes_the_stage_lines_the_rules_know_and_no_cou
     arrange: Callable[[World, pytest.CaptureFixture[str]], object],
     expected: tuple[str, ...],
 ) -> None:
-    """Spec: LANREC-94, LANREC-108, LANREC-109. Example: E-LANREC-19."""
+    """Spec: LANREC-11, LANREC-12, LANREC-94, LANREC-108, LANREC-109. Example: E-LANREC-19."""
     arrange(world, capsys)
 
     status, _stdout, stderr = abandon(world, capsys, ROUTING)
