@@ -207,10 +207,10 @@ def test_the_quota_a_call_spends_is_read_from_its_command_line(
             id="a-status-gh-leaves-out-is-named",
         ),
         pytest.param(
-            "422 Unprocessable Entity",
+            "400 Bad Request",
             CUT_SHORT,
             forge.ForgeTransientError,
-            f"GitHub answered HTTP 422: {CUT_SHORT}",
+            f"GitHub answered HTTP 400: {CUT_SHORT}",
             id="a-client-error-status-is-named",
         ),
         pytest.param(
