@@ -1,5 +1,5 @@
 claim_id = "0e74551b06414d789ecacf76671d6fd7"
-agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
 role = "builder"
 base = "f97ab064f303727df954591c6ab4ca7a4fd2c256"
 branch = "claude/issue-1496-quality-v0-37-0-and-its-dead-code-check"
