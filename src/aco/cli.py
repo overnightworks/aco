@@ -407,6 +407,27 @@ def _nonblank_title(value: str) -> str:
 def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
     item = commands.add_parser(name, help="create, show, edit, or close one work item")
     item_commands = _add_subcommands(item, "item_command")
+    _add_item_new_parser(item_commands)
+    show = item_commands.add_parser(
+        "show",
+        help="print one item's header and its stored body, display controls escaped"
+        " (--json keeps the body as stored)",
+    )
+    show.add_argument(
+        "item", type=items.parse_item_reference, help=f"the item to show, {ITEM_REF_HELP}"
+    )
+    report.add_json_flag(show)
+    _add_item_edit_parser(item_commands)
+    close = item_commands.add_parser(
+        "close", help="close a state-ref item; the file stays, next and board let it go"
+    )
+    close.add_argument(
+        "item", type=items.parse_item_reference, help=f"the item to close, {ITEM_REF_HELP}"
+    )
+    report.add_json_flag(close)
+
+
+def _add_item_new_parser(item_commands: usage.Subcommands) -> None:
     new = item_commands.add_parser(
         "new",
         help=(
@@ -444,25 +465,13 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         new.add_argument(
             field.flag, choices=field.choices, metavar=field.metavar, help=field.new_help
         )
+    new.add_argument(
+        "--audit",
+        metavar="NAME",
+        help="label the fresh item as the [[audit]] entry NAME of .aco/board.toml names it",
+    )
     new.add_argument("--not-a-twin", action="store_true", help=NOT_A_TWIN_HELP)
     report.add_json_flag(new)
-    show = item_commands.add_parser(
-        "show",
-        help="print one item's header and its stored body, display controls escaped"
-        " (--json keeps the body as stored)",
-    )
-    show.add_argument(
-        "item", type=items.parse_item_reference, help=f"the item to show, {ITEM_REF_HELP}"
-    )
-    report.add_json_flag(show)
-    _add_item_edit_parser(item_commands)
-    close = item_commands.add_parser(
-        "close", help="close a state-ref item; the file stays, next and board let it go"
-    )
-    close.add_argument(
-        "item", type=items.parse_item_reference, help=f"the item to close, {ITEM_REF_HELP}"
-    )
-    report.add_json_flag(close)
 
 
 def _add_item_edit_parser(item_commands: usage.Subcommands) -> None:

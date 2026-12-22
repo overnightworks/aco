@@ -161,6 +161,18 @@ def parse_entries(raw: object, path: Path) -> tuple[RecurringAudit, ...]:
     return tuple(entries)
 
 
+def audit_label(entries: Sequence[RecurringAudit], name: str) -> str:
+    """The label of the entry `name`; an unknown one refuses, naming the declared entries."""
+    for entry in entries:
+        if entry.name == name:
+            return entry.label
+    declared = ", ".join(entry.name for entry in entries) or "none"
+    raise protocol.ClaimError(
+        f"--audit '{protocol.terminal_text(name)}' names no [[audit]] entry; "
+        f".aco/board.toml declares {declared}"
+    )
+
+
 def unavailable(entry: RecurringAudit, sentence: str) -> Finding:
     return Finding(entry, Reason.UNAVAILABLE, error=sentence)
 

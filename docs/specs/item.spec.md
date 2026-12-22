@@ -5,7 +5,7 @@ item lifecycle, plus `item new`
 under `storage = "github"`, which opens the GitHub issue itself.
 This file owns each command's own flags (`--title`, `--kind`, `--parent`,
 `--origin`, `--scope`, `--size`, `--whole`, `--caller`, `--now`, `--next`, `--done-when`,
-`--not-a-twin`, and `item edit`'s `--now-append` and `--restore-revision`), the body `item new` builds from
+`--audit`, `--not-a-twin`, and `item edit`'s `--now-append` and `--restore-revision`), the body `item new` builds from
 them, its printed and `--json` shapes, `item edit`'s record-merge rule and the `--base` hash a
 whole-body `item edit` names (ITEM-70..ITEM-76); `docs/specs/cut.spec.md`
 owns the twin search `item new` shares with `cut` (CUT-29..CUT-31). `docs/specs/body-block.spec.md` also owns the stored
@@ -52,6 +52,7 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | `--size` given, valid or invalid | ITEM-20 | — | ITEM-21, ITEM-22, ITEM-49, ITEM-51 | — |
 | `--whole` given, valid or invalid | ITEM-23 | — | ITEM-24, ITEM-49, ITEM-51 | — |
 | `--caller` given, valid or invalid | ITEM-87 | — | ITEM-88, ITEM-49, ITEM-51 | — |
+| `--audit` naming an `[[audit]]` entry, or none declared, either storage | ITEM-102..ITEM-106 | — | — | — |
 | `--now-append` given, valid or invalid | — | — | ITEM-90, ITEM-91, ITEM-92, ITEM-49, ITEM-51 | — |
 | `--now-append` on a body with no valid block under `github` | — | — | ITEM-93 | — |
 | `--size`, `--whole`, `--caller` or `--kind` naming the value already set | — | — | ITEM-64 | — |
@@ -225,6 +226,19 @@ whole-body `item edit`.
 - ITEM-85: A label the forge will not set keeps the write: exit `2`, `reason: "partial_write"` with `written` (the issue) and `failed`, naming `gh issue edit <n> --add-label attempt` (see E-ITEM-20).
 - ITEM-86: Under `storage = "state-ref"` neither write calls a label: the item carries none, and a reader finds an attempt by its table.
 
+## The audit label
+
+Decided by the head.
+
+A recurring audit's distributor issue carries the label of its `[[audit]]` entry (PIN-58), which
+NEXT-62..NEXT-68 read it by. `--audit` takes that label from the entry, its one owner, and combines
+with every other flag of `item new`.
+
+- ITEM-102: `aco item new --audit NAME` labels the new item with the label of the `[[audit]]` entry `NAME` of the target checkout's `.aco/board.toml`, ITEM-67's under `--repo` (see E-ITEM-22).
+- ITEM-103: Under `storage = "state-ref"` that label is in the item's `[record]` `labels` from the one write that creates it.
+- ITEM-104: Under `github` the label is set after the create, made if missing; if refused, exit `2`, `partial_write`: `gh issue edit <n> --add-label <label>`, plus ITEM-83's unset one (see E-ITEM-22).
+- ITEM-105: A `github` type or `--parent` write failing after the create adds `; the label <label> was not set, set it with gh issue edit <n> --add-label <label>` to its ITEM-32 or ITEM-34 sentence.
+
 ## `--json` and the shared envelope
 
 Decided by the head.
@@ -273,6 +287,7 @@ Decided by the head.
 | ITEM-97 | `--restore-revision` after a later transfer | `#<n> was transferred after its newest revision; restoring it would re-point its references` | exit `2`, `precondition_failed`, nothing written |
 | ITEM-98 | `--restore-revision` on a live body already equal to the newest revision | `UNCHANGED #<n>` | `--json`: `reason: "unchanged"`, ITEM-15's keys; exit `0`, writes nothing |
 | ITEM-99 | `--restore-revision` under `storage = "state-ref"` | `--restore-revision reads GitHub's edit history; this board's storage is state-ref` | exit `2`, `precondition_failed`, before any read |
+| ITEM-106 | `--audit NAME` naming no entry; `<names>` or `none` | `--audit '<name>' names no [[audit]] entry; .aco/board.toml declares <names>` | exit `2`, nothing read or written (see E-ITEM-22) |
 | ITEM-41 | That `[record]` naming `state = "closed"` | `a repair records state = "open"; close <id> afterwards with aco item close <id>` | before any write |
 
 In the third column, `<...>` and `#N` stand for the value the command names; every other spec and test cites a row by its ID.
@@ -706,3 +721,18 @@ EDITED #<n> caller=operator
 ```
 
 The refused run sends no write. An issue transferred after its newest revision refuses `--restore-revision` with ITEM-97's sentence, and its edit with `--caller` is written as OUT-15 says.
+
+### E-ITEM-22 — a distributor issue takes its audit's label
+
+Setup: bare-remote, `.aco/board.toml` with no `storage` key and one `[[audit]]` entry `tests` with `label = "audit-tests"`, fake `gh`, `#<n>` the next free number; `body.md` a complete `aco` block
+
+```console
+$ aco item new --title "Test audit findings" --audit tests < body.md
+#<n>
+exit 0
+$ aco item new --title "Test audit findings" --audit docs < body.md
+2> ERROR: --audit 'docs' names no [[audit]] entry; .aco/board.toml declares tests
+exit 2
+```
+
+The first call creates `#<n>` and then adds the label `audit-tests` to it; the second sends no forge request. Where the forge refuses the label with `label refused`, the first call exits `2` with `#<n> is written, but the label audit-tests was not set: label refused; set it with gh issue edit <n> --add-label audit-tests`.

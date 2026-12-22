@@ -15,6 +15,7 @@ from . import (
     items,
     landing_grammar,
     protocol,
+    recurring_audit,
     report,
     state_board,
     terminal,
@@ -22,8 +23,10 @@ from . import (
 from .cmd_item_common import (
     ItemReason,
     PartialWriteError,
+    add_item_labels,
+    attempt_labels,
     body_shape_defects,
-    label_as_an_attempt,
+    label_command,
     numbered_titles,
     open_container,
     refuse_an_unreadable_relative,
@@ -66,9 +69,14 @@ def _cmd_item_new(parsed: argparse.Namespace, context: RunContext) -> int:
     as_json = parsed.json
     try:
         context = _context_of_item_new(context)
+        audit_label = (
+            None
+            if parsed.audit is None
+            else recurring_audit.audit_label(context.config.audit, parsed.audit)
+        )
         if context.config.storage is body.Storage.GITHUB:
-            return _item_new_on_github(parsed, context)
-        return _item_new_on_state_ref(parsed, context)
+            return _item_new_on_github(parsed, context, audit_label)
+        return _item_new_on_state_ref(parsed, context, audit_label)
     except _ItemBodyInvalidError as error:
         return refuse_item_body_invalid(error.defects, as_json=as_json)
     except PartialWriteError as error:
@@ -131,7 +139,9 @@ def _item_new_body(parsed: argparse.Namespace, storage: body.Storage) -> str:
     return body.body_with_block_fields(piped, fields)
 
 
-def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
+def _item_new_on_github(
+    parsed: argparse.Namespace, context: RunContext, audit_label: str | None
+) -> int:
     """`item new` under `storage = "github"`: the body it
     stores (`_item_new_body`) passes the same shape check `aco check <n>`
     applies before
@@ -168,8 +178,9 @@ def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
             storage=storage,
         )
     _retype_task_parent(client, parent, storage)
-    number = _create_github_item(client, parsed, new_body)
-    label_as_an_attempt(context, number, new_body)
+    number = _create_github_item(client, parsed, new_body, audit_label)
+    audit_labels = () if audit_label is None else (audit_label,)
+    add_item_labels(client, number, [*audit_labels, *attempt_labels(storage, new_body)])
     _print_item_new_result(
         items.item_label(number, body.Storage.GITHUB), number, as_json=parsed.json
     )
@@ -177,10 +188,14 @@ def _item_new_on_github(parsed: argparse.Namespace, context: RunContext) -> int:
 
 
 def _create_github_item(
-    client: forge.ForgeWriter, parsed: argparse.Namespace, new_body: str
+    client: forge.ForgeWriter,
+    parsed: argparse.Namespace,
+    new_body: str,
+    audit_label: str | None,
 ) -> int:
     """The GitHub issue `item new` creates, under `--parent` when given; a type or relation
-    write that fails after the create refuses naming the issue and what is left to do by hand."""
+    write that fails after the create refuses naming the issue and what is left to do by hand,
+    the `--audit` label it never reached included."""
     kind = body.ItemKind(parsed.kind)
     try:
         return (
@@ -192,13 +207,20 @@ def _create_github_item(
         )
     except forge.ForgeIssueTypeNotSetError as error:
         relation = "" if parsed.parent is None else f" and record it under #{parsed.parent}"
-        raise PartialWriteError.after_forge(
-            error, recovery=f"set that type{relation} on the forge by hand"
-        ) from error
+        recovery = f"set that type{relation} on the forge by hand"
+        raise _partial_creation(error, recovery, audit_label) from error
     except forge.ForgePartialChildCreationError as error:
-        raise PartialWriteError.after_forge(
-            error, recovery="record that sub-issue relation on the forge by hand"
-        ) from error
+        recovery = "record that sub-issue relation on the forge by hand"
+        raise _partial_creation(error, recovery, audit_label) from error
+
+
+def _partial_creation(
+    error: forge.ForgePartialCreationError, recovery: str, audit_label: str | None
+) -> PartialWriteError:
+    if audit_label is not None:
+        command = label_command(error.created, audit_label)
+        recovery = f"{recovery}; the label {audit_label} was not set, set it with {command}"
+    return PartialWriteError.after_forge(error, recovery=recovery)
 
 
 def _retype_task_parent(
@@ -215,7 +237,9 @@ def _retype_task_parent(
     terminal.warn(f"retyped {label} to Container for its first child")
 
 
-def _item_new_on_state_ref(parsed: argparse.Namespace, context: RunContext) -> int:
+def _item_new_on_state_ref(
+    parsed: argparse.Namespace, context: RunContext, audit_label: str | None
+) -> int:
     """`item new` under `storage = "state-ref"`: the one
     write path for a fresh state-ref item -- `StateRefBoard.compose_item`
     then `create_item`, the same CAS write `cut`'s own `create_child`
@@ -246,7 +270,9 @@ def _item_new_on_state_ref(parsed: argparse.Namespace, context: RunContext) -> i
         body=new_body,
         kind=body.ItemKind(parsed.kind),
         parent=parsed.parent,
-        origin=parsed.origin,
+        marks=state_board.NewItemMarks(
+            origin=parsed.origin, labels=() if audit_label is None else (audit_label,)
+        ),
     )
     if parent is not None:
         _retype_task_parent(client, client.open_issue(parent), storage)

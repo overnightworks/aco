@@ -578,7 +578,7 @@ def set_agent_identity_env(monkeypatch: pytest.MonkeyPatch, environ: dict[str, s
 
 def forbid_github_construction(monkeypatch: pytest.MonkeyPatch) -> None:
     def unused(*args, **kwargs):
-        pytest.fail("agent identity must be resolved before GitHub")
+        pytest.fail("the command must answer before GitHub is reached")
 
     monkeypatch.setattr(github, "GitHubForge", unused)
     monkeypatch.setattr(github, "discover_repository", unused)
