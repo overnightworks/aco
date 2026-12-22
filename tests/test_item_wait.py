@@ -4,7 +4,7 @@ it."""
 from datetime import date
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body, printed_defects
 from cli_fixtures import run_cli
 
 from aco import body, item_wait
@@ -18,12 +18,6 @@ DEADLINE = date(2026, 12, 1)
 
 def _parsed(wait_line: str) -> body.ParsedBody:
     return body.parse_body(block_body(MINIMAL_BLOCK_TOML + wait_line + "\n"))
-
-
-def _printed_defects(wait_line: str) -> list[str]:
-    parsed = _parsed(wait_line)
-    assert parsed.read_state is body.BodyReadState.MALFORMED
-    return [body.body_defect_text(defect) for defect in parsed.contract.defects]
 
 
 @pytest.mark.parametrize(
@@ -115,7 +109,9 @@ def test_a_malformed_wait_is_a_body_defect(
 
 def test_the_removed_freeze_key_is_an_unknown_top_level_key() -> None:
     """Spec: BODY-13"""
-    printed = _printed_defects('frozen_until = { trigger = "T", ruled_on = 2026-11-01 }')
+    line = 'frozen_until = { trigger = "T", ruled_on = 2026-11-01 }'
+
+    printed = printed_defects(block_body(MINIMAL_BLOCK_TOML + line + "\n"))
 
     assert printed == ["body malformed: frozen_until: unknown top-level key frozen_until"]
 

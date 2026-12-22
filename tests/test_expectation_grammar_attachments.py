@@ -2,6 +2,7 @@
 is a non-empty array of different content hashes, covered by the card hash in its order."""
 
 import pytest
+from board_fixtures import printed_defects
 from option_cards import (
     ATTACHED_CARD_HASH,
     ATTACHMENT_DIGESTS,
@@ -10,7 +11,6 @@ from option_cards import (
     attached_keys,
     card_body,
     malformed,
-    printed_defects,
     recorded_keys,
     ruled_attached_card,
     shown_hash,

@@ -25,6 +25,7 @@ from board_fixtures import (
     complete_contract,
     container_with_children,
     idea_body,
+    printed_defects,
     projected_board,
     request,
     ruled_expectation,
@@ -2004,8 +2005,7 @@ def test_parse_body_scope_defects_surface_through_the_body_check_rendering_path(
     parsed = parse_body(body)
 
     assert parsed.read_state is BodyReadState.MALFORMED
-    reported = tuple(body_defect_text(defect) for defect in parsed.contract.defects)
-    assert reported == ("body malformed: scope: scope must name at least one path",)
+    assert printed_defects(body) == ["body malformed: scope: scope must name at least one path"]
 
 
 def test_parse_body_handles_a_body_with_no_trailing_newline() -> None:
