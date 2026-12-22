@@ -1,8 +1,0 @@
-claim_id = "0e74551b06414d789ecacf76671d6fd7"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "f97ab064f303727df954591c6ab4ca7a4fd2c256"
-branch = "claude/issue-1496-quality-v0-37-0-and-its-dead-code-check"
-scope = [".aco/board.toml", ".aco/brief.toml", ".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml", "AGENTS.md", "pyproject.toml", "quality/baseline.toml", "quality/config.toml", "scripts/vulture_whitelist.py", "src/aco/agent_identity.py", "src/aco/cmd_mcp.py", "tests/conftest.py", "tests/test_cmd_mcp_role.py", "tests/test_cmd_mcp_said_twice.py", "uv.lock"]
-opened_commit = "91c51c370e29fe8c909a5144f6dee6fc678a8aa2"
-whole_reason = "One pin move: the new release's rules, their one cause and the check they replace move together."
