@@ -14,3 +14,11 @@ module = "aco.card_contract"
 reason = "overnightworks/board imports its public names"
 item = "overnightworks/quality#1264"
 date = 2026-12-07
+
+[[sonar.allow]]
+path = "src/aco/board/cli.py"
+rule = "python:S5332"
+until = 2027-06-30
+item = "#1509"
+date = 2026-12-22
+reason = "the local board binds 127.0.0.1 only and needs the board token; TLS on loopback stops no attacker the trust model admits"
