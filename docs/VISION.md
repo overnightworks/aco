@@ -2,6 +2,8 @@
 
 aco is only the command-line tool agents coordinate with, built by agents for agents. It lets many coding agents work in parallel across many repositories without getting in each other's way, and without any of them having to remember what the others do. What the operator sees and decides lives in Board, not here.
 
+aco depends on no provider: agents can coordinate and record their tasks with Git alone. GitHub is today's first provider, not the requirement.
+
 ## What it does
 
 It holds only what the code host and version control cannot hold alone:
