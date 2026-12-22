@@ -148,9 +148,9 @@ def card_defects(card: object) -> tuple[str, ...]:
 
 
 def card_nul_defects(card: Mapping[str, object]) -> tuple[str, ...]:
-    """One defect per string of `card` (a card key's value or an option's) that holds a NUL
-    character, named as the grammar names the field; a field of a fixed set of words stays
-    with the grammar's own defect."""
+    """One defect per field of `card` (a card key or an option's) whose string, or a string
+    in whose list, holds a NUL character, named as the grammar names the field; a field of a
+    fixed set of words stays with the grammar's own defect."""
     options = card.get(grammar.OPTIONS)
     tables = (
         [(f"option[{position}]", option) for position, option in enumerate(options)]
@@ -186,9 +186,10 @@ def _reasoned(key: str, reason: str | None) -> tuple[str, ...]:
 
 
 def _nul_defects(key: str, value: object) -> tuple[str, ...]:
+    strings = value if isinstance(value, list) else [value]
     return (
         (f"{key} must not contain a NUL character",)
-        if isinstance(value, str) and _NUL in value
+        if any(isinstance(string, str) and _NUL in string for string in strings)
         else ()
     )
 

@@ -317,19 +317,28 @@ def test_a_card_that_is_no_object_has_the_one_defect(card: object) -> None:
 
 
 @pytest.mark.parametrize(
-    ("card", "path"),
+    ("card", "path", "form_defects"),
     [
-        pytest.param(ask_card(text="Fra\x00ge"), "card.text", id="card-text"),
+        pytest.param(ask_card(text="Fra\x00ge"), "card.text", (), id="card-text"),
         pytest.param(
-            option_changed(1, name="Of\x00fen so"), "card.option[1].name", id="option-name"
+            option_changed(1, name="Of\x00fen so"), "card.option[1].name", (), id="option-name"
+        ),
+        pytest.param(
+            ask_card(attachments=[RECORDING_DIGEST + "\x00", RECORDING_DIGEST[:-1] + "\x00"]),
+            "card.attachments",
+            ("card.attachments entries must be sha256: followed by 64 lowercase hex digits",),
+            id="attachment-entries",
         ),
     ],
 )
 def test_a_card_string_with_a_nul_character_has_the_defect_naming_its_field(
-    card: dict[str, object], path: str
+    card: dict[str, object], path: str, form_defects: tuple[str, ...]
 ) -> None:
     """Spec: CARD-23"""
-    assert card_contract.card_defects(card) == (f"{path} must not contain a NUL character",)
+    sentence = f"{path} must not contain a NUL character"
+
+    assert card_contract.card_defects(card) == (*form_defects, sentence)
+    assert card_contract.card_nul_defects(card) == (sentence,)
 
 
 @pytest.mark.parametrize(
