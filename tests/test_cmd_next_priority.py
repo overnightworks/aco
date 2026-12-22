@@ -1,5 +1,6 @@
 """`aco next` names the first-ranked item with `first ` before its score when its level is
-`first` (`docs/specs/next.spec.md` NEXT-02, NEXT-80, NEXT-88, E-NEXT-27), under both storages."""
+`first`, and an item's caller sets no level (`docs/specs/next.spec.md` NEXT-02, NEXT-80, NEXT-88,
+E-NEXT-27), under both storages."""
 
 from collections.abc import Callable
 
@@ -20,12 +21,14 @@ UNTYPED, WISH, LABELLED = 41, 42, 43
 
 
 def _numbers_on_board(top: int) -> tuple[int, ...]:
-    """#41 (untyped) and #42 (a wish), plus #43 (labelled) when it is to top `next`."""
+    """#41 (untyped) and #42 (an `operator` item), plus #43 (labelled) when it is to top `next`."""
     return (UNTYPED, WISH, LABELLED) if top == LABELLED else (UNTYPED, WISH)
 
 
-def _on_github(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, top: int) -> str:
-    """A forge board whose top item is #`top`; `next`'s first line."""
+def _on_github(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, top: int
+) -> tuple[str, str]:
+    """A forge board whose top item is #`top`; the name and title `next` prints for it."""
     request.getfixturevalue("github_world")
     issues = tuple(
         board_issue(
@@ -37,13 +40,13 @@ def _on_github(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, 
         for number in _numbers_on_board(top)
     )
     serve_forge(monkeypatch, FakeForge(board_issues=issues))
-    return f"#{top} first score -10: Task {top}"
+    return f"#{top}", f"Task {top}"
 
 
 def _on_the_state_ref(
     monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest, top: int
-) -> str:
-    """The same items as records on the state ref; `next`'s first line."""
+) -> tuple[str, str]:
+    """The same items as records on the state ref; the name and title `next` prints for #`top`."""
     set_git_identity(monkeypatch)
     files = {
         f"{items.format_item_id(number)}.md": state_ref_body(
@@ -63,30 +66,32 @@ def _on_the_state_ref(
         request.getfixturevalue("worktree"),
         files,
     )
-    return f"{items.format_item_id(top)} first score -10: Item {top}"
+    return items.format_item_id(top), f"Item {top}"
 
 
 @pytest.mark.parametrize(
-    "top",
+    ("top", "level"),
     [
-        pytest.param(LABELLED, id="a-head-label-sets-first"),
-        pytest.param(WISH, id="the-caller-sets-first"),
+        pytest.param(LABELLED, "first ", id="a-head-label-sets-first"),
+        pytest.param(UNTYPED, "", id="the-caller-sets-no-first"),
     ],
 )
 @pytest.mark.parametrize(
     "arrange",
     [pytest.param(_on_github, id="github"), pytest.param(_on_the_state_ref, id="state-ref")],
 )
-def test_next_names_the_top_item_first_with_its_level(
-    arrange: Callable[[pytest.MonkeyPatch, pytest.FixtureRequest, int], str],
+def test_next_names_the_top_item_with_its_level(
+    arrange: Callable[[pytest.MonkeyPatch, pytest.FixtureRequest, int], tuple[str, str]],
     top: int,
+    level: str,
     monkeypatch: pytest.MonkeyPatch,
     request: pytest.FixtureRequest,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: NEXT-02, NEXT-80, NEXT-85, NEXT-88 (E-NEXT-27)."""
-    expected_first_line = arrange(monkeypatch, request, top)
+    name, title = arrange(monkeypatch, request, top)
 
     result = run_cli(["next"], capsys)
 
-    assert (result.status, result.stdout.splitlines()[0]) == (0, expected_first_line)
+    first_line = result.stdout.splitlines()[0]
+    assert (result.status, first_line) == (0, f"{name} {level}score -10: {title}")

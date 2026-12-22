@@ -127,7 +127,7 @@ def test_every_row_of_every_group_carries_both_keys(
 
 
 @pytest.mark.usefixtures("github_world")
-def test_a_kind_changes_the_actionability_of_no_item(
+def test_a_kind_changes_neither_the_actionability_nor_the_order_of_any_item(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: BOARD-73 -- two unlabelled items, the higher number typed `operator`."""
@@ -143,7 +143,7 @@ def test_a_kind_changes_the_actionability_of_no_item(
 
     board = board_json(capsys)
 
-    assert {row["number"] for row in board["ready_now"]} == {41, 42}
+    assert [row["number"] for row in board["ready_now"]] == [41, 42]
     assert {
         row["number"]: (row["actionable"], row["actionable_reason"]) for row in board["items"]
     } == {41: (True, None), 42: (True, None)}

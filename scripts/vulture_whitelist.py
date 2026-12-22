@@ -20,7 +20,7 @@ attribute of the same name, so the names are used.
 
 `Size.SMALL`, `Size.MEDIUM` and `Size.LARGE` are built only dynamically (`Size(value)`,
 iteration over `Size`); vulture sees no literal access for any of the three. The same holds for
-`CallerKind.PERSON`, `INCIDENT`, `RULING` and `AGENT`, built from the block's text.
+`CallerKind.OPERATOR`, `PERSON`, `INCIDENT`, `RULING` and `AGENT`, built from the block's text.
 
 `BoardItem.priority_bucket`/`age_days`/`freed_days` are part of `board_payload`'s
 own `--json` contract (`asdict` serializes every dataclass field whether or
@@ -91,7 +91,6 @@ _board_item_for_vulture = BoardItem(
     labels=(),
     kind=None,
     priority_level=Level.NORMAL,
-    priority_source=None,
     priority_category=0,
     priority_bucket="",
     priority_order=0,
@@ -151,6 +150,7 @@ _referenced_only_for_vulture = (
     Size.SMALL,
     Size.MEDIUM,
     Size.LARGE,
+    CallerKind.OPERATOR,
     CallerKind.PERSON,
     CallerKind.INCIDENT,
     CallerKind.RULING,

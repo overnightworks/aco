@@ -1,6 +1,6 @@
-"""`aco board --json` under `storage = "state-ref"`: each item's level, its source and the lift,
-read from the records' `labels`, `parent` and `blocked_by` and the block's `caller` table
-(`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-74, BOARD-75), against a
+"""`aco board --json` under `storage = "state-ref"`: each item's level and the lift, read from
+the records' `labels`, `parent` and `blocked_by`, and no level from the block's `caller` table
+(`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-73, BOARD-74), against a
 real bare remote."""
 
 from pathlib import Path
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.integration
 FIRST_LABEL = "priority:first"
 OPERATOR_CALLER = '[caller]\nkind = "operator"\n'
 
-Row = tuple[int, str, str | None, int]
+Row = tuple[int, str, int]
 
 
 def _file(
@@ -48,13 +48,13 @@ def _world(*files: tuple[str, bytes]) -> dict[str, bytes]:
 
 
 WORLDS = {
-    "operator-container-lifts-its-child": (
+    "operator-container-lifts-nothing": (
         _world(
-            _file(1, kind="container", caller=True),
-            _file(2, parent=1),
-            _file(3),
+            _file(1),
+            _file(2, kind="container", caller=True),
+            _file(3, parent=2),
         ),
-        [(1, "first", "caller", 3), (2, "first", "caller", 3), (3, "normal", None, 3)],
+        [(1, "normal", 3), (2, "normal", 3), (3, "normal", 3)],
     ),
     "record-label-on-a-container-reaches-its-child": (
         _world(
@@ -62,21 +62,21 @@ WORLDS = {
             _file(2, parent=1),
             _file(3),
         ),
-        [(1, "first", "head", 3), (2, "first", "head", 3), (3, "normal", None, 3)],
+        [(1, "first", 3), (2, "first", 3), (3, "normal", 3)],
     ),
     "record-blocked-by-blocker-is-lifted": (
         _world(_file(1), _file(2, labels=(FIRST_LABEL,), blocked_by=(1,)), _file(3)),
-        [(1, "first", "head", 1), (2, "first", "head", 3), (3, "normal", None, 3)],
+        [(1, "first", 1), (2, "first", 3), (3, "normal", 3)],
     ),
-    "label-outranks-an-operator-wish": (
+    "label-outranks-an-operator-item": (
         _world(_file(1, caller=True), _file(2, labels=(FIRST_LABEL,))),
-        [(2, "first", "head", 3), (1, "first", "caller", 3)],
+        [(2, "first", 3), (1, "normal", 3)],
     ),
 }
 
 
 @pytest.mark.parametrize(("files", "expected"), WORLDS.values(), ids=WORLDS.keys())
-def test_the_state_ref_board_orders_by_level_and_names_each_items_source(
+def test_the_state_ref_board_gives_each_item_its_level_and_orders_by_it(
     files: dict[str, bytes],
     expected: list[Row],
     monkeypatch: pytest.MonkeyPatch,
@@ -85,26 +85,25 @@ def test_the_state_ref_board_orders_by_level_and_names_each_items_source(
     bare_remote: Path,
     worktree: Path,
 ) -> None:
-    """Spec: NEXT-80, NEXT-81, NEXT-83, NEXT-85."""
+    """Spec: NEXT-80, NEXT-81, NEXT-83, NEXT-85, BOARD-73."""
     set_git_identity(monkeypatch)
     seed_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, files)
 
     rows = board_json(capsys)["items"]
 
     assert [
-        (row["number"], row["priority_level"], row["priority_source"], row["priority_category"])
-        for row in rows
+        (row["number"], row["priority_level"], row["priority_category"]) for row in rows
     ] == expected
 
 
-def test_the_state_ref_level_keys_stand_before_the_category(
+def test_the_state_ref_level_key_stands_before_the_category(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     bare_remote: Path,
     worktree: Path,
 ) -> None:
-    """Spec: BOARD-74, BOARD-75."""
+    """Spec: BOARD-74."""
     set_git_identity(monkeypatch)
     seed_state_ref_checkout(
         monkeypatch, tmp_path, bare_remote, worktree, _world(_file(1, caller=True))
@@ -115,6 +114,6 @@ def test_the_state_ref_level_keys_stand_before_the_category(
     keys = list(row)
     assert keys[keys.index("priority_level") :][:3] == [
         "priority_level",
-        "priority_source",
         "priority_category",
+        "priority_bucket",
     ]
