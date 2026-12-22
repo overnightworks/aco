@@ -59,16 +59,7 @@ def checkable(noisy_gh: FakeGh, github_clone: Path, bare_remote: Path) -> FakeGh
     return noisy_gh
 
 
-def test_check_accepts_a_pull_request_while_gh_writes_a_notice(
-    checkable: FakeGh, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: OUT-21."""
-    result = run_cli(["check", "12"], capsys)
-
-    assert (result.status, result.stdout) == (0, WORK_ITEM_PULL_REQUEST_ACCEPTED)
-
-
-def test_a_notice_stays_out_of_every_kept_answer(
+def test_check_accepts_a_pull_request_and_keeps_no_answer_with_a_notice(
     checkable: FakeGh, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """Spec: OUT-21 -- every later 304 replays what was kept."""
