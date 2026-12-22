@@ -1,0 +1,74 @@
+"""No state-ref item body write carries the board's address with its token
+(`docs/specs/output.spec.md` OUT-22), on a real `storage = "state-ref"` checkout."""
+
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from cli_fixtures import CliRun, run_cli, set_git_identity
+from item_base import edit_with_base
+from store_fixtures import (
+    SEEDED_ITEM_ID,
+    SeedItem,
+    state_ref_body,
+    state_ref_listing,
+)
+
+from aco import board_address
+
+pytestmark = pytest.mark.integration
+
+LEAKED = f"Open http://127.0.0.1:8765/#t={'t' * 43} now."
+
+
+@pytest.fixture(autouse=True)
+def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_git_identity(monkeypatch)
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        pytest.param(
+            lambda capsys: run_cli(
+                ["item", "new", "--title", "Slice", "--kind", "task"],
+                capsys,
+                stdin=block_body(MINIMAL_BLOCK_TOML, before=f"{LEAKED}\n\n"),
+            ),
+            id="a-new-body",
+        ),
+        pytest.param(
+            lambda capsys: run_cli(
+                edit_with_base(SEEDED_ITEM_ID, capsys), capsys, stdin=state_ref_body(LEAKED)
+            ),
+            id="a-replaced-body",
+        ),
+    ],
+)
+def test_a_body_holding_a_tokened_address_is_not_stored(
+    write: Callable[[pytest.CaptureFixture[str]], CliRun],
+    seed_item: SeedItem,
+    bare_remote: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    seed_item(state_ref_body("Stored.").encode())
+    before = state_ref_listing(bare_remote)
+
+    result = write(capsys)
+
+    assert (result.status, result.stderr) == (
+        2,
+        f"ERROR: {board_address.TOKENED_ADDRESS_REFUSAL}\n",
+    )
+    assert state_ref_listing(bare_remote) == before
+
+
+def test_an_item_already_holding_a_tokened_address_still_closes(
+    seed_item: SeedItem, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed_item(state_ref_body(LEAKED).encode())
+
+    result = run_cli(["item", "close", SEEDED_ITEM_ID], capsys)
+
+    assert (result.status, result.stderr) == (0, "")

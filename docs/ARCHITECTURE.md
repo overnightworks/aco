@@ -152,6 +152,9 @@ agent's word that the operator spoke and checks nothing of it. Against anyone
 else the forge's permissions enforce who may write, and its edit history
 records afterward what was written; neither stops an agent acting under the
 operator's own identity. Claimants need push rights to the canonical remote.
+The check that no text written to GitHub or to the state-ref item store holds the
+board's address with its token is a tripwire whose cases are OUT-22 in
+`docs/specs/output.spec.md`.
 The board adds its own boundary (`docs/specs/serve.spec.md`): a card reaches it only
 from an item a member of the repository wrote (GitHub's `OWNER`, `MEMBER` or
 `COLLABORATOR` author association; an unknown association counts as a

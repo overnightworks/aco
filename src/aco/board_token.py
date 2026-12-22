@@ -12,10 +12,11 @@ import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
+from .board_address import TOKEN_SHAPE
 from .repositories import state_directory
 
 _TOKEN_BYTES = 32
-_TOKEN_SHAPE = re.compile(rb"[A-Za-z0-9_-]{43,}\n?")
+_TOKEN_FILE_SHAPE = re.compile(TOKEN_SHAPE.encode("ascii") + rb"\n?")
 _DIRECTORY_MODE = 0o700
 
 
@@ -97,6 +98,6 @@ def _read(path: Path) -> str:
         raise
     except OSError as error:
         raise UnreadableTokenFileError(path, error) from error
-    if _TOKEN_SHAPE.fullmatch(content) is None:
+    if _TOKEN_FILE_SHAPE.fullmatch(content) is None:
         raise MalformedTokenFileError(path)
     return content.decode("ascii").removesuffix("\n")

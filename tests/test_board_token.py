@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from aco import board_address
 from aco.board_token import MalformedTokenFileError, board_token, token_path
 
 pytestmark = pytest.mark.integration
@@ -176,3 +177,10 @@ def test_board_token_refuses_content_that_is_not_one_token(tmp_path: Path, conte
 
     assert refusal.value.path == path
     assert path.read_bytes() == content
+
+
+def test_an_address_with_a_freshly_made_token_is_refused(tmp_path: Path) -> None:
+    """OUT-22."""
+    token = board_token(tmp_path / "aco" / "board-token")
+
+    assert board_address.holds_tokened_address(board_address.board_url(8765, token))
