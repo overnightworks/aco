@@ -95,7 +95,7 @@ class TestRecordedCardCheck:
             [malformed(f"{E}.recording", f"{E}.recording {DIGEST_FORM}")],
         )
 
-    @pytest.mark.parametrize("key", ["recording", "rollback"])
+    @pytest.mark.parametrize("key", ["recording", "rollback", "attachments"])
     def test_a_yes_no_line_refuses_each_key_as_an_option_line_key(
         self, capsys: pytest.CaptureFixture[str], key: str
     ) -> None:

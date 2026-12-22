@@ -61,6 +61,8 @@ def _line_property(key: str) -> dict[str, object]:
         return {"type": "string", "enum": [kind.value for kind in grammar.DecisionKind]}
     if key == grammar.RECOMMENDED:
         return {"type": "string", "enum": list(grammar.OPTION_LETTERS)}
+    if key == grammar.ATTACHMENTS:
+        return {"type": "array", "minItems": 1, "items": {"type": "string"}}
     return {"type": "string"}
 
 
@@ -123,8 +125,8 @@ def ask_arguments_schema() -> dict[str, object]:
 def card_defects(card: object) -> tuple[str, ...]:
     """Every defect sentence of one card as an `ask` caller sends it, empty when it has none:
     a card that is no object, each key outside the card keys, then the grammar's defects of
-    the open option line the card would be, named under `card`, then a NUL character in a
-    string the grammar does not already refuse."""
+    the open option line the card would be, named under `card`, then each field holding a NUL
+    character, fixed-word fields excepted."""
     if not isinstance(card, Mapping):
         return (_CARD_NOT_AN_OBJECT,)
     shown = cast(Mapping[str, object], card)
@@ -144,9 +146,9 @@ def card_defects(card: object) -> tuple[str, ...]:
 
 
 def card_nul_defects(card: Mapping[str, object]) -> tuple[str, ...]:
-    """One defect per string of `card` (a card key's value or an option's) that holds a NUL
-    character, named as the grammar names the field; a field of a fixed set of words stays
-    with the grammar's own defect."""
+    """One defect per field of `card` (a card key or an option's) whose string, or a string
+    in whose list, holds a NUL character, named as the grammar names the field; a field of a
+    fixed set of words stays with the grammar's own defect."""
     options = card.get(grammar.OPTIONS)
     tables = (
         [(f"option[{position}]", option) for position, option in enumerate(options)]
@@ -182,9 +184,10 @@ def _reasoned(key: str, reason: str | None) -> tuple[str, ...]:
 
 
 def _nul_defects(key: str, value: object) -> tuple[str, ...]:
+    strings = value if isinstance(value, list) else [value]
     return (
         (f"{key} must not contain a NUL character",)
-        if isinstance(value, str) and _NUL in value
+        if any(isinstance(string, str) and _NUL in string for string in strings)
         else ()
     )
 

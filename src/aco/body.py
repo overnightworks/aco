@@ -26,7 +26,7 @@ from .body_planned import PLANNED_AT_FIRST_CUT_KEY, planned_defects, render_plan
 from .expectation_grammar import block_expectation_defects, render_expectations
 from .item_handover import handover_defects, render_handover
 from .item_wait import ItemWait, parse_wait, render_wait, wait_defects
-from .toml_text import toml_string
+from .toml_text import toml_string, toml_string_array
 
 # A fresh container carries no automatic parent-provenance the way `cut`
 # gives a fresh child one, so `item new` with nothing piped states the prose
@@ -838,7 +838,7 @@ def _render_scope_array(values: object) -> str:
     here. Callable only once a schema check has already proven `values`
     valid, so this never itself refuses a duplicate."""
     entries = protocol.valid_scope(values)
-    return "[" + ", ".join(toml_string(value) for value in entries) + "]"
+    return toml_string_array(entries)
 
 
 def _render_scope(data: Mapping[str, object]) -> list[str]:
@@ -880,11 +880,6 @@ def _render_slices(data: Mapping[str, object]) -> list[str]:
     return lines
 
 
-def _render_record_array(values: object) -> str:
-    entries = cast("list[str]", values)
-    return "[" + ", ".join(toml_string(value) for value in entries) + "]"
-
-
 def _render_record(data: Mapping[str, object]) -> list[str]:
     """`[record]`, rendered only when `data` carries one --
     every GitHub-stored block never does. Optional fields (`kind`, `parent`,
@@ -902,8 +897,10 @@ def _render_record(data: Mapping[str, object]) -> list[str]:
     ]
     if record.get("kind") is not None:
         lines.append(f"kind = {toml_string(record['kind'])}")
-    lines.append(f"labels = {_render_record_array(record.get('labels', []))}")
-    lines.append(f"blocked_by = {_render_record_array(record.get('blocked_by', []))}")
+    lines.append(f"labels = {toml_string_array(cast('list[str]', record.get('labels', [])))}")
+    lines.append(
+        f"blocked_by = {toml_string_array(cast('list[str]', record.get('blocked_by', [])))}"
+    )
     if record.get("parent") is not None:
         lines.append(f"parent = {toml_string(record['parent'])}")
     if record.get("origin") is not None:

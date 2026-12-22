@@ -2,6 +2,7 @@
 modules: card bodies, rule arguments and the rewrite invariant."""
 
 import hashlib
+import json
 import re
 import tomllib
 from datetime import date
@@ -228,7 +229,7 @@ def assert_rewritten_alike(before: str, after: str, storage: body.Storage) -> No
         line.card_hash
         for line in expectation_lines(after, storage=storage)
         if isinstance(line, OptionLine)
-    } <= {GOLDEN_CARD_HASH}
+    } <= {GOLDEN_CARD_HASH, ATTACHED_CARD_HASH}
 
 
 SECOND_CARD = card(card_head(("Soll dein Song", "Soll dein Lied")))
@@ -302,3 +303,24 @@ def ruled_recorded_card(*edits: tuple[str, str]) -> str:
     """The recorded card ruled `A` with the hash of the card shown, `edits` applied to its head."""
     decision = RULED_KEYS.replace(GOLDEN_CARD_HASH, RECORDED_CARD_HASH)
     return recorded_card(("question = ", decision + "question = "), *edits)
+
+
+ATTACHED_CARD_HASH = "sha256:5c0406d2271008fdd18b4dc6c96f7d85e1c10ec89238ee8a151982757f286a72"
+# Unsorted on purpose: a reader or writer that sorted them would show.
+ATTACHMENT_DIGESTS = ("sha256:" + "b" * 64, "sha256:" + "a" * 64)
+
+
+def attached_keys(*digests: str) -> str:
+    """The line key that names a card's attachments, in the order given."""
+    return f"attachments = {json.dumps(digests)}\n"
+
+
+def attached_card(*edits: tuple[str, str], keys: str | None = None) -> str:
+    """The open card naming two attachments: its head, `edits` applied, then `keys`."""
+    return card(card_head(*edits) + (attached_keys(*ATTACHMENT_DIGESTS) if keys is None else keys))
+
+
+def ruled_attached_card(*, keys: str | None = None) -> str:
+    """The attached card ruled `A` with the hash of the card shown."""
+    decision = RULED_KEYS.replace(GOLDEN_CARD_HASH, ATTACHED_CARD_HASH)
+    return attached_card(("question = ", decision + "question = "), keys=keys)

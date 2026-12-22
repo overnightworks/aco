@@ -96,12 +96,13 @@ def _option_line_card_json(line: expectations.OptionLine) -> dict[str, object]:
         **_present_pairs(
             (expectation_grammar.RECORDING, line.recording),
             (expectation_grammar.ROLLBACK, line.rollback),
+            (expectation_grammar.ATTACHMENTS, line.attachments),
         ),
         "options": [_option_json(option) for option in line.options],
     }
 
 
-def _present_pairs(*pairs: tuple[str, str | None]) -> dict[str, object]:
+def _present_pairs(*pairs: tuple[str, object]) -> dict[str, object]:
     """The `pairs` whose value was given, each as its own key."""
     return {key: value for key, value in pairs if value is not None}
 

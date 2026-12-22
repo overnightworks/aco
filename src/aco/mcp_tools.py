@@ -58,6 +58,11 @@ FAILED: Final = "Fehlgeschlagen"
 RESULT_KINDS: Final = (SUCCEEDED, FAILED)
 ANSWER_STEP_KEYS: Final = (*ENVELOPE_KEYS, STEP, RESULT, TEXT)
 RECORD_KEYS: Final = (*ENVELOPE_KEYS, "line", "card_hash", OPTION, OTHER)
+# `ask` takes no attachment: the local board shows none, so he would decide without them.
+ASK_KEYS: Final = (
+    *ENVELOPE_KEYS,
+    *(key for key in expectation_grammar.CARD_KEYS if key != expectation_grammar.ATTACHMENTS),
+)
 
 
 def _string(description: str) -> dict[str, object]:
@@ -75,12 +80,13 @@ def _item_property(description: str) -> dict[str, object]:
 
 def _ask_schema() -> dict[str, object]:
     card = card_contract.card_schema()
+    card_properties = cast(dict[str, object], card["properties"])
     return {
         "type": "object",
         "properties": {
             "repository": _string(REPOSITORY_DESCRIPTION),
             "item": _item_property("the number of an open item"),
-            **cast(dict[str, object], card["properties"]),
+            **{key: schema for key, schema in card_properties.items() if key in ASK_KEYS},
         },
         "required": [*ENVELOPE_KEYS, *cast(list[str], card["required"])],
         "additionalProperties": False,

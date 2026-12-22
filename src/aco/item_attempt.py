@@ -12,7 +12,7 @@ from typing import cast
 
 from .card_rules import is_non_blank_text, is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, is_board_ruled_line, one_of
-from .toml_text import toml_string
+from .toml_text import toml_string, toml_string_array
 
 ATTEMPT_KEY = "attempt"
 ATTEMPT_LABEL = "attempt"
@@ -149,7 +149,7 @@ def _rendered_value(value: object) -> str:
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, list):
-        return "[" + ", ".join(toml_string(entry) for entry in value) + "]"
+        return toml_string_array(value)
     return toml_string(value)
 
 

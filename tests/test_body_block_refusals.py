@@ -2,7 +2,7 @@
 (docs/specs/body-block.spec.md), each case named for the defect it refuses."""
 
 import pytest
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body
+from board_fixtures import MINIMAL_BLOCK_TOML, block_body, printed_defects
 from cli_fixtures import run_cli
 from option_cards import malformed
 
@@ -12,12 +12,6 @@ pytestmark = pytest.mark.imports_adapter
 
 
 _LOCAL_DATE = "2026-09-06"
-
-
-def _printed(text: str) -> list[str]:
-    parsed = body.parse_body(text, storage=body.Storage.GITHUB)
-    assert parsed.read_state is body.BodyReadState.MALFORMED
-    return [body.body_defect_text(defect) for defect in parsed.contract.defects]
 
 
 def _with_block(tail: str) -> str:
@@ -154,7 +148,7 @@ _ROW = '[[slice]]\nindex = 1\ntitle = "A"\n'
 )
 def test_a_defective_table_prints_its_sentence(tail: str, printed: list[str]) -> None:
     """Spec: BODY-25, BODY-26, BODY-36, BODY-43, BODY-44, BODY-45, BODY-46, BODY-47, BODY-48"""
-    assert _printed(_with_block(tail)) == printed
+    assert printed_defects(_with_block(tail)) == printed
 
 
 @pytest.mark.usefixtures("clone")

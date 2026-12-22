@@ -18,7 +18,19 @@ from claim_worktrees import (
 )
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
-from option_cards import assert_rewritten_alike, card, card_head, decide, ruled_card, with_role
+from option_cards import (
+    ATTACHMENT_DIGESTS,
+    assert_rewritten_alike,
+    attached_card,
+    attached_keys,
+    card,
+    card_head,
+    decide,
+    recorded_keys,
+    ruled_attached_card,
+    ruled_card,
+    with_role,
+)
 from store_fixtures import StateRefOperation, written_state_ref_body
 
 from aco import body, cmd_item_edit, forge
@@ -39,7 +51,14 @@ RECORD = (
 ITEMS = {
     "old-only": (OLD_YES_NO_CARD, RULED_YES_NO),
     "new-only": (card(card_head(with_role())), ruled_card(with_role())),
-    "mixed": (OLD_YES_NO_CARD, card(card_head(with_role())), RULED_YES_NO, ruled_card(with_role())),
+    "mixed": (
+        OLD_YES_NO_CARD,
+        card(card_head(with_role())),
+        RULED_YES_NO,
+        ruled_card(with_role()),
+        attached_card(),
+        ruled_attached_card(),
+    ),
 }
 
 
@@ -81,7 +100,9 @@ def written_keys(raw: str) -> list[str]:
 
 def test_a_rewrite_writes_the_keys_in_the_order_the_card_names() -> None:
     """Spec: BODY-88 -- the item body's own key order is the order a rewrite writes."""
-    raw = block_body((MINIMAL_BLOCK_TOML + "\n" + card() + "\n" + ruled_card()).rstrip("\n"))
+    attached = attached_card(keys=recorded_keys() + attached_keys(*ATTACHMENT_DIGESTS))
+    lines = "\n".join((card(), ruled_card(), attached))
+    raw = block_body((MINIMAL_BLOCK_TOML + "\n" + lines).rstrip("\n"))
     located = body.locate_block(raw)
     assert written_keys(body.replace_block(raw, located, located.data)) == written_keys(raw)
 

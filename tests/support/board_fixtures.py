@@ -26,7 +26,9 @@ from aco import (
 from aco.body import (
     BLOCK_FENCE_INFO,
     ItemKind,
+    body_defect_text,
     locate_block,
+    parse_body,
     prose_above_fresh_block,
     render_block,
     replace_block,
@@ -294,6 +296,11 @@ def block_body(
     `before` above it and `after` below its closing line -- ordinary prose
     on both sides by default."""
     return f"{before}{fence}{BLOCK_FENCE_INFO}\n{toml_text}\n{fence}\n{after}"
+
+
+def printed_defects(raw: str) -> list[str]:
+    """The sentences `aco check` prints for the body `raw`, none when it reads."""
+    return [body_defect_text(defect) for defect in parse_body(raw).contract.defects]
 
 
 def container_issue(number: int, toml_text: str) -> forge_records.Issue:
