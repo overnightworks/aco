@@ -34,11 +34,11 @@ def stand_in(
 MET_AND_UNMET = (
     code("src/work.py", "#12", "first")
     + code("docs/guide.md", "#13", "elsewhere")
-    + code("src/widget.py", "owner/other#5", "second")
+    + code("src/widget.py", "owner/other#5", "second\\u001b")
 )
 MET_LINES = [
     "ahead of caller: src/work.py: item 12 (first)",
-    "ahead of caller: src/widget.py: item owner/other#5 (second)",
+    "ahead of caller: src/widget.py: item owner/other#5 (second\\x1b)",
 ]
 
 
@@ -48,7 +48,7 @@ def test_start_prints_each_entry_its_scope_meets_after_the_cost_line(
     github_clone: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: START-45, START-46"""
+    """Spec: START-45, START-46, START-48"""
     commit_list(github_clone, MET_AND_UNMET)
     stand_in(at_main=True)
     serve_item(monkeypatch, SCOPE)
