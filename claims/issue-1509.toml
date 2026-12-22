@@ -1,7 +1,0 @@
-claim_id = "0748adca198843a0b95b5106f057f80f"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "b2ae03796ce168533cf715516f7e713a06cdbb7e"
-branch = "claude/issue-1509-scanner-exception-for-the-local-board"
-scope = ["quality/config.toml"]
-opened_commit = "c099cb46cf3a2d966454937b8f9e18b3e3282129"
