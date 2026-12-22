@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import cast
 
-from .card_rules import asked_by_defect, is_one_line_text
+from .agent_identity import asked_by_defect
+from .card_rules import is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
 from .item_quote import HASH_KEY, quote_defects, quote_table, render_quote
 from .toml_text import toml_string

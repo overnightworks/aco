@@ -19,8 +19,9 @@ from datetime import date
 from enum import StrEnum
 from typing import NamedTuple, cast
 
+from .agent_identity import asked_by_defect
 from .card_picture import picture_defect
-from .card_rules import ASKED_BY, asked_by_defect, card_rule_defects
+from .card_rules import ASKED_BY, card_rule_defects
 from .toml_text import toml_multiline_string, toml_string
 
 
