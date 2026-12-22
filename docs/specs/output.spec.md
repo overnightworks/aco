@@ -66,6 +66,7 @@ Decided by the head.
 - In OUT-10 and its sentence, a change aco had not read is one saved between OUT-15's read and the PATCH.
 - OUT-15's sentence is `#<n> body not written: changed by <editor> at <time> after aco read it; read it again and repeat the change` (`recorded` true), OUT-18's `#<n> body not written: it differs from its newest revision by <editor> at <time> without a revision of its own; restore that revision first: aco item edit <n> --restore-revision` (`recorded` false); `<editor>` and `<time>` are the newest revision's, `an unknown editor` and `an unknown time` when it has none.
 - In OUT-22 that address is `http://127.0.0.1` or `http://localhost`, any port or none, with `#t=` and 43 or more of `A-Z a-z 0-9 _ -`, and the sentence is `the text holds the local board's address with its access token; use the item's own GitHub link, and give the board link only in chat`.
+- In OUT-22 a state-ref close or retype of an item that already holds such an address writes it unchanged and is not refused.
 - The rate-limit sentence is `GitHub's <GraphQL|REST|search> rate limit is reached; it resets at <time>`, with `<time>` in UTC as `YYYY-MM-DDTHH:MM:SSZ` also when it is already past, `GitHub's <GraphQL|REST|search> rate limit is reached; its reset time could not be read`, or `GitHub's secondary rate limit is reached; try again in a minute`.
 - A forge that answered and refused (a 404, a 403 that names no rate limit) is not unreachable: it keeps its command's own token, and the text form keeps its sentence either way.
 
