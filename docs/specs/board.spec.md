@@ -48,7 +48,7 @@ reason text.
 | a container whose only open child is in another repository | — | BOARD-61 |
 | an open item whose `[attempt]` ended or runs | — | BOARD-67, BOARD-68 |
 | an item with its own `[caller]`, under a container with one, or a non-member's | — | BOARD-69, BOARD-70, BOARD-71, BOARD-72, BOARD-73 |
-| an item's level, its source and its bucket | — | BOARD-74, BOARD-75, BOARD-76 |
+| an item's level and its bucket | — | BOARD-74, BOARD-76 |
 | items whose listing counts a blocker or a child | — | BOARD-77 |
 
 ## No `--json`
@@ -156,11 +156,16 @@ Ruled by the operator.
 - BOARD-70: An item's own `[caller]` gives its kind; an item without one takes its nearest open container's on the same board, up the container chain, until a kind is found (see E-BOARD-32).
 - BOARD-71: A `[caller]` in an item a non-member wrote (ABRD-06) gives no kind: the item takes its container chain's like one without a table, and no child takes that table's kind.
 - BOARD-72: An item whose body does not read (BODY-50, BOARD-54) carries `caller` and `caller_item` `null`, and a child's walk ends at it; so does a chain that comes back to an item it passed.
-- BOARD-73: `caller` moves no item's `actionable` or `actionable_reason`; it moves the order only through the level (`docs/specs/next.spec.md`, NEXT-78).
-- BOARD-74: Each item object carries `priority_level`, `critical`, `first` or `normal` (NEXT-78, NEXT-83), before `priority_category`.
-- BOARD-75: Each item object carries `priority_source` after `priority_level`: `head` when the label `priority:first` gave a `first` level, `caller` when the caller `operator` did, else `null`.
-- BOARD-76: `priority_bucket` is the item's critical label or `bug` when its own label or kind is critical, else `blocker`, `last-child` or `unlabelled`.
 - BOARD-77: A board reads the blockers and children of items whose listing counts one over GraphQL, one read per repository per 100 items; a GraphQL rate limit refuses the board (OUT-13), exit `2`.
+
+## The order's keys in `--json`
+
+Decided by the head.
+
+- BOARD-73: `caller` moves no item's `actionable`, `actionable_reason` or place in the order (`docs/specs/next.spec.md`, NEXT-85).
+- BOARD-74: Each item object carries `priority_level`, `critical`, `first` or `normal` (NEXT-78, NEXT-83), before `priority_category`.
+- BOARD-75 (retired).
+- BOARD-76: `priority_bucket` is the item's critical label or `bug` when its own label or kind is critical, else `blocker`, `last-child` or `unlabelled`.
 
 ## Never
 

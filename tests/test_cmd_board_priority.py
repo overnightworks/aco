@@ -1,8 +1,7 @@
-"""`aco board --json` gives every item a level and its source, and orders by it
-(`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-73..75). The forge is the
-only fake."""
+"""`aco board --json` gives every item a level and orders by it, and an item's caller gives no
+level (`docs/specs/next.spec.md` NEXT-78..87, `docs/specs/board.spec.md` BOARD-73, BOARD-74). The
+forge is the only fake."""
 
-import json
 from dataclasses import dataclass, replace
 
 import pytest
@@ -13,7 +12,6 @@ from board_fixtures import (
     typed_container,
 )
 from board_json import board_json
-from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 
 from aco import forge_records
@@ -23,13 +21,13 @@ pytestmark = pytest.mark.integration
 
 FIRST_LABEL = "priority:first"
 
-Row = tuple[int, str, str | None, int]
+Row = tuple[int, str, int]
 
 
 @dataclass(frozen=True)
 class _World:
-    """A forge and the board it gives, as `(number, priority_level, priority_source,
-    priority_category)` in `items`' order."""
+    """A forge and the board it gives, as `(number, priority_level, priority_category)` in
+    `items`' order."""
 
     forge: FakeForge
     expected: list[Row]
@@ -61,19 +59,17 @@ def _container(
     kind: str | None,
     *,
     labels: tuple[str, ...] = (),
-    member: bool = True,
-    malformed: bool = False,
 ) -> tuple[forge_records.Issue, forge_records.ChildList]:
-    container, children = typed_container(number, open_children, kind, malformed=malformed)
-    return replace(container, labels=labels, author_is_member=member), children
+    container, children = typed_container(number, open_children, kind)
+    return replace(container, labels=labels), children
 
 
 def _blocked_by(number: int, blocker: int) -> dict[int, tuple[forge_records.IssueDependency, ...]]:
     return {number: (block_dependency(blocker),)}
 
 
-def _wish_beside_a_blocker() -> _World:
-    """`#10` blocks `#11`; `#12` is a wish."""
+def _operator_item_beside_a_blocker() -> _World:
+    """`#10` blocks `#11`; `#12`'s caller is `operator`."""
     return _World(
         FakeForge(
             board_issues=(
@@ -83,15 +79,16 @@ def _wish_beside_a_blocker() -> _World:
             ),
             board_dependencies=_blocked_by(11, 10),
         ),
-        [(12, "first", "caller", 3), (10, "normal", None, 1), (11, "normal", None, 3)],
+        [(10, "normal", 1), (11, "normal", 3), (12, "normal", 3)],
     )
 
 
-def _wish_container() -> _World:
+def _operator_container() -> _World:
+    """Untyped `#29` beside container `#30`, whose caller is `operator`, and its child `#31`."""
     container, children = _container(30, (31,), "operator")
     return _World(
-        FakeForge(board_issues=(container, _task(31), _task(32)), children={30: children}),
-        [(30, "first", "caller", 3), (31, "first", "caller", 3), (32, "normal", None, 3)],
+        FakeForge(board_issues=(_task(29), container, _task(31)), children={30: children}),
+        [(29, "normal", 3), (30, "normal", 3), (31, "normal", 3)],
     )
 
 
@@ -99,29 +96,29 @@ def _labelled_container() -> _World:
     container, children = _container(40, (41,), None, labels=(FIRST_LABEL,))
     return _World(
         FakeForge(board_issues=(container, _task(41), _task(42)), children={40: children}),
-        [(40, "first", "head", 3), (41, "first", "head", 3), (42, "normal", None, 3)],
+        [(40, "first", 3), (41, "first", 3), (42, "normal", 3)],
     )
 
 
-def _wish_beside_a_label() -> _World:
+def _operator_item_beside_a_label() -> _World:
     return _World(
         FakeForge(board_issues=(_task(70, "operator"), _task(71, labels=(FIRST_LABEL,)))),
-        [(71, "first", "head", 3), (70, "first", "caller", 3)],
+        [(71, "first", 3), (70, "normal", 3)],
     )
 
 
-def _blocker_of_a_blocked_wish() -> _World:
-    """`#80` blocks the wish `#81`; `#82` is a free wish."""
+def _blocker_of_a_blocked_labelled_item() -> _World:
+    """`#80` blocks the labelled `#81`; `#82` is a free labelled item."""
     return _World(
         FakeForge(
             board_issues=(
                 _task(80, open_dependents=1),
-                _task(81, "operator", blocked_by_count=1),
-                _task(82, "operator"),
+                _task(81, labels=(FIRST_LABEL,), blocked_by_count=1),
+                _task(82, labels=(FIRST_LABEL,)),
             ),
             board_dependencies=_blocked_by(81, 80),
         ),
-        [(80, "first", "caller", 1), (81, "first", "caller", 3), (82, "first", "caller", 3)],
+        [(80, "first", 1), (81, "first", 3), (82, "first", 3)],
     )
 
 
@@ -137,12 +134,7 @@ def _blocker_of_a_critical_item() -> _World:
             ),
             board_dependencies=_blocked_by(90, 91) | _blocked_by(93, 92),
         ),
-        [
-            (90, "critical", None, 0),
-            (91, "critical", None, 1),
-            (92, "normal", None, 1),
-            (93, "normal", None, 3),
-        ],
+        [(90, "critical", 0), (91, "critical", 1), (92, "normal", 1), (93, "normal", 3)],
     )
 
 
@@ -157,57 +149,37 @@ def _board_nobody_typed() -> _World:
             ),
             board_dependencies=_blocked_by(102, 101),
         ),
-        [(101, "normal", None, 1), (100, "normal", None, 3), (102, "normal", None, 3)],
+        [(101, "normal", 1), (100, "normal", 3), (102, "normal", 3)],
     )
 
 
 def _foreign_blocker_beside_a_local_item() -> _World:
-    """`#130` is a wish blocked by `example/elsewhere#5`; a local `#5` blocks nothing."""
+    """`#130` is labelled and blocked by `example/elsewhere#5`; a local `#5` blocks nothing."""
     return _World(
         FakeForge(
-            board_issues=(_task(130, "operator", blocked_by_count=1), _task(5)),
+            board_issues=(_task(130, labels=(FIRST_LABEL,), blocked_by_count=1), _task(5)),
             board_dependencies={130: (block_dependency(5, repository="example/elsewhere"),)},
         ),
-        [(130, "first", "caller", 3), (5, "normal", None, 3)],
-    )
-
-
-def _stranger_container() -> _World:
-    container, children = _container(120, (121,), "operator", member=False)
-    return _World(
-        FakeForge(board_issues=(container, _task(121)), children={120: children}),
-        [(120, "normal", None, 3), (121, "normal", None, 3)],
-    )
-
-
-def _malformed_container() -> _World:
-    container, children = _container(60, (61,), "operator", malformed=True)
-    return _World(
-        FakeForge(board_issues=(container, _task(61)), children={60: children}),
-        [(61, "normal", None, 3), (60, "normal", None, 3)],
+        [(130, "first", 3), (5, "normal", 3)],
     )
 
 
 WORLDS = {
-    "wish-outranks-a-higher-scoring-untyped-blocker": _wish_beside_a_blocker(),
-    "child-of-an-operator-container-is-first": _wish_container(),
+    "operator-item-ranks-behind-an-untyped-blocker": _operator_item_beside_a_blocker(),
+    "operator-container-lifts-nothing": _operator_container(),
     "container-label-reaches-its-child": _labelled_container(),
     "label-on-a-non-members-issue-counts": _World(
         FakeForge(board_issues=(_task(50, labels=(FIRST_LABEL,), member=False), _task(51))),
-        [(50, "first", "head", 3), (51, "normal", None, 3)],
+        [(50, "first", 3), (51, "normal", 3)],
     ),
-    "child-of-a-malformed-operator-container-is-normal": _malformed_container(),
-    "label-outranks-an-operator-wish": _wish_beside_a_label(),
-    "blocker-of-a-blocked-wish-ranks-above-a-free-wish": _blocker_of_a_blocked_wish(),
+    "label-outranks-an-operator-item": _operator_item_beside_a_label(),
+    "blocker-of-a-blocked-labelled-item-ranks-above-a-free-labelled-item": (
+        _blocker_of_a_blocked_labelled_item()
+    ),
     "blocker-of-a-critical-item-ranks-after-it-and-above-other-blockers": (
         _blocker_of_a_critical_item()
     ),
     "untyped-board-keeps-its-order": _board_nobody_typed(),
-    "non-members-own-operator-table-ranks-normal": _World(
-        FakeForge(board_issues=(_task(110, "operator", member=False), _task(111))),
-        [(110, "normal", None, 3), (111, "normal", None, 3)],
-    ),
-    "child-of-a-non-members-operator-container-ranks-normal": _stranger_container(),
     "foreign-blocker-does-not-lift-a-local-item-of-its-number": (
         _foreign_blocker_beside_a_local_item()
     ),
@@ -216,42 +188,27 @@ WORLDS = {
 
 @pytest.mark.usefixtures("github_world")
 @pytest.mark.parametrize("world", WORLDS.values(), ids=WORLDS.keys())
-def test_the_board_orders_by_level_and_names_each_items_source(
+def test_the_board_gives_each_item_its_level_and_orders_by_it(
     world: _World, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: NEXT-79, NEXT-80, NEXT-81, NEXT-82, NEXT-83, NEXT-84, NEXT-85, BOARD-71."""
+    """Spec: NEXT-79, NEXT-80, NEXT-81, NEXT-82, NEXT-83, NEXT-84, NEXT-85, BOARD-73."""
     serve_forge(monkeypatch, world.forge)
 
     items = board_json(capsys)["items"]
 
     assert [
-        (row["number"], row["priority_level"], row["priority_source"], row["priority_category"])
-        for row in items
+        (row["number"], row["priority_level"], row["priority_category"]) for row in items
     ] == world.expected
 
 
 @pytest.mark.usefixtures("github_world")
-def test_the_level_keys_stand_before_the_category_in_every_row(
+def test_the_level_key_stands_before_the_category_in_every_row(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: BOARD-74, BOARD-75."""
-    serve_forge(monkeypatch, WORLDS["label-outranks-an-operator-wish"].forge)
+    """Spec: BOARD-74."""
+    serve_forge(monkeypatch, WORLDS["label-outranks-an-operator-item"].forge)
 
     board = board_json(capsys)
 
     names = [list(row)[list(row).index("priority_level") :][:3] for row in board["ready_now"]]
-    assert names == [["priority_level", "priority_source", "priority_category"]] * 2
-
-
-@pytest.mark.usefixtures("github_world")
-def test_a_wish_goes_first_on_the_board_and_in_next(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: BOARD-73, NEXT-80 -- two unlabelled items, the higher number typed `operator`."""
-    serve_forge(monkeypatch, FakeForge(board_issues=(_task(41), _task(42, "operator"))))
-
-    board = board_json(capsys)
-    picked = json.loads(run_cli(["next", "--json"], capsys).stdout)["number"]
-
-    assert [row["number"] for row in board["items"]] == [42, 41]
-    assert picked == 42
+    assert names == [["priority_level", "priority_category", "priority_bucket"]] * 2

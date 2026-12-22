@@ -115,7 +115,6 @@ class BoardItem:
     labels: tuple[str, ...]
     kind: ItemKind | None
     priority_level: board_priority.Level
-    priority_source: board_priority.LevelSource | None
     priority_category: int
     priority_bucket: str
     priority_order: int
@@ -285,7 +284,7 @@ def precedence(item: BoardItem) -> tuple[int, int, int, int]:
     """The parts of `board_rank` that hold a priority: level, category, score and the critical
     label's place (NEXT-85..87). `priority_order` only reorders inside the critical category."""
     return (
-        board_priority.level_order(item.priority_level, item.priority_source),
+        board_priority.level_order(item.priority_level),
         item.priority_category,
         -item.score,
         item.priority_order,
@@ -323,7 +322,7 @@ class _BoardBuildContext:
     container_progress: dict[int, ContainerProgress]
     child_container: dict[int, int]
     callers: dict[int, EffectiveCaller]
-    levels: dict[int, board_priority.ItemLevel]
+    levels: dict[int, board_priority.Level]
     repository: str
     unreadable_numbers: frozenset[int]
     today: date
@@ -490,8 +489,7 @@ def _board_item(
         title=issue.title,
         labels=issue.labels,
         kind=issue.kind,
-        priority_level=level.level,
-        priority_source=level.source,
+        priority_level=level,
         priority_category=rank.category,
         priority_bucket=rank.bucket,
         priority_order=rank.order,
@@ -624,7 +622,6 @@ def build_board(inputs: BoardBuildInputs) -> Board:
             issues,
             parsed_bodies,
             child_container,
-            callers,
             _local_blocker_numbers(blockers, repository),
         ),
         repository=repository,

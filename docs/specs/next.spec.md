@@ -128,12 +128,12 @@ Decided by the head.
 
 - NEXT-78: Every open item has one level, `critical`, `first` or `normal`; no configuration sets it.
 - NEXT-79: An item is `critical` when it carries the label `security`, `data` or `ci` (any case) or is a Bug, its own and never inherited along the container chain.
-- NEXT-80: Else an item is `first` when it or its nearest open container on the same board carries `priority:first`, or when its caller is `operator` (BOARD-69, BOARD-70). Else it is `normal`.
+- NEXT-80: Else an item is `first` when it or its nearest open container on the same board carries `priority:first`. Else it is `normal`; its caller (BOARD-69) gives no level.
 - NEXT-81: `priority:first` is read from the item's labels: the forge's under `github`, the `[record]` table's `labels` under `state-ref`. The container walk ends where BOARD-72 ends a caller's.
 - NEXT-82: A label counts on any item, whoever wrote it; a label on an item whose body does not read gives no level and passes none.
-- NEXT-83: An open item that an open item of the same board names as a blocker takes the higher of its own level and that item's, with that item's source, through every link of such a chain.
+- NEXT-83: An open item that an open item of the same board names as a blocker takes the higher of its own level and that item's, through every link of such a chain.
 - NEXT-84: A blocker is named by the forge's native blocked-by relation under `github` and by the `[record]`'s `blocked_by` under `state-ref`; a dependent in another repository or a pull request lifts nothing.
-- NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first` by a head's label, `first` by the caller, then `normal`.
+- NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first`, then `normal`.
 - NEXT-86: Inside a level, the order is a critical label or a Bug, then a blocker (NEXT-72), then the last open child of a container one of whose children closed, then the rest.
 - NEXT-87: Then the higher score, then the critical label's place in `security`, `data`, `ci` with a Bug after them, then the container, then the number.
 - NEXT-88: The first line prints `first ` before `score` when the item's level is `first` (NEXT-78, E-NEXT-27).
@@ -750,13 +750,13 @@ $ aco next
 #43 first score -10: Task 43
 Next: Ship 43.
 Run: aco start 43 --slug=task-43
-parallel: #42 (1 path), #41 (1 path)
+parallel: #41 (1 path), #42 (1 path)
 scope unknown: none
 close: none
 exit 0
 ```
 
-`aco board --json` orders the items `43, 42, 41`.
+`aco board --json` orders the items `43, 41, 42`.
 
 ### E-NEXT-28 — a claim with its worktree, pull request and runs, an unclaimed worktree, a red trunk
 
