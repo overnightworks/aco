@@ -63,6 +63,8 @@ def _line_property(key: str) -> dict[str, object]:
         return {"type": "string", "enum": [kind.value for kind in grammar.DecisionKind]}
     if key == grammar.RECOMMENDED:
         return {"type": "string", "enum": list(grammar.OPTION_LETTERS)}
+    if key == grammar.ATTACHMENTS:
+        return {"type": "array", "minItems": 1, "items": {"type": "string"}}
     return {"type": "string"}
 
 

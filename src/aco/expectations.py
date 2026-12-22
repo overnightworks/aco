@@ -24,6 +24,7 @@ from .body import (
 from .expectation_grammar import (
     ASKED_BY,
     ASKED_ON,
+    ATTACHMENTS,
     OPTION_LETTERS,
     OTHER,
     RECORDING,
@@ -164,6 +165,7 @@ class OptionLine:
     reason: str
     recording: str | None
     rollback: str | None
+    attachments: tuple[str, ...] | None
     options: tuple[CardOption, ...]
     decision: OptionRuling | None
     returned: ReturnedToHead | None
@@ -278,6 +280,7 @@ def _option_line(index: int, entry: dict[str, object]) -> OptionLine:
         reason=cast(str, entry["reason"]),
         recording=cast(str | None, entry.get(RECORDING)),
         rollback=cast(str | None, entry.get(ROLLBACK)),
+        attachments=tuple(cast("list[str]", entry[ATTACHMENTS])) if ATTACHMENTS in entry else None,
         options=tuple(_card_option(position, option) for position, option in enumerate(options)),
         decision=decision,
         returned=_returned_to_head(entry),

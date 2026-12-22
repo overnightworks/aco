@@ -21,7 +21,7 @@ from typing import NamedTuple, cast
 
 from .card_picture import picture_defect
 from .card_rules import ASKED_BY, asked_by_defect, card_rule_defects
-from .toml_text import toml_multiline_string, toml_string
+from .toml_text import toml_multiline_string, toml_string, toml_string_array
 
 
 class FieldDefect(NamedTuple):
@@ -93,8 +93,8 @@ class RulingVia(StrEnum):
 
 
 # The card keys of an option line in rendering order after `text` and the
-# decided state; all are required except `picture`, `caption`, `recording` and
-# `rollback`; `caption` needs a picture beside it, and `recording` and
+# decided state; all are required except `picture`, `caption`, `recording`,
+# `rollback` and `attachments`; `caption` needs a picture beside it, and `recording` and
 # `rollback` stand only together. `question` and `picture` are shared
 # with the yes/no line, the others belong to the option line alone.
 DECISION_KIND = "decision_kind"
@@ -103,6 +103,7 @@ UNDO = "undo"
 OPTIONS = "options"
 RECORDING = "recording"
 ROLLBACK = "rollback"
+ATTACHMENTS = "attachments"
 OPTION_LINE_KEYS = (
     "question",
     "problem",
@@ -115,11 +116,12 @@ OPTION_LINE_KEYS = (
     "reason",
     RECORDING,
     ROLLBACK,
+    ATTACHMENTS,
 )
-# The keys of a card as the MCP `ask` takes it: the line's own keys, then its options.
+# The keys of a card: the line's own keys, then its options.
 CARD_LINE_KEYS = ("text", *OPTION_LINE_KEYS)
 CARD_KEYS = (*CARD_LINE_KEYS, OPTIONS)
-OPTION_LINE_OPTIONAL_KEYS = frozenset({_PICTURE, _CAPTION, RECORDING, ROLLBACK})
+OPTION_LINE_OPTIONAL_KEYS = frozenset({_PICTURE, _CAPTION, RECORDING, ROLLBACK, ATTACHMENTS})
 _OPTION_LINE_ONLY_KEYS = frozenset(OPTION_LINE_KEYS) - {"question", _PICTURE}
 _OPTION_LINE_REFUSED_KEYS = ("example",)
 # Every key of one `[[expectation.option]]` table, in rendering order; an
@@ -313,6 +315,20 @@ def content_hash_defect(value: object) -> str | None:
     return _NOT_A_CONTENT_HASH
 
 
+def _attachments_defect(value: object) -> str | None:
+    """Why `value` is no list of different content hashes, the first cause alone; only the
+    form of each is checked."""
+    if not isinstance(value, list) or not value:
+        return "must be a non-empty array of content hashes"
+    entries = cast("list[object]", value)
+    # Form first: an entry that is no string may be unhashable.
+    if any(content_hash_defect(entry) is not None for entry in entries):
+        return f"entries {_NOT_A_CONTENT_HASH}"
+    if len(set(entries)) != len(entries):
+        return "must not name a content hash twice"
+    return None
+
+
 def _ruling_defect(letters: tuple[str, ...]) -> Callable[[object], str | None]:
     """The check that a `ruling` is one of the line's present `letters` or
     `other`; without a valid option count the count's own refusal stands alone."""
@@ -402,6 +418,7 @@ def _option_line_key_defects(
         DECISION_KIND: _member_defect(tuple(DecisionKind)),
         RECOMMENDED: _letter_defect(letters),
         RECORDING: content_hash_defect,
+        ATTACHMENTS: _attachments_defect,
     }
     defects: list[FieldDefect] = []
     for key in OPTION_LINE_KEYS:
@@ -718,6 +735,8 @@ def _rendered_value(key: str, value: object) -> str:
         return f"{key} = {toml_multiline_string(cast(str, value))}"
     if isinstance(value, date):
         return f"{key} = {value.isoformat()}"
+    if isinstance(value, list):
+        return f"{key} = {toml_string_array(value)}"
     if value is True:
         return f"{key} = true"
     return f"{key} = {toml_string(value)}"

@@ -57,9 +57,7 @@ class TestAttachedCardCheck:
             pytest.param(f'attachments = "{FIRST_DIGEST}"\n', NOT_A_LIST, id="no-array"),
             pytest.param("attachments = []\n", NOT_A_LIST, id="empty-array"),
             pytest.param(attached_keys("sha256:abc"), NOT_A_HASH, id="a-bad-entry"),
-            pytest.param(
-                f'attachments = [["{FIRST_DIGEST}"]]\n', NOT_A_HASH, id="a-nested-array"
-            ),
+            pytest.param(f'attachments = [["{FIRST_DIGEST}"]]\n', NOT_A_HASH, id="a-nested-array"),
             pytest.param(
                 attached_keys(FIRST_DIGEST, SECOND_DIGEST, FIRST_DIGEST),
                 "must not name a content hash twice",

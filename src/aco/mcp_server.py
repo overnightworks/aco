@@ -16,7 +16,6 @@ from . import (
     __version__,
     card_contract,
     card_rules,
-    expectation_grammar,
     expectations,
     item_quote,
     item_said_twice,
@@ -27,6 +26,7 @@ from .mcp_tools import (
     ANSWER_STEP,
     ANSWER_STEP_KEYS,
     ASK,
+    ASK_KEYS,
     ENVELOPE_KEYS,
     FAILED,
     HEAD_ONLY,
@@ -410,7 +410,7 @@ def _ask_defects(arguments: Mapping[str, object]) -> list[str]:
     The card's other values are the grammar's to judge."""
     card = {key: value for key, value in arguments.items() if key not in ENVELOPE_KEYS}
     return [
-        *_envelope_defects(arguments, (*ENVELOPE_KEYS, *expectation_grammar.CARD_KEYS)),
+        *_envelope_defects(arguments, ASK_KEYS),
         *card_contract.card_nul_defects(card),
     ]
 
