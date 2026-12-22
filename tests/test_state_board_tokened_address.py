@@ -40,6 +40,14 @@ def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
         ),
         pytest.param(
             lambda capsys: run_cli(
+                ["item", "new", "--title", "Slice", "--kind", "task", "--parent", SEEDED_ITEM_ID],
+                capsys,
+                stdin=block_body(MINIMAL_BLOCK_TOML, before=f"{LEAKED}\n\n"),
+            ),
+            id="a-new-child-of-a-task",
+        ),
+        pytest.param(
+            lambda capsys: run_cli(
                 edit_with_base(SEEDED_ITEM_ID, capsys), capsys, stdin=state_ref_body(LEAKED)
             ),
             id="a-replaced-body",
