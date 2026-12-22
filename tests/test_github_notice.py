@@ -80,17 +80,21 @@ def test_check_accepts_a_pull_request_and_keeps_no_answer_with_a_notice(
 def test_a_notice_changes_no_recorded_outcome(
     checkable: FakeGh, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """Spec: OUT-21 -- a repeated check's calls are recorded as the 304s they are."""
+    """Spec: OUT-21 -- a call that exits 0 is recorded as answered, and a repeated check's calls
+    as the 304s they are."""
     record = tmp_path / "state" / "aco" / github_calls.RECORD_FILE
     run_cli(["check", "12"], capsys)
     first_lines = len(record.read_text().splitlines())
 
     run_cli(["check", "12"], capsys)
 
-    outcomes = {
-        json.loads(line)["outcome"] for line in record.read_text().splitlines()[first_lines:]
+    outcomes = [json.loads(line)["outcome"] for line in record.read_text().splitlines()]
+    # The first run already repeats a read, which GitHub answers with a 304.
+    assert set(outcomes[:first_lines]) == {
+        github_calls.Outcome.ANSWERED,
+        github_calls.Outcome.NOT_MODIFIED,
     }
-    assert outcomes == {github_calls.Outcome.NOT_MODIFIED}
+    assert set(outcomes[first_lines:]) == {github_calls.Outcome.NOT_MODIFIED}
 
 
 @pytest.mark.parametrize(
