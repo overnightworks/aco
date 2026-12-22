@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+from ahead_of_caller_list import code, commit_list, write_list
 from board_fixtures import REPOSITORY, board_issue, complete_contract
 from cli_fixtures import CliRun, freeze_cli_now, real_git, run_cli
 from fake_gh import FakeGh, Resource
@@ -26,10 +27,6 @@ TOP_WORK_LINES = (
 NO_ACTION_LINES = "No actionable item.\nparallel: none\nscope unknown: none\nclose: none\n"
 
 
-def code(path: str, item: str, reason: str = "kept for later") -> str:
-    return f'[[code]]\npath = "{path}"\nitem = "{item}"\nreason = "{reason}"\n'
-
-
 @dataclass
 class World:
     """A GitHub-hosted board with one open item, `#11`, and whatever the trunk's list says;
@@ -45,17 +42,7 @@ class World:
     )
 
     def commit_list(self, text: str | bytes) -> None:
-        self.write_list(text)
-        real_git(self.clone, "add", "-f", LIST_PATH)
-        real_git(self.clone, "commit", "-q", "-m", "list code built ahead of its caller")
-        real_git(self.clone, "push", "-q", "origin", "main")
-
-    def write_list(self, text: str | bytes) -> None:
-        target = self.clone / LIST_PATH
-        if isinstance(text, bytes):
-            target.write_bytes(text)
-        else:
-            target.write_text(text)
+        commit_list(self.clone, text)
 
     def foreign_issue(self, repository: str, number: int, *, state: str) -> None:
         answer = f'{{"state":"{state}","title":"Other","body":"","labels":[],"is_landing":false}}'
@@ -310,7 +297,7 @@ def test_a_file_only_in_the_worktree_is_ignored(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: AHEAD-03 (matrix row 11)."""
-    world.write_list(code("src/token.py", "12"))
+    write_list(world.clone, code("src/token.py", "12"))
     world.own.closed_issues = {12}
     world.serve()
 

@@ -5,6 +5,7 @@ the forge is the only fake."""
 from pathlib import Path
 
 import pytest
+from ahead_of_caller_list import code, commit_list
 from claim_worktrees import (
     ISSUE,
     StandIn,
@@ -14,7 +15,6 @@ from claim_worktrees import (
     standing_claims,
     start,
 )
-from cli_fixtures import real_git
 
 pytestmark = pytest.mark.integration
 
@@ -29,18 +29,6 @@ def stand_in(
     return make_stand_in(
         monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py", "src/work.py")
     )
-
-
-def code(path: str, item: str, reason: str) -> str:
-    return f'[[code]]\npath = "{path}"\nitem = "{item}"\nreason = "{reason}"\n'
-
-
-def commit_list(clone: Path, text: str) -> None:
-    (clone / ".aco").mkdir(exist_ok=True)
-    (clone / ".aco" / "ahead-of-caller.toml").write_text(text)
-    real_git(clone, "add", "-f", ".aco/ahead-of-caller.toml")
-    real_git(clone, "commit", "-q", "-m", "list code built ahead of its caller")
-    real_git(clone, "push", "-q", "origin", "main")
 
 
 MET_AND_UNMET = (
