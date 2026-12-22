@@ -1,5 +1,5 @@
 claim_id = "bf494a439b6946ee83b816d8bb2a5c4f"
-agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
 role = "builder"
 base = "a0736e5e1acd05695f03ac7056cc7a93705b4453"
 branch = "claude/issue-1499-an-option-line-carries-attachments"
