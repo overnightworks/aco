@@ -60,6 +60,7 @@ VALID_RECORDS = [
     pytest.param(
         json.dumps(lane_record_object(experiment="x" * 40)), id="an-experiment-at-the-bound"
     ),
+    pytest.param(json.dumps(lane_record_object(experiment="7")), id="an-experiment-of-one-digit"),
     *(
         pytest.param(json.dumps(lane_record_object(sample=sample)), id=f"a-sample-{sample}")
         for sample in ("taken", "skipped", "none")
