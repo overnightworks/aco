@@ -1,0 +1,8 @@
+claim_id = "72b0592736094d26af82bfd5a9e24b5f"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "1f754061fafd6659320f3645e83bc777c9a2418b"
+branch = "claude/issue-1530-aco-reads-no-routing-line-the-stored-run"
+scope = ["docs/specs/land.spec.md", "docs/specs/lane-record.spec.md", "docs/specs/release.spec.md", "pyproject.toml", "quality/baseline.toml", "src/aco/cmd_lane_record.py", "src/aco/cmd_stats.py", "src/aco/lane_measure.py", "src/aco/lane_record.py", "src/aco/lane_record_file.py", "src/aco/lane_runs.py", "src/aco/release_record.py", "src/aco/routing_line.py", "src/aco/routing_stage.py", "tests/board/test_board_api_progress.py", "tests/support/e2e_server.py", "tests/support/lane_record_fixtures.py", "tests/support/lane_record_runs_world.py", "tests/support/lane_run_entries.py", "tests/test_cmd_land_lane_record.py", "tests/test_cmd_land_runs.py", "tests/test_cmd_lane_record_runs.py", "tests/test_cmd_lane_record_runs_usage.py", "tests/test_cmd_lane_record_show.py", "tests/test_cmd_next_digest.py", "tests/test_cmd_release_runs.py", "tests/test_cmd_stats.py", "tests/test_cmd_stats_misses.py", "tests/test_inbox.py", "tests/test_lane_measure.py", "tests/test_lane_record.py", "tests/test_lane_record_check.py", "tests/test_lane_record_misses.py", "tests/test_lane_runs.py", "tests/test_lane_runs_lane_figures.py", "tests/test_release_record.py", "tests/test_routing_line.py"]
+opened_commit = "d1e4a516431da864af45b5592e45bfbb6fed49be"
+whole_reason = "The reader, its grammar and every import of its module leave together, or the tree does not build."
