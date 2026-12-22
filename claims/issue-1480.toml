@@ -1,0 +1,8 @@
+claim_id = "632968e0a3c74791a6552f52799ffef0"
+agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
+role = "builder"
+base = "a0736e5e1acd05695f03ac7056cc7a93705b4453"
+branch = "claude/issue-1480-a-failed-gh-call-names-the-http-status"
+scope = ["docs/specs/land.spec.md", "docs/specs/output.spec.md", "docs/specs/wait.spec.md", "quality/baseline.toml", "src/aco/github_failure.py", "tests/test_cmd_item_base.py", "tests/test_cmd_land_read_failure.py", "tests/test_cmd_wait_truncated_answer.py", "tests/test_github_failure.py", "tests/test_github_probe.py"]
+opened_commit = "e88d5bf725c2eb4cc5d172df95875c778f321c71"
+whole_reason = "One sentence in one owner; the other paths are the specs and tests that pin it."
