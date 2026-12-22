@@ -56,7 +56,7 @@ Ruled by the operator.
 
 ## Never
 
-- A red entry and a malformed list on the trunk never block `aco land`, `aco check` or `aco status`; a red entry shows only in `aco next`, a malformed list there and at `aco start` (START-47). Only a pull request that lists the file and leaves it malformed at its head is refused, by `aco check <pr>` and `aco land` (LAND-94).
+- A red entry and a malformed list on the trunk never block `aco land`, `aco check` or `aco status`; a red entry shows only in `aco next`, a malformed list there and wherever a claim prints its cost line (START-47, CLM-43). Only a pull request that lists the file and leaves it malformed at its head is refused, by `aco check <pr>` and `aco land` (LAND-94).
 - The reading never writes anything.
 
 ## Examples
