@@ -140,6 +140,19 @@ MALFORMED_RECORDS = [
         "stage test must be <model>/<effort> or none",
         id="a-test-stage-with-whitespace",
     ),
+    *(
+        pytest.param(
+            record_text_with("stages", "build", choice),
+            "stage build must be <model>/<effort> or none",
+            id=f"a-stage-with-{name}",
+        )
+        for name, choice in (
+            ("an-uppercase-model", "Sonnet-5.5/high"),
+            ("a-model-starting-with-a-dot", ".sonnet/high"),
+            ("a-model-starting-with-a-dash", "-sonnet/high"),
+            ("a-dot-in-the-effort", "sonnet-5.5/x.high"),
+        )
+    ),
     pytest.param(
         record_text_with("stages", "review", "none"),
         "stage review must be <model>/<effort>",
