@@ -350,12 +350,6 @@ def _audits_json(
     }
 
 
-def _ahead_item_name(target: ahead_of_caller.ItemTarget, storage: body.Storage) -> str:
-    if target.repository is None:
-        return items.item_argument(target.number, storage)
-    return f"{target.repository.path}#{target.number}"
-
-
 _AHEAD_STATE_PHRASES = {
     ahead_of_caller.ItemState.CLOSED: "is closed",
     ahead_of_caller.ItemState.MISSING: "is not found or not accessible",
@@ -375,11 +369,9 @@ def _ahead_lines(
 ) -> list[str]:
     """One line per red entry, or the one `unavailable` line."""
     if isinstance(ahead, ahead_of_caller.Unavailable):
-        return [f"ahead of caller: unavailable ({protocol.terminal_text(ahead.sentence)})"]
+        return [ahead_of_caller.unavailable_line(ahead)]
     return [
-        f"ahead of caller: {protocol.terminal_text(judged.entry.path)}: "
-        f"item {protocol.terminal_text(_ahead_item_name(judged.entry.item, storage))} "
-        f"{_ahead_state_phrase(judged)} ({protocol.terminal_text(judged.entry.reason)})"
+        ahead_of_caller.entry_line(judged.entry, storage, state_phrase=_ahead_state_phrase(judged))
         for judged in ahead
         if ahead_of_caller.is_red(judged.state)
     ]
@@ -397,7 +389,7 @@ def _ahead_json(
                 "item": (
                     items.item_json_reference(judged.entry.item.number, storage)
                     if judged.entry.item.repository is None
-                    else _ahead_item_name(judged.entry.item, storage)
+                    else ahead_of_caller.item_name(judged.entry.item, storage)
                 ),
                 "reason": judged.entry.reason,
                 "state": judged.state,

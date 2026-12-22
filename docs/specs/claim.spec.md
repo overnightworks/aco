@@ -60,6 +60,7 @@ sentence.
 | a `state-ref` item closed or edited after the checks read it | CLM-31 | CLM-31 | — |
 | `--repo` given, `storage = "state-ref"` | CLM-26 | CLM-26 | — |
 | every other refusal | CLM-27 | CLM-27 | CLM-27 |
+| the claim prints its cost line | CLM-43 | CLM-43 | CLM-43 |
 
 ## The checkout precondition
 
@@ -110,6 +111,12 @@ Decided by the head.
 - CLM-40: An item first only by its container or number neither refuses nor warns: the claim prints no `WARNING`, and `--out-of-order` has nothing to downgrade (see E-CLM-12).
 - CLM-41: A fresh item claim given `--out-of-order` that downgraded neither CLM-08 nor CLM-10 prints the hint `--out-of-order was not needed for #<n>` (E-CLM-12) before `CLAIMED`, exit `0`.
 - CLM-42: CLM-41's hint comes after the checks; under `--json` it goes to stderr only and adds nothing to `checks`; a replay (CLM-15) prints none (see E-CLM-12).
+
+## Code built ahead of its caller
+
+Decided by the head.
+
+- CLM-43: After the cost line, text prints START-45's or START-47's lines; `--json` carries none of them.
 
 ## Replay and JSON
 

@@ -64,6 +64,8 @@ branch prefix, `<claim-id>` the acquired claim's own id.
 | run from a linked worktree | START-19 |
 | run from a linked worktree whose git directory names no checkout | START-24 |
 | run inside the item's own lane worktree, clean or dirty | START-20 |
+| the claim's scope meets an entry of the trunk's ahead-of-caller list | START-45, START-46, START-48 |
+| the trunk's ahead-of-caller list is unavailable | START-47, START-48, E-START-26 |
 | every case | START-05 |
 
 ## Creating or resuming the worktree
@@ -132,6 +134,15 @@ Decided by the head.
 - START-42: A live claim on the head branch but this session's builder claim on `<item>` refuses as ADOPT-06 does for `issue #<item>`; that claim alone reprints `CLAIMED issue #<item>: <claim-id>`; exit `0`.
 - START-43: A claim refused after the build drops worktree and branch as ADOPT-21 says; a claim whose push outcome is unknown keeps both, as ADOPT-22 says.
 - START-44: The claim is non-exclusive, `base` the built head (ADOPT-37); `aco land` lands it as an issue lane (LAND-15), removing its clean worktree (REL-25).
+
+## Code built ahead of its caller
+
+Decided by the head.
+
+- START-45: After the cost line, text prints one line per entry of the trunk's list (AHEAD-01) that meets the claim's scope, in list order: `ahead of caller: <path>: item <item> (<reason>)` (see E-START-25).
+- START-46: An entry meets the scope when its path equals a scope path, lies under it or holds it; `docs` never meets `docs2`. Every met entry is printed in full; none is cut or counted.
+- START-47: An unavailable list (AHEAD-02, AHEAD-04..09, AHEAD-16..22), or a trunk that does not resolve, prints NEXT-50's one line instead, whatever the scope: `ahead of caller: unavailable (<sentence>)`.
+- START-48: START-45's and START-47's lines are escaped as NEXT-37 does and never change the claim or the exit status; no item's state is read; no entry met, no list or no cost line prints none.
 
 ## Refusing a target, a collision, or a dirty resume
 
@@ -499,3 +510,31 @@ exit 0
 
 The pull request body is unchanged, `git worktree list` names the new worktree on `release/x`, and
 `aco status` the issue claim on that branch.
+
+### E-START-25 -- a start names the listed code its scope meets
+
+Setup: bare-remote, bootstrapped, fake `gh`, issue `#314` open, title `Fresh Slug`, body `scope = ["src/x.py"]`; the trunk's `.aco/ahead-of-caller.toml` holds `path = "src/x.py"`, `item = "#12"`, `reason = "is_public; #12's public view asks it"`
+
+```console
+$ aco start 314
+worktree: /work/agent-coordination-worktrees/issue-314-fresh-slug
+branch: ada/issue-314-fresh-slug
+CLAIMED issue #314: <claim-id>
+1 of 7 versioned files (14%); overlaps no other open claims
+ahead of caller: src/x.py: item 12 (is_public; #12's public view asks it)
+exit 0
+```
+
+### E-START-26 -- an unreadable list is named and the claim stands
+
+Setup: as E-START-25, but the list holds a `[[cod]]` table
+
+```console
+$ aco start 314
+worktree: /work/agent-coordination-worktrees/issue-314-fresh-slug
+branch: ada/issue-314-fresh-slug
+CLAIMED issue #314: <claim-id>
+1 of 7 versioned files (14%); overlaps no other open claims
+ahead of caller: unavailable (.aco/ahead-of-caller.toml has the unknown top-level key 'cod')
+exit 0
+```
