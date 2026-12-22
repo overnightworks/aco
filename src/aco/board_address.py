@@ -16,6 +16,8 @@ from urllib.parse import quote, urlunsplit
 
 from . import protocol
 
+# Plain HTTP: the board listens on the loopback interface only.
+SCHEME = "http"
 LOOPBACK_HOST = "127.0.0.1"
 PAGE_PATH = "/"
 TOKEN_FIELD = "t"  # noqa: S105 - names the fragment field that carries the token and holds no secret
@@ -29,7 +31,7 @@ TOKENED_ADDRESS_REFUSAL = (
     "use the item's own GitHub link, and give the board link only in chat"
 )
 _TOKENED_ADDRESS = re.compile(
-    rf"http://(?:{re.escape(LOOPBACK_HOST)}|localhost)(?::(?a:\d+))?/?#{TOKEN_FIELD}={TOKEN_SHAPE}"
+    rf"{SCHEME}://(?:{re.escape(LOOPBACK_HOST)}|localhost)(?::(?a:\d+))?/?#{TOKEN_FIELD}={TOKEN_SHAPE}"
 )
 
 
@@ -59,7 +61,7 @@ def board_url(port: int, token: str, selection: CardLink | StepLink | None = Non
     elif isinstance(selection, StepLink):
         reference = f"{selection.repository}/{selection.item}"
         fragment += f"&{STEP_FIELD}={quote(reference, safe='/')}"
-    return urlunsplit(("http", f"{LOOPBACK_HOST}:{port}", PAGE_PATH, "", fragment))
+    return urlunsplit((SCHEME, f"{LOOPBACK_HOST}:{port}", PAGE_PATH, "", fragment))
 
 
 def holds_tokened_address(text: str) -> bool:
