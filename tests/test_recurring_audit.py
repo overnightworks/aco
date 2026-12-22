@@ -306,3 +306,21 @@ def test_configuration_refuses_each_malformed_audit_entry(text: str, refusal: st
         board_config.parse_config(text, CONFIG_PATH)
 
     assert str(refused.value) == f"board configuration {CONFIG_PATH} {refusal}"
+
+
+def test_audit_label_is_the_label_of_the_entry_named() -> None:
+    """ITEM-102."""
+    second = VALID_ENTRY.replace("tests", "other")
+    parsed = board_config.parse_config(f"[[audit]]\n{VALID_ENTRY}[[audit]]\n{second}", CONFIG_PATH)
+
+    assert recurring_audit.audit_label(parsed.audit, "other") == "audit-other"
+
+
+def test_audit_label_of_an_unknown_name_escapes_the_name_it_refuses() -> None:
+    """ITEM-106."""
+    with pytest.raises(ClaimError) as refused:
+        recurring_audit.audit_label((), "a\u202eb")
+
+    assert str(refused.value) == (
+        "--audit 'a\\u202eb' names no [[audit]] entry; .aco/board.toml declares none"
+    )

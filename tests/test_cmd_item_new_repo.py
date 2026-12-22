@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from audit_world import LABEL, NAME, entry_toml
 from board_fixtures import REPOSITORY, complete_contract
 from claim_worktrees import make_stand_in
 from cli_fixtures import init_bare_repository, run_cli
@@ -168,3 +169,23 @@ def test_item_new_naming_the_checkouts_own_repository_needs_no_discovery(
 
     assert result.status == 0
     assert [(target, len(fake.created_issues)) for target, fake in built_for] == [(REPOSITORY, 1)]
+
+
+def test_item_new_takes_the_audit_label_from_the_discovered_repositorys_configuration(
+    root: Path,
+    other_bare: Path,
+    own_checkout: Path,
+    built_for: list[tuple[str, FakeForge]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Spec: ITEM-67, ITEM-102. This checkout declares no entry."""
+    discovered_checkout(root / "other", OTHER_URL, other_bare, entry_toml())
+
+    result = run_cli(
+        ["--repo", OTHER, "item", "new", "--title", "Friction", "--audit", NAME],
+        capsys,
+        stdin=BODY,
+    )
+
+    assert result.status == 0
+    assert [(target, fake.added_labels) for target, fake in built_for] == [(OTHER, [(900, LABEL)])]
