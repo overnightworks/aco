@@ -297,6 +297,7 @@ MALFORMED_RECORDS = [
         for name, tag in (
             ("with-an-uppercase-letter", "Builder-sonnet"),
             ("with-an-underscore", "builder_sonnet"),
+            ("with-a-dot", "builder.sonnet"),
             ("that-is-empty", ""),
         )
     ),
