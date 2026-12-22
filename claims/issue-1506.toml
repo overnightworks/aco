@@ -1,0 +1,8 @@
+claim_id = "43a6e2ae798a46dcaab0266ecf101e40"
+agent = "Claude e99d81a6-fe08-44c5-bdca-0b497d97f0aa"
+role = "builder"
+base = "a0736e5e1acd05695f03ac7056cc7a93705b4453"
+branch = "claude/issue-1506-no-write-carries-the-board-token"
+scope = ["docs/ARCHITECTURE.md", "docs/specs/mcp.spec.md", "docs/specs/output.spec.md", "pyproject.toml", "quality/baseline.toml", "src/aco/board/cli.py", "src/aco/board/server.py", "src/aco/board_address.py", "src/aco/board_link.py", "src/aco/board_token.py", "src/aco/cmd_board.py", "src/aco/cmd_mcp.py", "src/aco/github.py", "src/aco/item_step.py", "src/aco/mcp_tools.py", "src/aco/state_board.py", "tests/test_board_address.py", "tests/test_board_link.py", "tests/test_board_token.py", "tests/test_cmd_item_tokened_address.py", "tests/test_cmd_mcp_step.py", "tests/test_github_tokened_address.py", "tests/test_state_board_tokened_address.py"]
+opened_commit = "743c203a09ba0d88b09cc9d3b34adef082ffb786"
+whole_reason = "One rule, its two write points and the sentences and tests that pin it; split, one storage would still publish the token."
