@@ -63,7 +63,7 @@ def test_adopt_warns_before_claimed_for_an_unread_branch_and_still_writes_the_li
 def test_adopt_warns_once_for_a_trunk_resolving_nowhere_and_still_claims_and_writes_the_line(
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: CLAIM-82"""
+    """Spec: CLAIM-82, START-47"""
     real_git(world.clone, "push", "-q", "origin", "HEAD:refs/heads/renamed")
     world.forge.default_branch_name = "renamed"
     world.serve(lambda landing: replace(landing, target_branch="renamed", default_branch="renamed"))
@@ -81,5 +81,9 @@ def test_adopt_warns_once_for_a_trunk_resolving_nowhere_and_still_claims_and_wri
         "cannot determine the trunk: "
     )
     assert lines[lines.index(warnings[0]) + 1].startswith("CLAIMED lane ")
+    assert lines[lines.index(warnings[0]) + 3].startswith(
+        "ahead of caller: unavailable "
+        "(.aco/ahead-of-caller.toml cannot be read: cannot determine the trunk: "
+    )
     assert adopted_claim(world).branch == ADOPTED_BRANCH
     assert world.forge.body_writes == [(ADOPTED_PULL_REQUEST, ADOPTED_BODY)]

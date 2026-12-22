@@ -219,9 +219,7 @@ def _print_start_resume(
     `observed.claims` lookup `status`/`release` use -- rather than minting a
     second, fresh id for an item that already has one."""
     overlap = claim_overlap.claim_overlap(live, tuple(observed.claims.values()), context)
-    cmd_claim.print_claimed(
-        live, versioning=versioning, overlap=overlap, storage=context.config.storage
-    )
+    cmd_claim.print_claimed(live, versioning=versioning, overlap=overlap, context=context)
 
 
 def _start_branch_and_slug(parsed: argparse.Namespace, context: RunContext) -> tuple[str, str]:
