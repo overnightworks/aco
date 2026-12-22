@@ -9,6 +9,7 @@ raw one would split a value in the body's line-wise fence walk: the short escape
 where TOML has one, `\\uXXXX` for the rest.
 """
 
+from collections.abc import Iterable
 from typing import cast
 
 # The first printable ASCII code point (space) and DEL bound the control
@@ -42,6 +43,11 @@ def toml_string(value: object) -> str:
     matching what `tomllib.loads` (the reader) accepts back unchanged."""
     escaped = "".join(_toml_string_escape(char) for char in cast(str, value))
     return f'"{escaped}"'
+
+
+def toml_string_array(values: object) -> str:
+    """A one-line TOML array of `values`, each a basic string as `toml_string` writes it."""
+    return "[" + ", ".join(toml_string(value) for value in cast("Iterable[str]", values)) + "]"
 
 
 def toml_multiline_string(value: str) -> str:

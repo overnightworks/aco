@@ -16,11 +16,7 @@ from .protocol import (
     parse_claim_key,
     valid_scope,
 )
-from .toml_text import toml_string
-
-
-def _toml_string_array(values: tuple[str, ...]) -> str:
-    return "[" + ", ".join(toml_string(value) for value in values) + "]"
+from .toml_text import toml_string, toml_string_array
 
 
 def serialize_claim_toml(claim: ActiveClaim) -> str:
@@ -31,7 +27,7 @@ def serialize_claim_toml(claim: ActiveClaim) -> str:
         f"role = {toml_string(claim.role)}",
         f"base = {toml_string(claim.base)}",
         f"branch = {toml_string(claim.branch)}",
-        f"scope = {_toml_string_array(claim.scope)}",
+        f"scope = {toml_string_array(claim.scope)}",
         f"opened_commit = {toml_string(claim.opened_commit)}",
     ]
     if claim.whole_reason is not None:
