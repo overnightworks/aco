@@ -10,12 +10,12 @@ from datetime import date
 from enum import StrEnum
 from typing import cast
 
+from .agent_identity import asked_by_defect
 from .board_address import TOKENED_ADDRESS_REFUSAL, holds_tokened_address
 from .card_rules import (
     ASKED_BY,
     PROBLEM_MAXIMUM_WORDS,
     STEP_MAXIMUM_WORDS,
-    asked_by_defect,
     is_non_blank_text,
     is_one_line,
     word_count,

@@ -4,7 +4,7 @@
 
 - `uv sync --locked --group dev`: install the Python dependencies; run it before any Python command below.
 - `PYTEST_XDIST_AUTO_NUM_WORKERS=4 uv run --locked pytest -n 4 <test paths or -k selection>`: run selected Python tests.
-- `uv lock --check`, `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, `uv run --locked pyright src tests scripts`, `uv run --locked vulture src scripts/vulture_whitelist.py --min-confidence 60`: the static checks of CI's `check` job.
+- `uv lock --check`, `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, `uv run --locked pyright src tests scripts`: the static checks of CI's `check` job.
 - `pnpm --dir frontend install --frozen-lockfile`: install the frontend dependencies.
 - `pnpm --dir frontend check`, `pnpm --dir frontend lint`, `pnpm --dir frontend knip`: the static checks of CI's `frontend` job; run the install first.
 - `pnpm --dir frontend test <test paths>`: run selected frontend tests.

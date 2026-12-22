@@ -23,7 +23,7 @@ from mcp_lines import (
 from said_twice_tables import HASHED_WORDS, hand_written
 
 from aco import body, forge, protocol
-from aco.cmd_mcp import ROLE_ENV
+from aco.agent_identity import ROLE_ENV
 
 _LABEL = "said-twice"
 _WRITES = (

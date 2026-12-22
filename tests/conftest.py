@@ -30,7 +30,7 @@ from pathlib import Path
 import pytest
 
 from aco import process, store
-from aco.cmd_mcp import ROLE_ENV
+from aco.agent_identity import ROLE_ENV
 
 # Registers `cli_fixtures` (`bare_remote`, `worktree`, the autouse identity
 # isolation), `adoption_world` (`world`) and `release_cleanup_world`
