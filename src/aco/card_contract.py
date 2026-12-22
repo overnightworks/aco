@@ -14,12 +14,10 @@ from types import MappingProxyType
 from typing import cast
 
 from . import expectation_grammar as grammar
+from .agent_identity import ASKED_BY_MAXIMUM_LENGTH, ASKED_BY_MINIMUM_LENGTH, asked_by_defect
 from .card_rules import (
     ASKED_BY,
-    ASKED_BY_MAXIMUM_LENGTH,
-    ASKED_BY_MINIMUM_LENGTH,
     DAY_PATTERN,
-    asked_by_defect,
     written_day,
 )
 
