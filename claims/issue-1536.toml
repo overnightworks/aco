@@ -1,0 +1,8 @@
+claim_id = "be14def3f1a04026acaebea49dd0fe64"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "2836c8307c73b402c6a00e8ba731234c69c24752"
+branch = "claude/issue-1536-dependabot-can-raise-aco-s-logline-pin"
+scope = [".github/dependabot.yml", "pyproject.toml", "scripts/package_smoke.sh", "uv.lock"]
+opened_commit = "958177c629f2a94bf1fbd24315d5e84e37657dbd"
+whole_reason = "The pin's form, its lock, the Dependabot entry and the install paths that read it move together, or an install breaks."
