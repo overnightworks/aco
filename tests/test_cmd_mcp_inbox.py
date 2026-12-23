@@ -318,7 +318,7 @@ def test_an_item_the_state_ref_store_set_aside_is_named(
     ]
 
 
-@pytest.mark.parametrize("tool", ["read_inbox", "read_startable"])
+@pytest.mark.parametrize("tool", ["read_inbox", "read_startable", "read_attempts"])
 def test_an_unreadable_checkout_names_its_repository_or_null_where_origin_cannot_be_read(
     root: Path, monkeypatch: pytest.MonkeyPatch, tool: str
 ) -> None:
