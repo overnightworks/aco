@@ -4,6 +4,7 @@ trailers from the runs, and refuses when the runs changed after it read them
 (`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
@@ -211,8 +212,19 @@ RUNS_THAT_LAND = {
 }
 
 
-@pytest.mark.parametrize("path", ALL_PATHS)
-@pytest.mark.parametrize(("runs", "trailers"), RUNS_THAT_LAND.values(), ids=RUNS_THAT_LAND)
+def on_paths(rows: Mapping[str, tuple[object, ...]], on_every_path: set[str]) -> list[object]:
+    """One case a row and path: every path for the rows `on_every_path` names, the direct merge
+    alone for the others, as the verdicts are judged the same on each."""
+    return [
+        pytest.param(*path.values, *row, id=f"{name}-{path.id}")
+        for name, row in rows.items()
+        for path in (ALL_PATHS if name in on_every_path else ALL_PATHS[:1])
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "runs", "trailers"), on_paths(RUNS_THAT_LAND, {"an-approval", "two-chained-runs"})
+)
 def test_a_landing_whose_last_stored_verdict_approves_the_head_writes_the_trailers_of_the_runs(
     landing: LaneLandingWorld,
     path: LandPath,
@@ -234,9 +246,9 @@ def test_a_landing_whose_last_stored_verdict_approves_the_head_writes_the_traile
     assert routing_trailers_of(landing.remote) == trailers
 
 
-@pytest.mark.parametrize("path", ALL_PATHS)
 @pytest.mark.parametrize(
-    ("stated", "sentence"), VERDICTS_THAT_REFUSE.values(), ids=VERDICTS_THAT_REFUSE
+    ("path", "stated", "sentence"),
+    on_paths(VERDICTS_THAT_REFUSE, {"a-gate-revision", "an-approval-of-another-commit"}),
 )
 def test_a_landing_whose_last_stored_verdict_is_no_approval_of_the_head_refuses_before_any_merge(
     landing: LaneLandingWorld,
