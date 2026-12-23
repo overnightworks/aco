@@ -65,7 +65,6 @@ def test_adopt_warns_once_for_a_trunk_resolving_nowhere_and_still_claims_and_wri
 ) -> None:
     """Spec: CLAIM-82, START-47"""
     real_git(world.clone, "push", "-q", "origin", "HEAD:refs/heads/renamed")
-    world.forge.default_branch_name = "renamed"
     world.serve(lambda landing: replace(landing, target_branch="renamed", default_branch="renamed"))
     real_git(world.clone, "update-ref", "-d", TRUNK)
     real_git(world.clone, "symbolic-ref", "-d", "refs/remotes/origin/HEAD")

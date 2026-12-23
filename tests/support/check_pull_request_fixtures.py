@@ -56,7 +56,6 @@ def serve_work_item_pull_request(gh: FakeGh, clone: Path, remote: Path) -> None:
     """Pull request #12, declaring Work-Item #72, served by `gh`, and its claim on `remote`."""
     publish_claims_from_a_second_clone(clone, remote, (ITEM_CLAIM,))
     repository = f"repos/{REPOSITORY}"
-    serve_json(gh, repository, {"default_branch": "main"})
     serve_json(gh, f"{repository}/issues/{WORK_ITEM_ISSUE}", api_issue())
     serve_json(
         gh,
