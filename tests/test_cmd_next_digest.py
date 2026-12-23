@@ -15,7 +15,7 @@ from claim_worktrees import ISSUE, LANE_BRANCH, Standing, held_by_ada, make_stan
 from cli_fixtures import CliRun, freeze_cli_now, real_git, set_agent_identity_env
 from git_on_path import git_on_path
 from github_fixtures import FakeForge, serve_forge
-from lane_record_fixtures import lane_record_object, write_lane_record_file
+from lane_record_fixtures import lane_record_object, stated_verdict, write_lane_record_file
 from lane_record_runs_world import (
     HELD_SCOPE,
     SECOND_RUN,
@@ -39,10 +39,6 @@ FREE_ITEM = 10
 FREE_ITEM_SCOPE = ["README.md"]
 OPEN_PULL_REQUEST = 57
 BUILD_AND_REVIEW = (RoutingStage.BUILD, RoutingStage.REVIEW)
-
-
-def verdict(stage: str, outcome: str, sha: str) -> dict[str, str]:
-    return {"stage": stage, "verdict": outcome, "sha": sha}
 
 
 def sha7(sha: str) -> str:
@@ -173,7 +169,7 @@ def test_the_digest_lists_claims_worktrees_and_a_red_trunk_before_plain_next(
     )
     head = digest_world.head
     digest_world.store_run(
-        capsys, FIRST_RUN, verdicts=[verdict("review", "approve", head)], added=True
+        capsys, FIRST_RUN, verdicts=[stated_verdict("approve", head)], added=True
     )
     unclaimed = digest_world.add_worktree("old", "-b", "claude/issue-7-old")
     add_items_naming_and_leaving_out_a_caller_kind(digest_world)
@@ -279,7 +275,7 @@ def test_each_stage_names_its_last_verdict_review_then_gate_then_test(
     digest_world.store_run(
         capsys,
         FIRST_RUN,
-        verdicts=[verdict("review", "revise", first), verdict("test", "approve", first)],
+        verdicts=[stated_verdict("revise", first), stated_verdict("approve", first, "test")],
         also_ran=(RoutingStage.TEST,),
     )
     second = digest_world.head
@@ -287,9 +283,9 @@ def test_each_stage_names_its_last_verdict_review_then_gate_then_test(
         capsys,
         SECOND_RUN,
         verdicts=[
-            verdict("test", "revise", second),
-            verdict("gate", "approve", second),
-            verdict("review", "approve", second),
+            stated_verdict("revise", second, "test"),
+            stated_verdict("approve", second, "gate"),
+            stated_verdict("approve", second),
         ],
         also_ran=(RoutingStage.TEST, RoutingStage.GATE),
     )
@@ -511,7 +507,7 @@ def json_scenario(digest_world: DigestWorld, capsys: pytest.CaptureFixture[str])
         forge_records.PullRequest(OPEN_PULL_REQUEST, "Work", "", LANE_BRANCH),
     )
     head = digest_world.head
-    digest_world.store_run(capsys, FIRST_RUN, verdicts=[verdict("review", "approve", head)])
+    digest_world.store_run(capsys, FIRST_RUN, verdicts=[stated_verdict("approve", head)])
     unclaimed = digest_world.add_worktree("old", "-b", "claude/issue-7-old")
     tip = digest_world.trunk_tip
     served.commit_checks_by_sha[tip] = (forge.CheckRun(TRUNK_CHECK, "failure"),)
