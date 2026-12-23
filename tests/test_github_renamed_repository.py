@@ -56,7 +56,7 @@ def _child_row_reply(repository: str) -> str:
 
 def _pull_request_reply(repository: str, own_name: str | None = None) -> str:
     """A pull request whose head is a branch of `repository` and whose base repository GitHub
-    calls `own_name`, `repository` unless the head is a fork's."""
+    calls `own_name`, `repository` when none is given."""
     owner, _, name = repository.partition("/")
     head = api_head(ref="claude/issue-72-land", repo={"name": name, "owner": {"login": owner}})
     base = {"ref": "main", "repo": {"default_branch": "main", "full_name": own_name or repository}}
@@ -85,6 +85,11 @@ SITES = {
         lambda client: client.board_relations([72]),
     ),
     "pull-request": Site(_pull_request_reply, lambda client: client.landing(12), lookups=0),
+    "pull-request-base": Site(
+        lambda repository: _pull_request_reply(STALE, own_name=repository),
+        lambda client: client.landing(12),
+        lookups=0,
+    ),
 }
 
 

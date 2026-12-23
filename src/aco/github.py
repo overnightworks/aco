@@ -268,7 +268,7 @@ class GitHubForge:
         except ClaimError:
             return None
         self._current_name = current.path
-        self._require_current_name(head.path)
+        self._require_current_name(current.path)
         return head
 
     def _gh(self, arguments: list[str], *, input_data: bytes | None = None) -> str:
