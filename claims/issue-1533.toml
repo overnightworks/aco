@@ -1,0 +1,8 @@
+claim_id = "8b4b32aefb73439c8b6dcef515f038c1"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "15fa8da60fc5ded5130a4f6f0af213943f0682a8"
+branch = "claude/issue-1533-a-stage-nobody-did-is-none-in-the-lane-r"
+scope = ["docs/specs/lane-record.spec.md", "quality/baseline.toml", "src/aco/cmd_lane_record.py", "src/aco/lane_record.py", "src/aco/lane_record_file.py", "src/aco/lane_runs.py", "src/aco/release_record.py", "src/aco/routing_stage.py", "tests/test_cmd_lane_record_runs.py", "tests/test_cmd_lane_record_show.py", "tests/test_cmd_release_runs.py", "tests/test_lane_record_check.py", "tests/test_lane_runs_lane_figures.py", "tests/test_release_record.py"]
+opened_commit = "a5d8615a384ed799ea0f4d73bfa11775d877e1ee"
+whole_reason = "One rule about what none means, with its reader, its writer, its spec and its tests."
