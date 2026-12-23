@@ -145,9 +145,7 @@ def _unread_defect(
 ) -> body.ContractDefect | None:
     """Why `issue`'s body cannot be read, `None` when it reads or is an idea without a block,
     which holds no card by design."""
-    if issue.unreadable is not None:
-        return issue.unreadable
-    parsed = body.parse_body(issue.body, storage=storage)
+    parsed = workboard.parsed_issue_body(issue, storage=storage)
     if parsed.read_state is body.BodyReadState.VALID or (
         forge_records.has_label(issue.labels, idea_label) and not body.carries_block(issue.body)
     ):
