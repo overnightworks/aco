@@ -125,10 +125,43 @@ check_package_manifest "${sdist##*/}" "$sdist_listing" '[^/]+/src/'
 check_package_manifest "working-tree ${tree_wheel##*/}" "$(unzip -Z1 "$tree_wheel")" ''
 echo "wheels and sdist carry exactly the committed aco package"
 
+# The tool is installed from the checkout, the way a landing reinstalls it: uv
+# reads [tool.uv.sources] neither from a wheel nor from a built sdist.
 UV_TOOL_DIR="$scratch/tools" UV_TOOL_BIN_DIR="$scratch/bin" \
-    uv tool install --force "overnightworks-aco[serve] @ file://$wheel"
+    uv tool install --force --from "${repository_root}[serve]" overnightworks-aco
+
+# The installed logline is the one pyproject.toml pins, judged before aco first
+# starts. A stranger's package of that name could run code from a `.pth` file as
+# its interpreter starts, so another interpreter reads the install's metadata.
+uv run --isolated --no-project python -c '
+import json, sys, tomllib
+from importlib.metadata import distributions
+from pathlib import Path
+
+name = "overnightworks-logline"
+pyproject = tomllib.loads(Path(sys.argv[1]).read_text())
+pin = pyproject["tool"]["uv"].get("sources", {}).get(name, {})
+site_packages = [str(path) for path in Path(sys.argv[2]).glob("lib/python*/site-packages")]
+[logline] = distributions(name=name, path=site_packages)
+record = logline.read_text("direct_url.json")
+if record is None:
+    sys.exit(f"ERROR: the installed {name} has no direct_url.json, so it did not come from git")
+direct_url = json.loads(record)
+installed = direct_url.get("url"), direct_url.get("vcs_info", {}).get("requested_revision")
+pinned = pin.get("git"), pin.get("tag")
+if None in installed or installed != pinned:
+    sys.exit(
+        f"ERROR: direct_url.json of the installed {name} names url {installed[0]} and "
+        f"requested_revision {installed[1]}; pyproject.toml pins git {pinned[0]} and tag {pinned[1]}"
+    )
+' "$repository_root/pyproject.toml" "$scratch/tools/overnightworks-aco"
+echo "installed logline comes from the git tag pyproject.toml pins"
+
 "$scratch/bin/aco" --help >/dev/null
 echo "installed aco runs"
+
+uv run --isolated --no-project --with "$wheel" aco --help >/dev/null
+echo "the released wheel's aco runs"
 
 # The wheel installed without the extra is the library form a host takes: the
 # card contract imports and aco is the only distribution there, logline absent.

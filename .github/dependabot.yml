@@ -19,10 +19,19 @@ updates:
   - package-ecosystem: uv
     directory: /
     schedule:
-      interval: daily
-    ignore:
-      # Dependabot looks the name up on PyPI, where it is not published.
-      - dependency-name: "overnightworks-*"
+      # Dependabot's daily skips Saturday and Sunday, so the cron runs every day. Other packages
+      # wait out a 3-day cooldown; the fleet's own are excluded so a fleet release reaches aco
+      # within a day.
+      interval: cron
+      cronjob: "0 5 * * *"
+    cooldown:
+      default-days: 3
+      exclude:
+        - "overnightworks-*"
+    groups:
+      fleet:
+        patterns:
+          - "overnightworks-*"
   - package-ecosystem: npm
     directory: /frontend
     schedule:
