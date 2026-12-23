@@ -12,11 +12,12 @@ license = "MIT"
 authors = [{name = "aco contributors"}]
 
 [project.optional-dependencies]
-# Only `aco serve` imports logline. aco is installed without a lock (`uv tool
-# install` reads none), so the pin is the release tag's full commit, the tag
-# named beside it.
+# Only `aco serve` imports logline. It stands here as a git address and again in
+# [tool.uv.sources]: uv takes the tag from the source when it installs from git
+# or a checkout; a wheel, a built sdist and every other installer take the
+# address, so none asks an index for a name the fleet does not own there.
 serve = [
-    "overnightworks-logline @ git+https://github.com/overnightworks/logline@7049f1c69cd3b6ecb131ca4d4b9da66925eec378",  # v1.21.0
+    "overnightworks-logline @ git+https://github.com/overnightworks/logline",
 ]
 
 [project.scripts]
@@ -42,6 +43,9 @@ only-include = ["src/aco"]
 # every landing invalidate it.
 [tool.uv]
 cache-keys = [{ file = "pyproject.toml" }, { git = { commit = true } }]
+
+[tool.uv.sources]
+overnightworks-logline = { git = "https://github.com/overnightworks/logline", tag = "v1.21.0" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
