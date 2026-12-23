@@ -3,6 +3,6 @@ agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
 role = "builder"
 base = "e617f4b0873df4d79cf46fdaa13c4b0717ceaf5b"
 branch = "dependabot/npm_and_yarn/frontend/vite-8.4.4"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml"]
+scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static"]
 opened_commit = "f17ac0c89bb71e03fe228a5ead9491fc162c1e47"
 whole_reason = "One version bump and the board assets rebuilt from it, which only pass CI together."
