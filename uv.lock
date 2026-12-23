@@ -125,7 +125,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "overnightworks-logline", marker = "extra == 'serve'", git = "https://github.com/overnightworks/logline?tag=v1.21.0" }]
+requires-dist = [{ name = "overnightworks-logline", marker = "extra == 'serve'", git = "https://github.com/overnightworks/logline?tag=v1.24.0" }]
 provides-extras = ["serve"]
 
 [package.metadata.requires-dev]
@@ -142,8 +142,8 @@ dev = [
 
 [[package]]
 name = "overnightworks-logline"
-version = "1.21.0"
-source = { git = "https://github.com/overnightworks/logline?tag=v1.21.0#7049f1c69cd3b6ecb131ca4d4b9da66925eec378" }
+version = "1.24.0"
+source = { git = "https://github.com/overnightworks/logline?tag=v1.24.0#259568d31b027db9be5c5a74c6e63178696478c0" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "structlog" },
