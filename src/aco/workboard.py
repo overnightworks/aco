@@ -563,15 +563,16 @@ class BoardBuildInputs:
     open_pull_requests_supported: bool = True
 
 
+def parsed_issue_body(issue: Issue, *, storage: Storage) -> ParsedBody:
+    """`issue`'s body as read: malformed with the store's own defect where the store set the
+    item aside."""
+    if issue.unreadable is not None:
+        return malformed_parsed_body((issue.unreadable,))
+    return parse_body(issue.body, storage=storage)
+
+
 def _parsed_bodies(issues: Sequence[Issue], config: BoardConfig) -> dict[int, ParsedBody]:
-    return {
-        issue.number: (
-            parse_body(issue.body, storage=config.storage)
-            if issue.unreadable is None
-            else malformed_parsed_body((issue.unreadable,))
-        )
-        for issue in issues
-    }
+    return {issue.number: parsed_issue_body(issue, storage=config.storage) for issue in issues}
 
 
 def build_board(inputs: BoardBuildInputs) -> Board:

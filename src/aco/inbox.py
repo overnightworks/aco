@@ -11,14 +11,17 @@ fleet-wide plans are those a member wrote that carry the `fleet-plan` label. The
 the operator had to explain something again are those a member wrote whose valid block holds
 a `said_twice` table, open or labelled `said-twice`.
 
+The unread items are those a member wrote whose body aco cannot read, so what they would
+hold for the operator is missing from the rows and the steps; an idea without a block is none.
+
 The read across repositories: of those rows, the option lines still waiting on
-the operator, the steps and the plans, for every repository discovery found.
+the operator, the steps, the plans and the unread items, for every repository discovery found.
 """
 
 import os
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from pathlib import Path
 from typing import cast
@@ -130,6 +133,40 @@ def steps(
 
 
 @dataclass(frozen=True)
+class UnreadItem:
+    number: int
+    title: str
+    reason: str
+    """The sentence of the body's first defect, the one `aco check` prints."""
+
+
+def _unread_defect(
+    issue: forge_records.Issue, *, storage: body.Storage, idea_label: str
+) -> body.ContractDefect | None:
+    """Why `issue`'s body cannot be read, `None` when it reads or is an idea without a block,
+    which holds no card by design."""
+    parsed = workboard.parsed_issue_body(issue, storage=storage)
+    if parsed.read_state is body.BodyReadState.VALID or (
+        forge_records.has_label(issue.labels, idea_label) and not body.carries_block(issue.body)
+    ):
+        return None
+    return parsed.contract.defects[0]
+
+
+def unread_items(
+    issues: Iterable[forge_records.Issue], *, storage: body.Storage, idea_label: str
+) -> tuple[UnreadItem, ...]:
+    """The members' items among `issues` whose body cannot be read, by ascending number."""
+    found = [
+        UnreadItem(issue.number, issue.title, body.body_defect_text(defect))
+        for issue in issues
+        if issue.author_is_member
+        and (defect := _unread_defect(issue, storage=storage, idea_label=idea_label)) is not None
+    ]
+    return tuple(sorted(found, key=lambda item: item.number))
+
+
+@dataclass(frozen=True)
 class Plan:
     number: int
     title: str
@@ -238,6 +275,7 @@ class Reading:
     plans: tuple[Plan, ...] = ()
     progress: Progress | ProgressUnavailable | None = None
     """The repository's progress view; `None` unless the read asked for it."""
+    unread: tuple[UnreadItem, ...] = ()
 
 
 def read_issues(
@@ -246,18 +284,21 @@ def read_issues(
     repository: forge.RepositoryId,
     storage: body.Storage,
     plans: tuple[Plan, ...] = (),
+    unread: tuple[UnreadItem, ...] = (),
 ) -> Reading:
-    """The rows and the steps among `issues`, which are listed once, with `plans`."""
+    """The rows and the steps among `issues`, which are listed once, with `plans` and
+    `unread`."""
     listed = tuple(issues)
     return Reading(
         rows(listed, storage=storage),
         steps(listed, repository=repository, storage=storage),
         plans,
+        unread=unread,
     )
 
 
 def read_context(context: session.RunContext, *, with_progress: bool = False) -> Reading:
-    """The rows, the steps and the plans of the checkout `context` is bound to,
+    """The rows, the steps, the plans and the unread items of the checkout `context` is bound to,
     from one listing of its open items; with `with_progress`, also the progress
     view, which reads each top-level container's sub-issues, the trunk's trailers and the
     state ref's lane records."""
@@ -269,15 +310,12 @@ def read_context(context: session.RunContext, *, with_progress: bool = False) ->
         repository=repository,
         storage=storage,
         plans=plans(listed, repository=repository, storage=storage),
+        unread=unread_items(listed, storage=storage, idea_label=context.config.idea_label),
     )
     if not with_progress:
         return reading
-    return Reading(
-        reading.rows,
-        reading.steps,
-        reading.plans,
-        _progress(context, listed, reading.steps),
-    )
+    view = _progress(context, listed, reading.steps)
+    return Reading(reading.rows, reading.steps, reading.plans, view, reading.unread)
 
 
 def _progress(
@@ -342,6 +380,7 @@ class Waiting:
     rows: tuple[rulings.Row, ...]
     steps: tuple[Step, ...]
     plans: tuple[Plan, ...]
+    unread: tuple[UnreadItem, ...]
 
 
 @dataclass(frozen=True)
@@ -447,7 +486,13 @@ def read(discovery: repositories.Discovery, read_issues_of: IssueReader) -> Inbo
 
     def waiting(repository: repositories.Repository) -> Waiting:
         reading = read_issues_of(repository)
-        return Waiting(repository.label, waiting_rows(reading.rows), reading.steps, reading.plans)
+        return Waiting(
+            repository.label,
+            waiting_rows(reading.rows),
+            reading.steps,
+            reading.plans,
+            reading.unread,
+        )
 
     entries = tuple(
         entry.result if isinstance(entry, Answered) else entry
@@ -477,19 +522,23 @@ def step_json(step: Step) -> dict[str, object]:
 
 def _entry_json(entry: Waiting | Unavailable, *, in_full: bool) -> dict[str, object]:
     """One repository of the inbox: its items and steps when `in_full`, else only
-    the count of its waiting lines and steps; an unavailable one is its reason."""
+    the count of its waiting lines and steps, and its unread items either way; an
+    unavailable one is its reason."""
     if isinstance(entry, Unavailable):
         return {"repository": entry.repository, "unavailable": entry.reason}
+    unread = {"unread_items": [asdict(item) for item in entry.unread]}
     if not in_full:
         lines = sum(len(row.lines) for row in entry.rows)
         return {
             "repository": entry.repository,
             "count": {"lines": lines, "steps": len(entry.steps)},
+            **unread,
         }
     return {
         "repository": entry.repository,
         "items": [rulings.row_json(row) for row in entry.rows],
         "steps": [step_json(step) for step in entry.steps],
+        **unread,
     }
 
 
@@ -509,10 +558,15 @@ def inbox_json(inbox: Inbox, in_full: str | None = None) -> dict[str, object]:
 
 def unreadable_json(
     unreadable: Iterable[repositories.UnavailableCheckout],
-) -> list[dict[str, str]]:
+) -> list[dict[str, str | None]]:
     """The checkouts discovery could not read, as the `unreadable` entry of a read."""
     return [
-        {"directory": str(checkout.directory), "reason": checkout.reason} for checkout in unreadable
+        {
+            "directory": str(checkout.directory),
+            "reason": checkout.reason,
+            "repository": checkout.label,
+        }
+        for checkout in unreadable
     ]
 
 

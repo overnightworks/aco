@@ -60,6 +60,8 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | the forge's check of the answer's write answers `not verified` or `overwritten` | — | — | MCP-36 |
 | `read_inbox` with an argument it does not take, or a `repository` not found or of the wrong type | — | — | MCP-37, MCP-162 |
 | `read_inbox` from a checkout, from none, or naming a `repository` | — | — | MCP-158, MCP-159, MCP-160, MCP-161, MCP-164 |
+| `read_inbox` over an item whose body cannot be read, an idea without a block included | — | — | MCP-171, MCP-172, MCP-173 |
+| a checkout `read_inbox`, `read_startable` or `read_attempts` could not read | — | — | MCP-174 |
 | `read_startable` | — | — | MCP-95, MCP-96, MCP-97, MCP-147, MCP-148 |
 | `read_startable` over a repository whose board `aco board` refuses | — | — | MCP-98 |
 | `read_startable` with arguments | — | — | MCP-99 |
@@ -162,6 +164,13 @@ Ruled by the operator.
 - MCP-163: Each fresh process runs in the working directory the host started `aco mcp` in, so the session's working directory is the one its host started it in.
 - MCP-164: `read_inbox`'s description and the `instructions` say it lists the session's own repository in full and each other as a count, and that `repository` lists another one in full.
 - MCP-165: `tools/list` lists `read_inbox` with one optional string property, `repository` described as `ask` and `step` describe it, nothing required and no other key allowed.
+
+Decided by the head.
+
+- MCP-171: Each repository read, in full or as a `count`, carries `unread_items`: its open items a member wrote whose body aco cannot read, by ascending number; `[]` when none (see E-MCP-33).
+- MCP-172: Such an entry holds `number`, `title` and `reason`, the sentence `aco check` prints for the body's first defect; an item the store set aside is one, with its own defect.
+- MCP-173: An item without an `aco` block that carries the configured idea label is not one of them; an idea whose block does not read, and an item without a block or that label, are.
+- MCP-174: An `unreadable` entry of `read_inbox`, `read_startable` and `read_attempts` also holds `repository`, the `owner/repo` of its `origin`, or `null` where that cannot be read.
 
 ## Asking a card
 
@@ -381,6 +390,7 @@ Decided by the head.
 - It never refuses a delegated step's `read_inbox`: a tool call cannot tell a head from a helper, so MCP-102 is an aid for cooperative agents.
 - The process the host starts never answers a tool itself: every answer but a failure's (MCP-82) is a fresh process's (MCP-81).
 - `read_inbox` never leaves out a repository the scan found: each is listed in full, as its `count` or as `unavailable` (MCP-17, MCP-158).
+- `read_inbox` never hides an item it cannot read: a member's open one is in `unread_items`, ideas without a block apart (MCP-171, MCP-173).
 - `read_inbox` never lists a line that is with its head or already decided (MCP-12); `ask` answers a line that stands whatever its state (MCP-22).
 - `ask` never applies an earlier ruling and never fails for its search (MCP-61, MCP-62); `earlier` is no proof that no ruling exists (MCP-63, MCP-64).
 - `ask`, `step` and `record_said_twice` never take a role from an argument or a default: only `ACO_ROLE` names it (MCP-104).
@@ -408,7 +418,7 @@ Setup: `owner/a` holds item `#7` with one open option line; the forge of `owner/
 
 ```text
 > {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_inbox"}}
-< {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[]},{"repository":"owner/b","unavailable":"the forge is down"}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[],"unread_items":[]},{"repository":"owner/b","unavailable":"the forge is down"}],"unreadable":[]},"isError":false}}
 ```
 
 The item and line objects carry every key `aco rulings --json` prints (RUL-10); only the keys shown are repeated here.
@@ -502,7 +512,7 @@ Setup: `owner/a` holds item `#9` titled `Rotate the key`, whose block has `wait 
 
 ```text
 > {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_inbox"}}
-< {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[],"steps":[{"number":9,"title":"Rotate the key","step":"Rotate the deploy key in the host's settings.","since":"2026-11-01","url":"https://github.com/owner/a/issues/9","purpose":"The old key leaked.","paste":"make rotate-key","paste_kind":"command","expected":"A new key shows."}]}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[],"steps":[{"number":9,"title":"Rotate the key","step":"Rotate the deploy key in the host's settings.","since":"2026-11-01","url":"https://github.com/owner/a/issues/9","purpose":"The old key leaked.","paste":"make rotate-key","paste_kind":"command","expected":"A new key shows."}],"unread_items":[]}],"unreadable":[]},"isError":false}}
 ```
 
 An item labelled `needs-operator` without an operator `wait`, or whose block holds no `step` table with a `paste`, is not listed (MCP-71).
@@ -738,11 +748,22 @@ Setup: test-forge; the host started `aco mcp` in the checkout of `owner/a`; `own
 
 ```text
 > {"jsonrpc":"2.0","id":39,"method":"tools/call","params":{"name":"read_inbox"}}
-< {"jsonrpc":"2.0","id":39,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[]},{"repository":"owner/b","count":{"lines":2,"steps":1}}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":39,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[],"unread_items":[]},{"repository":"owner/b","count":{"lines":2,"steps":1},"unread_items":[]}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/b"}}}
-< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0}},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>"}]}],"unreadable":[]},"isError":false}}
+< {"jsonrpc":"2.0","id":40,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","count":{"lines":1,"steps":0},"unread_items":[]},{"repository":"owner/b","items":[{"number":3,"lines":[{"index":1,"form":"options"},{"index":2,"form":"options"}]}],"steps":[{"number":4,"title":"<title>","step":"<step>","since":"<day>"}],"unread_items":[]}],"unreadable":[]},"isError":false}}
 > {"jsonrpc":"2.0","id":41,"method":"tools/call","params":{"name":"read_inbox","arguments":{"repository":"owner/x"}}}
 < {"jsonrpc":"2.0","id":41,"result":{"content":[{"type":"text","text":"no repository owner/x found; read_inbox lists them"}],"isError":true}}
 ```
 
 The step carries every key of E-MCP-11; only the keys shown are repeated here. Started in the root, the first call lists both repositories in full, as E-MCP-02 does. Nothing is written.
+
+### E-MCP-33 -- a card in a damaged block, and a checkout that cannot be read
+
+Setup: the host started `aco mcp` in the checkout of `owner/a`; `owner/a` and `owner/b` each hold item `#7` with one open option line and item `#9` whose block holds an unknown key `bogus`; the checkout of `owner/c` cannot be read
+
+```text
+> {"jsonrpc":"2.0","id":42,"method":"tools/call","params":{"name":"read_inbox"}}
+< {"jsonrpc":"2.0","id":42,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[{"number":7,"lines":[{"index":1,"form":"options"}]}],"steps":[],"unread_items":[{"number":9,"title":"Broken","reason":"body malformed: bogus: unknown top-level key bogus"}]},{"repository":"owner/b","count":{"lines":1,"steps":0},"unread_items":[{"number":9,"title":"Broken","reason":"body malformed: bogus: unknown top-level key bogus"}]}],"unreadable":[{"directory":"<root>/c","reason":"<reason>","repository":"owner/c"}]},"isError":false}}
+```
+
+The item and line objects carry every key `aco rulings --json` prints (RUL-10); only the keys shown are repeated here. Nothing is written.

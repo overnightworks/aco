@@ -45,7 +45,7 @@ def test_the_inbox_read_prints_the_pair_as_rulings_json_does(tmp_path: Path) -> 
     """Spec: RUL-27 -- `read_inbox` shows a line as `aco rulings --json` prints it."""
     issue = board_issue(7, "Karte", card_body(recorded_card()))
     rows = inbox.waiting_rows(inbox.rows((issue,), storage=body.Storage.GITHUB))
-    waiting = inbox.Waiting("owner/name", rows, (), ())
+    waiting = inbox.Waiting("owner/name", rows, (), (), ())
 
     answer = inbox.inbox_json(inbox.Inbox(tmp_path, (waiting,), ()))
 
