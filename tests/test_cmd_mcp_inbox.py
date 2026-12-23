@@ -292,18 +292,23 @@ def test_the_repository_s_configured_idea_label_marks_the_ideas(
 def test_an_item_the_state_ref_store_set_aside_is_named(
     fleet: Fleet, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: MCP-171"""
+    """Spec: MCP-171, MCP-172"""
     checkout = fleet.add("a", FakeForge(), 'storage = "state-ref"\ncanonical_remote = "origin"\n')
     push_item_tree(
         fleet.bare_parent / "a.git",
         checkout,
-        {"aco-000001.md": b"Prose.", "aco-000002.md": state_ref_body("Fine.").encode()},
+        {
+            "aco-000001.md": complete_contract("Work.").encode(),
+            "aco-000002.md": state_ref_body("Fine.").encode(),
+        },
     )
 
     [result] = serve_mcp(monkeypatch, call_line(1), run_context=None)
 
     [entry] = result["structuredContent"]["repositories"]
-    assert entry["unread_items"] == [_unread(1, "aco-000001", _UNREAD_NO_BLOCK)]
+    assert entry["unread_items"] == [
+        _unread(1, "aco-000001", "body malformed: record: no [record] table")
+    ]
 
 
 @pytest.mark.parametrize("tool", ["read_inbox", "read_startable"])
