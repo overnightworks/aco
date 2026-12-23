@@ -21,6 +21,7 @@ from lane_record_runs_world import (
     begin_arguments,
     commit_on,
     race_before_the_push,
+    record_stating,
     stale_runs_sentence,
 )
 
@@ -192,6 +193,29 @@ def test_a_repeated_add_changes_nothing_and_says_so(
     assert (again.status, again.stdout) == (
         0,
         f"ALREADY ADDED run {FIRST_RUN} to {lane_record_runs_world.label}: 1 stored\n",
+    )
+    assert lane_record_runs_world.state_tip() == tip
+
+
+def test_a_repeated_add_of_a_stored_run_judging_a_stage_ran_leaves_out_says_already_added(
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-56, LANREC-121."""
+    ran = (RoutingStage.BUILD,)
+    stored = lane_runs.RunAdded(END_TIP, ran, record_stating())
+    lane_record_runs_world.store_runs_file(
+        lane_runs.serialize_runs(
+            lane_runs.RunsFile((lane_runs.RunEntry(FIRST_RUN, None, True, stored),))
+        )
+    )
+    tip = lane_record_runs_world.state_tip()
+
+    again = lane_record_runs_world.run(capsys, *add_arguments(lane_record_runs_world, stages=ran))
+
+    assert (again.status, again.stdout, again.stderr) == (
+        0,
+        f"ALREADY ADDED run {FIRST_RUN} to {lane_record_runs_world.label}: 1 stored\n",
+        "",
     )
     assert lane_record_runs_world.state_tip() == tip
 
