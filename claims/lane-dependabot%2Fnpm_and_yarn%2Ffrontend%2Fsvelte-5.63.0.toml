@@ -1,8 +1,0 @@
-claim_id = "bf2a9f50521d4f7084232148c77e232d"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "c9389077491bed8049d350eeac3034ea234689b6"
-branch = "dependabot/npm_and_yarn/frontend/svelte-5.63.0"
-scope = ["frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static"]
-opened_commit = "32519b4bf4d630686326253a87d9cd944075d9db"
-whole_reason = "One version bump and the board assets rebuilt from it, which only pass CI together."
