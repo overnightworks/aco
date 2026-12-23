@@ -160,6 +160,8 @@ MALFORMED_RECORDS = [
             ("a-model-starting-with-a-dash", "-sonnet/high"),
             ("a-dot-in-the-effort", "sonnet-5.5/x.high"),
             ("an-uppercase-effort", "sonnet-5.5/High"),
+            ("an-underscore-in-the-model", "sonnet_5/high"),
+            ("an-underscore-in-the-effort", "sonnet-5.5/x_high"),
             ("no-effort", "sonnet-5.5"),
         )
     ),
