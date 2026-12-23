@@ -1,8 +1,0 @@
-claim_id = "d1ebda80e70b4d679f1dad3e16449798"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "2141d4ffbb290c2194192fd63f673ce994383727"
-branch = "claude/issue-1540-read-inbox-names-the-items-and-repositor"
-scope = ["docs/specs/mcp.spec.md", "quality/baseline.toml", "src/aco/cmd_mcp.py", "src/aco/inbox.py", "tests/test_cmd_mcp.py", "tests/test_cmd_mcp_attempts.py", "tests/test_cmd_mcp_inbox.py", "tests/test_cmd_mcp_startable.py", "tests/test_inbox.py", "tests/test_rulings_recording.py"]
-opened_commit = "0ca551ea5cb03dbd840708feefac35e8ea2527d9"
-whole_reason = "One answer shape with its spec and the tests that print it."
