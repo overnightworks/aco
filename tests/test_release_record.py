@@ -1,6 +1,6 @@
 """The figures a release states and the runs file it expects (`docs/specs/lane-record.spec.md`,
-"Stored runs"): the stored runs when the claim has any, else the record file, else the routing
-line, against a real repository that holds the runs blobs."""
+"Stored runs"): the stored runs when the claim has any, else the record file, else none,
+against a real repository that holds the runs blobs."""
 
 import dataclasses
 import json
@@ -58,7 +58,7 @@ def release(
     record: lane_record_file.LaneRecordFile | None = None,
     lane: bool = False,
 ) -> tuple[tuple[str, ...], protocol.ObjectId | None]:
-    """The trailers and the expected runs blob of an abandoned release, with the routing line in
+    """The trailers and the expected runs blob of an abandoned release, with a `Routing:` line in
     its reason, of a claim whose runs file in the observation is `stored`."""
     claim = standing_active_claim(lane=lane)
     written = release_written_of(

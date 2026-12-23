@@ -9,7 +9,7 @@ from lane_run_entries import START_TIP, added, begun, not_following
 
 from aco import lane_record, lane_runs
 from aco.lane_record import FindingStage, Sample
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 
 pytestmark = pytest.mark.integration
 

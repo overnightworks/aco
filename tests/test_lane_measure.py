@@ -28,7 +28,7 @@ from aco.lane_record import (
     Sample,
     StageCounts,
 )
-from aco.routing_line import RoutingLine, RoutingStage
+from aco.routing_stage import RoutingFigures, RoutingStage
 
 pytestmark = pytest.mark.integration
 
@@ -203,7 +203,7 @@ def test_an_item_whose_time_is_not_fully_known_or_that_never_landed_is_no_sample
 
 
 def routed(issue: int, wall_seconds: int | None, fix_rounds: int | None) -> RecordedLane:
-    routing = RoutingLine(stages={}, fix_rounds=fix_rounds, blocking=None, experiment=None)
+    routing = RoutingFigures(stages={}, fix_rounds=fix_rounds, blocking=None, experiment=None)
     record = LaneRecord(LaneOutcome.LANDED, wall_seconds=wall_seconds, routing=routing)
     return RecordedLane(RELEASED_AT, record, issue)
 
@@ -250,7 +250,7 @@ def lane_of_risk(
     *,
     sample: Sample | None = None,
     recut: bool | None = None,
-    routing: RoutingLine | None = None,
+    routing: RoutingFigures | None = None,
 ) -> RecordedLane:
     record = LaneRecord(
         outcome,
@@ -420,8 +420,8 @@ def test_the_recuts_count_a_stated_recut_as_one_and_a_stated_none_as_zero(
     assert counted == expected
 
 
-def stating(stages: dict[RoutingStage, str]) -> RoutingLine:
-    return RoutingLine(stages=stages, fix_rounds=0, blocking=0, experiment=None)
+def stating(stages: dict[RoutingStage, str]) -> RoutingFigures:
+    return RoutingFigures(stages=stages, fix_rounds=0, blocking=0, experiment=None)
 
 
 def misses_at(misses: dict[FindingStage, int | None]) -> dict[FindingStage, StageCounts]:
@@ -551,7 +551,7 @@ def lane_built_by(
     return lane_of_risk(
         "normal",
         {} if misses is None else misses_at(dict(zip(stages, misses, strict=True))),
-        routing=RoutingLine(
+        routing=RoutingFigures(
             stages={RoutingStage.BUILD: choice, RoutingStage.FIX: choice},
             fix_rounds=fix_rounds,
             blocking=blocking,

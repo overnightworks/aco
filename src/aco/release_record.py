@@ -85,8 +85,7 @@ def release_write(
 
 def _stored_runs(context: RunContext, claim: protocol.ActiveClaim) -> _StoredRuns:
     """The runs file the observation holds for `claim`: one that cannot be read states every
-    figure unknown, as an unreadable routing line does, since no command could release a claim
-    it refused."""
+    figure unknown, since no command could release a claim it refused."""
     blob = context.observation.runs.get(claim.claim_id)
     if blob is None:
         return _StoredRuns(None, None)
@@ -102,8 +101,8 @@ def _stated_figures(
     stored: lane_record.LaneFigures | None,
     record_file: lane_record_file.LaneRecordFile | None,
 ) -> lane_record.LaneFigures | None:
-    """The figures the release states: the stored runs', else the record file's, else none (the
-    routing line is read); both refuse."""
+    """The figures the release states: the stored runs', else the record file's, else none;
+    both refuse."""
     if stored is None:
         return None if record_file is None else record_file.figures()
     _refuse_record_file_beside_runs(claim, record_file)

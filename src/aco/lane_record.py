@@ -12,11 +12,10 @@ from types import MappingProxyType
 from typing import cast
 
 from . import board_config, body, checkout, protocol
-from .routing_line import (
+from .routing_stage import (
     EXPERIMENT_TAG,
-    RoutingLine,
+    RoutingFigures,
     RoutingStage,
-    parse_routing_line,
     stage_choice_fits,
 )
 from .session import LaneSharedReading, LaneSharedUnavailable, uncovered_paths
@@ -162,10 +161,10 @@ class LaneFigures:
     sample: Sample | None
     recut: bool | None
 
-    def routing_line(self) -> RoutingLine:
+    def routing_figures(self) -> RoutingFigures:
         """The routing figures a release writes: the stage lines that are known, and the totals
         of the four per-stage counts, each unknown where a per-stage count is."""
-        return RoutingLine(
+        return RoutingFigures(
             stages={stage: choice for stage, choice in self.stages.items() if choice is not None},
             fix_rounds=_summed(counts.fix_rounds for counts in self.counts.values()),
             blocking=_summed(counts.blocking for counts in self.counts.values()),
@@ -205,7 +204,7 @@ class LaneRecord:
     wall_seconds: int | None = None
     size: ProductionSize | None = None
     item_size: body.Size | None = None
-    routing: RoutingLine | None = None
+    routing: RoutingFigures | None = None
     risk: str | None = None
     counts: Mapping[FindingStage, StageCounts] = MappingProxyType({})
     sample: Sample | None = None
@@ -258,8 +257,8 @@ class ReleasedLane:
     """The release being recorded: `released_at` is Unix seconds, `merge_commit` the sha the
     forge or the trunk walk named for a landed lane, `state_tip` the state-ref tip the claim
     was read from, `item_size` the size class its work item declares, `figures` the routing
-    figures the release states in place of a routing line: a record file's, or those computed
-    from the lane's stored runs."""
+    figures the release states: a record file's, or those computed from the lane's stored
+    runs."""
 
     claim: protocol.ActiveClaim
     outcome: protocol.ReleaseOutcome
@@ -276,10 +275,9 @@ def compute_record(
     released: ReleasedLane,
     lane_shared: LaneSharedAt,
 ) -> LaneRecord:
-    """The record of `released`, every figure read from the repository at `toplevel`; the routing
-    figures come from the figures the release states, and from a routing line without them.
-    `lane_shared` reads the entries a commit's board configuration names, for the paths the
-    claim leaves uncovered."""
+    """The record of `released`, every measured figure read from the repository at `toplevel`;
+    the routing figures come only from the figures the release states. `lane_shared` reads the
+    entries a commit's board configuration names, for the paths the claim leaves uncovered."""
     measured = _measured_record(toplevel, config, released, lane_shared)
     stated = released.figures
     if stated is None:
@@ -290,7 +288,7 @@ def compute_record(
         wall_seconds=measured.wall_seconds,
         size=measured.size,
         item_size=measured.item_size,
-        routing=stated.routing_line(),
+        routing=stated.routing_figures(),
         risk=stated.risk,
         counts=stated.counts,
         sample=stated.sample,
@@ -305,36 +303,30 @@ def _measured_record(
     released: ReleasedLane,
     lane_shared: LaneSharedAt,
 ) -> LaneRecord:
-    opened = _unknown_if_unreadable(lambda: _claim_commit(toplevel, released))
-    outcome, merge_commit = released.outcome, released.merge_commit
-    if isinstance(outcome, protocol.AbandonedRelease):
+    opened = _unknown_if_unreadable(lambda: _claim_timestamp(toplevel, released))
+    merge_commit = released.merge_commit
+    if isinstance(released.outcome, protocol.AbandonedRelease):
         return LaneRecord(
             LaneOutcome.ABANDONED,
             wall_seconds=_seconds_between(opened, released.released_at),
-            routing=_routing_in(outcome.explanation, released),
         )
     if merge_commit is None or protocol.COMMIT_PATTERN.fullmatch(merge_commit) is None:
         return LaneRecord(LaneOutcome.LANDED, item_size=released.item_size)
     merge = merge_commit
-    landed = _unknown_if_unreadable(lambda: _read_commit(toplevel, merge))
+    landed = _unknown_if_unreadable(lambda: _commit_timestamp(toplevel, merge))
     changes = _unknown_if_unreadable(lambda: _merge_changes(toplevel, merge))
     return LaneRecord(
         LaneOutcome.LANDED,
         merge_commit=merge,
-        wall_seconds=None if landed is None else _seconds_between(opened, landed.timestamp),
+        wall_seconds=None if landed is None else _seconds_between(opened, landed),
         size=None if changes is None else _production_size(config, changes),
         item_size=released.item_size,
-        routing=None if landed is None else _routing_in(landed.message, released),
         uncovered=None
         if changes is None
         else _unknown_if_unreadable(
             lambda: _uncovered_count(released.claim.scope, changes, lane_shared, f"{merge}^1")
         ),
     )
-
-
-def _routing_in(text: str, released: ReleasedLane) -> RoutingLine | None:
-    return parse_routing_line(text) if released.figures is None else None
 
 
 def _unknown_if_unreadable[Figure](read: Callable[[], Figure]) -> Figure | None:
@@ -344,23 +336,14 @@ def _unknown_if_unreadable[Figure](read: Callable[[], Figure]) -> Figure | None:
         return None
 
 
-@dataclass(frozen=True)
-class _Commit:
-    timestamp: int
-    message: str
+def _commit_timestamp(toplevel: Path, sha: str) -> int:
+    return int(checkout.git_output(["log", "-1", "--format=%ct", sha, "--"], directory=toplevel))
 
 
-def _read_commit(toplevel: Path, sha: str) -> _Commit:
-    raw = checkout.git_output(
-        ["log", "-1", "--format=%ct%n%B", sha, "--"], directory=toplevel, lossy=True
-    )
-    timestamp, _, message = raw.partition("\n")
-    return _Commit(int(timestamp), message)
-
-
-def _claim_commit(toplevel: Path, released: ReleasedLane) -> _Commit | None:
-    """The state-ref commit that added the claim: the first one after its `opened_commit`, which
-    is the tip that preceded it, so the idle time before the claim never counts."""
+def _claim_timestamp(toplevel: Path, released: ReleasedLane) -> int | None:
+    """When the state-ref commit that added the claim was made: the first one after its
+    `opened_commit`, which is the tip that preceded it, so the idle time before the claim
+    never counts."""
     if released.state_tip is None:
         return None
     since_opened = checkout.git_output(
@@ -374,13 +357,13 @@ def _claim_commit(toplevel: Path, released: ReleasedLane) -> _Commit | None:
         directory=toplevel,
     )
     claim_commit = since_opened.partition("\n")[0]
-    return _read_commit(toplevel, claim_commit) if claim_commit else None
+    return _commit_timestamp(toplevel, claim_commit) if claim_commit else None
 
 
-def _seconds_between(start: _Commit | None, end: int) -> int | None:
-    if start is None or end < start.timestamp:
+def _seconds_between(start: int | None, end: int) -> int | None:
+    if start is None or end < start:
         return None
-    return end - start.timestamp
+    return end - start
 
 
 @dataclass(frozen=True)
@@ -564,13 +547,13 @@ def _recorded_size(values: Mapping[LaneTrailerKey, str]) -> ProductionSize | Non
     return ProductionSize(files, added, deleted)
 
 
-def _recorded_routing(values: Mapping[LaneTrailerKey, str]) -> RoutingLine:
+def _recorded_routing(values: Mapping[LaneTrailerKey, str]) -> RoutingFigures:
     stages = {
         stage: values[_stage_key(stage)]
         for stage in RoutingStage
         if stage_choice_fits(stage, values.get(_stage_key(stage), ""))
     }
-    return RoutingLine(
+    return RoutingFigures(
         stages=MappingProxyType(stages),
         fix_rounds=_whole_number(values.get(LaneTrailerKey.FIX_ROUNDS)),
         blocking=_whole_number(values.get(LaneTrailerKey.BLOCKING)),

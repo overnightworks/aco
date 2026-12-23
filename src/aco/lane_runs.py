@@ -16,7 +16,7 @@ from typing import cast
 
 from . import items, lane_record, lane_record_file, protocol, state_runs
 from .body import Storage
-from .routing_line import NO_STAGE, RoutingStage, stage_choice_fits
+from .routing_stage import NO_STAGE, RoutingStage, stage_choice_fits
 
 RUNS_FILE_VERSION = 1
 RUN_ID_PATTERN = protocol.CLAIM_ID_PATTERN

@@ -60,7 +60,7 @@ from aco.board.board import Boards
 from aco.board.cli import discovered_boards
 from aco.board.server import start_board
 from aco.lane_record import LaneOutcome, LaneRecord
-from aco.routing_line import RoutingLine
+from aco.routing_stage import RoutingFigures
 
 _DATE_KEYS = (
     expectation_grammar.ASKED_ON,
@@ -127,11 +127,11 @@ def _stored_item(arranged: Mapping[str, object]) -> StoredItem:
     )
 
 
-def _routing_of(entry: Mapping[str, object]) -> RoutingLine | None:
+def _routing_of(entry: Mapping[str, object]) -> RoutingFigures | None:
     rounds = entry.get("fix_rounds")
     if rounds is None:
         return None
-    return RoutingLine(stages={}, fix_rounds=int(str(rounds)), blocking=None, experiment=None)
+    return RoutingFigures(stages={}, fix_rounds=int(str(rounds)), blocking=None, experiment=None)
 
 
 def _released_items(arranged: object) -> list[ReleasedItem]:
