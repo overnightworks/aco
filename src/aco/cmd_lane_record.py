@@ -419,6 +419,7 @@ def _add(parsed: argparse.Namespace, context: RunContext) -> int:
         and _descends(opened.context.toplevel, parsed.end_tip, later_start),
     )
     if merged.changed:
+        lane_runs.require_verdicts_of_ran_stages(record, parsed.ran)
         lane_runs.require_misses_within_blocking(merged.runs)
         opened.write(merged.runs, run=parsed.run)
     stored = merged.runs.added_count()

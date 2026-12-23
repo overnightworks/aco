@@ -16,7 +16,7 @@ from typing import cast
 
 from . import items, lane_record, lane_record_file, protocol, state_runs
 from .body import Storage
-from .routing_stage import NO_STAGE, RoutingStage, stage_choice_fits
+from .routing_stage import NO_STAGE, RoutingStage
 
 RUNS_FILE_VERSION = 1
 RUN_ID_PATTERN = protocol.CLAIM_ID_PATTERN
@@ -313,10 +313,10 @@ def is_complete(runs: RunsFile) -> bool:
 def _stage_figure(sequence: Sequence[RunAdded | None], stage: RoutingStage) -> str | None:
     """The stage's choice from the element that decides it: the first run that ran `build`, the
     last that ran any other stage. A lost run decides too, and its choice is unknown; where no run
-    ran the stage, the choice is `none` if the stage may be, else unknown."""
+    ran the stage, the choice is `none`."""
     ran = [element for element in sequence if element is None or stage in element.ran]
     if not ran:
-        return NO_STAGE if stage_choice_fits(stage, NO_STAGE) else None
+        return NO_STAGE
     decisive = ran[0] if stage is RoutingStage.BUILD else ran[-1]
     return None if decisive is None else decisive.record.stages[stage]
 
@@ -510,6 +510,17 @@ def require_ran_stages_run(
     for stage in ran:
         if record.stages[stage] == NO_STAGE:
             raise RunsRefusedError(f"the record's stage {stage} is none, which --ran contradicts")
+
+
+def require_verdicts_of_ran_stages(
+    record: lane_record_file.LaneRecordFile, ran: Sequence[RoutingStage]
+) -> None:
+    """Refuse a verdict in the record of a stage `--ran` leaves out."""
+    for judged in record.verdicts:
+        if judged.stage not in ran:
+            raise RunsRefusedError(
+                f"the record holds a {judged.stage} verdict, but --ran leaves {judged.stage} out"
+            )
 
 
 def _holder_sentence(

@@ -8,7 +8,7 @@ import json
 import pytest
 from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import run_cli, set_agent_identity_env
-from lane_record_fixtures import marked
+from lane_record_fixtures import four, marked
 from lane_record_runs_world import (
     END_TIP,
     FIRST_RUN,
@@ -25,6 +25,7 @@ from lane_record_runs_world import (
 )
 
 from aco import agent_identity, lane_runs, protocol, store
+from aco.lane_record import VerdictStage
 from aco.routing_stage import RoutingStage
 
 pytestmark = pytest.mark.integration
@@ -624,16 +625,28 @@ def stated_counts(blocking_ci: int, misses_ci: int) -> dict[str, object]:
 
 
 @pytest.mark.parametrize(
-    ("first", "second", "refused"),
+    ("first", "second", "second_ran", "refused"),
     [
         pytest.param(
-            stated_counts(1, 0), stated_counts(0, 2), True, id="the-sum-of-misses-exceeds-blocking"
+            stated_counts(1, 0),
+            stated_counts(0, 2),
+            STAGES_RAN,
+            True,
+            id="the-sum-of-misses-exceeds-blocking",
         ),
         pytest.param(
             stated_counts(1, 0),
             stated_counts(0, 1),
+            STAGES_RAN,
             False,
             id="a-miss-whose-blocking-an-earlier-run-stored",
+        ),
+        pytest.param(
+            {"blocking": four(1, 0, 0, 0), "misses": four(0, 0, 0, 0)},
+            {"blocking": four(0, 0, 0, 0), "misses": four(1, 0, 0, 0), "verdicts": []},
+            (RoutingStage.BUILD,),
+            False,
+            id="a-miss-of-a-stage-this-run-did-not-run",
         ),
     ],
 )
@@ -642,6 +655,7 @@ def test_an_add_judges_misses_against_blocking_over_the_stored_runs_and_the_new_
     capsys: pytest.CaptureFixture[str],
     first: dict[str, object],
     second: dict[str, object],
+    second_ran: tuple[RoutingStage, ...],
     refused: bool,
 ) -> None:
     """Spec: LANREC-49, LANREC-81. Example: E-LANREC-11."""
@@ -663,6 +677,7 @@ def test_an_add_judges_misses_against_blocking_over_the_stored_runs_and_the_new_
         SECOND_RUN,
         file=lane_record_runs_world.record_file(**second),
         end_tip=OTHER_TIP,
+        stages=second_ran,
     )
 
     result = lane_record_runs_world.run(capsys, *arguments)
@@ -693,3 +708,45 @@ def test_an_add_judges_no_misses_once_a_run_is_lost(
     result = lane_record_runs_world.run(capsys, *arguments)
 
     assert (result.status, result.stderr) == (0, "")
+
+
+@pytest.mark.parametrize(
+    ("judged", "changes", "flags"),
+    [
+        pytest.param(VerdictStage.REVIEW, {}, (), id="a-review-verdict"),
+        pytest.param(VerdictStage.GATE, {}, ("--json",), id="a-gate-verdict"),
+        pytest.param(
+            VerdictStage.REVIEW,
+            stated_counts(0, 2),
+            (),
+            id="a-review-verdict-beside-misses-above-blocking",
+        ),
+    ],
+)
+def test_an_add_whose_file_judges_a_stage_ran_leaves_out_refuses_and_stores_nothing(
+    lane_record_runs_world: World,
+    capsys: pytest.CaptureFixture[str],
+    judged: VerdictStage,
+    changes: dict[str, object],
+    flags: tuple[str, ...],
+) -> None:
+    """Spec: LANREC-89, LANREC-121."""
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
+    verdict = {"stage": judged, "verdict": "approve", "sha": "1" * 40}
+    file = lane_record_runs_world.record_file(verdicts=[verdict], **changes)
+    tip = lane_record_runs_world.state_tip()
+
+    refused = lane_record_runs_world.run(
+        capsys,
+        *add_arguments(
+            lane_record_runs_world, file=file, stages=(RoutingStage.BUILD,), flags=flags
+        ),
+    )
+
+    assert refused.status == 2
+    assert refused.stderr.splitlines()[0] == (
+        f"ERROR: the record holds a {judged} verdict, but --ran leaves {judged} out"
+    )
+    assert lane_record_runs_world.state_tip() == tip
+    if flags:
+        assert_json_refusal_object(refused.stderr, refused.stdout, reason="precondition_failed")

@@ -647,7 +647,8 @@ def test_a_release_is_dated_by_the_clock_the_record_reads(
     end_tip = real_git(github_clone, "rev-parse", "HEAD").stdout.strip()
     lane = ["--branch", LANE_BRANCH, "--run", "run-1"]
     run_cli(["--repo", REPOSITORY, "lane-record", "begin", *lane], capsys).expect_success()
-    add = ["lane-record", "add", str(record), *lane, "--end-tip", end_tip, "--ran", "build"]
+    ran = ("--ran", "build", "review")
+    add = ["lane-record", "add", str(record), *lane, "--end-tip", end_tip, *ran]
     run_cli(["--repo", REPOSITORY, *add], capsys).expect_success()
     release = ["--repo", REPOSITORY, "release", "--abandoned", "stopped"]
     day = FROZEN_CLI_NOW.date().isoformat()

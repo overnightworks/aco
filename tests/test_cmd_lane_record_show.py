@@ -308,7 +308,7 @@ def test_two_chained_runs_show_the_first_build_the_last_review_summed_counts_and
     steps = (
         Step(
             FIRST_RUN,
-            ran=(RoutingStage.BUILD,),
+            ran=(RoutingStage.BUILD, RoutingStage.REVIEW),
             changes={
                 "stages": marked("one"),
                 "fix_rounds": four(1, 0, 0, 0),

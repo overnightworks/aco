@@ -23,6 +23,7 @@ pytestmark = pytest.mark.integration
 
 
 OUTCOME = "lane_outcome: abandoned"
+ABANDONED = protocol.AbandonedRelease(ROUTING)
 REVIEWED = "a" * 40
 BOTH_REFUSED = "{label} has stored runs, so aco computes its record from them; drop --record"
 
@@ -57,9 +58,11 @@ def release(
     *,
     record: lane_record_file.LaneRecordFile | None = None,
     lane: bool = False,
+    outcome: protocol.ReleaseOutcome = ABANDONED,
 ) -> tuple[tuple[str, ...], protocol.ObjectId | None]:
-    """The trailers and the expected runs blob of an abandoned release, with a `Routing:` line in
-    its reason, of a claim whose runs file in the observation is `stored`."""
+    """The trailers and the expected runs blob of a release, abandoned with a `Routing:` line in
+    its reason unless `outcome` says otherwise, of a claim whose runs file in the observation is
+    `stored`."""
     claim = standing_active_claim(lane=lane)
     written = release_written_of(
         toplevel=repository,
@@ -67,7 +70,7 @@ def release(
         tip=None,
         now=FROZEN_CLI_NOW,
         claim=claim,
-        outcome=protocol.AbandonedRelease(ROUTING),
+        outcome=outcome,
         record_file=record,
         stored_runs={} if stored is None else {claim.claim_id: stored},
     )
@@ -113,6 +116,31 @@ def test_a_release_writes_build_none_where_no_run_ran_build_and_nothing_where_a_
 
     build_trailers = tuple(line for line in trailers if line.startswith("lane_build:"))
     assert build_trailers == expected_build_trailers
+
+
+@pytest.mark.parametrize(
+    ("outcome", "expected_land_trailers"),
+    [
+        pytest.param(ABANDONED, (), id="an-abandon-writes-no-landing-model"),
+        pytest.param(
+            protocol.MergedRelease(12),
+            ("lane_land: land-y/low",),
+            id="a-landing-writes-the-model",
+        ),
+    ],
+)
+def test_the_landing_model_of_complete_runs_is_written_only_where_the_lane_landed(
+    repository: Path,
+    outcome: protocol.ReleaseOutcome,
+    expected_land_trailers: tuple[str, ...],
+) -> None:
+    """Spec: LANREC-80, LANREC-120."""
+    stored = runs_blob(repository, two_chained_runs())
+
+    trailers, _expected_runs = release(repository, stored, outcome=outcome)
+
+    land_trailers = tuple(line for line in trailers if line.startswith("lane_land:"))
+    assert land_trailers == expected_land_trailers
 
 
 def test_the_per_stage_sums_clamp_at_999_before_the_total_which_does_not(
