@@ -194,7 +194,7 @@ def test_the_read_lists_each_repository_in_discovery_order_and_names_the_failed_
     assert repositories_read[1] == {"repository": "b/broken", "unavailable": "listing failed"}
     assert repositories_read[2] == {"repository": "c/unreadable", "unavailable": "no access"}
     assert answer["unreadable"] == [
-        {"directory": str(tmp_path / "locked"), "reason": "Permission denied"}
+        {"directory": str(tmp_path / "locked"), "reason": "Permission denied", "repository": None}
     ]
 
 

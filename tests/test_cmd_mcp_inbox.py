@@ -8,10 +8,13 @@ from typing import Any
 import board_forge
 import pytest
 from aco_board_fixtures import board_checkout
-from board_fixtures import OPERATOR_WAIT, complete_contract
-from discovery_fixtures import repository_with_card, unreadable_checkout
-from mcp_lines import call_line, run_mcp
+from board_fixtures import OPERATOR_WAIT, complete_contract, write_repository_config
+from cli_fixtures import real_git
+from discovery_fixtures import Fleet, repository_with_card, unreadable_checkout
+from github_fixtures import FakeForge
+from mcp_lines import call_line, run_mcp, serve_mcp
 from option_cards import open_option_entry
+from store_fixtures import push_item_tree, state_ref_body
 
 pytestmark = [
     pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
@@ -191,3 +194,130 @@ def test_a_repository_the_scan_did_not_find_or_could_not_read_is_a_tool_error_th
     assert [
         len(board_forge.BoardForge(directory).request_log()) for directory in two_repositories
     ] == reads_before
+
+
+_DAMAGED_CARD = board_forge.item_body(open_option_entry()).replace(
+    "```aco\n", "```aco\nbogus = 1\n"
+)
+_UNREAD_DAMAGED = "body malformed: bogus: unknown top-level key bogus"
+_UNREAD_NO_BLOCK = "body malformed: aco: no aco block"
+
+
+def _unread(number: int, title: str, reason: str) -> dict[str, object]:
+    return {"number": number, "title": title, "reason": reason}
+
+
+def test_an_item_whose_card_stands_in_a_damaged_block_is_named_beside_its_readable_neighbour(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-171, MCP-172. Example: E-MCP-33."""
+    for name in ("a", "b"):
+        checkout = repository_with_card(root / name, 7, "Read")
+        checkout.put_item(9, _DAMAGED_CARD, title="Broken")
+    unreadable_checkout(root / "c", "https://github.com/board-forge/c")
+    monkeypatch.chdir(root / "a")
+
+    result = _read(monkeypatch)
+
+    own, other = result["structuredContent"]["repositories"]
+    assert _numbers(own) == [7]
+    assert own["unread_items"] == [_unread(9, "Broken", _UNREAD_DAMAGED)]
+    assert other["count"] == {"lines": 1, "steps": 0}
+    assert other["unread_items"] == [_unread(9, "Broken", _UNREAD_DAMAGED)]
+    [lost] = result["structuredContent"]["unreadable"]
+    assert lost["repository"] == "board-forge/c"
+
+
+@pytest.mark.parametrize(
+    ("item_body", "labels", "member", "unread"),
+    [
+        pytest.param("Prose.", ["idea"], True, [], id="an-idea-without-a-block-holds-no-card"),
+        pytest.param(
+            "Prose.",
+            [],
+            True,
+            [_unread(3, "Odd", _UNREAD_NO_BLOCK)],
+            id="an-unlabelled-item-without-a-block-is-named",
+        ),
+        pytest.param(
+            _DAMAGED_CARD,
+            ["idea"],
+            True,
+            [_unread(3, "Odd", _UNREAD_DAMAGED)],
+            id="an-idea-with-a-damaged-block-is-named",
+        ),
+        pytest.param(_DAMAGED_CARD, [], False, [], id="a-non-members-item-is-not-named"),
+        pytest.param(
+            complete_contract("Work."), [], True, [], id="a-readable-item-leaves-the-list-empty"
+        ),
+    ],
+)
+def test_unread_items_names_the_open_member_items_whose_body_does_not_read(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    item_body: str,
+    labels: list[str],
+    member: bool,
+    unread: list[dict[str, object]],
+) -> None:
+    """Spec: MCP-171, MCP-173"""
+    checkout = board_checkout(root / "a")
+    checkout.put_item(3, item_body, title="Odd", labels=labels, author_is_member=member)
+
+    result = _read(monkeypatch)
+
+    [entry] = result["structuredContent"]["repositories"]
+    assert entry["unread_items"] == unread
+
+
+def test_the_repository_s_configured_idea_label_marks_the_ideas(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-173"""
+    checkout = board_checkout(root / "a")
+    write_repository_config(checkout.directory, 'idea_label = "seed"\n')
+    checkout.put_item(8, "Prose.", title="Default", labels=["idea"])
+    checkout.put_item(5, "Prose.", title="Seed", labels=["Seed"])
+    checkout.put_item(2, "Prose.", title="Plain")
+
+    result = _read(monkeypatch)
+
+    [entry] = result["structuredContent"]["repositories"]
+    assert entry["unread_items"] == [
+        _unread(2, "Plain", _UNREAD_NO_BLOCK),
+        _unread(8, "Default", _UNREAD_NO_BLOCK),
+    ]
+
+
+def test_an_item_the_state_ref_store_set_aside_is_named(
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec: MCP-171"""
+    checkout = fleet.add("a", FakeForge(), 'storage = "state-ref"\ncanonical_remote = "origin"\n')
+    push_item_tree(
+        fleet.bare_parent / "a.git",
+        checkout,
+        {"aco-000001.md": b"Prose.", "aco-000002.md": state_ref_body("Fine.").encode()},
+    )
+
+    [result] = serve_mcp(monkeypatch, call_line(1), run_context=None)
+
+    [entry] = result["structuredContent"]["repositories"]
+    assert entry["unread_items"] == [_unread(1, "aco-000001", _UNREAD_NO_BLOCK)]
+
+
+@pytest.mark.parametrize("tool", ["read_inbox", "read_startable"])
+def test_an_unreadable_checkout_names_its_repository_or_null_where_origin_cannot_be_read(
+    root: Path, monkeypatch: pytest.MonkeyPatch, tool: str
+) -> None:
+    """Spec: MCP-174"""
+    repository_with_card(root / "a", 7, "A")
+    unreadable_checkout(root / "b", "https://github.com/board-forge/b")
+    lost = unreadable_checkout(root / "c", "https://github.com/board-forge/c")
+    real_git(lost, "remote", "remove", "origin")
+
+    _, [answer] = run_mcp(monkeypatch, call_line(1, tool))
+
+    assert [
+        entry["repository"] for entry in answer["result"]["structuredContent"]["unreadable"]
+    ] == ["board-forge/b", None]
