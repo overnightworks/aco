@@ -76,7 +76,7 @@ class DigestWorld:
         run: str,
         *,
         verdicts: list[dict[str, str]] | None = None,
-        with_gate: bool = False,
+        also_ran: tuple[RoutingStage, ...] = (),
         added: bool = True,
     ) -> None:
         began = self.world.run(capsys, *begin_arguments(self.world, run))
@@ -84,14 +84,13 @@ class DigestWorld:
         if not added:
             return
         changes: dict[str, object] = {} if verdicts is None else {"verdicts": verdicts}
-        stages = BUILD_AND_REVIEW
-        if with_gate:
-            stages = (*stages, RoutingStage.GATE)
+        if RoutingStage.GATE in also_ran:
             changes["stages"] = {
                 **cast(dict[str, str], lane_record_object()["stages"]),
                 "gate": "opus-5.5/high",
             }
         file = write_lane_record_file(self.world.scratch, lane_record_object(**changes))
+        stages = (*BUILD_AND_REVIEW, *also_ran)
         stored = self.world.run(
             capsys, *add_arguments(self.world, run, file=file, end_tip=self.head, stages=stages)
         )
@@ -272,23 +271,36 @@ def test_a_run_begun_and_not_added_reads_incomplete_with_no_record(
     assert "  runs: 1 stored, incomplete, newest has no record" in lines
 
 
-def test_each_stage_names_its_last_verdict_review_before_gate(
+def test_each_stage_names_its_last_verdict_review_then_gate_then_test(
     digest_world: DigestWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: NEXT-95."""
     first = digest_world.head
-    digest_world.store_run(capsys, FIRST_RUN, verdicts=[verdict("review", "revise", first)])
+    digest_world.store_run(
+        capsys,
+        FIRST_RUN,
+        verdicts=[verdict("review", "revise", first), verdict("test", "approve", first)],
+        also_ran=(RoutingStage.TEST,),
+    )
     second = digest_world.head
     digest_world.store_run(
         capsys,
         SECOND_RUN,
-        verdicts=[verdict("gate", "approve", second), verdict("review", "approve", second)],
-        with_gate=True,
+        verdicts=[
+            verdict("test", "revise", second),
+            verdict("gate", "approve", second),
+            verdict("review", "approve", second),
+        ],
+        also_ran=(RoutingStage.TEST, RoutingStage.GATE),
     )
 
     lines = digest_lines(digest_world.digest(capsys).stdout)
 
-    assert f"  verdicts: review approve at {sha7(second)}, gate approve at {sha7(second)}" in lines
+    named = (
+        f"review approve at {sha7(second)}, gate approve at {sha7(second)}, "
+        f"test revise at {sha7(second)}"
+    )
+    assert f"  verdicts: {named}" in lines
 
 
 @pytest.mark.parametrize("flags", [(), ("--json",)], ids=["text", "json"])

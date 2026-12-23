@@ -8,7 +8,7 @@ import json
 import pytest
 from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import run_cli, set_agent_identity_env
-from lane_record_fixtures import four, marked
+from lane_record_fixtures import four, marked, stated_verdict
 from lane_record_runs_world import (
     END_TIP,
     FIRST_RUN,
@@ -739,6 +739,7 @@ def test_an_add_judges_no_misses_once_a_run_is_lost(
     [
         pytest.param(VerdictStage.REVIEW, {}, (), id="a-review-verdict"),
         pytest.param(VerdictStage.GATE, {}, ("--json",), id="a-gate-verdict"),
+        pytest.param(VerdictStage.TEST, {}, (), id="a-test-verdict"),
         pytest.param(
             VerdictStage.REVIEW,
             stated_counts(0, 2),
@@ -774,3 +775,24 @@ def test_an_add_whose_file_judges_a_stage_ran_leaves_out_refuses_and_stores_noth
     assert lane_record_runs_world.state_tip() == tip
     if flags:
         assert_json_refusal_object(refused.stderr, refused.stdout, reason="precondition_failed")
+
+
+@pytest.mark.parametrize("outcome", ["approve", "revise"])
+def test_a_test_verdict_of_a_run_that_ran_test_is_stored_and_shown(
+    lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], outcome: str
+) -> None:
+    """Spec: LANREC-36, LANREC-83."""
+    lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
+    judged = stated_verdict(outcome, "1" * 40, stage="test")
+    file = lane_record_runs_world.record_file(verdicts=[judged])
+    stages = (RoutingStage.BUILD, RoutingStage.TEST)
+
+    added = lane_record_runs_world.run(
+        capsys, *add_arguments(lane_record_runs_world, file=file, stages=stages)
+    )
+    shown = lane_record_runs_world.run(
+        capsys, "lane-record", "show", *lane_record_runs_world.claim_target, "--json"
+    )
+
+    assert (added.status, added.stderr, shown.status) == (0, "", 0)
+    assert json.loads(shown.stdout)["lane"]["verdicts"] == [judged]

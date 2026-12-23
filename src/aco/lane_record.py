@@ -76,6 +76,7 @@ class FindingStage(StrEnum):
 class VerdictStage(StrEnum):
     REVIEW = "review"
     GATE = "gate"
+    TEST = "test"
 
 
 class Verdict(StrEnum):
@@ -604,20 +605,24 @@ def require_landable_risk(risk: RiskClass | None) -> None:
 
 
 def require_landable_verdicts(verdicts: tuple[JudgedVerdict, ...], reviewed: str) -> None:
-    """Refuse a landing whose last verdict, in run order, judged another commit than `reviewed`
-    or is not an approval, or that has no verdict at all: the verdicts of a record file and of
-    stored runs are judged alike."""
-    if not verdicts:
+    """Refuse a landing whose last review or gate verdict, in run order, judged another commit
+    than `reviewed` or is not an approval, or that has neither: the verdicts of a record file and
+    of stored runs are judged alike. A verdict of another stage neither lands nor refuses."""
+    judging = tuple(
+        judged for judged in verdicts if judged.stage in (VerdictStage.REVIEW, VerdictStage.GATE)
+    )
+    if not judging:
         raise protocol.ClaimUnavailableError(
             "the lane record states no review or gate verdict, so it judged no head to land"
         )
-    last = verdicts[-1]
+    last = judging[-1]
     if last.sha != reviewed:
         raise protocol.ClaimUnavailableError(
-            f"the lane record's last verdict judged {last.sha}, not the reviewed {reviewed}"
+            f"the lane record's last review or gate verdict judged {last.sha}, "
+            f"not the reviewed {reviewed}"
         )
     if last.verdict is not Verdict.APPROVE:
         raise protocol.ClaimUnavailableError(
-            f"the lane record's last verdict is {last.verdict} at {last.stage}, "
-            f"not {Verdict.APPROVE}"
+            f"the lane record's last review or gate verdict is {last.verdict} "
+            f"at {last.stage}, not {Verdict.APPROVE}"
         )

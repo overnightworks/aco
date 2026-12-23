@@ -1,7 +1,7 @@
 """The lane record of a release run against an in-memory store."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -170,9 +170,77 @@ LANE_RECORD_TRAILERS = (
 )
 
 
+def stated_verdict(outcome: str, sha: str = "{head}", stage: str = "review") -> dict[str, str]:
+    """One entry of a record's `verdicts`; `{head}` stands for the reviewed head until
+    `verdicts_on` names it."""
+    return {"stage": stage, "verdict": outcome, "sha": sha}
+
+
+def verdicts_on(head: str, stated: Sequence[Mapping[str, str]]) -> list[dict[str, str]]:
+    """The `stated` verdicts of a lane whose reviewed head is `head`."""
+    return [{**entry, "sha": entry["sha"].format(head=head)} for entry in stated]
+
+
+OTHER_SHA = "d" * 40
+NO_VERDICT = "the lane record states no review or gate verdict, so it judged no head to land"
+_APPROVED = stated_verdict("approve")
+_TEST_PASSED = stated_verdict("approve", stage="test")
+
+# The verdict lists a landing takes, a record file's and stored runs' alike.
+VERDICTS_THAT_LAND = {
+    "an-approval": [_APPROVED],
+    "a-passed-test-after-the-approval": [_APPROVED, _TEST_PASSED],
+    "a-failed-test-after-the-approval": [_APPROVED, stated_verdict("revise", stage="test")],
+    "a-test-of-another-commit-after-the-approval": [
+        _APPROVED,
+        stated_verdict("approve", OTHER_SHA, "test"),
+    ],
+    "a-gate-approval-after-the-test": [
+        _APPROVED,
+        _TEST_PASSED,
+        stated_verdict("approve", stage="gate"),
+    ],
+}
+
+# The verdict lists a landing refuses, each with its sentence.
+VERDICTS_THAT_REFUSE = {
+    "a-review-revision": (
+        [stated_verdict("approve", OTHER_SHA), stated_verdict("revise")],
+        "the lane record's last review or gate verdict is revise at review, not approve",
+    ),
+    "a-gate-revision": (
+        [_APPROVED, stated_verdict("revise", stage="gate")],
+        "the lane record's last review or gate verdict is revise at gate, not approve",
+    ),
+    "an-approval-of-another-commit": (
+        [stated_verdict("approve", OTHER_SHA)],
+        f"the lane record's last review or gate verdict judged {OTHER_SHA}, "
+        "not the reviewed {head}",
+    ),
+    "a-passed-test-alone": ([_TEST_PASSED], NO_VERDICT),
+    "a-passed-test-after-an-approval-of-another-commit": (
+        [stated_verdict("approve", OTHER_SHA), _TEST_PASSED],
+        f"the lane record's last review or gate verdict judged {OTHER_SHA}, "
+        "not the reviewed {head}",
+    ),
+    "a-passed-test-after-a-review-revision": (
+        [stated_verdict("revise"), _TEST_PASSED],
+        "the lane record's last review or gate verdict is revise at review, not approve",
+    ),
+    "a-passed-test-after-a-gate-revision": (
+        [stated_verdict("revise", stage="gate"), _TEST_PASSED],
+        "the lane record's last review or gate verdict is revise at gate, not approve",
+    ),
+    "a-gate-revision-after-a-passed-test": (
+        [_APPROVED, _TEST_PASSED, stated_verdict("revise", stage="gate")],
+        "the lane record's last review or gate verdict is revise at gate, not approve",
+    ),
+}
+
+
 def approving_record_file(directory: Path, head: str) -> Path:
     """A valid lane record file in `directory` whose last verdict approves `head`."""
-    approval = [{"stage": "review", "verdict": "approve", "sha": head}]
+    approval = [stated_verdict("approve", head)]
     return write_lane_record_file(directory, lane_record_object(verdicts=approval))
 
 

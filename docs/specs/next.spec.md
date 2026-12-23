@@ -272,7 +272,7 @@ Decided by the head.
 - NEXT-92: The block's first indented line is `worktree <path> at <sha7>`, the worktree git lists on the claim's branch and its HEAD, or `worktree: none` when no worktree is on that branch.
 - NEXT-93: Under `github` the next is `pull request #<n>`, the open pull request whose head branch is the claim's, or `pull request: none`; under `state-ref` no such line stands.
 - NEXT-94: Then `runs: <k> stored, complete|incomplete, newest ended at <sha7> after <stage>...` per LANREC-71..80; a newest run not added reads `newest has no record`, no runs `runs: none stored`.
-- NEXT-95: `, risk <class>` ends that line when LANREC-80 knows it; then `verdicts: <stage> <verdict> at <sha7>, ...` holds each stage's last verdict in LANREC-83's list, review before gate, when any.
+- NEXT-95: `, risk <class>` ends that line when LANREC-80 knows it; then `verdicts: <stage> <verdict> at <sha7>, ...` holds each stage's last verdict in LANREC-83's list, review, gate, then test, when any.
 - NEXT-96: After the blocks, each worktree git lists on a branch no live claim names, the main checkout aside, prints `unclaimed worktree <path> on <branch>`, or `unclaimed worktree <path> detached`.
 - NEXT-97: Under `github`, a failed check at the trunk's tip prints `trunk: red at <sha7>: <check> (<conclusion>)` as LANDCMD-54 and LANDCMD-58 judge it; else no line.
 - NEXT-98: A failed read of those checks prints `trunk: unreadable at <sha7>: <error>` (LANDCMD-55); under `state-ref`, `--digest` reads no checks and prints no `trunk:` line.

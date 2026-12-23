@@ -10,7 +10,7 @@ computes from them (LANREC-52..LANREC-103), and what a figure that cannot be com
 `docs/specs/storage-pin.spec.md` the `production_paths` key (PIN-54..PIN-56), and
 `docs/specs/ref-store-cas.spec.md` the trailers every transition carries (CAS-06). `<file>` is
 a lane record file, `<defect>` the first thing wrong with it, `<full>` the 40-digit sha its
-last verdict judged and `<reviewed>` the `--head` value of `aco land`.
+last review or gate verdict judged and `<reviewed>` the `--head` value of `aco land`.
 
 ## Behavior table
 
@@ -25,13 +25,13 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | item size class | LANREC-28 | — |
 | the routing fields | LANREC-11, LANREC-12, LANREC-17, LANREC-20, LANREC-119 | LANREC-11, LANREC-12, LANREC-17, LANREC-20, LANREC-119 |
 | `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 |
-| `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99, LANREC-107, LANREC-108 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50, LANREC-107, LANREC-108 |
+| `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99, LANREC-107, LANREC-108, LANREC-122 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50, LANREC-107, LANREC-108 |
 | `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 |
 | `aco lane-record add <claim> <file> --run <run>` | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115..LANREC-118, LANREC-121 | LANREC-31, LANREC-49, LANREC-55..LANREC-60, LANREC-62, LANREC-63, LANREC-66, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-107, LANREC-115..LANREC-118, LANREC-121 |
 | `aco lane-record show <claim>` | LANREC-71..LANREC-89, LANREC-106, LANREC-110 | LANREC-71..LANREC-89, LANREC-106, LANREC-110 |
 | stored runs and a handover, a rescope, a release or a landing | LANREC-61, LANREC-67 | LANREC-61, LANREC-67 |
 | a release of a claim with stored runs | LANREC-90..LANREC-96, LANREC-108, LANREC-109 | LANREC-90..LANREC-96, LANREC-108, LANREC-109, LANREC-120 |
-| a landing of a claim with stored runs | LANREC-97..LANREC-99, LANREC-103 | — |
+| a landing of a claim with stored runs | LANREC-97..LANREC-99, LANREC-103, LANREC-122 | — |
 | a landing of a claim with neither stored runs nor `--record` | LANREC-100..LANREC-102 | — |
 | a figure read back from a release commit | LANREC-51, LANREC-111, LANREC-114 | LANREC-51, LANREC-111, LANREC-114 |
 | a figure that cannot be computed | LANREC-21 | LANREC-21 |
@@ -94,16 +94,17 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-105: `none` for `build` means no agent built the lane, as for `fix`: a pull request a bot or a person outside the fleet built is adopted with `"build": "none"` and writes `lane_build: none`.
 - LANREC-35: `fix_rounds` and `blocking` each hold a whole number from `0` to `999` for each finding stage `review`, `gate`, `ci` and `test`; a finding a stand-in raised counts under `gate`.
 - LANREC-47 (retired).
-- LANREC-36: `verdicts` lists each review and gate verdict, oldest first, as `stage` (`review` or `gate`), `verdict` (`approve` or `revise`) and the full commit `sha` it judged; the list may be empty.
+- LANREC-36: `verdicts` lists each review, gate and test verdict, oldest first, as `stage` (`review`, `gate`, `test`), `verdict` (`approve` or `revise`) and the full commit `sha` judged; the list may be empty.
 - LANREC-37: `experiment`, optional, is a tag as LANREC-20 reads one; `risk`, optional, is the lane's risk class, `material` or `normal`, else refused `risk must be material or normal`; no value holds whitespace.
 - LANREC-48: `misses`, optional, holds a whole number from `0` to `999` for each finding stage: how many of its blocking findings the head contract's Misses rule counts, its exclusions applied by the writer.
-- LANREC-38: `aco land <n> --head <reviewed> --record <file>` refuses `the lane record's last verdict judged <full>, not the reviewed <reviewed>`, exit `2`, unless `<full>` equals `<reviewed>`.
-- LANREC-39: A record that states no verdict refuses `the lane record states no review or gate verdict, so it judged no head to land`, exit `2`.
+- LANREC-38: `aco land <n> --head <reviewed> --record <file>` refuses `the lane record's last review or gate verdict judged <full>, not the reviewed <reviewed>`, exit `2`, when the two differ.
+- LANREC-39: A record that states no review or gate verdict refuses `the lane record states no review or gate verdict, so it judged no head to land`, exit `2`.
 - LANREC-40: LANREC-31 at parse; LANREC-38, 39, 44, 99 after board.toml; LANREC-97, 98, 99 after LANDCMD-50; LANREC-100 after LANDCMD-10; all before any merge or write, a rerun too but LANREC-100 (E-LANREC-04).
 - LANREC-41: Without stored runs, `aco release --abandoned <reason> --record <file>` writes the file's record; `--merged` refuses `--record applies to --abandoned only`, exit `2`; neither, REL-01 (E-LANREC-05).
 - LANREC-42: With `--record` and without stored runs, LANREC-11 and LANREC-12 hold the file's figures, `lane_fix_rounds` and `lane_blocking` summed over the finding stages.
 - LANREC-43: A file also writes `lane_risk`, then `lane_fix_rounds_<stage>` and `lane_blocking_<stage>` for `review`, `gate`, `ci` and `test`, each a whole number; an omitted `risk` has no line.
-- LANREC-44: `aco land` also refuses a last verdict of `revise`: `the lane record's last verdict is revise at <stage>, not approve`, exit `2`; `release --abandoned` takes any last verdict (E-LANREC-08).
+- LANREC-44: `aco land` also refuses `the lane record's last review or gate verdict is revise at <stage>, not approve`, exit `2`; `release --abandoned` takes any verdict (E-LANREC-08).
+- LANREC-122: A `test` verdict neither lands nor refuses a landing: LANREC-38, 39, 44 and 97 judge the review and gate verdicts alone, wherever a test's stands.
 - LANREC-45: A refusal line holds 200 characters: a `<file>` that does not fit loses the front of its directory (`…/`) while the file name and `<defect>` stay whole, so only those two can pass 200 (E-LANREC-10).
 - LANREC-46: A file that starts with a UTF-8 byte order mark refuses the defect `begins with a UTF-8 byte order mark; save it without one` (E-LANREC-09).
 - LANREC-50: A file that states `misses` also writes `lane_misses_<stage>` for `review`, `gate`, `ci` and `test` after the `lane_blocking_<stage>` lines; a file without it and a lane without file or runs has none.
@@ -195,7 +196,7 @@ Decided by the head.
 
 Decided by the head.
 
-- LANREC-97: `aco land` judges the verdicts of the stored runs in run order, the last stored one where the newest run has none, as LANREC-38, 39 and 44 judge a file's; an unreadable file refuses as LANREC-62.
+- LANREC-97: `aco land` judges the review and gate verdicts of the stored runs in run order, earlier runs' where the newest has none, as LANREC-38, 39 and 44 judge a file's; an unreadable file: LANREC-62.
 - LANREC-98: With stored runs and `--record <file>` `aco land` refuses as LANREC-91; both refusals come after LANDCMD-50 and before any merge, on every path, and leave a queued pull request queued (E-LANREC-20).
 
 ## What a landing needs
@@ -297,11 +298,11 @@ exit 2
 
 ### E-LANREC-04 — a landing whose record judged another head
 
-Setup: bare-remote, fake `gh`, pull request `#57` open with every check green, its head `<head>`, a file `lane-record.json` whose last verdict judged `<full>`
+Setup: bare-remote, fake `gh`, pull request `#57` open with every check green, its head `<head>`, a file `lane-record.json` whose last review or gate verdict judged `<full>`
 
 ```console
 $ aco land 57 --head <head> --record lane-record.json
-ERROR: the lane record's last verdict judged <full>, not the reviewed <head>
+ERROR: the lane record's last review or gate verdict judged <full>, not the reviewed <head>
 exit 2
 ```
 
@@ -364,11 +365,11 @@ exit 2
 
 ### E-LANREC-08 — a landing whose record ends in a revise verdict
 
-Setup: bare-remote, fake `gh`, pull request `#57` open with every check green, a valid file `lane-record.json` whose last verdict is `revise` at `gate` on `<full>`
+Setup: bare-remote, fake `gh`, pull request `#57` open with every check green, a valid file `lane-record.json` whose last review or gate verdict is `revise` at `gate` on `<full>`
 
 ```console
 $ aco land 57 --head <head> --record lane-record.json
-ERROR: the lane record's last verdict is revise at gate, not approve
+ERROR: the lane record's last review or gate verdict is revise at gate, not approve
 exit 2
 ```
 

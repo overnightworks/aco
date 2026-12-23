@@ -124,7 +124,7 @@ def _newest_phrase(newest: lane_runs.RunEntry) -> str:
 
 
 def _last_verdicts(figures: lane_record.LaneFigures) -> str:
-    """Each stage's last verdict, review before gate."""
+    """Each stage's last verdict, in the order of `VerdictStage`."""
     last = {judged.stage: judged for judged in figures.verdicts}
     return ", ".join(
         f"{stage} {last[stage].verdict} at {last[stage].sha[:7]}"
