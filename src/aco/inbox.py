@@ -314,7 +314,8 @@ def read_context(context: session.RunContext, *, with_progress: bool = False) ->
     )
     if not with_progress:
         return reading
-    return replace(reading, progress=_progress(context, listed, reading.steps))
+    view = _progress(context, listed, reading.steps)
+    return Reading(reading.rows, reading.steps, reading.plans, view, reading.unread)
 
 
 def _progress(

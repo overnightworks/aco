@@ -540,12 +540,14 @@ def test_an_unreadable_trunk_leaves_the_progress_unknown_and_the_items_listed(
     del isolated_global_git_config
     repository = _repository_with_a_container(tmp_path)
     repository.put_item(5, item_body(open_option_entry()))
+    repository.put_item(6, "No block.")
     real_git(repository.directory, "branch", "--move", "renamed")
 
     reading = _progress_read(repository)
 
     assert isinstance(reading.progress, progress.ProgressUnavailable)
     assert [row.number for row in reading.rows] == [5]
+    assert [item.number for item in reading.unread] == [6]
 
 
 def _finished_items(*wall_seconds: int) -> list[ReleasedItem]:
