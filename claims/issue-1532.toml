@@ -1,0 +1,8 @@
+claim_id = "6f71f9ecc6934145ae1ae2dbb418c995"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "1f754061fafd6659320f3645e83bc777c9a2418b"
+branch = "claude/issue-1532-a-landing-reads-its-repository-s-own-ans"
+scope = ["quality/baseline.toml", "src/aco/checkout.py", "src/aco/claim_release.py", "src/aco/cmd_adopt.py", "src/aco/cmd_land.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/github_pull_requests.py", "src/aco/policy.py", "src/aco/session.py", "src/aco/state_board.py", "tests/support/board_forge.py", "tests/support/check_pull_request_fixtures.py", "tests/support/github_fixtures.py", "tests/support/github_pages.py", "tests/support/landing_over_gh.py", "tests/support/merged_release.py", "tests/support/store_fixtures.py", "tests/test_cli.py", "tests/test_cmd_check_reads.py", "tests/test_cmd_land_preflight.py", "tests/test_cmd_land_repository_reads.py", "tests/test_cmd_release_repository_reads.py", "tests/test_github.py", "tests/test_github_calls.py", "tests/test_github_failure_reset.py", "tests/test_github_notice.py", "tests/test_github_pull_requests.py", "tests/test_github_renamed_repository.py", "tests/test_github_responses.py", "tests/test_github_unreachable.py", "tests/test_session.py", "tests/test_state_board.py", "tests/test_state_board_item_reference.py", "tests/test_state_board_labels.py"]
+opened_commit = "2f7930aeb78dbf2aa20a307d4673b1824aa4fbf0"
+whole_reason = "The port member, its fakes and every caller of the default branch change together, or the tree does not type-check."
