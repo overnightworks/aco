@@ -192,9 +192,6 @@ class _MinimalForgeReader:
     def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         return None
 
-    def default_branch(self) -> str:
-        return "main"
-
     def _unsupported(self, *_arguments: object, **_keywords: object) -> NoReturn:
         raise NotImplementedError
 
@@ -6203,7 +6200,6 @@ def _landing_scenario(
         item_files[foreign_entry] = b"anything"
     client = state_board.StateRefBoard(
         repository=forge.RepositoryId("file", ("acme",), "items"),
-        default_branch="main",
         item_files=item_files,
         item_oids=item_oids,
         writer=_RefusingItemWriter(),

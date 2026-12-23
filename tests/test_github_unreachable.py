@@ -29,6 +29,6 @@ def test_gh_failing_to_connect_is_a_transient_forge_error(
     client = github.GitHubForge(github.repository_id("example/agent-coordination"))
 
     with pytest.raises(forge.ForgeTransientError) as excinfo:
-        client.default_branch()
+        client.allowed_merge_methods()
 
     assert str(excinfo.value) == gh_output

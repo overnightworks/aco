@@ -317,13 +317,11 @@ class StateRefBoard(forge.ItemBodyWriter):
         self,
         *,
         repository: forge.RepositoryId,
-        default_branch: str,
         item_files: Mapping[str, bytes],
         item_oids: Mapping[str, ObjectId],
         writer: ItemWriter,
     ) -> None:
         self.repository = repository
-        self._default_branch = default_branch
         self._writer = writer
         self._items: dict[str, _DecodedItem] = {}
         self._malformed: dict[str, _MalformedItem] = {}
@@ -552,9 +550,6 @@ class StateRefBoard(forge.ItemBodyWriter):
             if child.may_be_child_of(item_id, kind)
         )
         return tuple(forge_records.ChildItem(*fields) for fields in (*readable, *unreadable))
-
-    def default_branch(self) -> str:
-        return self._default_branch
 
     def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         """Every open item, plus every unreadable one as a row the board names by its defect:

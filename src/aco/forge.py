@@ -435,6 +435,10 @@ class Landing:
         return self.merge_commit is not None
 
     @property
+    def targets_default_branch(self) -> bool:
+        return self.target_branch == self.default_branch
+
+    @property
     def listing_reading(self) -> ListingReading:
         return ListingReading(self.head_sha, self.changed_files)
 
@@ -595,8 +599,6 @@ class ForgeReader(BoardSource, Protocol):
     def pull_request_changes(self, detail: Landing) -> PullRequestChanges: ...
 
     def parent_issue(self, number: int) -> forge_records.ParentIssue | None: ...
-
-    def default_branch(self) -> str: ...
 
     def file_at_commit(self, path: Path, sha: str) -> str | None:
         """The text of repository-relative `path` at commit `sha`, `None` when that commit

@@ -10,13 +10,18 @@ import pytest
 from board_fixtures import REPOSITORY
 from check_pull_request_fixtures import (
     WORK_ITEM_PULL_REQUEST_ACCEPTED,
+    serve_json,
     serve_work_item_pull_request,
 )
 from cli_fixtures import CliRun, run_cli
 from fake_gh import FakeGh, conditions_of
 from github_fixtures import WORK_ITEM_ISSUE
+from github_pages import api_issue, api_issue_url
+from landing_over_gh import repository_reads
 
 pytestmark = pytest.mark.integration
+
+FOREIGN_REPOSITORY = "example/other-repository"
 
 
 @dataclass(frozen=True)
@@ -71,3 +76,24 @@ def test_every_call_of_a_repeated_check_is_answered_304(two_checks: tuple[Check,
     _first, second = two_checks
 
     assert conditions_of(second.calls) == [True] * len(second.calls)
+
+
+def test_a_check_judges_a_foreign_parent_without_reading_its_repository(
+    gh_server: FakeGh,
+    capsys: pytest.CaptureFixture[str],
+    github_clone: Path,
+    bare_remote: Path,
+    tmp_path: Path,
+) -> None:
+    """The pull request's own answer already names the repository a parent is judged against."""
+    serve_work_item_pull_request(gh_server, github_clone, bare_remote)
+    serve_json(gh_server, f"repos/{REPOSITORY}", {"full_name": REPOSITORY})
+    parent_url = api_issue_url(FOREIGN_REPOSITORY, 79)
+    item_path = f"repos/{REPOSITORY}/issues/{WORK_ITEM_ISSUE}"
+    serve_json(gh_server, item_path, api_issue(parent_issue_url=parent_url))
+    serve_json(gh_server, f"repos/{FOREIGN_REPOSITORY}/issues/79", api_issue())
+
+    result = run_cli(["check", "12"], capsys)
+
+    assert (result.status, result.stdout) == (0, WORK_ITEM_PULL_REQUEST_ACCEPTED)
+    assert repository_reads(tmp_path) == 0

@@ -199,6 +199,12 @@ def test_the_open_list_fails_loud_on_a_row_it_cannot_read(row: object) -> None:
         client.list_open_board_pull_requests()
 
 
+def base_of(**repository: object) -> dict[str, object]:
+    """A pull request's base onto `main` whose repository carries `repository` over a whole one."""
+    whole = {"default_branch": "main", "full_name": REPOSITORY}
+    return {"ref": "main", "repo": whole | repository}
+
+
 def landing_client(answer: object) -> github.GitHubForge:
     return github.GitHubForge(
         github.repository_id(REPOSITORY),
@@ -231,7 +237,7 @@ def landing_client(answer: object) -> github.GitHubForge:
         ),
         pytest.param(api_pull_request(body=None), {"body": ""}, id="no-body"),
         pytest.param(
-            api_pull_request(base={"ref": "release", "repo": {"default_branch": "trunk"}}),
+            api_pull_request(base=base_of(default_branch="trunk") | {"ref": "release"}),
             {"target_branch": "release", "default_branch": "trunk"},
             id="target-and-default-branch-of-the-base-repository",
         ),
@@ -257,11 +263,25 @@ def test_the_landing_maps_a_pull_request_as_rest_carries_it(
         pytest.param(api_pull_request(base={"ref": None}), id="missing-target-branch"),
         pytest.param(api_pull_request(base={"ref": "main"}), id="missing-base-repository"),
         pytest.param(
-            api_pull_request(base={"ref": "main", "repo": {}}), id="missing-default-branch"
+            api_pull_request(base={"ref": "main", "repo": {"full_name": REPOSITORY}}),
+            id="missing-default-branch",
         ),
         pytest.param(
-            api_pull_request(base={"ref": "main", "repo": {"default_branch": "-x"}}),
-            id="unsafe-default-branch",
+            api_pull_request(base=base_of(default_branch="-x")), id="unsafe-default-branch"
+        ),
+        pytest.param(
+            api_pull_request(base=base_of(default_branch="a" * 300)), id="overlong-default-branch"
+        ),
+        pytest.param(
+            api_pull_request(base={"ref": "main", "repo": {"default_branch": "main"}}),
+            id="missing-base-repository-name",
+        ),
+        pytest.param(
+            api_pull_request(base=base_of(full_name=7)), id="base-repository-name-not-text"
+        ),
+        pytest.param(
+            api_pull_request(base=base_of(full_name="agent-coordination")),
+            id="base-repository-name-invalid-shape",
         ),
         pytest.param(api_pull_request(changed_files=None), id="missing-changed-files"),
         pytest.param(api_pull_request(changed_files=True), id="boolean-changed-files"),

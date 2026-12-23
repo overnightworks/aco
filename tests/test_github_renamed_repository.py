@@ -1,7 +1,8 @@
 """The GitHub adapter notices a canonical remote that still names a renamed
-repository: GitHub answers a reference with its canonical name, and the adapter
-asks once what GitHub calls the run's repository only when an answer names
-another. The GitHub CLI is the only fake."""
+repository: GitHub answers a reference with its canonical name, and a pull
+request's answer also names what GitHub calls the run's repository. Before any
+such answer the adapter asks once, only when an answer names another. The
+GitHub CLI is the only fake."""
 
 import json
 from collections.abc import Callable
@@ -44,6 +45,7 @@ class Site:
 
     reply: Callable[[str], str]
     read: Callable[[GitHubForge], object]
+    lookups: int = 1
 
 
 def _child_row_reply(repository: str) -> str:
@@ -52,10 +54,13 @@ def _child_row_reply(repository: str) -> str:
     return json.dumps(filtered_issue_row(title="", parent=api_issue_url(repository, 79)))
 
 
-def _pull_request_reply(repository: str) -> str:
+def _pull_request_reply(repository: str, own_name: str | None = None) -> str:
+    """A pull request whose head is a branch of `repository` and whose base repository GitHub
+    calls `own_name`, `repository` unless the head is a fork's."""
     owner, _, name = repository.partition("/")
     head = api_head(ref="claude/issue-72-land", repo={"name": name, "owner": {"login": owner}})
-    return json.dumps(api_pull_request(title="Land it", head=head, merged_at=None))
+    base = {"ref": "main", "repo": {"default_branch": "main", "full_name": own_name or repository}}
+    return json.dumps(api_pull_request(title="Land it", head=head, base=base, merged_at=None))
 
 
 def _blockers_reply(*blockers: dict[str, object]) -> str:
@@ -79,7 +84,7 @@ SITES = {
         lambda repository: _blockers_reply(relation_node(repository, 7)),
         lambda client: client.board_relations([72]),
     ),
-    "pull-request": Site(_pull_request_reply, lambda client: client.landing(12)),
+    "pull-request": Site(_pull_request_reply, lambda client: client.landing(12), lookups=0),
 }
 
 
@@ -111,7 +116,7 @@ def test_a_reference_to_the_renamed_repository_refuses_naming_cause_and_fix(site
     with pytest.raises(forge.ForgeRepositoryRenamedError) as refusal:
         site.read(client)
 
-    assert (str(refusal.value), gh.lookups) == (RENAMED_SENTENCE, 1)
+    assert (str(refusal.value), gh.lookups) == (RENAMED_SENTENCE, site.lookups)
 
 
 @pytest.mark.parametrize("site", SITES.values(), ids=SITES.keys())
@@ -156,13 +161,24 @@ def test_a_foreign_blocker_is_returned_as_foreign_after_one_agreeing_lookup() ->
     assert (dependencies[0].reference, gh.lookups) == (forge_records.IssueReference(OTHER, 7), 1)
 
 
-def test_a_fork_branch_is_read_as_its_own_repository_after_one_agreeing_lookup() -> None:
-    gh = ScriptedGitHub(STALE, _pull_request_reply("fork/agent-providers"))
+def test_a_fork_branch_is_read_as_its_own_repository_without_a_lookup() -> None:
+    gh = ScriptedGitHub(STALE, _pull_request_reply("fork/agent-providers", own_name=STALE))
     client = GitHubForge(github.repository_id(STALE), run=gh)
 
     source_repository = client.landing(12).source_repository
 
-    assert (source_repository, gh.lookups) == (github.repository_id("fork/agent-providers"), 1)
+    assert (source_repository, gh.lookups) == (github.repository_id("fork/agent-providers"), 0)
+
+
+def test_after_a_pull_request_read_a_foreign_blocker_costs_no_lookup() -> None:
+    gh = ScriptedGitHub(STALE, _pull_request_reply(STALE))
+    client = GitHubForge(github.repository_id(STALE), run=gh)
+    client.landing(12)
+    gh.reply = _blockers_reply(relation_node(OTHER, 7))
+
+    dependencies = client.board_relations([150])[150].blockers()
+
+    assert (dependencies[0].reference, gh.lookups) == (forge_records.IssueReference(OTHER, 7), 0)
 
 
 def test_a_foreign_sub_issue_is_returned_as_foreign_after_one_agreeing_lookup() -> None:

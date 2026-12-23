@@ -41,7 +41,6 @@ def _item_file(title: str, parent: str | None = None) -> bytes:
 def _board(item_files: dict[str, bytes]) -> StateRefBoard:
     return StateRefBoard(
         repository=forge.RepositoryId("file", ("acme",), "items"),
-        default_branch="main",
         item_files=item_files,
         item_oids={name.removesuffix(".md"): fake_object_id("item") for name in item_files},
         writer=_ReadOnlyWriter(),

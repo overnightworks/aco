@@ -466,9 +466,6 @@ class BoardForge:
     def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         _unsupported("parent_issue")
 
-    def default_branch(self) -> str:
-        _unsupported("default_branch")
-
     def file_at_commit(self, path: Path, sha: str) -> str | None:
         _unsupported("file_at_commit")
 

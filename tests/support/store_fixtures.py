@@ -687,7 +687,6 @@ def written_state_ref_body(raw: str, operation: StateRefOperation) -> str:
     )
     board = state_board.StateRefBoard(
         repository=forge.RepositoryId("file", ("acme",), "items"),
-        default_branch="main",
         item_files=stored,
         item_oids={STATE_REF_ITEM_ID: protocol.ObjectId(BASE)},
         writer=writer,

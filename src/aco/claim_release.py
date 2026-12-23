@@ -197,13 +197,15 @@ class _VerifiedMerge:
     the forge recorded as landed -- the one tip a squashed lane's worktree and branch are removed
     by, on a first run or a rerun alike -- the branch it was merged from, which the released
     claim must sit on, the first-parent trunk commits from its merge onward, none of which the
-    released claim may be based on (such a claim was opened after this landing), and
-    `merge_commit`, the merge commit it landed as."""
+    released claim may be based on (such a claim was opened after this landing),
+    `merge_commit`, the merge commit it landed as, and `trunk_ref`, the fetched default branch
+    ref walked."""
 
     landed_head: str
     source_branch: str
     trunk_since_landing: frozenset[str]
     merge_commit: str
+    trunk_ref: str
 
 
 def _verify_merged_release(
@@ -231,14 +233,14 @@ def _verify_merged_release(
     detail = client.landing(merged.pull_request)
     if detail.merge_commit is None:
         raise protocol.ClaimUnavailableError(f"pull request #{detail.number} is not merged")
-    default_branch = context.default_branch
-    if detail.target_branch != default_branch:
+    if not detail.targets_default_branch:
         raise protocol.ClaimUnavailableError(
             f"pull request #{detail.number} merged into {detail.target_branch!r}, "
-            f"not the default branch {default_branch!r}"
+            f"not the default branch {detail.default_branch!r}"
         )
+    trunk_ref = context.fetched_branch_ref(detail.default_branch)
     landings = trunk_history.trunk_landings(
-        context.fetched_default_branch_ref(),
+        trunk_ref,
         board_read.TRUNK_LANDING_DEPTH,
         directory=context.toplevel,
     )
@@ -250,6 +252,7 @@ def _verify_merged_release(
         source_branch=detail.source_branch,
         trunk_since_landing=trunk_history.trunk_since(landings, detail.merge_commit),
         merge_commit=detail.merge_commit,
+        trunk_ref=trunk_ref,
     )
 
 
@@ -492,22 +495,13 @@ def release_transition(
         )
         return ReleaseEnding.NOTHING_LEFT
     selected = _resolve_release_claimant(request, observed, identity, release_branch, storage)
-    lane = (
+    committed_landing = (
         _verify_and_close_merged_release(context, identity, outcome, selected)
         if isinstance(outcome, protocol.MergedRelease)
         else None
     )
+    lane = None if committed_landing is None else committed_landing.lane
     new_state = _commit_release_transition(request, context, selected, outcome, lane)
-    committed_landing = (
-        None
-        if lane is None
-        else _CommittedLanding(
-            lane,
-            # Verifying the merge already fetched this ref, so reading it costs nothing.
-            context.fetched_default_branch_ref(),
-            context.fetched_default_branch_ref,
-        )
-    )
     return _finish_release(
         request,
         context,
@@ -520,7 +514,7 @@ def _verify_and_close_merged_release(
     identity: protocol.ClaimIdentity,
     merged: protocol.MergedRelease,
     selected: protocol.ActiveClaim,
-) -> landed_worktree.LandedLane:
+) -> _CommittedLanding:
     """A github `--merged` release's forge half, run once `selected` is resolved and its releaser
     authorized: an unauthorized or mismatched-claim release never reaches the forge. `storage` is
     proven `github` here (`release_transition` returned for `state-ref`), so the cast is honest:
@@ -545,7 +539,11 @@ def _verify_and_close_merged_release(
     lane = landed_worktree.landed_lane(
         identity, storage, str(merged.pull_request), selected.branch, tips
     )
-    return lane.landed_as(verified.merge_commit, item)
+    return _CommittedLanding(
+        lane.landed_as(verified.merge_commit, item),
+        verified.trunk_ref,
+        lambda: verified.trunk_ref,
+    )
 
 
 def _report_merged_pull_request_left_nothing(
@@ -577,7 +575,7 @@ def _report_merged_pull_request_left_nothing(
             verified.source_branch,
             (verified.landed_head,),
         ),
-        context.fetched_default_branch_ref,
+        lambda: verified.trunk_ref,
     )
 
 

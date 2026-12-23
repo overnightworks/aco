@@ -158,7 +158,7 @@ def test_repository_id_discovers_the_repository_of_the_context_directory(
 
 
 @pytest.mark.parametrize("canonical_remote", ["origin", "hub"])
-def test_default_branch_under_state_ref_reads_the_canonical_remotes_head_in_the_context_directory(
+def test_the_recorded_default_branch_is_the_canonical_remotes_head_in_the_context_directory(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, canonical_remote: str
 ) -> None:
     """A context for `start`'s created worktree reads the recorded `HEAD`
@@ -177,7 +177,7 @@ def test_default_branch_under_state_ref_reads_the_canonical_remotes_head_in_the_
 
     monkeypatch.setattr(checkout, "recorded_default_branch", recorded_default_branch)
 
-    branch = _context().for_directory(worktree).default_branch
+    branch = _context().for_directory(worktree).recorded_default_branch
 
     assert (branch, reads) == ("main", [(canonical_remote, worktree)])
 
@@ -316,25 +316,24 @@ def test_a_fetched_trunk_is_resolved_after_the_fetch_never_from_a_trunk_held_bef
     assert checkout.commit_at(fetched, directory=repository) == remote_tip
 
 
-def test_a_default_branch_held_before_the_fetch_never_names_the_fetched_ref(
+def test_a_default_branch_recorded_before_the_fetch_is_read_again_after_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Under `state-ref` the default branch held before the
-    fetch is `main`; once the recorded `HEAD` names `trunk`, the fetched
-    default-branch ref and every later ask name `trunk`, and the trunk asked
+    """Under `state-ref` the recorded default branch held before the fetch is `main`; once the
+    recorded `HEAD` names `trunk`, every ask after the fetch names `trunk`, and the trunk asked
     after it shares that one fetch."""
     repository = _pushed_repository(tmp_path, 'storage = "state-ref"\n')
     real_git(repository, "push", "-q", "origin", "main:trunk")
     real_git(repository, "remote", "set-head", "origin", "main")
     context = _context().for_directory(repository)
-    held = context.default_branch
+    held = context.recorded_default_branch
     real_git(repository, "remote", "set-head", "origin", "trunk")
     trunk_calls = trunk_git_calls(monkeypatch, "origin")
 
-    fetched = context.fetched_default_branch_ref()
+    fetched = context.fetched_branch_ref("trunk")
     trunk = context.fetched_trunk_ref()
 
-    assert (held, fetched, context.default_branch, trunk) == (
+    assert (held, fetched, context.recorded_default_branch, trunk) == (
         "main",
         "refs/remotes/origin/trunk",
         "trunk",
@@ -504,7 +503,9 @@ _UNCONFIGURED_HUBS = (
         pytest.param(lambda context: context.trunk_ref, id="trunk"),
         pytest.param(lambda context: context.fetched_trunk_ref(), id="fetched-trunk"),
         pytest.param(lambda context: context.observation, id="observation"),
-        pytest.param(lambda context: context.default_branch, id="default-branch"),
+        pytest.param(
+            lambda context: context.refuse_unrecorded_default_branch(), id="default-branch"
+        ),
         pytest.param(lambda context: context.repository_id, id="repository"),
     ],
 )
@@ -558,7 +559,7 @@ def test_a_canonical_remote_found_unconfigured_stays_refused_for_the_whole_conte
     real_git(repository, "remote", "add", "hub", str(tmp_path / "remote.git"))
 
     with pytest.raises(ClaimError, match="canonical remote 'hub' is not configured"):
-        _ = context.default_branch
+        context.refuse_unrecorded_default_branch()
 
 
 @pytest.mark.usefixtures("isolated_global_git_config")

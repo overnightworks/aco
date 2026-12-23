@@ -1322,15 +1322,15 @@ def test_github_adapter_runs_gh_when_no_fake_run_is_given(monkeypatch: pytest.Mo
         env: dict[str, str] | None = None,
     ) -> subprocess.Popen[bytes]:
         observed.append(command)
-        substituted = [sys.executable, "-c", "print('main')"]
+        substituted = [sys.executable, "-c", "print('{}')"]
         return original_popen(substituted, stdin=stdin, stdout=stdout, stderr=stderr, env=env)
 
     monkeypatch.setattr(subprocess, "Popen", start)
     client = GitHubForge(github.repository_id("example/agent-coordination"))
 
-    assert client.default_branch() == "main"
-    assert observed == [
-        ["gh", "api", "-i", "repos/example/agent-coordination", "--jq", ".default_branch"]
+    assert client.allowed_merge_methods() is None
+    assert [command[:4] for command in observed] == [
+        ["gh", "api", "-i", "repos/example/agent-coordination"]
     ]
 
 
@@ -1952,7 +1952,7 @@ def test_bounded_command_classifies_every_forge_failure_signal(
     expected_type: type[Exception],
     expected_message: str,
 ) -> None:
-    """Driven through `GitHubForge.default_branch` with `process.run_bounded`
+    """Driven through `GitHubForge.allowed_merge_methods` with `process.run_bounded`
     faked: every failure signal becomes the exact typed error and message."""
 
     def fake_run_bounded(*args, **kwargs):
@@ -1964,7 +1964,7 @@ def test_bounded_command_classifies_every_forge_failure_signal(
     client = GitHubForge(github.repository_id("example/agent-coordination"))
 
     with pytest.raises(expected_type) as excinfo:
-        client.default_branch()
+        client.allowed_merge_methods()
 
     assert type(excinfo.value) is expected_type
     assert str(excinfo.value) == expected_message
@@ -1986,19 +1986,17 @@ def test_bounded_command_refuses_a_process_error_type_it_does_not_classify(
     client = GitHubForge(github.repository_id("example/agent-coordination"))
 
     with pytest.raises(AssertionError, match="unhandled process failure type"):
-        client.default_branch()
+        client.allowed_merge_methods()
 
 
-def test_github_adapter_reads_a_pull_request_and_the_default_branch() -> None:
+def test_github_adapter_reads_a_pull_request() -> None:
     head_sha = "b" * 40
     pull_request = api_pull_request(head=api_head(sha=head_sha))
 
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        if f"repos/{REPOSITORY}/pulls/12" in arguments:
-            return json.dumps(pull_request)
-        return "main"
-
-    client = GitHubForge(github.repository_id(REPOSITORY), run=run)
+    client = GitHubForge(
+        github.repository_id(REPOSITORY),
+        run=lambda arguments, input_data=None: json.dumps(pull_request),
+    )
     expected = forge.Landing(
         12,
         "ada",
@@ -2014,7 +2012,6 @@ def test_github_adapter_reads_a_pull_request_and_the_default_branch() -> None:
         "main",
     )
     assert dataclasses.astuple(client.landing(12)) == dataclasses.astuple(expected)
-    assert client.default_branch() == "main"
 
 
 def test_github_adapter_fails_loud_when_github_answers_for_another_pull_request() -> None:
@@ -2062,25 +2059,6 @@ def test_github_adapter_fails_loud_when_github_answers_with_no_pull_request() ->
         client.landing(12)
 
     assert str(excinfo.value) == github.MALFORMED_PULL_REQUEST
-
-
-def test_github_adapter_fails_loud_on_a_malformed_default_branch() -> None:
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: "not a branch"
-    )
-
-    with pytest.raises(ClaimError, match="malformed default branch"):
-        client.default_branch()
-
-
-def test_github_adapter_refuses_a_default_branch_over_the_length_bound() -> None:
-    overlong = "a" * 300
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: overlong
-    )
-
-    with pytest.raises(ClaimError, match="malformed default branch"):
-        client.default_branch()
 
 
 @pytest.mark.parametrize(

@@ -354,10 +354,10 @@ def test_a_call_names_the_repository_of_the_component_that_made_it(
     """Spec: CALLS-03 -- a forge, a probe and a search."""
     forge_client = github.GitHubForge(github.repository_id(REPOSITORY))
     probe = github_probe.GitHubBoardProbe(github.response_command)
-    gh_answers(gh_server, b"main", 0)
+    gh_answers(gh_server, b"{}", 0)
 
     with github_calls.recording(state_directory, "wait"):
-        forge_client.default_branch()
+        forge_client.allowed_merge_methods()
         gh_answers(gh_server, b'HTTP/2.0 200 OK\r\nEtag: W/"1"\r\n\r\n[]', 0)
         probe.changed_since(forge.ProbeTarget(ANOTHER_REPOSITORY), None)
         gh_answers(gh_server, REST_REFUSAL.encode(), 1)
@@ -396,7 +396,7 @@ def test_every_call_leaves_exactly_one_line_of_the_declared_keys_and_no_secret(
     with github_calls.recording(state_directory, "item"):
         github.response_command(leaking, purpose="a test call", repository=None)
         with pytest.raises(forge.ForgeNotFoundError):
-            client.default_branch()
+            client.allowed_merge_methods()
 
     lines = lines_of(state_directory)
     first = lines[0]

@@ -104,7 +104,7 @@ def _refuse_head_branch_collisions(context: RunContext, detail: forge.Landing) -
         raise moved
     try:
         checkout.fetch_remote_branches(
-            remote, (branch, context.default_branch), directory=context.toplevel
+            remote, (branch, detail.default_branch), directory=context.toplevel
         )
     except protocol.ClaimError:
         if checkout.remote_branch_tip(remote, branch, directory=context.toplevel) is not None:

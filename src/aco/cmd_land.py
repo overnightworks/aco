@@ -125,7 +125,7 @@ def _land_merge_path(
 def _refuse_land_readiness(
     client: github.GitHubForge,
     readiness: forge.LandingReadiness,
-    resolve_default_branch: Callable[[], str],
+    default_branch: str,
     *,
     queued: bool,
 ) -> MergePath:
@@ -137,11 +137,10 @@ def _refuse_land_readiness(
         raise protocol.ClaimUnavailableError(_land_not_open_refusal(number))
     if readiness.draft:
         raise protocol.ClaimUnavailableError(_land_draft_refusal(number))
-    branch = resolve_default_branch()
-    adopted = cmd_land_door.gate_adopted_on(client, branch)
+    adopted = cmd_land_door.gate_adopted_on(client, default_branch)
     if adopted and cmd_land_door.lacks_verdict(readiness.checks):
-        raise cmd_land_door.missing_verdict_refusal(number, branch)
-    path = _land_merge_path(number, branch, readiness, gate_adopted=adopted, queued=queued)
+        raise cmd_land_door.missing_verdict_refusal(number, default_branch)
+    path = _land_merge_path(number, default_branch, readiness, gate_adopted=adopted, queued=queued)
     through_door = path is MergePath.DOOR
     mergeable = cmd_land_door.MERGEABLE_STATES if through_door else {forge.MERGEABLE_STATE_CLEAN}
     if readiness.mergeable_state not in mergeable:
@@ -249,8 +248,8 @@ def _land_preflight(
     `policy.classification_defect`) rather than a second copy of them. Dependency
     listings must match the readiness head that `--head` verified and the merge pins.
 
-    In order: the reviewed head `--head` names, readiness (neither a local git read), the
-    pull request's own
+    In order: the reviewed head `--head` names, the pull request itself, whose answer names the
+    default branch, readiness (none of these a local git read), the pull request's own
     shape, its head's board configuration against this checkout's own
     (LANDCMD-22..24), then the named item's live open state and its attempt --
     LANDCMD-08, then LANDCMD-101, before claim validation --
@@ -265,10 +264,8 @@ def _land_preflight(
     number = parsed.pull_request
     readiness = settled_readiness(lambda: client.landing_readiness(number), pause_between_reads)
     _refuse_unreviewed_head(readiness, parsed.head)
-    path = _refuse_land_readiness(
-        client, readiness, lambda: context.run.default_branch, queued=queued
-    )
     detail = client.landing(number)
+    path = _refuse_land_readiness(client, readiness, detail.default_branch, queued=queued)
     structural = policy.structural_classification(context, detail)
     if isinstance(structural, landing_grammar.ClassificationDefect):
         raise protocol.ClaimUnavailableError(f"pull request #{number} {structural.message}")
@@ -460,7 +457,10 @@ def _land_step[LandStepResult](
 
 
 def _land_release_routing(
-    classification: landing_grammar.Classification | None, merge_sha: str, context: RunContext
+    classification: landing_grammar.Classification | None,
+    merge_sha: str,
+    default_branch: str,
+    context: RunContext,
 ) -> int | None:
     """The issue `aco land`'s own delegated `release --merged` call routes
     to: a fresh merge reuses the classification this
@@ -480,7 +480,7 @@ def _land_release_routing(
             return classification.item.number
         return None
     landings = trunk_history.trunk_landings(
-        context.fetched_default_branch_ref(),
+        context.fetched_branch_ref(default_branch),
         board_read.TRUNK_LANDING_DEPTH,
         directory=context.toplevel,
     )
@@ -619,7 +619,7 @@ def _land(parsed: argparse.Namespace, context: RunContext) -> int:
         context.toplevel, observed, detail.source_branch, parsed.record, parsed.head
     )
     if detail.merge_commit is not None:
-        checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
+        checkout.refuse_unlandable_checkout(detail.default_branch, directory=context.toplevel)
         # A rerun's own preflight never ran, so it verified no classification:
         # `_land_release_routing` reads the merge commit's own trailer instead.
         merged = _Merged(detail, None, detail.merge_commit)
@@ -669,7 +669,7 @@ def _land_merge_unmerged(
         defect = policy.cross_repository_defect(client.repository.path, detail)
         if defect is not None:
             raise _land_head_refusal(number, defect)
-        checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
+        checkout.refuse_unlandable_checkout(detail.default_branch, directory=context.toplevel)
         if isinstance(standing, forge.QueuedPullRequest):
             cmd_land_queue.refuse_other_pinned_head(number, detail.head_sha, parsed.head)
         pause = cmd_land_queue.pause_between_queue_reads
@@ -688,7 +688,9 @@ def _land_merge_unmerged(
             queued=standing is not None,
         ),
     )
-    checkout.refuse_unlandable_checkout(context.default_branch, directory=context.toplevel)
+    checkout.refuse_unlandable_checkout(
+        preflighted.detail.default_branch, directory=context.toplevel
+    )
     for note in preflighted.notes:
         terminal.say(note)
     if preflighted.path is MergePath.DOOR:
@@ -712,7 +714,7 @@ def _land_merge_directly(
         lambda: cmd_land_merge.allowed_merge_methods(client, detail.number, rules),
     )
     method = cmd_land_merge.merge_method(
-        context.config.merge_method, allowed, context.default_branch
+        context.config.merge_method, allowed, detail.default_branch
     )
     body = _land_merge_body(
         _land_merge_title(method, detail), detail.body, classification, directory=context.toplevel
@@ -757,7 +759,7 @@ def _land_after_merge(
         merge_sha,
         "fast-forward",
         lambda: checkout.fast_forward_default_branch(
-            context.fetched_default_branch_ref(), directory=toplevel
+            context.fetched_branch_ref(detail.default_branch), directory=toplevel
         ),
     )
     ending = _land_step(
@@ -767,7 +769,7 @@ def _land_after_merge(
         lambda: _land_release(
             parsed,
             context,
-            _land_release_routing(classification, merge_sha, context),
+            _land_release_routing(classification, merge_sha, detail.default_branch, context),
             detail.source_branch,
         ),
     )

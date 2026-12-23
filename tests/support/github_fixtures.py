@@ -114,7 +114,6 @@ class FakeForge:
     board_reopened: dict[int, datetime] = field(default_factory=dict)
     repository: forge.RepositoryId = field(default_factory=lambda: github.repository_id(REPOSITORY))
     default_branch_name: str = "main"
-    default_branch_error: forge.ForgeError | None = None
     landings: dict[int, forge.Landing] = field(default_factory=dict)
     landing_reads: list[int] = field(default_factory=list)
     changes_by_number: dict[int, forge.PullRequestChanges | forge.ForgeError] = field(
@@ -426,12 +425,6 @@ class FakeForge:
         self._run()
         self.issue_reference_lookups.extend(ordered)
         return {number: self._item_reference_value(number) for number in ordered}
-
-    def default_branch(self) -> str:
-        self._run()
-        if self.default_branch_error is not None:
-            raise self.default_branch_error
-        return self.default_branch_name
 
     def parent_issue(self, number: int) -> forge_records.ParentIssue | None:
         self._run()

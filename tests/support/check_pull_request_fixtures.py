@@ -391,9 +391,6 @@ def check_pull_request(
             FakeForge(
                 landings={12: case.world.landing(case.body)},
                 changes_by_number={12: case.world.listing},
-                default_branch_error=forge.ForgeError(
-                    "check reads the default branch off the pull request"
-                ),
                 head_list=case.world.ahead_of_caller,
                 issue_references=issue_reference_of_kind(case.world.item_kind),
                 parents=parent_of_work_item(case.world.parent),

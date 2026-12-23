@@ -69,6 +69,7 @@ def arrange_merged_pull_request(
         body=pull_request_body,
         number=PULL_REQUEST,
         base_ref_name=forge_base,
+        default_branch="main",
         head_ref_name=branch,
         merged=forge_reports_merged,
         merge_commit=forge_merge_commit or merge_commit,

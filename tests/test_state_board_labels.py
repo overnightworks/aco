@@ -18,7 +18,6 @@ def test_a_state_ref_board_refuses_to_write_a_label(write: str) -> None:
     no_oids: dict[str, protocol.ObjectId] = {}
     board = StateRefBoard(
         repository=forge.RepositoryId("file", ("acme",), "items"),
-        default_branch="main",
         item_files=no_items,
         item_oids=no_oids,
         writer=cast(ItemWriter, None),

@@ -243,7 +243,8 @@ class GitHubForge:
     def _require_current_name(self, reference: str) -> None:
         """Refuse when `reference`, a repository name GitHub answered with, differs from the
         run's and GitHub also calls the run's repository by another name. Asks GitHub only
-        for a differing reference, at most once per forge (concurrent reads may repeat it)."""
+        for a differing reference while no pull request answer has named the run's
+        repository, at most once per forge (concurrent reads may repeat it)."""
         if reference == self.repository.path:
             return
         if self._current_name is None:
@@ -257,13 +258,16 @@ class GitHubForge:
         if self._current_name != self.repository.path:
             raise forge.ForgeRepositoryRenamedError(self.repository.path, self._current_name)
 
-    def _source_repository(self, path: str) -> forge.RepositoryId | None:
-        """The repository a pull request's head names, or `None` when `path` is no repository,
-        after the check that GitHub has not renamed the run's own."""
+    def _source_repository(self, path: str, own_name: str) -> forge.RepositoryId | None:
+        """The repository a pull request's head names, or `None` when it or the base
+        repository's `own_name` is no repository, after the check that GitHub has not renamed
+        the run's own, whose current name `own_name` is."""
         try:
             head = repository_id(path)
+            current = repository_id(own_name)
         except ClaimError:
             return None
+        self._current_name = current.path
         self._require_current_name(head.path)
         return head
 
@@ -727,12 +731,6 @@ class GitHubForge:
             raise forge.ForgeMalformedResponseError(MALFORMED_PARENT_ISSUE)
         parent = github_issue_payload.item_reference(parent_row)
         return forge_records.ParentIssue(named, parent.body or "", parent.kind)
-
-    def default_branch(self) -> str:
-        branch = self._run(["api", f"repos/{self.repository}", "--jq", ".default_branch"])
-        if not protocol.is_safe_branch_name(branch):
-            raise forge.ForgeMalformedResponseError("GitHub returned a malformed default branch")
-        return branch
 
     def _issues_path(self, *, state: str, label: str | None = None) -> str:
         newest = f"&labels={quote(label, safe='')}&sort=created&direction=desc" if label else ""
