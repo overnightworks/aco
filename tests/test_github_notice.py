@@ -21,8 +21,13 @@ from cli_fixtures import (
 )
 from fake_gh import FakeGh
 from github_pages import api_head, api_issue, api_pull_request
-from issue_on_github import Revision
-from landing_over_gh import PULL_PATH, REPOSITORY_PATH, Lane, serve_landing
+from landing_over_gh import (
+    PULL_PATH,
+    REPOSITORY_PATH,
+    Lane,
+    serve_checked_body_write,
+    serve_landing,
+)
 from landing_over_gh import lane as build_lane
 from rate_limit_fixtures import REST_REFUSAL
 
@@ -146,12 +151,13 @@ def test_start_adopts_a_pull_request_while_gh_writes_a_notice(
     issue_path = f"{REPOSITORY_PATH}/issues/{ADOPTED_PULL_REQUEST}"
     pull_issue = api_issue(body="Bump x", pull_request={"url": pull_path})
     serve_json(noisy_gh, issue_path, pull_issue)
-    serve_json(noisy_gh, f"PATCH {issue_path}", pull_issue | {"body": ADOPTED_BODY})
-    revisions = [Revision(body).node() for body in (ADOPTED_BODY, "Bump x")]
-    history = {"n0": {"userContentEdits": {"nodes": revisions}}}
-    before_write = {"n0": {"__typename": "PullRequest"}}
-    serve_json(noisy_gh, "graphql", {"data": {"repository": history}})
-    serve_json(noisy_gh, "timelineItems", {"data": {"repository": before_write}})
+    serve_checked_body_write(
+        noisy_gh,
+        issue_path,
+        pull_issue | {"body": ADOPTED_BODY},
+        before="Bump x",
+        after=ADOPTED_BODY,
+    )
 
     result = run_cli(["start", "--pr", str(ADOPTED_PULL_REQUEST), "--no-item", "deps"], capsys)
 

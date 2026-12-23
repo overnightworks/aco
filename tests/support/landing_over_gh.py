@@ -1,6 +1,6 @@
 """A claimed lane whose squash merge already stands on the remote's `main`, the forge's answers
-`aco land` and a merged release ask for over the one fake `gh`, and the record of the calls
-such a run started."""
+`aco land` and a merged release ask for over the one fake `gh`, those of a checked write of a pull
+request's body, and the record of the calls such a run started."""
 
 import json
 from dataclasses import dataclass
@@ -20,6 +20,7 @@ from github_pages import (
     relation_node,
     relations_answer,
 )
+from issue_on_github import Revision
 from landing_world_parts import merge_on_the_forge
 from lane_run_entries import seed_landing_claim
 from store_fixtures import claim_intent
@@ -117,6 +118,19 @@ def serve_landing(gh: FakeGh, lane: Lane) -> None:
     merge_answer = json.dumps({"merged": True, "sha": lane.merged})
     landed = Resource(json.dumps(merged_pull_request(lane)))
     gh.serve(f"{PULL_PATH}/merge", Resource(merge_answer, then={PULL_PATH: landed}))
+
+
+def serve_checked_body_write(
+    gh: FakeGh, issue_path: str, patch_answer: object, *, before: str, after: str
+) -> None:
+    """A write of a pull request's body from `before` to `after`, and the two reads that check it:
+    the answer to the `PATCH`, and the edit history that lists both revisions."""
+    serve_json(gh, f"PATCH {issue_path}", patch_answer)
+    before_write = {"n0": {"__typename": "PullRequest"}}
+    serve_json(gh, "timelineItems", {"data": {"repository": before_write}})
+    revisions = [Revision(body).node() for body in (after, before)]
+    history = {"n0": {"userContentEdits": {"nodes": revisions}}}
+    serve_json(gh, "graphql", {"data": {"repository": history}})
 
 
 def serve_board_with_a_foreign_blocker(gh: FakeGh) -> None:

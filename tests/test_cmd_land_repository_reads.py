@@ -11,7 +11,6 @@ import pytest
 from check_pull_request_fixtures import serve_json
 from cli_fixtures import run_cli
 from fake_gh import FakeGh, Resource
-from issue_on_github import Revision
 from landing_over_gh import (
     PULL_PATH,
     REPOSITORY_PATH,
@@ -19,6 +18,7 @@ from landing_over_gh import (
     merged_pull_request,
     repository_reads,
     serve_board_with_a_foreign_blocker,
+    serve_checked_body_write,
     serve_landing,
 )
 from landing_over_gh import lane as build_lane
@@ -64,13 +64,14 @@ def _serve_queued_landing(gh: FakeGh, lane: Lane) -> None:
         PULL_PATH: Resource(json.dumps(merged_pull_request(lane))),
     }
     gh.serve("enqueuePullRequest", Resource(json.dumps(queued), then=merged))
-    before_write = {"n0": {"__typename": "PullRequest"}}
-    serve_json(gh, "timelineItems", {"data": {"repository": before_write}})
     written = "written"
-    serve_json(gh, f"PATCH {REPOSITORY_PATH}/issues/12", {"body": written})
-    revisions = [Revision(body).node() for body in (written, "Work-Item: #72\n\nCloses #72")]
-    history = {"n0": {"userContentEdits": {"nodes": revisions}}}
-    serve_json(gh, "graphql", {"data": {"repository": history}})
+    serve_checked_body_write(
+        gh,
+        f"{REPOSITORY_PATH}/issues/12",
+        {"body": written},
+        before="Work-Item: #72\n\nCloses #72",
+        after=written,
+    )
 
 
 def _serve_merged_landing(gh: FakeGh, lane: Lane) -> None:
