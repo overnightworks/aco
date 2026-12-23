@@ -28,7 +28,8 @@
 
 	/** The step a link opened is brought into view once the view shows it. */
 	function bringIntoView(isCurrent: () => boolean): Attachment<HTMLElement> {
-		// Untracked: a later reading of the same step must not scroll the page again.
+		// Untracked: the scroll belongs to the mount; a tracked read would scroll again
+		// when `current` changes.
 		return (node) => {
 			if (untrack(isCurrent)) node.scrollIntoView({ block: 'center' });
 		};
