@@ -105,7 +105,6 @@ pytestmark = pytest.mark.integration
 
 REPOSITORY_PATH = "acme/items"
 REPOSITORY = forge.RepositoryId("file", ("acme",), "items")
-DEFAULT_BRANCH = "main"
 
 CONTAINER_ID = "aco-000001"
 CHILD_A_ID = "aco-000002"
@@ -631,7 +630,6 @@ def _state_ref_board(
     call site to update, not the dozen ad hoc scenarios below."""
     return StateRefBoard(
         repository=REPOSITORY,
-        default_branch=DEFAULT_BRANCH,
         item_files=item_files,
         item_oids=item_oids(item_files),
         writer=writer or UnusedItemWriter(),
@@ -645,7 +643,6 @@ def _fetch_state_ref_board(
     item_files = {} if state.tip is None else store.read_item_files(worktree_path, state.tip)
     return StateRefBoard(
         repository=REPOSITORY,
-        default_branch=DEFAULT_BRANCH,
         item_files=item_files,
         item_oids=state.items,
         writer=writer or UnusedItemWriter(),
@@ -996,11 +993,6 @@ class TestStateRefBoardMethods:
             MalformedStateTreeError, match="referenced as a parent but does not exist"
         ):
             adapter.parent_issue(CHILD_A_NUMBER)
-
-    def test_default_branch_returns_the_configured_value(
-        self, state_ref_board: StateRefBoard
-    ) -> None:
-        assert state_ref_board.default_branch() == DEFAULT_BRANCH
 
     def test_an_unknown_number_has_no_relations_and_an_unblocked_item_no_blockers(
         self, state_ref_board: StateRefBoard

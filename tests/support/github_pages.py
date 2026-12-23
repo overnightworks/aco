@@ -142,7 +142,7 @@ def api_pull_request(**overrides: object) -> dict[str, object]:
         "number": 12,
         "title": "feat: land the lane",
         "body": "Work-Item: #72",
-        "base": {"ref": "main", "repo": {"default_branch": "main"}},
+        "base": {"ref": "main", "repo": {"default_branch": "main", "full_name": REPOSITORY}},
         "head": api_head(),
         "user": {"login": "ada", "type": "User"},
         "merged_at": "2026-09-05T10:00:00Z",

@@ -39,7 +39,6 @@ class LandingCase:
     quality_config: str | None = None
     head_config: str | None = None
     default_branch: str = "main"
-    default_branch_error: forge.ForgeError | None = None
     quality_config_error: forge.ForgeError | None = None
     length: RefusalLength = RefusalLength.UNCHECKED
     requests: int | None = None
@@ -78,13 +77,16 @@ def world(
     client = serve_forge(
         monkeypatch,
         FakeForge(
-            landings={12: landing_pull_request(body=case.body, merged=case.merged)},
+            landings={
+                12: landing_pull_request(
+                    body=case.body, merged=case.merged, default_branch=case.default_branch
+                )
+            },
             readiness_by_number={12: case.readiness},
             later_readiness_by_number={12: case.later_readiness},
             quality_config=case.quality_config,
             quality_config_at_other_refs=case.head_config,
             default_branch_name=case.default_branch,
-            default_branch_error=case.default_branch_error,
             quality_config_error=case.quality_config_error,
         ),
     )
@@ -511,15 +513,6 @@ class TestLandQualityGate:
                     quality_reads=(),
                 ),
                 id="closed-reads-nothing",
-            ),
-            pytest.param(
-                LandingCase(
-                    replace(landing_readiness(checks=()), open=False),
-                    "pull request #12 is not open; it cannot be landed",
-                    default_branch_error=forge.ForgeError("GitHub returned HTTP 500"),
-                    quality_reads=(),
-                ),
-                id="closed-default-branch-unreadable",
             ),
             pytest.param(
                 LandingCase(

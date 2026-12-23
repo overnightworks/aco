@@ -1126,7 +1126,7 @@ def _has_remote_tracking_branch(remote: str, *, directory: Path) -> bool:
 def fast_forward_default_branch(trunk: str, *, directory: Path) -> None:
     """`land`'s own step once its merge succeeds: fast-forward
     the checkout's local default branch to `trunk`, that branch's tracking
-    ref once its run fetched (`RunContext.fetched_default_branch_ref`).
+    ref once its run fetched (`RunContext.fetched_branch_ref`).
     `--ff-only` refuses loud
     rather than rewriting history if the local branch somehow diverged --
     never true in the ordinary case, since

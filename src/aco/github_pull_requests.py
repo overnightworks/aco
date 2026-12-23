@@ -21,9 +21,10 @@ _BOT_LOGIN_SUFFIX = "[bot]"
 # `gh` prints a list's array as one row per line under this filter; no key is mapped by it.
 ONE_ROW_PER_LINE = ".[]"
 
-# Resolves a head repository's `OWNER/REPO` to its identity, or `None` when the text is no
-# repository; the adapter's answer also refuses a repository GitHub has renamed.
-SourceRepository = Callable[[str], forge.RepositoryId | None]
+# Resolves a head repository's `OWNER/REPO`, given beside the name the answer gives the base
+# repository, to the head's identity, or `None` when either text is no repository; the adapter's
+# answer also refuses a repository GitHub has renamed.
+SourceRepository = Callable[[str, str], forge.RepositoryId | None]
 
 
 def closed_issues_path(repository: forge.RepositoryId, since: str, per_page: int) -> str:
@@ -160,12 +161,12 @@ def _head_repository_path(head: dict[str, object]) -> str | None:
 
 
 def _head(
-    pull: dict[str, object], source_repository: SourceRepository
+    pull: dict[str, object], source_repository: SourceRepository, own_name: str
 ) -> tuple[str, str, forge.RepositoryId]:
     """The head's branch, commit and source repository."""
     head = _object(pull.get("head"), MALFORMED_PULL_REQUEST)
     path = _head_repository_path(head)
-    source = None if path is None else source_repository(path)
+    source = None if path is None else source_repository(path, own_name)
     branch, sha = head.get("ref"), head.get("sha")
     if (
         source is None
@@ -198,25 +199,27 @@ def _changed_files(pull: dict[str, object]) -> int:
     return count
 
 
-def _base(pull: dict[str, object]) -> tuple[str, str]:
-    """The target branch and the default branch of the base repository."""
+def _base(pull: dict[str, object]) -> tuple[str, str, str]:
+    """The target branch, and the default branch and name of the base repository."""
     base = _object(pull.get("base"), MALFORMED_PULL_REQUEST)
     repository = _object(base.get("repo"), MALFORMED_PULL_REQUEST)
     target, default_branch = base.get("ref"), repository.get("default_branch")
+    own_name = repository.get("full_name")
     if (
         not isinstance(target, str)
         or not isinstance(default_branch, str)
         or not protocol.is_safe_branch_name(default_branch)
+        or not isinstance(own_name, str)
     ):
         raise _malformed(MALFORMED_PULL_REQUEST)
-    return target, default_branch
+    return target, default_branch, own_name
 
 
 def landing(value: object, source_repository: SourceRepository) -> forge.Landing:
     pull = _object(value, MALFORMED_PULL_REQUEST)
-    branch, head_sha, source = _head(pull, source_repository)
+    target, default_branch, own_name = _base(pull)
+    branch, head_sha, source = _head(pull, source_repository, own_name)
     number, title, body = _number_title_body(pull, MALFORMED_PULL_REQUEST)
-    target, default_branch = _base(pull)
     login = _author_login(pull)
     merge_commit = _merge_commit(pull)
     return forge.Landing(

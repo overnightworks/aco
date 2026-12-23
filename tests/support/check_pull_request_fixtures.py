@@ -56,7 +56,6 @@ def serve_work_item_pull_request(gh: FakeGh, clone: Path, remote: Path) -> None:
     """Pull request #12, declaring Work-Item #72, served by `gh`, and its claim on `remote`."""
     publish_claims_from_a_second_clone(clone, remote, (ITEM_CLAIM,))
     repository = f"repos/{REPOSITORY}"
-    serve_json(gh, repository, {"default_branch": "main"})
     serve_json(gh, f"{repository}/issues/{WORK_ITEM_ISSUE}", api_issue())
     serve_json(
         gh,
@@ -391,9 +390,6 @@ def check_pull_request(
             FakeForge(
                 landings={12: case.world.landing(case.body)},
                 changes_by_number={12: case.world.listing},
-                default_branch_error=forge.ForgeError(
-                    "check reads the default branch off the pull request"
-                ),
                 head_list=case.world.ahead_of_caller,
                 issue_references=issue_reference_of_kind(case.world.item_kind),
                 parents=parent_of_work_item(case.world.parent),

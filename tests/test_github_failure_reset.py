@@ -37,8 +37,8 @@ def iso(moment: datetime) -> str:
     return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def default_branch(client: github.GitHubForge) -> object:
-    return client.default_branch()
+def merge_settings(client: github.GitHubForge) -> object:
+    return client.allowed_merge_methods()
 
 
 def merge_queue(client: github.GitHubForge) -> object:
@@ -52,7 +52,7 @@ def search(_client: github.GitHubForge) -> object:
 @pytest.mark.parametrize(
     ("limit", "refusal", "refused_call"),
     [
-        pytest.param("REST", REST_REFUSAL, default_branch, id="rest"),
+        pytest.param("REST", REST_REFUSAL, merge_settings, id="rest"),
         pytest.param("GraphQL", GRAPHQL_REFUSAL, merge_queue, id="graphql"),
         pytest.param("search", REST_REFUSAL, search, id="search"),
     ],
@@ -110,7 +110,7 @@ def test_a_refusal_whose_response_names_no_usable_reset_says_so_and_reads_none(
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as caught:
-        client.default_branch()
+        client.allowed_merge_methods()
 
     sentence = "GitHub's REST rate limit is reached; its reset time could not be read"
     assert (str(caught.value), caught.value.resets_at, len(gh_server.calls())) == (
@@ -126,7 +126,7 @@ def test_a_secondary_limit_names_no_reset(gh_server: FakeGh) -> None:
     client = github.GitHubForge(REPOSITORY)
 
     with pytest.raises(forge.ForgeRateLimitedError) as caught:
-        client.default_branch()
+        client.allowed_merge_methods()
 
     sentence = "GitHub's secondary rate limit is reached; try again in a minute"
     assert (str(caught.value), len(gh_server.calls())) == (sentence, 1)

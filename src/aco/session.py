@@ -5,7 +5,7 @@
 A `RunContext` answers the questions every store and forge command asks
 about the checkout it runs in -- its toplevel, its tracked board
 configuration, the canonical remote and where that remote points, the forge
-repository it names, the default branch, the trunk, the forge itself, and
+repository it names, the recorded default branch, the trunk, the forge itself, and
 its one observation of `refs/aco/state`. Each fact is
 read the first time a command asks for it and held for the rest of that run,
 never before: a command that refuses early, or never needs a fact, never
@@ -17,7 +17,7 @@ from its own paths); `fresh` re-reads the same
 directory from scratch (`land`'s delegated release takes one rather than
 reusing a context it already read from); `observed_afresh` drops exactly its state-ref
 observation and the forge built from it, and keeps every other fact it read
--- toplevel, board configuration, remote, forge repository, default
+-- toplevel, board configuration, remote, forge repository, recorded default
 branch, trunk -- so the next ask re-reads only the state ref.
 """
 
@@ -118,9 +118,8 @@ class StoreItemWriter:
 
 
 def _state_ref_forge(context: RunContext) -> state_board.StateRefBoard:
-    """The `state-ref` storage pin's forge: repository
-    identity and default branch from `context` (host-neutral, the canonical
-    remote's recorded `HEAD`),
+    """The `state-ref` storage pin's forge, refused where the canonical remote records no
+    default branch: repository identity from `context` (host-neutral),
     item content and blob oids read once through
     `store.read_item_files`/`ClaimState.items` of `context.observation` --
     the very snapshot the command's own checks read -- and a
@@ -132,12 +131,11 @@ def _state_ref_forge(context: RunContext) -> state_board.StateRefBoard:
     created worktree, so the worktree-scoped claim never reads a
     caller-checkout snapshot observed before that worktree existed."""
     repository = context.repository_id
-    default_branch = context.default_branch
+    context.refuse_unrecorded_default_branch()
     state = context.observation
     item_files = {} if state.tip is None else store.read_item_files(context.toplevel, state.tip)
     return state_board.StateRefBoard(
         repository=repository,
-        default_branch=default_branch,
         item_files=item_files,
         item_oids=state.items,
         writer=StoreItemWriter(context),
@@ -552,7 +550,7 @@ class RunContext:
         """`checkout.unconfigured_remote_refusal`'s answer for the canonical
         remote, asked once per context.
         `configured_canonical_remote` refuses on it before the remote's URL,
-        state ref, trunk, fetch, `default_branch`, `claim`'s checkout check,
+        state ref, trunk, fetch, the `state-ref` default branch refusal, `claim`'s checkout check,
         `bootstrap` and `reset`; `recorded_default_branch`, the offline
         checks' read, answers `None` on it instead and leaves `None` to
         each check's own rule."""
@@ -613,26 +611,14 @@ class RunContext:
         refuse_canonical_remote_mismatch(target, self.remote_location)
         return target
 
-    @property
-    def default_branch(self) -> str:
-        """The default branch by provider: the canonical remote's recorded
-        default branch under `state-ref`, where that remote is the forge,
-        the forge's own answer under `github`. Under
-        `state-ref` it holds nothing of its own, so the fetch that drops the
-        recorded default branch drops this answer with it."""
+    def refuse_unrecorded_default_branch(self) -> None:
+        """Refuse where the canonical remote, the forge under `state-ref`, records no default
+        branch in this checkout."""
         remote = self.configured_canonical_remote
-        if self.config.storage is not body.Storage.STATE_REF:
-            return self._forge_default_branch
-        branch = self.recorded_default_branch
-        if branch is None:
+        if self.recorded_default_branch is None:
             raise protocol.ClaimUnavailableError(
                 f"cannot resolve the default branch; run aco from a checkout with {remote}/HEAD set"
             )
-        return branch
-
-    @cached_property
-    def _forge_default_branch(self) -> str:
-        return self.forge.default_branch()
 
     @cached_property
     def recorded_default_branch(self) -> str | None:
@@ -664,15 +650,14 @@ class RunContext:
         self._fetch_canonical_remote_once()
         return self.trunk_ref
 
-    def fetched_default_branch_ref(self) -> str:
-        """The default branch's tracking ref of the canonical remote once
-        this checkout fetched that remote, sharing `fetched_trunk_ref`'s one
-        fetch per run and remote: the ref `land` fast-forwards
-        to and `release --merged` walks under `github`, named by the same
-        `default_branch` their pull request checks compare against, so the
-        forge's default branch counts even where the remote records no `HEAD`."""
+    def fetched_branch_ref(self, branch: str) -> str:
+        """`branch`'s tracking ref of the canonical remote once this checkout
+        fetched that remote, sharing `fetched_trunk_ref`'s one fetch per run and
+        remote: the ref `land` fast-forwards to and `release --merged` walks
+        under `github`, for the default branch the pull request's answer names,
+        so it counts even where the remote records no `HEAD`."""
         self._fetch_canonical_remote_once()
-        return checkout.remote_tracking_ref(self.canonical_remote, self.default_branch)
+        return checkout.remote_tracking_ref(self.canonical_remote, branch)
 
     def _fetch_canonical_remote_once(self) -> None:
         remote = self.configured_canonical_remote

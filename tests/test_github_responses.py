@@ -49,7 +49,8 @@ def entries_of(store: Path) -> list[Path]:
 
 
 def default_branch() -> str:
-    return github.GitHubForge(REPOSITORY).default_branch()
+    command = ["gh", "api", DEFAULT_BRANCH_READ, "--jq", ".default_branch"]
+    return github.bounded_command(command, purpose="a sample read")
 
 
 def test_a_read_is_kept_privately_and_the_next_asks_with_its_etag(
@@ -121,9 +122,9 @@ def test_every_round_trip_counts_as_a_request(gh_server: FakeGh, store: Path) ->
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
     client = github.GitHubForge(REPOSITORY)
 
-    branches = [client.default_branch(), client.default_branch()]
+    methods = [client.allowed_merge_methods(), client.allowed_merge_methods()]
 
-    assert (branches, client.requests) == (["main", "main"], 2)
+    assert (methods, client.requests) == ([None, None], 2)
 
 
 def test_a_304_is_recorded_as_not_modified(gh_server: FakeGh, store: Path, tmp_path: Path) -> None:
@@ -133,8 +134,8 @@ def test_a_304_is_recorded_as_not_modified(gh_server: FakeGh, store: Path, tmp_p
     record = tmp_path / "record"
 
     with github_calls.recording(record, "test"):
-        client.default_branch()
-        client.default_branch()
+        client.allowed_merge_methods()
+        client.allowed_merge_methods()
 
     outcomes = [
         json.loads(line)["outcome"]

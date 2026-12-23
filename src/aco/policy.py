@@ -561,7 +561,7 @@ def unsafe_head_branch_defect(detail: forge.Landing) -> landing_grammar.Classifi
 
 
 def _target_branch_defect(detail: forge.Landing) -> landing_grammar.ClassificationDefect | None:
-    if detail.target_branch != detail.default_branch:
+    if not detail.targets_default_branch:
         return landing_grammar.ClassificationDefect(
             f"targets {detail.target_branch!r}, not the default branch {detail.default_branch!r}"
         )
