@@ -53,6 +53,8 @@ VALID_RECORDS = [
     pytest.param(record_text_with("stages", "fix", "grok-4.6/high"), id="a-fix-stage-that-ran"),
     pytest.param(record_text_with("blocking", "ci", 999), id="the-largest-count"),
     pytest.param(record_text_with("stages", "build", "none"), id="a-build-stage-no-agent-ran"),
+    pytest.param(record_text_with("stages", "review", "none"), id="a-review-stage-no-agent-ran"),
+    pytest.param(record_text_with("stages", "land", "none"), id="a-land-stage-no-agent-will-run"),
     pytest.param(
         record_text_with("stages", "build", "4o/x-high-2"),
         id="a-model-starting-with-a-digit-and-an-effort-with-dashes-and-a-digit",
@@ -166,14 +168,9 @@ MALFORMED_RECORDS = [
         )
     ),
     pytest.param(
-        record_text_with("stages", "review", "none"),
-        "stage review must be <model>/<effort>",
-        id="a-review-stage-that-did-not-run",
-    ),
-    pytest.param(
-        record_text_with("stages", "land", "none"),
-        "stage land must be <model>/<effort>",
-        id="a-land-stage-that-did-not-run",
+        record_text_with("stages", "review", "opus"),
+        "stage review must be <model>/<effort> or none",
+        id="a-review-stage-that-is-no-model",
     ),
     pytest.param(
         record_text_with("stages", "land", MISSING),

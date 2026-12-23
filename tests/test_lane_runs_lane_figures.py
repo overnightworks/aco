@@ -114,23 +114,12 @@ def test_a_later_stage_is_the_choice_of_the_last_lost_or_stage_running_element(
     assert figures.stages[RoutingStage(stage)] == expected
 
 
-@pytest.mark.parametrize(
-    ("stage", "expected"),
-    [
-        pytest.param("review", UNKNOWN, id="review-is-unknown"),
-        pytest.param("build", "none", id="build-is-none"),
-        pytest.param("fix", "none", id="fix-is-none"),
-        pytest.param("test", "none", id="test-is-none"),
-        pytest.param("gate", "none", id="gate-is-none"),
-    ],
-)
-def test_a_stage_no_run_ran_is_none_but_for_review_which_is_unknown(
-    stage: str, expected: str | None
-) -> None:
+@pytest.mark.parametrize("stage", ["build", "fix", "review", "test", "gate"])
+def test_a_stage_no_run_ran_is_none(stage: str) -> None:
     """Spec: LANREC-79."""
-    figures = figures_of(added("one"))
+    figures = figures_of(added("one", verdicts=[], blocking=four(0, 0, 0, 0)))
 
-    assert figures.stages[RoutingStage(stage)] == expected
+    assert figures.stages[RoutingStage(stage)] == "none"
 
 
 @pytest.mark.parametrize(
@@ -426,12 +415,12 @@ def test_a_lane_is_complete_when_no_run_is_lost(
 
 def test_the_stages_come_from_what_a_run_ran_never_from_its_records_slots() -> None:
     """Spec: LANREC-79."""
-    figures = figures_of(added("one", "build", marker="x"))
+    figures = figures_of(added("one", "build", marker="x", verdicts=[], blocking=four(0, 0, 0, 0)))
 
     assert figures.stages == {
         RoutingStage.BUILD: "build-x/low",
         RoutingStage.FIX: "none",
-        RoutingStage.REVIEW: UNKNOWN,
+        RoutingStage.REVIEW: "none",
         RoutingStage.TEST: "none",
         RoutingStage.GATE: "none",
         RoutingStage.LAND: "land-x/low",

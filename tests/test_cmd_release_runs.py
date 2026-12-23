@@ -70,6 +70,11 @@ def store_two_runs(
     world.run(capsys, *add_arguments(world, SECOND_RUN, file=record, end_tip=second_end))
 
 
+def abandoned(trailers: tuple[str, ...]) -> tuple[str, ...]:
+    """What abandoning a lane with stored runs writes of `trailers`: no landing model."""
+    return tuple(line for line in trailers if not line.startswith("lane_land:"))
+
+
 def abandon(
     world: World, capsys: pytest.CaptureFixture[str], reason: str, *flags: str
 ) -> tuple[int | str | None, str, str]:
@@ -93,7 +98,7 @@ def test_two_stored_runs_write_the_summed_trailers_and_the_runs_file_goes(
     status, _stdout, stderr = abandon(world, capsys, reason)
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
+    assert routing_trailers_of(world.remote) == abandoned(SUMMED_TRAILERS)
     assert world.runs_files() == []
 
 
@@ -107,7 +112,7 @@ def test_two_stored_runs_write_the_sample_and_the_recut_their_records_state(
 
     assert (status, stderr) == (0, "")
     assert routing_trailers_of(world.remote) == (
-        *SUMMED_TRAILERS,
+        *abandoned(SUMMED_TRAILERS),
         "lane_sample: taken",
         "lane_recut: yes",
     )
@@ -146,7 +151,23 @@ def test_one_run_that_ran_the_stages_its_record_states_writes_the_trailers_of_th
     status, _stdout, stderr = abandon(world, capsys, "stopped")
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == LANE_RECORD_TRAILERS
+    assert routing_trailers_of(world.remote) == abandoned(LANE_RECORD_TRAILERS)
+
+
+def test_an_abandoned_lane_whose_run_ran_only_build_writes_review_none_and_no_landing_model(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-79, LANREC-120."""
+    record = world.record_file(verdicts=[])
+    world.run(capsys, *begin_arguments(world, FIRST_RUN))
+    world.run(capsys, *add_arguments(world, FIRST_RUN, file=record, stages=(RoutingStage.BUILD,)))
+
+    status, _stdout, stderr = abandon(world, capsys, "stopped")
+
+    assert (status, stderr) == (0, "")
+    trailers = routing_trailers_of(world.remote)
+    assert "lane_review: none" in trailers
+    assert [line for line in trailers if line.startswith("lane_land:")] == []
 
 
 def store_unreadable_runs(world: World, _capsys: pytest.CaptureFixture[str]) -> None:
@@ -199,7 +220,6 @@ def lines_of_a_lost_second_run(*figures: str) -> tuple[str, ...]:
     return (
         "lane_build: sonnet-5.5/high",
         "lane_review: opus-5.5/medium",
-        "lane_land: haiku-5.5/low",
         "lane_risk: normal",
         *figures,
     )
@@ -290,7 +310,7 @@ def test_a_run_added_between_the_read_and_the_push_refuses_and_the_rerun_sums_it
     rerun_status, _stdout, rerun_stderr = abandon(world, capsys, "stopped")
 
     assert (rerun_status, rerun_stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
+    assert routing_trailers_of(world.remote) == abandoned(SUMMED_TRAILERS)
 
 
 def test_a_run_begun_on_a_claim_that_had_none_between_the_read_and_the_push_refuses(
@@ -331,7 +351,7 @@ def test_a_write_to_another_claim_between_the_read_and_the_push_is_applied_over(
     status, _stdout, stderr = abandon(world, capsys, "stopped")
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
+    assert routing_trailers_of(world.remote) == abandoned(SUMMED_TRAILERS)
 
 
 def test_the_new_holder_after_a_handover_releases_with_the_summed_trailers(
@@ -353,7 +373,7 @@ def test_the_new_holder_after_a_handover_releases_with_the_summed_trailers(
     status, _stdout, stderr = abandon(world, capsys, "stopped")
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == SUMMED_TRAILERS
+    assert routing_trailers_of(world.remote) == abandoned(SUMMED_TRAILERS)
 
 
 def test_the_run_commits_and_the_release_commit_count_one_lane(

@@ -17,6 +17,7 @@ from . import (
     state_runs,
     store,
 )
+from .routing_stage import RoutingStage
 from .session import RunContext, trunk_lane_shared_reading
 
 
@@ -58,7 +59,7 @@ def release_write(
 ) -> ReleaseWrite:
     """The release transition for `claim`: its subject carries the lane record, and `intent` the
     runs file that record was computed from."""
-    stored = _stored_runs(context, claim)
+    stored = _stored_runs(context, claim, outcome)
     released = lane_record.ReleasedLane(
         claim,
         outcome,
@@ -83,9 +84,13 @@ def release_write(
     )
 
 
-def _stored_runs(context: RunContext, claim: protocol.ActiveClaim) -> _StoredRuns:
+def _stored_runs(
+    context: RunContext, claim: protocol.ActiveClaim, outcome: protocol.ReleaseOutcome
+) -> _StoredRuns:
     """The runs file the observation holds for `claim`: one that cannot be read states every
-    figure unknown, since no command could release a claim it refused."""
+    figure unknown, since no command could release a claim it refused. An abandoned release
+    leaves the landing model unknown: nobody landed the lane, and aco cannot tell whether an
+    agent tried to."""
     blob = context.observation.runs.get(claim.claim_id)
     if blob is None:
         return _StoredRuns(None, None)
@@ -93,7 +98,13 @@ def _stored_runs(context: RunContext, claim: protocol.ActiveClaim) -> _StoredRun
         runs = lane_runs.parse_runs(state_runs.read_runs_file(context.toplevel, blob))
     except lane_runs.RunsFileError, protocol.ClaimError:
         return _StoredRuns(blob, lane_record.UNKNOWN_FIGURES)
-    return _StoredRuns(blob, lane_runs.lane_figures(runs) if runs.holds_runs() else None)
+    if not runs.holds_runs():
+        return _StoredRuns(blob, None)
+    figures = lane_runs.lane_figures(runs)
+    if isinstance(outcome, protocol.AbandonedRelease):
+        stages = {**figures.stages, RoutingStage.LAND: None}
+        figures = dataclasses.replace(figures, stages=stages)
+    return _StoredRuns(blob, figures)
 
 
 def _stated_figures(

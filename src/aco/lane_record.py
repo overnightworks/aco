@@ -551,7 +551,7 @@ def _recorded_routing(values: Mapping[LaneTrailerKey, str]) -> RoutingFigures:
     stages = {
         stage: values[_stage_key(stage)]
         for stage in RoutingStage
-        if stage_choice_fits(stage, values.get(_stage_key(stage), ""))
+        if stage_choice_fits(values.get(_stage_key(stage), ""))
     }
     return RoutingFigures(
         stages=MappingProxyType(stages),

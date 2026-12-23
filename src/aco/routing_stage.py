@@ -17,9 +17,6 @@ class RoutingStage(StrEnum):
 
 
 NO_STAGE = "none"
-_STAGES_THAT_MAY_BE_ABSENT = frozenset(
-    {RoutingStage.BUILD, RoutingStage.FIX, RoutingStage.TEST, RoutingStage.GATE}
-)
 
 _MODEL_AND_EFFORT = re.compile(r"[a-z0-9][a-z0-9.-]*/[a-z0-9-]+")
 EXPERIMENT_TAG = re.compile(r"[a-z0-9-]{1,40}")
@@ -36,9 +33,7 @@ class RoutingFigures:
     experiment: str | None
 
 
-def stage_choice_fits(stage: RoutingStage, choice: str) -> bool:
-    """Whether `choice` is what `stage` may name: `<model>/<effort>`, or `none` where a stage
-    may be absent."""
-    if choice == NO_STAGE:
-        return stage in _STAGES_THAT_MAY_BE_ABSENT
-    return _MODEL_AND_EFFORT.fullmatch(choice) is not None
+def stage_choice_fits(choice: str) -> bool:
+    """Whether `choice` is what a stage may name: `<model>/<effort>`, or `none` for a stage no
+    agent did."""
+    return choice == NO_STAGE or _MODEL_AND_EFFORT.fullmatch(choice) is not None
