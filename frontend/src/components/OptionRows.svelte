@@ -49,7 +49,7 @@
 <CardRow label={ROW_LABEL.options}>
 	<ol aria-label={ROW_LABEL.options}>
 		{#each line.options as option (option.letter)}
-			{@const isOpen = openOption === option.letter}
+			{const isOpen = $derived(openOption === option.letter)}
 			<li>
 				<button
 					type="button"

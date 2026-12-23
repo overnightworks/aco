@@ -87,7 +87,7 @@
 	{#if selected === null}
 		<p>{NO_SELECTION_MESSAGE}</p>
 	{:else if selected.kind === 'decided'}
-		{@const ruledLine = selected.line}
+		{const ruledLine = $derived(selected.line)}
 		{#key lineKey(selected.repo, selected.item.number, ruledLine)}
 			<DecidedCard
 				repo={selected.repo}
@@ -97,18 +97,18 @@
 			/>
 		{/key}
 	{:else}
-		{@const points = selected.points}
-		{@const repoName = selected.repo}
-		{@const itemNumber = selected.item.number}
-		{@const optionKey = cardKey(repoName, itemNumber)}
-		{@const banner = decisions.banner(optionKey)}
-		{@const held = decisions.held(optionKey) ?? []}
-		{@const blocked = blockedPoints(optionKey, points)}
-		{@const saving = decisions.isSaving(optionKey)}
-		{@const withheld = new Set(
-			points.filter((point) => decisions.withholds(point)).map((point) => point.index)
+		{const points = $derived(selected.points)}
+		{const repoName = $derived(selected.repo)}
+		{const itemNumber = $derived(selected.item.number)}
+		{const optionKey = $derived(cardKey(repoName, itemNumber))}
+		{const banner = $derived(decisions.banner(optionKey))}
+		{const held = $derived(decisions.held(optionKey) ?? [])}
+		{const blocked = $derived(blockedPoints(optionKey, points))}
+		{const saving = $derived(decisions.isSaving(optionKey))}
+		{const withheld = $derived(
+			new Set(points.filter((point) => decisions.withholds(point)).map((point) => point.index))
 		)}
-		{@const recordingOf = (point: OptionLine) =>
+		{const recordingOf = (point: OptionLine) =>
 			point.recording === undefined ? undefined : decisions.recording(point.recording)}
 		{#snippet decide()}
 			<DecideRow

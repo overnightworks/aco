@@ -26,10 +26,9 @@
 	{#if counts.planned === 0}
 		<p class="quiet">{NOTHING_PLANNED_TEXT}</p>
 	{:else}
-		{@const shares = barShares(counts)}
+		{const shares = $derived(barShares(counts))}
 		<div
-			class="bar"
-			class:done={counts.percent === 100}
+			class={['bar', { done: counts.percent === 100 }]}
 			role="progressbar"
 			aria-label={label}
 			aria-valuemin={0}
@@ -46,7 +45,7 @@
 
 <section aria-label={PROGRESS_REGION_LABEL}>
 	{#each repos as repo (repo.name)}
-		{@const progress = repo.progress}
+		{const progress = $derived(repo.progress)}
 		<article class="repo">
 			{#if repo.error !== null || progress === null}
 				<h2><span>{repo.name}</span></h2>
@@ -73,7 +72,7 @@
 					<li>{OTHER_CLOSED_COUNT_LABEL} <b>{progress.closed - progress.landed}</b></li>
 					<li>{OPEN_COUNT_LABEL} <b>{progress.open}</b></li>
 					<li>{UNCUT_COUNT_LABEL} <b>{progress.uncut}</b></li>
-					<li class:waiting={progress.waiting > 0}>
+					<li class={{ waiting: progress.waiting > 0 }}>
 						{WAITING_COUNT_LABEL} <b>{progress.waiting}</b>
 					</li>
 				</ul>

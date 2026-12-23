@@ -81,7 +81,7 @@
 	{/each}
 </div>
 {#if panel !== null && kinds.includes(panel.kind)}
-	{@const open = panel}
+	{const open = $derived(panel)}
 	<div class="panel">
 		<textarea
 			bind:this={textarea}

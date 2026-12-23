@@ -38,8 +38,7 @@
 <div class="picture">
 	<button
 		type="button"
-		class="enlarge"
-		class:thumbnail
+		class={['enlarge', { thumbnail }]}
 		aria-label={PICTURE_LABEL.enlarge}
 		onclick={enlarge}
 	>

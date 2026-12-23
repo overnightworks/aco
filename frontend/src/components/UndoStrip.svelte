@@ -15,7 +15,7 @@
 	});
 </script>
 
-<div class="strip" class:back={kind === 'back'} style:--undo-seconds="{UNDO_SECONDS}s">
+<div class={['strip', { back: kind === 'back' }]} style:--undo-seconds="{UNDO_SECONDS}s">
 	<StateShape state={kind} />
 	<span class="tx">{UNDO_STRIP_LABEL[kind]}: {message}</span>
 	<button type="button" class="undo" bind:this={undo} onclick={onUndo}>Undo</button>
