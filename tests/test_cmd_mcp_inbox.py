@@ -248,6 +248,13 @@ def test_an_item_whose_card_stands_in_a_damaged_block_is_named_beside_its_readab
         ),
         pytest.param(_DAMAGED_CARD, [], False, [], id="a-non-members-item-is-not-named"),
         pytest.param(
+            _DAMAGED_CARD.replace("bogus = 1\n", 'bogus = 1\nsize = "XXL"\n'),
+            [],
+            True,
+            [_unread(3, "Odd", "body malformed: size: size must be S, M, or L")],
+            id="a-body-with-two-defects-gives-the-first-one-s-sentence",
+        ),
+        pytest.param(
             complete_contract("Work."), [], True, [], id="a-readable-item-leaves-the-list-empty"
         ),
     ],
@@ -260,7 +267,7 @@ def test_unread_items_names_the_open_member_items_whose_body_does_not_read(
     member: bool,
     unread: list[dict[str, object]],
 ) -> None:
-    """Spec: MCP-171, MCP-173"""
+    """Spec: MCP-171, MCP-172, MCP-173"""
     checkout = board_checkout(root / "a")
     checkout.put_item(3, item_body, title="Odd", labels=labels, author_is_member=member)
 
