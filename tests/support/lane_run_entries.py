@@ -9,7 +9,7 @@ from lane_record_fixtures import four, lane_record_object, marked
 from store_fixtures import publish_claims_from_a_second_clone
 
 from aco import lane_record_file, lane_runs, protocol, store
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 
 END_TIP = "b" * 40
 START_TIP = "a" * 40

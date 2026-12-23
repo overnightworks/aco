@@ -25,7 +25,7 @@ from lane_record_runs_world import (
 )
 
 from aco import agent_identity, lane_runs, protocol, store
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 
 pytestmark = pytest.mark.integration
 

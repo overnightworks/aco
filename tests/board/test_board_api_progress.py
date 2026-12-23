@@ -18,7 +18,7 @@ from board_forge import (
 
 from aco.body import ItemKind
 from aco.lane_record import LaneOutcome, LaneRecord
-from aco.routing_line import RoutingLine
+from aco.routing_stage import RoutingFigures
 
 pytestmark = pytest.mark.integration
 
@@ -224,7 +224,7 @@ def test_a_container_lists_its_closed_children_with_title_and_actuals_in_seconds
         kind=ItemKind.CONTAINER,
         children=[StoredChild(2, True, "Second"), StoredChild(1, True, "First")],
     )
-    routing = RoutingLine(stages={}, fix_rounds=3, blocking=None, experiment=None)
+    routing = RoutingFigures(stages={}, fix_rounds=3, blocking=None, experiment=None)
     record = LaneRecord(LaneOutcome.LANDED, wall_seconds=5400, routing=routing)
     seed_lane_records(repository, [ReleasedItem(1, record, 1_700_000_001)])
 

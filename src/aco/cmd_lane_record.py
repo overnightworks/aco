@@ -24,7 +24,7 @@ from . import (
     terminal,
     usage,
 )
-from .routing_line import RoutingStage
+from .routing_stage import RoutingStage
 from .session import RunContext
 
 _INVALID = "lane record {foreign} is invalid: {defect}"

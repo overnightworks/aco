@@ -23,10 +23,10 @@ from cli_fixtures import (
 from github_fixtures import FakeForge
 from lane_record_fixtures import (
     LANE_BRANCH,
-    LANE_RECORD_TRAILERS,
     ROUTING,
     lane_record_object,
     release_trailers_of,
+    write_lane_record_file,
 )
 from merged_release import arrange_merged_pull_request
 from store_fixtures import claim_intent, lane_trailers, release_commit_message
@@ -44,8 +44,7 @@ from aco.lane_record import (
     parse_record,
     released_issue,
 )
-from aco.lane_record_file import parse_record_file
-from aco.routing_line import parse_routing_line
+from aco.routing_stage import RoutingFigures, RoutingStage
 
 pytestmark = pytest.mark.integration
 
@@ -68,17 +67,29 @@ MERGED_AT = CLAIMED_AT + 600
 RELEASED_AT = CLAIMED_AT + 90
 
 
+def stated_figures() -> RoutingFigures:
+    """The routing figures that `ROUTING_TRAILERS` renders."""
+    stages = {
+        RoutingStage.BUILD: "sonnet-5.5/high",
+        RoutingStage.FIX: "none",
+        RoutingStage.REVIEW: "opus-5.5/medium",
+        RoutingStage.TEST: "sonnet-5.5/medium",
+        RoutingStage.GATE: "none",
+        RoutingStage.LAND: "haiku-5.5/low",
+    }
+    return RoutingFigures(stages=stages, fix_rounds=1, blocking=1, experiment="builder-sonnet")
+
+
 def test_a_record_renders_its_known_figures_in_order_and_leaves_unknown_ones_out() -> None:
     """Spec: LANREC-04, LANREC-06, LANREC-07, LANREC-08, LANREC-09, LANREC-11, LANREC-12,
     LANREC-28."""
-    routing = parse_routing_line(ROUTING)
     record = LaneRecord(
         outcome=LaneOutcome.LANDED,
         merge_commit=MERGE_SHA,
         wall_seconds=0,
         size=ProductionSize(files=2, added=0, deleted=7),
         item_size=body.Size.MEDIUM,
-        routing=routing,
+        routing=stated_figures(),
     )
 
     assert record.trailers() == (
@@ -106,7 +117,7 @@ def test_a_record_read_back_from_its_message_renders_the_same_trailers() -> None
         wall_seconds=0,
         size=ProductionSize(files=2, added=0, deleted=7),
         item_size=body.Size.LARGE,
-        routing=parse_routing_line(ROUTING),
+        routing=stated_figures(),
     )
     message = "\n".join(["release lane", "", *record.trailers()])
 
@@ -301,17 +312,23 @@ def landed_outcome(merge_commit: str) -> protocol.LandedRelease:
     return protocol.LandedRelease(commit=protocol.ObjectId(merge_commit))
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        pytest.param(f"Landing\n\n{ROUTING}\n\nNo-Item: docs", id="a-routing-line-in-the-message"),
+        pytest.param("Landing\n\nNo-Item: docs", id="no-routing-line"),
+    ],
+)
 def test_a_landed_lane_counts_production_files_and_lines_minus_dependency_paths(
-    history: LaneHistory,
+    history: LaneHistory, message: str
 ) -> None:
-    """Spec: LANREC-07, LANREC-08, LANREC-09, LANREC-10, LANREC-13."""
-    merge = history.land(f"Landing\n\n{ROUTING}\n\nNo-Item: docs")
+    """Spec: LANREC-07, LANREC-08, LANREC-09, LANREC-10, LANREC-21, LANREC-119."""
+    merge = history.land(message)
 
     assert compute_for(history, landed_outcome(merge), merge_commit=merge) == (
         LANDED_TRAILERS[0],
         f"lane_merge: {merge}",
         *LANDED_TRAILERS[1:],
-        *ROUTING_TRAILERS,
     )
 
 
@@ -368,19 +385,6 @@ def test_size_is_unknown_without_production_paths_and_zero_when_measured_empty(
     ] == size_trailers
 
 
-def test_a_landing_without_a_routing_line_still_records_outcome_wall_time_and_size(
-    history: LaneHistory,
-) -> None:
-    """Spec: LANREC-14."""
-    merge = history.land("Landing\n\nNo-Item: docs")
-
-    assert compute_for(history, landed_outcome(merge), merge_commit=merge) == (
-        LANDED_TRAILERS[0],
-        f"lane_merge: {merge}",
-        *LANDED_TRAILERS[1:],
-    )
-
-
 @pytest.mark.parametrize(
     "merge_commit",
     [
@@ -430,35 +434,15 @@ def test_a_release_read_from_no_state_tip_has_no_wall_time(history: LaneHistory)
     assert [line for line in figures if line.startswith("lane_wall")] == []
 
 
-def test_an_abandoned_lane_counts_to_the_release_and_reads_its_routing_from_the_reason(
+def test_an_abandoned_lane_counts_to_the_release_and_reads_no_figure_from_its_reason(
     history: LaneHistory,
 ) -> None:
-    """Spec: LANREC-08, LANREC-10, LANREC-15."""
+    """Spec: LANREC-08, LANREC-10, LANREC-119."""
     outcome = protocol.AbandonedRelease(ROUTING)
 
     figures = compute_for(history, outcome, merge_commit=None)
 
-    assert figures == ("lane_outcome: abandoned", "lane_wall_seconds: 90", *ROUTING_TRAILERS)
-
-
-def test_a_lane_record_file_leaves_the_reasons_routing_line_unread(
-    history: LaneHistory, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Spec: LANREC-42."""
-
-    def read_no_routing_line(message: str) -> None:
-        raise AssertionError(f"a routing line was read from {message!r}")
-
-    monkeypatch.setattr("aco.lane_record.parse_routing_line", read_no_routing_line)
-    claim = standing_active_claim(lane=True, opened_commit=history.opened_commit)
-    stated = parse_record_file(json.dumps(lane_record_object()).encode()).figures()
-    released = ReleasedLane(
-        claim, protocol.AbandonedRelease(ROUTING), None, RELEASED_AT, history.tip, None, stated
-    )
-
-    figures = compute_record(history.path, CONFIG, released, lambda _revision: ()).trailers()
-
-    assert figures[2:] == LANE_RECORD_TRAILERS
+    assert figures == ("lane_outcome: abandoned", "lane_wall_seconds: 90")
 
 
 def release_trailers(
@@ -574,20 +558,24 @@ def land_and_release(
     return release_commit_message(remote), merged.forge
 
 
+@pytest.mark.parametrize(
+    "message_lines",
+    [
+        pytest.param((ROUTING, "No-Item: docs"), id="a-routing-line-on-the-merge"),
+        pytest.param(("No-Item: docs",), id="no-routing-line"),
+    ],
+)
 def test_a_merged_release_leaves_its_record_on_the_release_commit(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     pinned_clone: Path,
     bare_remote: Path,
+    message_lines: tuple[str, ...],
 ) -> None:
-    """Spec: LANREC-01, LANREC-06, LANREC-07, LANREC-08, LANREC-09, LANREC-11, LANREC-12,
-    LANREC-13, REL-64."""
+    """Spec: LANREC-01, LANREC-06, LANREC-07, LANREC-08, LANREC-09, LANREC-21, LANREC-119,
+    REL-64."""
     message, _forge = land_and_release(
-        monkeypatch,
-        capsys,
-        pinned_clone,
-        bare_remote,
-        message_lines=(ROUTING, "No-Item: docs"),
+        monkeypatch, capsys, pinned_clone, bare_remote, message_lines=message_lines
     )
 
     merge = real_git(bare_remote, "rev-parse", "main").stdout.strip()
@@ -599,7 +587,6 @@ def test_a_merged_release_leaves_its_record_on_the_release_commit(
         "lane_added: 1",
         "lane_deleted: 0",
         "lane_uncovered: 0",
-        *ROUTING_TRAILERS,
     )
     assert message.index("intent: release") < message.index("lane_outcome")
 
@@ -618,37 +605,14 @@ def test_a_merged_release_reads_the_pull_request_from_the_forge_once(
     assert forge.landing_reads == [12]
 
 
-def test_a_merged_release_whose_merge_lost_the_routing_line_still_releases_with_the_rest(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    pinned_clone: Path,
-    bare_remote: Path,
-) -> None:
-    """Spec: LANREC-14, LANREC-21, REL-64."""
-    _message, _forge = land_and_release(
-        monkeypatch, capsys, pinned_clone, bare_remote, message_lines=("No-Item: docs",)
-    )
-
-    merge = real_git(bare_remote, "rev-parse", "main").stdout.strip()
-    assert lane_trailers(bare_remote) == (
-        "lane_outcome: landed",
-        f"lane_merge: {merge}",
-        "lane_wall_seconds: 0",
-        "lane_files: 1",
-        "lane_added: 1",
-        "lane_deleted: 0",
-        "lane_uncovered: 0",
-    )
-
-
-def test_an_abandoned_release_leaves_a_record_from_its_reason(
+def test_an_abandoned_release_records_its_wall_time_and_no_figure_of_its_reason(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     github_clone: Path,
     bare_remote: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-01, LANREC-08, LANREC-15, REL-64."""
+    """Spec: LANREC-01, LANREC-08, LANREC-119, REL-64."""
     stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     monkeypatch.setenv("GIT_COMMITTER_DATE", f"@{CLAIMED_AT} +0000")
@@ -661,13 +625,11 @@ def test_an_abandoned_release_leaves_a_record_from_its_reason(
             bare_remote, "log", "-2", "--first-parent", "--format=%ct", store.STATE_REF
         ).stdout.split()
     )
-    lines = lane_trailers(bare_remote)
     assert (result.status, result.stderr) == (0, "")
-    assert lines[:2] == (
+    assert lane_trailers(bare_remote) == (
         "lane_outcome: abandoned",
         f"lane_wall_seconds: {release_date - claim_date}",
     )
-    assert lines[2:] == ROUTING_TRAILERS
 
 
 def test_a_release_is_dated_by_the_clock_the_record_reads(
@@ -681,7 +643,13 @@ def test_a_release_is_dated_by_the_clock_the_record_reads(
     stand_in = make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
     stand_in(branch=LANE_BRANCH, standing=lane_held_by_ada(LANE_BRANCH, ("src/widget.py",)))
     freeze_cli_now(monkeypatch)
-    release = ["--repo", REPOSITORY, "release", "--abandoned", ROUTING]
+    record = write_lane_record_file(tmp_path, lane_record_object())
+    end_tip = real_git(github_clone, "rev-parse", "HEAD").stdout.strip()
+    lane = ["--branch", LANE_BRANCH, "--run", "run-1"]
+    run_cli(["--repo", REPOSITORY, "lane-record", "begin", *lane], capsys).expect_success()
+    add = ["lane-record", "add", str(record), *lane, "--end-tip", end_tip, "--ran", "build"]
+    run_cli(["--repo", REPOSITORY, *add], capsys).expect_success()
+    release = ["--repo", REPOSITORY, "release", "--abandoned", "stopped"]
     day = FROZEN_CLI_NOW.date().isoformat()
 
     released = run_cli(release, capsys)
@@ -781,6 +749,6 @@ def test_a_total_is_unknown_where_a_per_stage_figure_is(
     }
     figures = dataclasses.replace(UNKNOWN_FIGURES, counts=counts)
 
-    line = figures.routing_line()
+    line = figures.routing_figures()
 
     assert (line.fix_rounds, line.blocking) == (expected_total, expected_total)

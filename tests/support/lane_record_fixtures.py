@@ -11,7 +11,7 @@ import pytest
 
 from aco import board_config, forge, lane_record_file, protocol, release_record, store
 from aco.lane_record import FindingStage, StageCounts
-from aco.routing_line import RoutingStage
+from aco.routing_stage import RoutingStage
 from aco.session import RunContext
 
 LANE_BRANCH = "docs/tidy-readme"

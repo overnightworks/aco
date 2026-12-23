@@ -17,7 +17,7 @@ from store_fixtures import (
 )
 
 from aco.lane_record import LaneOutcome, LaneRecord, Sample
-from aco.routing_line import RoutingLine, RoutingStage
+from aco.routing_stage import RoutingFigures, RoutingStage
 
 pytestmark = pytest.mark.integration
 
@@ -162,7 +162,7 @@ def december_lane(
     return at(f"{day}T12:00:00"), LaneRecord(
         outcome,
         wall_seconds=wall_seconds,
-        routing=RoutingLine(stages, sum(fix_rounds), sum(blocking), "x"),
+        routing=RoutingFigures(stages, sum(fix_rounds), sum(blocking), "x"),
         risk="normal",
         counts=stage_counts(fix_rounds, blocking, misses),
         sample=sample,
@@ -377,14 +377,14 @@ def test_a_material_blocks_choices_print_no_leak_and_carry_a_null_leak(
     assert block["stages"]["gate"]["by_choice"]["b-model/high"]["leak"] is None
 
 
-def test_a_lane_released_from_a_routing_line_counts_its_rounds_and_findings_under_its_build_choice(
+def test_a_lane_that_states_totals_and_no_per_stage_count_counts_them_under_its_build_choice(
     clone: Path,
     bare_remote: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: STATS-43."""
-    routing = RoutingLine(
+    routing = RoutingFigures(
         {RoutingStage.BUILD: "sonnet-5.5/medium", RoutingStage.FIX: "none"}, 3, 5, None
     )
     legacy = LaneRecord(LaneOutcome.LANDED, routing=routing, risk="normal")

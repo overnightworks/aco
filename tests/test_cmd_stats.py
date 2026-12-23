@@ -33,7 +33,7 @@ from aco.lane_record import (
     ProductionSize,
     Sample,
 )
-from aco.routing_line import RoutingLine, RoutingStage
+from aco.routing_stage import RoutingFigures, RoutingStage
 
 pytestmark = pytest.mark.integration
 
@@ -71,8 +71,8 @@ def unknown_risk_block(
 
 def routing(
     stages: dict[RoutingStage, str], fix_rounds: int, blocking: int | None, experiment: str
-) -> RoutingLine:
-    return RoutingLine(stages, fix_rounds, blocking, experiment)
+) -> RoutingFigures:
+    return RoutingFigures(stages, fix_rounds, blocking, experiment)
 
 
 def released_commits() -> tuple[tuple[int, tuple[str, ...]], ...]:

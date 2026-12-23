@@ -5,12 +5,10 @@ it went: trailers on the release commit of `refs/aco/state`, so a later reader c
 compare process experiments. This file owns those trailer keys and values, the
 lane record file their routing figures are read from (LANREC-30..LANREC-46), the runs a lane
 stores with its claim, what `aco lane-record show` prints of them and the record a release
-computes from them (LANREC-52..LANREC-103), the `Routing:` line grammar they are read from where
-neither a file nor stored runs are given, and what a figure that cannot be computed does. `docs/specs/release.spec.md` owns the release itself,
-`docs/specs/land.spec.md` the landing, `docs/specs/storage-pin.spec.md` the `production_paths` key
-(PIN-54..PIN-56), and `docs/specs/ref-store-cas.spec.md` the trailers every transition carries
-(CAS-06). `<routing line>` is the one `Routing:` line of LANREC-16, read from the merge
-commit's message (a landed lane) or the `--abandoned` reason (an abandoned one). `<file>` is
+computes from them (LANREC-52..LANREC-103), and what a figure that cannot be computed does.
+`docs/specs/release.spec.md` owns the release itself, `docs/specs/land.spec.md` the landing,
+`docs/specs/storage-pin.spec.md` the `production_paths` key (PIN-54..PIN-56), and
+`docs/specs/ref-store-cas.spec.md` the trailers every transition carries (CAS-06). `<file>` is
 a lane record file, `<defect>` the first thing wrong with it, `<full>` the 40-digit sha its
 last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 
@@ -25,8 +23,7 @@ last verdict judged and `<reviewed>` the `--head` value of `aco land`.
 | production size | LANREC-09, LANREC-10, LANREC-25 | — |
 | uncovered paths | LANREC-112, LANREC-113 | LANREC-113 |
 | item size class | LANREC-28 | — |
-| the routing line, without `--record` or stored runs | LANREC-13..LANREC-15 | LANREC-13, LANREC-14 |
-| the routing fields | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 | LANREC-11, LANREC-12, LANREC-17..LANREC-20, LANREC-23, LANREC-24, LANREC-26, LANREC-27 |
+| the routing fields | LANREC-11, LANREC-12, LANREC-17, LANREC-20, LANREC-119 | LANREC-11, LANREC-12, LANREC-17, LANREC-20, LANREC-119 |
 | `aco lane-record check <file>` | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 | LANREC-30..LANREC-37, LANREC-45, LANREC-46, LANREC-48, LANREC-104, LANREC-105, LANREC-107 |
 | `--record <file>` | LANREC-31, LANREC-38..LANREC-40, LANREC-42..LANREC-46, LANREC-49, LANREC-50, LANREC-99, LANREC-107, LANREC-108 | LANREC-31, LANREC-41..LANREC-43, LANREC-45, LANREC-46, LANREC-49, LANREC-50, LANREC-107, LANREC-108 |
 | `aco lane-record begin <claim> --run <run>` | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 | LANREC-52..LANREC-54, LANREC-58..LANREC-60, LANREC-62..LANREC-65, LANREC-68..LANREC-70, LANREC-89, LANREC-106, LANREC-115 |
@@ -54,39 +51,32 @@ Ruled by the operator.
 - LANREC-08: `lane_wall_seconds` is the whole seconds from the state-ref commit that added the claim (adopted: its adoption) to the merge commit's committer date, or the release commit's if abandoned.
 - LANREC-09: `lane_files`, `lane_added` and `lane_deleted` count the files and lines the merge commit changes against its first parent under `production_paths`, outside `dependency_paths`.
 - LANREC-10: A renamed file counts once, with only its changed lines; a binary file counts as one file, no lines. Without `production_paths`, with an unreadable diff or an abandoned lane, the three have no line.
+- LANREC-25: `production_paths = []` is the key left unset: the three size figures have no line (LANREC-10), never a measured zero.
 - LANREC-112: `lane_uncovered` counts the paths the merge commit changes against its first parent, a rename's two paths apart, left uncovered by LAND-88 under the `lane_shared` its first parent commits.
 - LANREC-113: `lane_uncovered` stands after `lane_deleted`'s place, `0` when none; an abandoned lane, no merge commit, an unreadable diff or first parent's board configuration or defective `lane_shared` has none.
 - LANREC-114: A reader reads `lane_uncovered` as `lane_files`, a whole number without cap, a missing, repeated or malformed line unknown; an unknown `lane_` key is skipped across aco versions.
-- LANREC-11: `lane_build`, `lane_fix`, `lane_review`, `lane_test`, `lane_gate` and `lane_land` hold the `<model>/<effort>` or `none` that stage names in the routing line, one trailer for each stage that parses.
-- LANREC-12: `lane_fix_rounds` holds the routing line's fix rounds, `lane_blocking` its count of blocking findings, `lane_experiment` its experiment tag; each has a line only when it parses.
 - LANREC-28: `lane_size` is `S`, `M` or `L`: the item's top-level `size` from the read the release already makes; an unsized item, an abandoned lane or a release without an issue has no line.
 - LANREC-29: A reader tells a lane's issue from its release commit's subject `release issue <n>`; a lane release and any other transition name none.
 
-## The routing line
+## The routing figures
 
-Ruled by the operator.
+Decided by the head.
 
-The routing line is the form below; `<model>` and `<effort>` name a stage's model and effort,
-and the bracketed part comes from the third fix round on. The line `Experiment: <tag>.`
-may stand anywhere after the stages and before `Blocking:`.
-
-```text
-Routing: build <model>/<effort>|none; fix <model>/<effort>|none; review <model>/<effort>; test <model>/<effort>|none; gate <model>/<effort>|none; land <model>/<effort>. Fix rounds: <n>[, hard: <why>]. Experiment: <tag>. Blocking: <finding> → <stage>; …|none
-```
-
-- LANREC-13: Without stored runs, a landed lane's routing line is read from its merge commit's message, never from the pull request's body, which stays editable after the merge (LAND-64).
-- LANREC-14: Without stored runs, a message or reason with no `Routing:` line, or with more than one, records no routing figure; so does a merge made outside `aco land` that lost the line.
-- LANREC-15: Without stored runs, an abandoned lane's routing line is read from its `--abandoned` reason, which the reason's bound (REL-02) already keeps to one line.
-- LANREC-16: The routing line is one line that starts `Routing: `; the stages `build`, `fix`, `review`, `test`, `gate` and `land` follow in that order, each as `<name> <model>/<effort>`, separated by `; `.
-- LANREC-17: `<model>` is lowercase letters, digits, `.` and `-`, `<effort>` lowercase letters, digits and `-`; all but `review` and `land` may be `none`. A stage that does not fit has no trailer.
-- LANREC-18: `Fix rounds: <n>` takes `<n>` of one to three digits; any other value records no rounds. The text after `, hard:` is never read.
-- LANREC-19: `Blocking:` is `none` (count `0`) or findings split by `; `, each ending one `→ <stage>`. `<n>× <text> → <stage>`, `<n>` 1 to 999, counts `<n>`; any other finding one; `0×` or no arrow: unknown.
-- LANREC-20: `Experiment: <tag>` takes `<tag>` of lowercase letters, digits and `-`, one to 40 characters, as a sentence of its own; any other value records no tag.
-- LANREC-23: A doubled `Fix rounds:`, `Experiment:` or `Blocking:` sentence, `Blocking: none` plus more, or stages out of LANREC-16's order record that field as unknown; the others still read.
-- LANREC-24: The word after a finding's `→` is never checked against the six stages: `ci`, `head` and any other word count the finding, because the line's writer owns the destinations.
-- LANREC-25: `production_paths = []` is the key left unset: the three size figures have no line (LANREC-10), never a measured zero.
-- LANREC-26: Stages out of LANREC-16's order leave all six stage fields unknown, those standing in order included; `Fix rounds:`, `Blocking:` and `Experiment:` still record.
-- LANREC-27: A `×` counts only when a space follows it: `3×3 matrix → ci` is one finding.
+- LANREC-11: `lane_build`, `lane_fix`, `lane_review`, `lane_test`, `lane_gate` and `lane_land` hold the `<model>/<effort>` or `none` the release's figures state for that stage, one line per known stage.
+- LANREC-12: `lane_fix_rounds` and `lane_blocking` hold the fix rounds and blocking findings summed over the finding stages, `lane_experiment` the experiment tag; each has a line only when it is known.
+- LANREC-13 (retired).
+- LANREC-14 (retired).
+- LANREC-15 (retired).
+- LANREC-16 (retired).
+- LANREC-17: `<model>` is lowercase letters, digits, `.` and `-` and starts with a letter or digit, `<effort>` is lowercase letters, digits and `-`; every stage but `review` and `land` may be `none` instead.
+- LANREC-18 (retired).
+- LANREC-19 (retired).
+- LANREC-20: An experiment tag is one to 40 characters, each a lowercase letter, a digit or `-`.
+- LANREC-23 (retired).
+- LANREC-24 (retired).
+- LANREC-26 (retired).
+- LANREC-27 (retired).
+- LANREC-119: aco reads no figure from a merge message, a pull request body or an `--abandoned` reason: a `Routing:` line there is plain text, refuses nothing and changes no figure.
 
 ## The lane record file
 
@@ -111,7 +101,7 @@ The lane record file is the JSON file a lane hands `aco land` or `aco release` w
 - LANREC-39: A record that states no verdict refuses `the lane record states no review or gate verdict, so it judged no head to land`, exit `2`.
 - LANREC-40: LANREC-31 at parse; LANREC-38, 39, 44, 99 after board.toml; LANREC-97, 98, 99 after LANDCMD-50; LANREC-100 after LANDCMD-10; all before any merge or write, a rerun too but LANREC-100 (E-LANREC-04).
 - LANREC-41: Without stored runs, `aco release --abandoned <reason> --record <file>` writes the file's record; `--merged` refuses `--record applies to --abandoned only`, exit `2`; neither, REL-01 (E-LANREC-05).
-- LANREC-42: With `--record` and without stored runs, LANREC-11 and LANREC-12 hold the file's figures, `lane_fix_rounds` and `lane_blocking` summed over the finding stages; no routing line is read.
+- LANREC-42: With `--record` and without stored runs, LANREC-11 and LANREC-12 hold the file's figures, `lane_fix_rounds` and `lane_blocking` summed over the finding stages.
 - LANREC-43: A file also writes `lane_risk`, then `lane_fix_rounds_<stage>` and `lane_blocking_<stage>` for `review`, `gate`, `ci` and `test`, each a whole number; an omitted `risk` has no line.
 - LANREC-44: `aco land` also refuses a last verdict of `revise`: `the lane record's last verdict is revise at <stage>, not approve`, exit `2`; `release --abandoned` takes any last verdict (E-LANREC-08).
 - LANREC-45: A refusal line holds 200 characters: a `<file>` that does not fit loses the front of its directory (`…/`) while the file name and `<defect>` stay whole, so only those two can pass 200 (E-LANREC-10).
@@ -190,7 +180,7 @@ A lane's stored runs make a sequence in begin order, which `aco lane-record show
 
 Decided by the head.
 
-- LANREC-90: A release of a claim whose runs file holds an entry (one with none is no stored runs) writes its routing trailers from those runs, never from a routing line or a file (E-LANREC-17).
+- LANREC-90: A release of a claim whose runs file holds an entry (one with none is no stored runs) writes its routing trailers from those runs, never from a file (E-LANREC-17).
 - LANREC-91: With stored runs and `--record <file>` a release refuses `<label> has stored runs, so aco computes its record from them; drop --record`, exit `2`, before it writes, in LANREC-96's order (E-LANREC-18).
 - LANREC-92: A release carries the runs file it read; a state whose file for the claim differs refuses LANREC-59's sentence, exit `2`, and its rerun reads the new runs; an unrelated write is applied over.
 - LANREC-93: A runs file a release cannot read states every routing figure unknown, is removed and refuses nothing (LANREC-21); with `--record`, LANREC-91 refuses.
@@ -212,15 +202,20 @@ Decided by the head.
 
 - LANREC-99: `aco land` refuses a lane whose record, file or stored runs (LANREC-80), states no risk class: `the lane record states no risk class; record risk as material or normal`, exit `2` (E-LANREC-21).
 - LANREC-100: `aco land` refuses a claim without runs or `--record`: `<label> has no lane record (no stored runs, no --record), so no review is known to have judged <reviewed>`, nothing merged, enqueued or written.
-- LANREC-101: LANREC-100 judges the claim LANDCMD-10 authorized, only where `aco land` merges or enqueues, so a rerun finding it merged or queued (LANDCMD-18, LANDCMD-69) skips it; a routing line is no record.
+- LANREC-101: LANREC-100 judges the claim LANDCMD-10 authorized, only where `aco land` merges or enqueues, so a rerun finding it merged or queued (LANDCMD-18, LANDCMD-69) skips it.
 - LANREC-102: LANREC-99 and LANREC-100 hold for every claim kind, the latter with exit `2` (E-LANREC-22); such a lane lands from its stored runs (E-LANREC-24), or with `--record` when it stored none.
 - LANREC-103: A stored `risk` not `material` or `normal` is unreadable (LANREC-37): `aco land` refuses it as LANREC-62, `lane-record show` too, a release writes unknown figures (LANREC-93); nothing rewrites it.
+
+## A figure that cannot be computed
+
+Decided by the head.
+
+- LANREC-21: A figure that cannot be computed (an unreadable merge commit, a failed diff or forge read) has no line and never refuses, delays or changes the output of the release.
 
 ## Failure
 
 Ruled by the operator.
 
-- LANREC-21: A figure that cannot be computed (no or unparsable routing line, an unreadable merge commit, a failed diff or forge read) has no line and never refuses, delays or changes the output of the release.
 - LANREC-22: A `production_paths` that is malformed refuses when the configuration is read, like every key of it (PIN-55, PIN-56), before any release writes; the record never softens that refusal.
 
 ## Never
@@ -228,7 +223,7 @@ Ruled by the operator.
 - The record is never stored anywhere but the release commit of `refs/aco/state`; no file, comment or second ref holds it. Each run's entry is stored only under its claim's id in the state tree, until the release that removes the claim, which computes the record from them. A lane record file is read once, at `land`, `release` or `add`; `add` stores its validated record as the run's entry, never the file.
 - aco never computes a miss: `show` sums what each run's record states, and a finding raised again in a later run counts again.
 - A count of an incomplete lane is never a partial sum: with a lost run it is unknown.
-- A trailer never carries a finding, a reason, a `hard:` text, a title or a path.
+- A trailer never carries a finding, a reason, a title or a path.
 - A missing figure is never written as `0`, and no figure is guessed from another source.
 - aco never decides which lane was sampled or which follows a re-cut; it reads what the lane writer states.
 - A lane released before this record existed has none, and nothing backfills the append-only state ref.
@@ -243,7 +238,7 @@ with `main` at one commit, a git identity, `origin/HEAD` and `ACO_AGENT` set to 
 
 ### E-LANREC-01 — a landed lane leaves its record
 
-Setup: bare-remote, fake `gh`, `.aco/board.toml` naming `production_paths = ["src/"]`, issue `#42`, whose body declares `size: M`, claimed on `ada/issue-42`, its scope `src/a.py`, pull request `#57` merged outside `aco land` and released with `aco release 42 --merged 57`, its body `Routing: build sonnet-5.5/high; fix none; review opus-5.5/medium; test sonnet-5.5/medium; gate none; land haiku-5.5/low. Fix rounds: 0. Experiment: builder-sonnet. Blocking: none` and `Work-Item: #42`, changing `src/a.py` by 3 added lines
+Setup: bare-remote, fake `gh`, `.aco/board.toml` naming `production_paths = ["src/"]`, issue `#42`, whose body declares `size: M`, claimed on `ada/issue-42`, its scope `src/a.py`, the claim holding one stored run that states `build sonnet-5.5/high`, `fix none`, `review opus-5.5/medium`, `test sonnet-5.5/medium`, `gate none`, `land haiku-5.5/low`, no fix rounds, no blocking findings, experiment `builder-sonnet`, risk `normal` and no `misses`, pull request `#57` merged outside `aco land` and released with `aco release 42 --merged 57`, its body `Work-Item: #42`, changing `src/a.py` by 3 added lines
 
 ```console
 $ git log -1 --format=%B refs/aco/state | grep '^lane_'
@@ -264,9 +259,18 @@ lane_land: haiku-5.5/low
 lane_fix_rounds: 0
 lane_blocking: 0
 lane_experiment: builder-sonnet
+lane_risk: normal
+lane_fix_rounds_review: 0
+lane_fix_rounds_gate: 0
+lane_fix_rounds_ci: 0
+lane_fix_rounds_test: 0
+lane_blocking_review: 0
+lane_blocking_gate: 0
+lane_blocking_ci: 0
+lane_blocking_test: 0
 ```
 
-### E-LANREC-02 — an abandoned lane without a routing line
+### E-LANREC-02 — an abandoned lane without a stored run
 
 Setup: bare-remote, a linked worktree on `docs/tidy-readme`, its claim live
 
@@ -500,7 +504,7 @@ lane_blocking_ci: 0
 lane_blocking_test: 0
 ```
 
-The reason's routing line is not read, and the claim's runs file is gone from the release commit.
+A `Routing:` line in the reason changes nothing, and the claim's runs file is gone from the release commit.
 
 ### E-LANREC-18 — stored runs and a record file together refuse
 
