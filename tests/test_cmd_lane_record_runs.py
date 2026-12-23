@@ -235,7 +235,7 @@ def test_another_entry_under_an_added_run_id_refuses_and_writes_nothing(
     stages: tuple[RoutingStage, ...],
     file_changes: dict[str, object],
 ) -> None:
-    """Spec: LANREC-56."""
+    """Spec: LANREC-56, LANREC-121."""
     lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
     lane_record_runs_world.run(capsys, *add_arguments(lane_record_runs_world))
     tip = lane_record_runs_world.state_tip()
@@ -283,7 +283,7 @@ def test_an_add_of_a_run_that_was_not_begun_refuses_naming_the_begin_command(
 def test_an_add_whose_ran_stage_is_none_in_the_file_refuses_contradicting_it(
     lane_record_runs_world: World, capsys: pytest.CaptureFixture[str], stage: RoutingStage
 ) -> None:
-    """Spec: LANREC-66."""
+    """Spec: LANREC-66, LANREC-121."""
     lane_record_runs_world.run(capsys, *begin_arguments(lane_record_runs_world))
     file = lane_record_runs_world.record_file(stages={**marked("x"), stage: "none"})
 
