@@ -257,7 +257,7 @@
 <svelte:window onresize={keepFocusVisible} />
 
 <main>
-	<header class="top" class:card-view={cardView} class:bare={!hasViews}>
+	<header class={['top', { 'card-view': cardView, bare: !hasViews }]}>
 		<h1 class="brand">Entscheidungs-Board</h1>
 		{#if hasViews}
 			{#if cardView}
@@ -272,7 +272,7 @@
 					onclick={() => showView('open')}
 				>
 					{OPEN_TAB_LABEL}
-					<span class="n waiting" class:zero={counts.open === 0}>{counts.open}</span>
+					<span class={['n waiting', { zero: counts.open === 0 }]}>{counts.open}</span>
 				</button>
 				<button
 					type="button"
@@ -294,11 +294,11 @@
 					onclick={() => showView('steps')}
 				>
 					{STEPS_TAB_LABEL}
-					<span class="n waiting" class:zero={stepTotal === 0}>{stepTotal}</span>
+					<span class={['n waiting', { zero: stepTotal === 0 }]}>{stepTotal}</span>
 				</button>
 			</nav>
 			{#if token !== null}
-				{@const readToken = token}
+				{const readToken = $derived(token)}
 				<RefreshButton
 					reading={board.reading}
 					readAt={lastReadAt(board.repos)}
@@ -317,11 +317,11 @@
 	{:else if board.status === 'unavailable'}
 		<p role="alert"><QuietSign kind="warn" />{SERVER_SILENT_SENTENCE} {board.error}</p>
 	{:else if decisions !== null}
-		{@const store = decisions}
+		{const store = $derived(decisions)}
 		{#if linkNote !== null}
 			<LinkNote note={linkNote} />
 		{/if}
-		<div class="split" hidden={view !== 'open'} class:show-question={showQuestion}>
+		<div class={['split', { 'show-question': showQuestion }]} hidden={view !== 'open'}>
 			<div class="tracks" bind:this={tracks} tabindex="-1">
 				<TrackList
 					repos={board.repos}
@@ -358,7 +358,7 @@
 			<ProgressView repos={board.repos} />
 		{/if}
 		{#if view === 'decided'}
-			<div class="split" class:show-question={showDecidedCard}>
+			<div class={['split', { 'show-question': showDecidedCard }]}>
 				<div class="tracks" bind:this={decidedTracks} tabindex="-1">
 					<TrackList
 						repos={board.repos}

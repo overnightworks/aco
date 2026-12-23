@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
 	import { NOT_READ_LABEL } from '../app/model/boardSummary';
 	import {
 		ANSWER_TEXT,
@@ -25,8 +27,12 @@
 	}: { repos: RepoReading[]; decisions: DecisionStore; current?: string | null } = $props();
 
 	/** The step a link opened is brought into view once the view shows it. */
-	function bringIntoView(node: HTMLElement, isCurrent: boolean) {
-		if (isCurrent) node.scrollIntoView({ block: 'center' });
+	function bringIntoView(isCurrent: () => boolean): Attachment<HTMLElement> {
+		// Untracked: the scroll belongs to the mount; a tracked read would scroll again
+		// when `current` changes.
+		return (node) => {
+			if (untrack(isCurrent)) node.scrollIntoView({ block: 'center' });
+		};
 	}
 
 	// A copy is told per step as listed: a changed card starts at Copy again.
@@ -61,14 +67,14 @@
 		{:else if repo.steps.length > 0}
 			<h2>{repo.name}</h2>
 			{#each repo.steps as step (step.number)}
-				{@const key = `${repo.name}#${step.number}`}
-				{@const copyKey = `${key}:${step.fingerprint}`}
-				{@const paste = pasteOf(step)}
+				{const key = $derived(`${repo.name}#${step.number}`)}
+				{const copyKey = $derived(`${key}:${step.fingerprint}`)}
+				{const paste = $derived(pasteOf(step))}
 				<article
 					aria-labelledby="step-{key}"
 					aria-current={key === current ? 'true' : undefined}
-					class:current={key === current}
-					use:bringIntoView={key === current}
+					class={{ current: key === current }}
+					{@attach bringIntoView(() => key === current)}
 				>
 					<h3 id="step-{key}">
 						{#if step.url !== null}

@@ -42,7 +42,7 @@
 	<dt>{ROW_LABEL.undo}</dt>
 	<dd>
 		<p>
-			<b class:final={option.undo === 'final'}>
+			<b class={{ final: option.undo === 'final' }}>
 				{#if option.undo === 'final'}<WarnMark />{/if}{UNDO_LABEL[option.undo]}
 			</b>{undoTail(option)}
 		</p>

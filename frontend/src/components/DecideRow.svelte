@@ -140,7 +140,7 @@
 	}
 </script>
 
-<div class="decide-row" class:stuck bind:this={row}>
+<div class={['decide-row', { stuck }]} bind:this={row}>
 	<dt>{ROW_LABEL.decide}</dt>
 	<dd>
 		{#if banner !== null}
@@ -162,15 +162,19 @@
 					{/if}
 				{:else}
 					{#each points.filter((point) => !withheld.has(point.index)) as line (line.index)}
-						{@const picked = pickedLetter(held, line)}
-						{@const waits = blocked.has(line.index)}
+						{const picked = $derived(pickedLetter(held, line))}
+						{const waits = $derived(blocked.has(line.index))}
 						<div class="picks" role="group" aria-label={ROW_LABEL.decide}>
 							{#each line.options as option (option.letter)}
 								<button
 									type="button"
-									class="pick"
-									class:recommended={!waits && option.letter === line.recommended}
-									class:chosen={option.letter === picked}
+									class={[
+										'pick',
+										{
+											recommended: !waits && option.letter === line.recommended,
+											chosen: option.letter === picked
+										}
+									]}
 									disabled={waits}
 									aria-pressed={waits ? option.letter === picked : undefined}
 									aria-label={pickLabel(option)}
@@ -201,7 +205,7 @@
 			}}
 		>
 			{#if confirming !== null}
-				{@const shown = confirming}
+				{const shown = $derived(confirming)}
 				<h2 id={titleId}>{shown.confirmation.title}</h2>
 				{#each shown.confirmation.lines as consequence (consequence)}
 					<p class="cline"><WarnMark /><span>{consequence}</span></p>

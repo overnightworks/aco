@@ -66,9 +66,9 @@
 		title={cardTitle(points)}
 	>
 		{#each points as point, position (point.index)}
-			{@const number = position + 1}
-			{@const isOpen = open === point.index}
-			{@const picked = pickedLetter(held, point)}
+			{const number = $derived(position + 1)}
+			{const isOpen = $derived(open === point.index)}
+			{const picked = $derived(pickedLetter(held, point))}
 			<CardRow label={position === 0 ? GROUP_LABEL.points : ''}>
 				<div class="point">
 					<button
@@ -100,10 +100,13 @@
 							{#each point.options as option (option.letter)}
 								<button
 									type="button"
-									class="pick"
-									class:recommended={!blocked.has(point.index) &&
-										option.letter === point.recommended}
-									class:chosen={option.letter === picked}
+									class={[
+										'pick',
+										{
+											recommended: !blocked.has(point.index) && option.letter === point.recommended,
+											chosen: option.letter === picked
+										}
+									]}
 									aria-pressed={option.letter === picked}
 									disabled={blocked.has(point.index)}
 									aria-label={pointPickLabel(number, option)}

@@ -59,7 +59,7 @@
 		{/if}
 		<ul>
 			{#each group.rows as row (row.key)}
-				{@const shown = saving(row.key) ? 'saving' : row.state}
+				{const shown = $derived(saving(row.key) ? 'saving' : row.state)}
 				<li>
 					<button
 						type="button"
@@ -69,7 +69,7 @@
 						onclick={() => onSelect(row.key)}
 					>
 						<StateShape state={shown} />
-						<span class="label" class:muted={shown === 'back'}>{row.label}</span>
+						<span class={['label', { muted: shown === 'back' }]}>{row.label}</span>
 						<span class="day">{displayDay(row.day)}</span>
 					</button>
 				</li>
