@@ -1,8 +1,0 @@
-claim_id = "26bec5b62b024cc99ec83744b196a908"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "86f1a61f469deba0d54d225de7b2c8a0c59b219e"
-branch = "claude/issue-1545-a-stored-lane-run-states-the-tester-s-ve"
-scope = ["docs/specs/land.spec.md", "docs/specs/lane-record.spec.md", "docs/specs/next.spec.md", "quality/baseline.toml", "src/aco/lane_record.py", "src/aco/lane_record_file.py", "src/aco/next_digest.py", "src/aco/release_record.py", "tests/support/lane_record_fixtures.py", "tests/test_cmd_land_record.py", "tests/test_cmd_land_runs.py", "tests/test_cmd_lane_record_runs.py", "tests/test_cmd_next_digest.py", "tests/test_lane_record_check.py"]
-opened_commit = "db4dc75680990b4799fdf49552922d40616deed2"
-whole_reason = "One rule about which verdicts a record holds and which a landing judges, with its reader, its spec and its tests."
