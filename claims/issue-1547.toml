@@ -1,0 +1,7 @@
+claim_id = "a2491c34a6564c3eb0bc7f50df5e862c"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "24dcae826cbad81d00984f50e5065470d700804e"
+branch = "claude/issue-1547-release-aco-13-0-0-for-board-s-messenger"
+scope = ["src/aco/__init__.py"]
+opened_commit = "d2d05dbacdfbe327e5a2c773fcfa17f83c1f0c58"
