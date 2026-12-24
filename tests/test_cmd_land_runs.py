@@ -4,6 +4,7 @@ trailers from the runs, and refuses when the runs changed after it read them
 (`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
@@ -19,7 +20,16 @@ from github_fixtures import (
     serve_forge,
 )
 from landing_refusals import refusal_observations
-from lane_record_fixtures import ROUTING, lane_record_object, write_lane_record_file
+from lane_record_fixtures import (
+    NO_VERDICT,
+    ROUTING,
+    VERDICTS_THAT_LAND,
+    VERDICTS_THAT_REFUSE,
+    lane_record_object,
+    stated_verdict,
+    verdicts_on,
+    write_lane_record_file,
+)
 from lane_record_runs_world import (
     LANDING_CLAIM_ID,
     SINGLE_RUN_TRAILERS,
@@ -50,7 +60,6 @@ NOT_QUEUED = forge.UnqueuedPullRequest(None)
 SENTENCE_OF_BOTH = "#72 has stored runs, so aco computes its record from them; drop --record"
 # The body the landing message already holds once the pull request was queued.
 COMPOSED_BODY = "Closes #72\n\nWork-Item: #72\n"
-NO_VERDICT = "the lane record states no review or gate verdict, so it judged no head to land"
 NO_RISK = "the lane record states no risk class; record risk as material or normal"
 QueueStanding = tuple[list[tuple[int, str]], dict[int, forge.MergeQueueState]]
 
@@ -103,12 +112,8 @@ def landing_without_runs(
 
 @pytest.fixture
 def lane(landing: LaneLandingWorld) -> LaneLandingWorld:
-    store_runs(landing, two_chained_runs([verdict("approve", landing.head)]))
+    store_runs(landing, two_chained_runs([stated_verdict("approve", landing.head)]))
     return landing
-
-
-def verdict(kind: str, sha: str, stage: str = "review") -> dict[str, str]:
-    return {"stage": stage, "verdict": kind, "sha": sha}
 
 
 def store_runs(lane: LaneLandingWorld, runs: lane_runs.RunsFile | bytes) -> None:
@@ -196,25 +201,43 @@ def landed_observations(
     return observed, expected
 
 
-@pytest.mark.parametrize("path", ALL_PATHS)
+# The verdicts of each stored run, with the trailers so many chained runs add up to.
+RUNS_THAT_LAND = {
+    **{name: ([stated], SINGLE_RUN_TRAILERS) for name, stated in VERDICTS_THAT_LAND.items()},
+    "two-chained-runs": ([VERDICTS_THAT_LAND["an-approval"]] * 2, SUMMED_TRAILERS),
+    "a-later-run-with-a-test-verdict-alone": (
+        [VERDICTS_THAT_LAND["an-approval"], [stated_verdict("revise", stage="test")]],
+        SUMMED_TRAILERS,
+    ),
+}
+
+
+def on_paths(rows: Mapping[str, tuple[object, ...]], on_every_path: set[str]) -> list[object]:
+    """One case a row and path: every path for the rows `on_every_path` names, the direct merge
+    alone for the others, as the verdicts are judged the same on each."""
+    return [
+        pytest.param(*path.values, *row, id=f"{name}-{path.id}")
+        for name, row in rows.items()
+        for path in (ALL_PATHS if name in on_every_path else ALL_PATHS[:1])
+    ]
+
+
 @pytest.mark.parametrize(
-    ("chained", "trailers"),
-    [(1, SINGLE_RUN_TRAILERS), (2, SUMMED_TRAILERS)],
-    ids=["one-run", "two-chained-runs"],
+    ("path", "runs", "trailers"), on_paths(RUNS_THAT_LAND, {"an-approval", "two-chained-runs"})
 )
 def test_a_landing_whose_last_stored_verdict_approves_the_head_writes_the_trailers_of_the_runs(
     landing: LaneLandingWorld,
     path: LandPath,
-    chained: int,
+    runs: list[list[dict[str, str]]],
     trailers: tuple[str, ...],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-97, LANREC-98, LANREC-90 -- on every path the runs of the claim are the
-    record, the merge pins `--head` and the release drops the runs."""
+    """Spec: LANREC-97, LANREC-98, LANREC-90, LANREC-122 -- on every path the runs of the claim
+    are the record, the merge pins `--head` and the release drops the runs."""
     standing = arranged(landing, path, monkeypatch, capsys)
-    record = record_stating(verdicts=[verdict("approve", landing.head)])
-    store_runs(landing, chained_runs(*[record] * chained))
+    records = [record_stating(verdicts=verdicts_on(landing.head, stated)) for stated in runs]
+    store_runs(landing, chained_runs(*records))
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
 
@@ -223,35 +246,23 @@ def test_a_landing_whose_last_stored_verdict_approves_the_head_writes_the_traile
     assert routing_trailers_of(landing.remote) == trailers
 
 
-@pytest.mark.parametrize("path", ALL_PATHS)
 @pytest.mark.parametrize(
-    ("verdicts", "sentence"),
-    [
-        pytest.param(
-            [verdict("approve", "{head}"), verdict("revise", "{head}", "gate")],
-            "the lane record's last verdict is revise at gate, not approve",
-            id="a-last-verdict-that-is-no-approval",
-        ),
-        pytest.param(
-            [verdict("approve", "d" * 40)],
-            "the lane record's last verdict judged " + "d" * 40 + ", not the reviewed {head}",
-            id="a-last-verdict-on-another-commit",
-        ),
-    ],
+    ("path", "stated", "sentence"),
+    on_paths(VERDICTS_THAT_REFUSE, {"a-gate-revision", "an-approval-of-another-commit"}),
 )
 def test_a_landing_whose_last_stored_verdict_is_no_approval_of_the_head_refuses_before_any_merge(
     landing: LaneLandingWorld,
     path: LandPath,
-    verdicts: list[dict[str, str]],
+    stated: list[dict[str, str]],
     sentence: str,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-97, LANREC-98, LANREC-38, LANREC-44 -- nothing is merged, enqueued, deleted
-    or written, and a pull request already queued stays queued."""
+    """Spec: LANREC-38, LANREC-39, LANREC-44, LANREC-97, LANREC-98, LANREC-122 -- no write, and
+    a pull request already queued stays queued."""
     standing = arranged(landing, path, monkeypatch, capsys)
-    stated = [{**item, "sha": item["sha"].format(head=landing.head)} for item in verdicts]
-    store_runs(landing, chained_runs(record_stating(verdicts=stated)))
+    verdicts = verdicts_on(landing.head, stated)
+    store_runs(landing, chained_runs(record_stating(verdicts=verdicts)))
     queue_before = standing.queue_standing()
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
@@ -271,7 +282,7 @@ def test_a_routing_line_pasted_into_the_pull_request_body_changes_no_figure_of_t
     """Spec: LANREC-90, LANREC-119."""
     body = f"Work-Item: #72\n\nCloses #72\n\n{ROUTING}"
     lane = landed_world(github_clone, bare_remote, monkeypatch, body=body).landing
-    store_runs(lane, chained_runs(record_stating(verdicts=[verdict("approve", lane.head)])))
+    store_runs(lane, chained_runs(record_stating(verdicts=[stated_verdict("approve", lane.head)])))
 
     result = run_cli(["land", "12", "--head", lane.head], capsys)
 
@@ -297,7 +308,7 @@ def test_an_issue_less_lane_lands_from_its_stored_runs_without_a_record_file(
         body="No-Item: fix",
         stored_run=False,
     ).landing
-    store_runs(lane, chained_runs(record_stating(verdicts=[verdict("approve", lane.head)])))
+    store_runs(lane, chained_runs(record_stating(verdicts=[stated_verdict("approve", lane.head)])))
 
     result = run_cli(["land", "12", "--head", lane.head], capsys)
 
@@ -327,7 +338,8 @@ def test_a_landing_whose_newest_run_has_no_record_lands_on_the_last_stored_appro
 ) -> None:
     """Spec: LANREC-97 -- the verdicts are those of the runs that have a record."""
     store_runs(
-        landing, chained_runs(record_stating(verdicts=[verdict("approve", landing.head)]), None)
+        landing,
+        chained_runs(record_stating(verdicts=[stated_verdict("approve", landing.head)]), None),
     )
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
@@ -340,12 +352,13 @@ def test_a_landing_whose_newest_run_has_no_record_refuses_on_the_last_stored_rev
 ) -> None:
     """Spec: LANREC-97, LANREC-44."""
     store_runs(
-        landing, chained_runs(record_stating(verdicts=[verdict("revise", landing.head)]), None)
+        landing,
+        chained_runs(record_stating(verdicts=[stated_verdict("revise", landing.head)]), None),
     )
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
 
-    sentence = "the lane record's last verdict is revise at review, not approve"
+    sentence = "the lane record's last review or gate verdict is revise at review, not approve"
     observed, expected = refusal_observations(landing, result, sentence)
     assert observed == expected
 
@@ -361,9 +374,9 @@ def test_a_landing_with_stored_runs_and_a_record_file_refuses_before_any_merge(
     """Spec: LANREC-98, LANREC-91 -- the runs file stays, the claim is kept and the
     branch is not deleted. Example: E-LANREC-20."""
     standing = arranged(landing, path, monkeypatch, capsys)
-    store_runs(landing, two_chained_runs([verdict("approve", landing.head)]))
+    store_runs(landing, two_chained_runs([stated_verdict("approve", landing.head)]))
     record = write_lane_record_file(
-        tmp_path, lane_record_object(verdicts=[verdict("approve", landing.head, "gate")])
+        tmp_path, lane_record_object(verdicts=[stated_verdict("approve", landing.head, "gate")])
     )
     queue_before = standing.queue_standing()
 
@@ -381,7 +394,7 @@ def test_a_landing_whose_stored_runs_file_holds_no_run_takes_the_record_file_as_
     by the record file."""
     store_runs(landing, b'{"version": 1, "runs": []}')
     record = write_lane_record_file(
-        tmp_path, lane_record_object(verdicts=[verdict("approve", landing.head, "gate")])
+        tmp_path, lane_record_object(verdicts=[stated_verdict("approve", landing.head, "gate")])
     )
 
     result = run_cli(["land", "12", "--head", landing.head, "--record", str(record)], capsys)
@@ -417,7 +430,9 @@ def test_a_refused_rerun_after_a_merge_is_released_by_hand_and_the_land_again_de
 ) -> None:
     """Spec: LANREC-98 -- with no live claim left the guard judges nothing."""
     arranged(landing, LandPath.RERUN_AFTER_MERGE, monkeypatch, capsys)
-    store_runs(landing, chained_runs(record_stating(verdicts=[verdict("revise", landing.head)])))
+    store_runs(
+        landing, chained_runs(record_stating(verdicts=[stated_verdict("revise", landing.head)]))
+    )
     refused = run_cli(["land", "12", "--head", landing.head], capsys)
     assert (refused.status, landing.forge.deleted_branches) == (2, [])
 
@@ -454,7 +469,7 @@ def test_a_landing_whose_stored_runs_stand_on_another_branch_takes_the_record_fi
         lane_runs.serialize_runs(two_chained_runs()),
     )
     record = write_lane_record_file(
-        tmp_path, lane_record_object(verdicts=[verdict("approve", landing.head, "gate")])
+        tmp_path, lane_record_object(verdicts=[stated_verdict("approve", landing.head, "gate")])
     )
 
     result = run_cli(["land", "12", "--head", landing.head, "--record", str(record)], capsys)
@@ -504,7 +519,7 @@ def test_a_landing_whose_newest_stored_record_names_no_risk_class_refuses_before
     """Spec: LANREC-99, LANREC-98 -- nothing is merged, enqueued, deleted or written, and a pull
     request already queued stays queued."""
     standing = arranged(landing, path, monkeypatch, capsys)
-    approval = [verdict("approve", landing.head)]
+    approval = [stated_verdict("approve", landing.head)]
     store_runs(
         landing, chained_runs(*[record_stating(verdicts=approval, risk=risk) for risk in risks])
     )
@@ -520,7 +535,7 @@ def test_a_landing_whose_newest_run_has_no_record_lands_on_the_risk_of_the_newes
     landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-99, LANREC-80."""
-    approval = [verdict("approve", landing.head)]
+    approval = [stated_verdict("approve", landing.head)]
     store_runs(landing, chained_runs(record_stating(verdicts=approval, risk="material"), None))
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
@@ -533,7 +548,7 @@ def test_a_landing_whose_stored_run_states_a_taken_sample_writes_it_on_the_relea
     landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-108, LANREC-109."""
-    approval = [verdict("approve", landing.head)]
+    approval = [stated_verdict("approve", landing.head)]
     store_runs(landing, chained_runs(record_stating(verdicts=approval, sample="taken")))
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
@@ -547,7 +562,7 @@ def test_a_landing_whose_stored_record_names_a_risk_class_outside_the_grammar_is
     landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-103, LANREC-62."""
-    runs = chained_runs(record_stating(verdicts=[verdict("approve", landing.head)]))
+    runs = chained_runs(record_stating(verdicts=[stated_verdict("approve", landing.head)]))
     store_runs(landing, lane_runs.serialize_runs(runs).replace(b'"normal"', b'"routine"'))
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)

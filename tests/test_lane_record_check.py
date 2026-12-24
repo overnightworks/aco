@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 from cli_fixtures import run_cli
-from lane_record_fixtures import lane_record_object
+from lane_record_fixtures import lane_record_object, stated_verdict
 
 from aco import lane_record_file, report
 
@@ -50,6 +50,15 @@ VALID_RECORDS = [
     pytest.param(record_text_with("misses", "ci", 2), id="misses-above-blocking-of-a-segment"),
     pytest.param(record_text_with("misses", "test", 1), id="a-miss-where-no-finding-blocked"),
     pytest.param(json.dumps(lane_record_object(verdicts=[])), id="no-verdict"),
+    *(
+        pytest.param(
+            json.dumps(
+                lane_record_object(verdicts=[stated_verdict(outcome, "a" * 40, stage="test")])
+            ),
+            id=f"a-test-verdict-{outcome}",
+        )
+        for outcome in ("approve", "revise")
+    ),
     pytest.param(record_text_with("stages", "fix", "grok-4.6/high"), id="a-fix-stage-that-ran"),
     pytest.param(record_text_with("blocking", "ci", 999), id="the-largest-count"),
     pytest.param(record_text_with("stages", "build", "none"), id="a-build-stage-no-agent-ran"),
@@ -236,7 +245,7 @@ MALFORMED_RECORDS = [
         json.dumps(
             lane_record_object(verdicts=[{"stage": "ci", "verdict": "approve", "sha": "a" * 40}])
         ),
-        "verdicts[0].stage must be one of review, gate",
+        "verdicts[0].stage must be one of review, gate, test",
         id="a-verdict-of-another-stage",
     ),
     pytest.param(

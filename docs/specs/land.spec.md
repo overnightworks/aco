@@ -49,7 +49,7 @@ order `merge`, `squash`, `rebase`.
 | `<path>` absent from this checkout | PIN-32 (cited) |
 | `<path>` present but untracked or ignored | PIN-01 (cited) |
 | `storage = "state-ref"` | LANDCMD-01 |
-| `--record <file>` malformed, or its last verdict not the `--head` or not an approval, or no risk class | LANDCMD-77 (LANREC-31, LANREC-38..LANREC-40, LANREC-44, LANREC-99, cited) |
+| `--record <file>` malformed, or its last review or gate verdict not the `--head` or not an approval, or no risk class | LANDCMD-77 (LANREC-31, LANREC-38..LANREC-40, LANREC-44, LANREC-99, cited) |
 | the claims on the head branch store runs: unreadable, beside `--record`, or no approval of `--head`, or no risk class | LANDCMD-77 (LANREC-97, LANREC-98, LANREC-99, cited) |
 | the head is not `<reviewed>` | LANDCMD-31 |
 | pull request not open | LANDCMD-02 |

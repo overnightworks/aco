@@ -140,8 +140,8 @@ def require_landable_runs(
     reviewed: str,
 ) -> None:
     """Refuse a landing of `branch` before it merges anything when a live claim on it stores
-    runs that cannot be read (LANREC-62), runs beside `--record` (LANREC-91), or runs whose last
-    verdict is none, not on `reviewed` or no approval, or whose record states no risk class
+    runs that cannot be read (LANREC-62), runs beside `--record` (LANREC-91), runs without a last
+    review or gate verdict approving `reviewed`, or whose record states no risk class
     (LANREC-99); a claim without runs judges nothing here (`docs/specs/lane-record.spec.md`,
     "Landing with stored runs")."""
     for claim in protocol.claims_on_branch(observed.claims, branch):

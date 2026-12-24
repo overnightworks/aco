@@ -271,10 +271,9 @@ def require_abandoned_release(record: LaneRecordFile | None, abandoned: str | No
 
 
 def require_landable_record(record: LaneRecordFile | None, reviewed: str) -> None:
-    """Refuse a landing whose lane record file judged another commit than `reviewed`, whose
-    last verdict is not an approval, or that states no risk
-    class: nothing is merged or written for it. A landing without a record file has nothing to
-    compare."""
+    """Refuse a landing whose lane record file has no last review or gate verdict approving
+    `reviewed`, or states no risk class: nothing is merged or written for it. A landing without a
+    record file has nothing to compare."""
     if record is not None:
         require_landable_verdicts(record.verdicts, reviewed)
         require_landable_risk(record.risk)
