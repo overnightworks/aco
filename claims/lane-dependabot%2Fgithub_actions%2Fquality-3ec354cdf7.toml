@@ -1,0 +1,8 @@
+claim_id = "3befb139096943018f49293822610753"
+agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
+role = "builder"
+base = "abf8a87db3f8b729247d2d9f9ad95b374ee9fbd4"
+branch = "dependabot/github_actions/quality-3ec354cdf7"
+scope = [".github/workflows/ci.yml", ".github/workflows/codeql.yml", ".github/workflows/release.yml"]
+opened_commit = "f04e82549ce0fde5d76a599c3901b79d0a45c0d8"
+whole_reason = "One release of quality moves its four workflow pins together."
