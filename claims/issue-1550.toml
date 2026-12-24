@@ -1,7 +1,0 @@
-claim_id = "0733207faf294addbe99bc8f0f47b4bb"
-agent = "Claude 98fe4029-2b94-4fb2-8513-5348f93ba1c9"
-role = "builder"
-base = "65adb397a3717a66f6a5f7538e42ded162e43d53"
-branch = "claude/issue-1550-a-new-third-party-release-waits-seven-da"
-scope = [".github/dependabot.yml"]
-opened_commit = "47f095c1400a8d9fe1c1c8aa4afd2b4eb39880b8"
