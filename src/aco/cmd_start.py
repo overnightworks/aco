@@ -351,11 +351,7 @@ def _claim_in_start_worktree(
     plan = cmd_start_claim.checked_lane_claim(requested, context, revision=base)
     if isinstance(plan, int):
         return plan
-    checkout.validate_checkout(
-        requested,
-        default_branch=lambda: context.recorded_default_branch,
-        directory=target.path,
-    )
+    checkout.validate_checkout(base, directory=target.path)
     cmd_start_claim.print_claim_checks(plan)
     try:
         claimed, claims = cmd_start_claim.committed_claim(
@@ -402,15 +398,12 @@ def _rebuild_and_resume(
     trunk_ref = context.fetched_trunk_ref()
     trunk = checkout.commit_at(trunk_ref, directory=context.toplevel)
     versioning = _checked_start_resume(resumed, parsed, context=context, revision=trunk)
-    checked = _start_claim_request(parsed, base=trunk, branch=target.branch)
     checkout.create_linked_worktree(
         target.path, branch=target.branch, start_point=trunk_ref, directory=context.toplevel
     )
     cmd_start_claim.print_lane_worktree(target)
     try:
-        cmd_start_claim.validate_built_worktree(
-            checked, target, context, moved_refusal=_MOVED_REFUSAL
-        )
+        cmd_start_claim.validate_built_worktree(trunk, target, moved_refusal=_MOVED_REFUSAL)
     except protocol.ClaimError as error:
         return cmd_start_claim.refuse_built_worktree(error, target)
     _track_own_branch(target, context)
@@ -444,7 +437,6 @@ def _check_build_and_claim(
         return plan
     result = cmd_start_claim.claim_in_new_worktree(
         plan,
-        requested,
         check_context,
         cmd_start_claim.LaneBuild(
             worktree=target,

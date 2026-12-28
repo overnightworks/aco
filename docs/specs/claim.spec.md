@@ -1,7 +1,7 @@
 # The checks a claim made by `aco start` meets
 
-This file owns the checks a claim made by `aco start` meets: an isolated worktree, a clean tree and
-a `HEAD` matching the claim's base, identity resolution (issue vs. lane), the slice-rule checks
+This file owns the checks a claim made by `aco start` meets: a clean tree and a `HEAD` matching the
+claim's base, identity resolution (issue vs. lane), the slice-rule checks
 against the open board (out-of-order, blocked, container, closed, missing, body-incomplete,
 missing-parent) and their `--out-of-order REASON` downgrade, and the warnings it prints.
 `docs/specs/start.spec.md` owns the command itself. `docs/specs/claim-record.spec.md` owns the
@@ -18,9 +18,7 @@ This file cites those IDs rather than restating them. `<n>` is a claimed issue n
 
 | state \ trigger | `aco start <n> --scope P` | `aco start <n>` (no `--scope`) | `aco start --branch` |
 |---|---|---|---|
-| shared main checkout, or trunk branch | CLM-01, CLM-02 | CLM-01, CLM-02 | CLM-01, CLM-02 |
-| claim branch/base mismatch the checkout | CLM-03, CLM-04 | CLM-03, CLM-04 | CLM-03, CLM-04 |
-| detached HEAD | CLM-33 | CLM-33 | CLM-33 |
+| the checkout's HEAD is not the claim's base | CLM-04 | CLM-04 | CLM-04 |
 | dirty working tree | CLM-05 | CLM-05 | CLM-05 |
 | no `--scope` given | — | CLAIM-53, CLAIM-55 | START-35 |
 | `--scope` differs from the item's own scope | CLAIM-54 | — | — |
@@ -48,17 +46,16 @@ This file cites those IDs rather than restating them. `<n>` is a claimed issue n
 
 Decided by the head.
 
-CLM-01 and CLM-02 both end with the same fix pointer, `; run git worktree add
-../<repo>-worktrees/issue-<n>-<slug> -b <agent>/issue-<n>-<slug>`, appended
-to the clause each names below.
+Which worktree and branch a claim may stand on is judged before it: START-08, START-09, START-13 and
+START-29 for `<n>` and `--branch`, ADOPT-09, ADOPT-13, ADOPT-38 and ADOPT-39 for both `--pr` forms.
 
-- CLM-01: Off an isolated worktree, the claim `start` makes refuses `build claims require an isolated non-main worktree branch` plus the fix pointer above, exit `2`.
-- CLM-29: CLM-01's default branch is the one the canonical remote's `HEAD` records; with none recorded, or one naming no branch that resolves, `main` and `master` count as default.
+- CLM-01 (retired).
+- CLM-29 (retired).
 - CLM-32 (retired).
 - CLM-30 (retired).
-- CLM-02: Sharing main's git dir, the claim `start` makes refuses `build claims require a linked isolated worktree checkout` plus the fix pointer above, exit `2`.
-- CLM-03: A lane branch differing from its worktree's own current branch refuses `claim branch '<branch>' does not match checkout branch '<current>'`, exit `2`.
-- CLM-33: On a detached HEAD the claim refuses `HEAD is detached; check out the lane branch first`, exit `2`, and writes nothing.
+- CLM-02 (retired).
+- CLM-03 (retired).
+- CLM-33 (retired).
 - CLM-04: A standing lane worktree whose `HEAD` moves while `start` checks refuses `claim base <base> does not match checkout HEAD <head>; run start again`, exit `2`; a built one, START-26.
 - CLM-20 (retired).
 - CLM-05: A lane worktree that turns dirty after START-10's check or during the build refuses `claim must be acquired before the first worktree edit: <path>`, naming the paths, exit `2`, unwritten.

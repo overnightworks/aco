@@ -7,7 +7,6 @@ exercised directly. Tests that drive these through `issue_claim.main([...])`
 stay in `tests/test_cli.py` as CLI-wiring behavior, except `rescope`'s own
 proofs of the checkout it judges."""
 
-import dataclasses
 import os
 import re
 import subprocess
@@ -16,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from board_fixtures import BASE, request, write_repository_config
+from board_fixtures import BASE, write_repository_config
 from cli_fixtures import (
     AGENT_IDENTITY_ENV_NAMES,
     GIT_FAILURE_INJECTIONS,
@@ -338,14 +337,11 @@ def test_paths_under_scope_matches_prefix_or_exact_entry() -> None:
 _CHECKOUT_FILES = ("file", "src/a.py", "src/b.py", "src/c.py", "src/d.py", "src/e.py")
 
 
-def _real_checkout(
-    tmp_path: Path, *, linked: bool, branch: str, dirty: tuple[str, ...] = ()
-) -> tuple[Path, str]:
-    """A real repository with six committed files, and the checkout of it
-    `validate_checkout` judges: a linked worktree on `branch`, or the primary
-    checkout switched to it. Each `dirty` path is written in that checkout: a
+def _real_checkout(tmp_path: Path, *, dirty: tuple[str, ...] = ()) -> tuple[Path, str]:
+    """A real repository with six committed files, and the linked worktree of
+    it `validate_checkout` judges. Each `dirty` path is written there: a
     committed file is modified, any other name becomes an untracked file, and
-    `old -> new` renames the committed file `old`. Returns the checkout and its
+    `old -> new` renames the committed file `old`. Returns the worktree and its
     real head."""
     repository = tmp_path / "repo"
     repository.mkdir()
@@ -357,12 +353,8 @@ def _real_checkout(
         (repository / name).write_text("committed\n")
     real_git(repository, "add", ".")
     real_git(repository, "commit", "-q", "-m", "initial")
-    directory = repository
-    if linked:
-        directory = tmp_path / "lane"
-        real_git(repository, "worktree", "add", "-q", "-b", branch, str(directory))
-    elif branch != "main":
-        real_git(repository, "checkout", "-q", "-b", branch)
+    directory = tmp_path / "lane"
+    real_git(repository, "worktree", "add", "-q", "-b", _LANE_BRANCH, str(directory))
     for name in dirty:
         old, arrow, new = name.partition(" -> ")
         if arrow:
@@ -373,105 +365,28 @@ def _real_checkout(
 
 
 _LANE_BRANCH = "codex/issue-71-claims"
-_CREATE_RECIPE_SENTENCE = (
-    "build claims require an isolated non-main worktree branch; "
-    f"run {checkout.ISOLATED_WORKTREE_RECIPE}"
-)
 
 
-@pytest.mark.parametrize(
-    ("branch", "default_branch"),
-    [
-        pytest.param(_LANE_BRANCH, "main", id="clean-linked-lane-branch"),
-        # Without a recorded default branch only `main` and `master` count as
-        # default, so `trunk` binds like any other lane branch.
-        pytest.param("trunk", None, id="unrecorded-default-allows-trunk"),
-    ],
-)
-def test_checkout_validation_accepts_a_clean_linked_worktree_on_the_claimed_branch(
-    tmp_path: Path, branch: str, default_branch: str | None
+def test_checkout_validation_accepts_a_clean_linked_worktree_at_the_claims_base(
+    tmp_path: Path,
 ) -> None:
-    """Spec: CLM-01, CLM-02, CLM-03, CLM-04, CLM-05, CLM-29. A clean linked
-    worktree whose head and branch are the claim's binds without a refusal."""
-    directory, head = _real_checkout(tmp_path, linked=True, branch=branch)
-    candidate = dataclasses.replace(request(branch=branch), base=head)
+    """Spec: CLM-04, CLM-05. A clean worktree whose head is the claim's base
+    binds without a refusal."""
+    directory, head = _real_checkout(tmp_path)
 
-    checkout.validate_checkout(
-        candidate, default_branch=lambda: default_branch, directory=directory
-    )
+    checkout.validate_checkout(head, directory=directory)
 
 
 @pytest.mark.parametrize(
-    ("linked", "branch", "default_branch", "dirty", "stale_base", "sentence"),
+    ("dirty", "stale_base", "sentence"),
     [
         pytest.param(
-            True,
-            _LANE_BRANCH,
-            "main",
             (),
             True,
             f"claim base {BASE} does not match checkout HEAD {{head}}; run start again",
             id="base-repair",
         ),
         pytest.param(
-            True,
-            "detached",
-            "main",
-            (),
-            False,
-            "HEAD is detached; check out the lane branch first",
-            id="detached-head",
-        ),
-        pytest.param(
-            True,
-            "other",
-            "main",
-            (),
-            False,
-            f"claim branch '{_LANE_BRANCH}' does not match checkout branch 'other'",
-            id="branch-mismatch",
-        ),
-        pytest.param(
-            False,
-            _LANE_BRANCH,
-            "main",
-            (),
-            False,
-            "build claims require a linked isolated worktree checkout; "
-            f"run {checkout.ISOLATED_WORKTREE_RECIPE}",
-            id="shared-checkout-recipe",
-        ),
-        pytest.param(
-            False,
-            "main",
-            None,
-            (),
-            False,
-            _CREATE_RECIPE_SENTENCE,
-            id="primary-on-main-guessed-default",
-        ),
-        pytest.param(
-            True,
-            "master",
-            None,
-            (),
-            False,
-            _CREATE_RECIPE_SENTENCE,
-            id="master-denied-by-the-fallback",
-        ),
-        pytest.param(
-            True,
-            "trunk",
-            "trunk",
-            (),
-            False,
-            _CREATE_RECIPE_SENTENCE,
-            id="default-branch-recipe-repository-default-trunk",
-        ),
-        pytest.param(
-            True,
-            _LANE_BRANCH,
-            "main",
             ("file",),
             False,
             "claim must be acquired before the first worktree edit: file",
@@ -480,36 +395,24 @@ def test_checkout_validation_accepts_a_clean_linked_worktree_on_the_claimed_bran
         # `git_output` keeps the leading space of ` M file`; the untracked and
         # rename cases show the status prefix removed from each shape.
         pytest.param(
-            True,
-            _LANE_BRANCH,
-            "main",
             ("extra.txt",),
             False,
             "claim must be acquired before the first worktree edit: extra.txt",
             id="untracked-path-named",
         ),
         pytest.param(
-            True,
-            _LANE_BRANCH,
-            "main",
             ("file -> RENAMED",),
             False,
             "claim must be acquired before the first worktree edit: file -> RENAMED",
             id="rename-named-as-old-to-new",
         ),
         pytest.param(
-            True,
-            _LANE_BRANCH,
-            "main",
             ("src/a.py",),
             False,
             "claim must be acquired before the first worktree edit: src/a.py",
             id="every-dirty-path-named-when-three-or-fewer",
         ),
         pytest.param(
-            True,
-            _LANE_BRANCH,
-            "main",
             ("src/a.py", "src/b.py", "src/c.py", "src/d.py", "src/e.py"),
             False,
             "claim must be acquired before the first worktree edit: "
@@ -520,28 +423,16 @@ def test_checkout_validation_accepts_a_clean_linked_worktree_on_the_claimed_bran
 )
 def test_checkout_validation_refuses_with_the_sentence_that_names_the_repair(
     tmp_path: Path,
-    linked: bool,
-    branch: str,
-    default_branch: str | None,
     dirty: tuple[str, ...],
     stale_base: bool,
     sentence: str,
 ) -> None:
-    """Spec: CLM-01, CLM-02, CLM-03, CLM-04, CLM-05, CLM-29, CLM-33. Each refusal
-    names the repair an agent reading it needs, not just the rule it
-    violates, whichever checkout layout it stands in."""
-    directory, head = _real_checkout(tmp_path, linked=linked, branch=branch, dirty=dirty)
-    claimed_branch = _LANE_BRANCH if branch in {"other", "detached"} else branch
-    if branch == "detached":
-        real_git(directory, "checkout", "-q", "--detach")
-    candidate = request(branch=claimed_branch)
-    if not stale_base:
-        candidate = dataclasses.replace(candidate, base=head)
+    """Spec: CLM-04, CLM-05. Each refusal names the repair an agent reading it
+    needs, not just the rule it violates."""
+    directory, head = _real_checkout(tmp_path, dirty=dirty)
 
     with pytest.raises(ClaimError) as error:
-        checkout.validate_checkout(
-            candidate, default_branch=lambda: default_branch, directory=directory
-        )
+        checkout.validate_checkout(BASE if stale_base else head, directory=directory)
 
     assert str(error.value) == sentence.format(head=head)
 
@@ -627,8 +518,7 @@ def test_git_output_denies_loud_on_a_non_standard_os_error_launching_git(
 def _repo_with_linked_worktree(tmp_path: Path) -> tuple[Path, Path]:
     """A real repository with a linked, isolated worktree on a feature
     branch -- `main` is the shared checkout, `worktree` is what
-    a claim actually builds in, via the same `git worktree add` recipe
-    `checkout.ISOLATED_WORKTREE_RECIPE` documents."""
+    a claim actually builds in."""
     main = _scratch_git_repository(tmp_path)
     worktree = tmp_path / "repo-worktrees" / "issue-1-widget"
     worktree.parent.mkdir(parents=True)
@@ -758,16 +648,7 @@ def test_refuse_shared_checkout_matrix(
     fallback, but any a real clone can record (`master`, `trunk`) -- and never
     falls back to that guess when none is
     recorded at all, not even for `main`.
-
-    `RETURN_TO_CLAIM` is used throughout: `rescope` acts on a claim whose
-    worktree already exists, so recommending the `git worktree add` recipe
-    would build a second, foreign one. On the trunk branch no other branch
-    is known here to name, so `RETURN_TO_CLAIM` points back at the claim's
-    own worktree without inventing one; checked out directly on a real
-    branch inside the shared (non-linked) checkout, that branch is already
-    known -- it is the same branch the caller resolved its identity from --
-    so `RETURN_TO_CLAIM` names it instead of leaving the sentence
-    branch-less."""
+    """
     repository, _remote = real_repository_with_bare_remote(tmp_path)
     path_checkout = checkout.PathCheckout(
         toplevel=repository,
@@ -776,11 +657,9 @@ def test_refuse_shared_checkout_matrix(
         common_directory=repository / ".git",
         has_commit=True,
     )
-    repair = checkout.WorktreeRepair.RETURN_TO_CLAIM
-
     with pytest.raises(ClaimError) as error:
         checkout.refuse_shared_checkout(
-            path_checkout, default_branch=default_branch, canonical_remote="origin", repair=repair
+            path_checkout, default_branch=default_branch, canonical_remote="origin"
         )
 
     assert str(error.value) == expected

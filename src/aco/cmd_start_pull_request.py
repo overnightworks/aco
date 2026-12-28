@@ -200,7 +200,7 @@ def _claim_on_head_branch(
         start_point=checkout.remote_tracking_ref(context.configured_canonical_remote, branch),
         moved_refusal=_moved_refusal(detail.number),
     )
-    built = cmd_start_claim.claim_in_new_worktree(claim_plan, requested, context, build)
+    built = cmd_start_claim.claim_in_new_worktree(claim_plan, context, build)
     if isinstance(built, int):
         return built
     claimed, live = built

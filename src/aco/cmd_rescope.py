@@ -180,7 +180,6 @@ def _rescope_command(
         path_checkout,
         default_branch=checkout_context.recorded_default_branch,
         canonical_remote=checkout_context.canonical_remote,
-        repair=checkout.WorktreeRepair.RETURN_TO_CLAIM,
     )
     identity = protocol.lookup_identity(
         protocol.optional_issue_number(parsed.issue),

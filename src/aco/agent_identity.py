@@ -81,8 +81,8 @@ def session_role() -> str | None:
     return role
 
 
-# One owner for `start`'s own path/branch naming scheme: the same shape
-# `ISOLATED_WORKTREE_RECIPE` spells out by hand.
+# One owner for `start`'s own path/branch naming scheme: the branch
+# `<agent>/issue-<n>-<slug>` in the worktree `<repo>-worktrees/issue-<n>-<slug>`.
 _SLUG_MAX_LENGTH = 40
 _SLUG_COLLAPSE_PATTERN = re.compile(r"[^a-z0-9]+")
 

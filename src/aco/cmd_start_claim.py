@@ -768,22 +768,12 @@ def _remove_refused_worktree(target: LaneWorktree) -> None:
     )
 
 
-def validate_built_worktree(
-    request: protocol.ClaimRequest,
-    target: LaneWorktree,
-    context: session.RunContext,
-    *,
-    moved_refusal: str,
-) -> None:
-    """Validate the built checkout against the checked request and the main
-    checkout's recorded default branch. The caller owns the repair message
-    when the start point moved between checking and building (START-26)."""
+def validate_built_worktree(base: str, target: LaneWorktree, *, moved_refusal: str) -> None:
+    """Validate the built checkout against the checked base. The caller owns
+    the repair message when the start point moved between checking and
+    building (START-26)."""
     try:
-        checkout.validate_checkout(
-            request,
-            default_branch=lambda: context.recorded_default_branch,
-            directory=target.path,
-        )
+        checkout.validate_checkout(base, directory=target.path)
     except checkout.CheckoutBaseMismatchError as error:
         raise protocol.ClaimUnavailableError(moved_refusal) from error
 
@@ -811,7 +801,6 @@ def refuse_built_worktree(error: protocol.ClaimError, target: LaneWorktree) -> i
 
 def claim_in_new_worktree(
     plan: _ClaimPlan,
-    requested: protocol.ClaimRequest,
     context: session.RunContext,
     build: LaneBuild,
 ) -> tuple[protocol.ActiveClaim, tuple[protocol.ActiveClaim, ...]] | int:
@@ -826,7 +815,7 @@ def claim_in_new_worktree(
     print_lane_worktree(worktree)
     print_claim_checks(plan)
     try:
-        validate_built_worktree(requested, worktree, context, moved_refusal=build.moved_refusal)
+        validate_built_worktree(plan.requested.base, worktree, moved_refusal=build.moved_refusal)
         # The lane's own lineage stamp and fetch anchor start at its claim (CAS-09).
         return committed_claim(plan, context.for_lane_worktree(worktree.path))
     except protocol.UncertainWriteError as error:

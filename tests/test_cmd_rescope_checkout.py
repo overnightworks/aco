@@ -43,8 +43,7 @@ def _real_repository_with_worktree(
     trunk_files: tuple[str, ...] = (),
 ) -> tuple[Path, Path]:
     """A real repository (`main`, reused across worktrees) with one linked,
-    isolated worktree on a feature branch -- the same `git worktree add`
-    recipe `checkout.ISOLATED_WORKTREE_RECIPE` documents. `main` carries a
+    isolated worktree on a feature branch. `main` carries a
     real, tracked (`git add -f`) `.aco/board.toml` holding
     `board_config`, empty by default, beside the `trunk_files` it tracks: every worktree shares
     `main`'s history, so
