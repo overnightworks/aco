@@ -24,7 +24,7 @@ from claim_worktrees import (
 )
 from cli_fixtures import set_agent_identity_env, stub_one_git_call
 
-from aco import agent_identity, checkout, policy
+from aco import agent_identity, policy
 from aco import cli as issue_claim
 from aco.protocol import ClaimError
 
@@ -131,10 +131,15 @@ REFUSALS = [
     pytest.param(Refusal(WidthCase(Command.LANE, ("docs",)), None), id="a-directory-in-lane-mode"),
     pytest.param(
         Refusal(
-            WidthCase(Command.ITEM, ("fresh",), empty_directories=("fresh",)),
+            WidthCase(
+                Command.RESCOPE,
+                ("fresh",),
+                standing_scope=("src/widget.py",),
+                empty_directories=("fresh",),
+            ),
             wide("1 directory in scope (fresh)"),
         ),
-        id="a-directory-git-does-not-track-yet",
+        id="rescope-adding-a-directory-git-does-not-track-yet",
     ),
     pytest.param(
         Refusal(WidthCase(Command.ITEM, FOUR_NEW_FILES), wide("4 paths exceeds three")),
@@ -326,10 +331,10 @@ def test_a_scope_within_the_width_limits_or_with_whole_is_claimed_with_its_reaso
         assert out.endswith(acceptance.printed_ends_with)
 
 
-def fail_reading_tree_entry(monkeypatch: pytest.MonkeyPatch, path: str) -> None:
+def fail_reading_tree_entry(monkeypatch: pytest.MonkeyPatch, revision: str, path: str) -> None:
     calls = stub_one_git_call(
         monkeypatch,
-        ["ls-tree", "--full-tree", "HEAD", "--", path],
+        ["ls-tree", "--full-tree", revision, "--", path],
         exit_status=128,
         stderr=SCOPE_READ_FAILURE,
     )
@@ -369,7 +374,8 @@ def test_a_git_failure_reading_a_scope_entry_is_unavailable_and_never_a_wide_sco
     """Spec: CLAIM-26, RESC-17."""
 
     standpoint = arrange(stand_in, monkeypatch, case)
-    fail_reading_tree_entry(monkeypatch, path)
+    revision = standpoint.head if case.command is Command.ITEM else "HEAD"
+    fail_reading_tree_entry(monkeypatch, revision, path)
 
     status = issue_claim.main([*arguments(case, standpoint), *flags])
 
@@ -377,36 +383,6 @@ def test_a_git_failure_reading_a_scope_entry_is_unavailable_and_never_a_wide_sco
     assert status == 2
     assert captured.err == f"ERROR: {SCOPE_READ_FAILURE}\n"
     assert captured.out == printed
-
-
-def test_an_untracked_scope_entry_outside_a_working_tree_keeps_the_checkout_refusal(
-    monkeypatch: pytest.MonkeyPatch,
-    stand_in: StandIn,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Spec: RESC-17."""
-
-    case = WidthCase(Command.RESCOPE, ("scratch",), standing_scope=("src/widget.py",))
-    standpoint = arrange(stand_in, monkeypatch, case)
-    read_git = checkout.git_output
-
-    def outside_a_working_tree(
-        arguments: list[str], *, directory: Path | None = None, literal_pathspecs: bool = False
-    ) -> str:
-        if arguments == ["rev-parse", "--show-toplevel"]:
-            raise ClaimError("fatal: this operation must be run in a work tree")
-        return read_git(arguments, directory=directory, literal_pathspecs=literal_pathspecs)
-
-    monkeypatch.setattr(checkout, "git_output", outside_a_working_tree)
-
-    status = issue_claim.main(arguments(case, standpoint))
-
-    assert status == 2
-    assert capsys.readouterr().err == (
-        "ERROR: this command reads the repository's configuration from "
-        ".aco/board.toml and needs a checkout (a shallow one is "
-        "enough): fatal: this operation must be run in a work tree\n"
-    )
 
 
 def test_a_share_above_a_quarter_of_the_versioned_files_is_refused_with_its_numbers() -> None:

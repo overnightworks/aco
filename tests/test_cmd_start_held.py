@@ -235,12 +235,16 @@ def test_a_held_item_names_its_holder_before_a_scope_is_derived(
 
 
 @pytest.mark.parametrize(
-    ("arguments", "entries"),
+    ("arguments", "body"),
     [
-        pytest.param((), {}, id="body-names-no-scope"),
-        pytest.param((), {"scope": ["uv.lock"]}, id="body-scope-differs"),
+        pytest.param((), complete_contract("Release x."), id="body-names-no-scope"),
         pytest.param(
-            ("--scope", "pyproject.toml"), {"scope": ["uv.lock"]}, id="explicit-scope-differs"
+            (), complete_contract("Release x.", scope=["uv.lock"]), id="body-scope-differs"
+        ),
+        pytest.param(
+            ("--scope", "pyproject.toml"),
+            complete_contract("Release x.", scope=["uv.lock"]),
+            id="explicit-scope-differs",
         ),
     ],
 )
@@ -248,11 +252,10 @@ def test_start_item_on_a_pull_request_names_the_holder_of_the_item_on_another_br
     world: AdoptionWorld,
     capsys: pytest.CaptureFixture[str],
     arguments: tuple[str, ...],
-    entries: dict[str, list[str]],
+    body: str,
 ) -> None:
     """Spec: START-40, CLAIM-11"""
     serve_work_item(world)
-    body = complete_contract("Release x.", **entries)
     world.forge.board_issues = (board_issue(5, "Release x", body),)
     claim_the_branch_as(
         "Bob", protocol.IssueIdentity(5), branch="bob/issue-5-held", scope=("README.md",)

@@ -1,9 +1,8 @@
-"""The `whole` reason of a wide `aco start` or `aco claim --json`, on real temporary git worktrees
+"""The `whole` reason of a wide `aco start`, on real temporary git worktrees
 and the real state ref: which reason lands on the claim, the bound a reason
 holds from the flag and from the item's body, and the refusals of a body whose
 `whole` or `size` is defective. The forge is the only fake."""
 
-import json
 from pathlib import Path
 
 import pytest
@@ -12,7 +11,6 @@ from claim_worktrees import (
     ISSUE,
     StandIn,
     assert_no_item_body_written,
-    claim,
     claimed_here,
     make_stand_in,
     serve_body,
@@ -25,6 +23,7 @@ pytestmark = pytest.mark.integration
 
 WIDE_SCOPE = ["a.py", "b.py", "c.py", "d.py"]
 BOUND_SENTENCE = "whole reason must be one bounded non-empty line"
+WHOLE_BOUND_REFUSAL = f"body malformed: whole: {BOUND_SENTENCE}"
 WIDE_REFUSAL = "scope is wide: 4 paths exceeds three; pass --whole REASON or set whole in the body"
 
 
@@ -105,19 +104,25 @@ def test_a_whole_beyond_its_bound_is_refused_from_the_flag_and_from_the_body(
 
 
 @pytest.mark.parametrize(
-    ("value", "scope", "flag", "reason", "field"),
+    ("value", "scope", "flag", "field", "refusal"),
     [
-        pytest.param("x" * 513, (), None, "body_invalid", "whole", id="cell3"),
-        pytest.param("a\nb", ("a.py",), None, "precondition_failed", "whole", id="cell4"),
-        pytest.param(" a", tuple(WIDE_SCOPE), None, "body_invalid", "whole", id="cell5"),
+        pytest.param("x" * 513, (), None, "whole", f"#{ISSUE} {WHOLE_BOUND_REFUSAL}", id="cell3"),
+        pytest.param("a\nb", ("a.py",), None, "whole", WHOLE_BOUND_REFUSAL, id="cell4"),
         pytest.param(
-            "x" * 513, tuple(WIDE_SCOPE), "ok", "precondition_failed", "whole", id="cell6"
+            " a", tuple(WIDE_SCOPE), None, "whole", f"#{ISSUE} {WHOLE_BOUND_REFUSAL}", id="cell5"
         ),
-        pytest.param("ok", tuple(WIDE_SCOPE), None, "body_invalid", "size", id="cell7"),
-        pytest.param(None, tuple(WIDE_SCOPE), None, "unavailable", "", id="cell8"),
+        pytest.param("x" * 513, tuple(WIDE_SCOPE), "ok", "whole", WHOLE_BOUND_REFUSAL, id="cell6"),
+        pytest.param(
+            "ok",
+            tuple(WIDE_SCOPE),
+            None,
+            "size",
+            f"#{ISSUE} body malformed: size: size must be S, M, or L",
+            id="cell7",
+        ),
+        pytest.param(None, tuple(WIDE_SCOPE), None, "", WIDE_REFUSAL, id="cell8"),
     ],
 )
-@pytest.mark.parametrize("as_json", [False, True], ids=["plain", "json"])
 def test_a_body_with_a_defective_whole_or_size_refuses_by_its_first_defect_and_writes_nothing(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
@@ -125,35 +130,21 @@ def test_a_body_with_a_defective_whole_or_size_refuses_by_its_first_defect_and_w
     value: str | None,
     scope: tuple[str, ...],
     flag: str | None,
-    reason: str,
     field: str,
-    as_json: bool,
+    refusal: str,
 ) -> None:
     """Spec: CLM-22, CLM-37, BODY-52, BODY-62. A fresh claim never writes the claim or
     the item, whichever of the body's defects or the width gate it meets."""
-    standpoint = stand_in(at_main=not as_json)
+    standpoint = stand_in(at_main=True)
     entries: dict[str, str] = {} if value is None else {"whole": value}
     if field == "size":
         entries["size"] = "XL"
     served = serve_body(monkeypatch, complete_contract("Ship it.", scope=WIDE_SCOPE, **entries))
     flags = ("--whole", flag) if flag is not None else ()
-    defect = "size must be S, M, or L" if field == "size" else BOUND_SENTENCE
-    label = f"#{ISSUE} " if reason == "body_invalid" else ""
-    expected = f"ERROR: {label}body malformed: {field}: {defect}\n"
-    if reason == "unavailable":
-        expected = f"ERROR: {WIDE_REFUSAL}\n"
 
-    status = (
-        claim(*flags, "--json", scope=scope) if as_json else start(monkeypatch, *flags, scope=scope)
-    )
+    status = start(monkeypatch, *flags, scope=scope)
 
-    captured = capsys.readouterr()
     assert status == 2
-    assert captured.err == ("" if as_json and reason == "precondition_failed" else expected)
-    if as_json:
-        payload = json.loads(captured.out)
-        assert payload["reason"] == reason
-        if reason == "precondition_failed":
-            assert payload["checks"]
+    assert capsys.readouterr().err == f"ERROR: {refusal}\n"
     assert standing_claims(standpoint) == []
     assert_no_item_body_written(served)

@@ -1,5 +1,5 @@
 """`aco start` and the list of code built ahead of its caller: the trunk's entries the
-claim's scope meets, printed after the cost line (START-45..48, CLM-43). Real worktrees;
+claim's scope meets, printed after the cost line (START-45..48). Real worktrees;
 the forge is the only fake."""
 
 from pathlib import Path
@@ -9,7 +9,6 @@ from ahead_of_caller_list import code, commit_list
 from claim_worktrees import (
     ISSUE,
     StandIn,
-    claim,
     make_stand_in,
     serve_item,
     standing_claims,
@@ -139,29 +138,3 @@ def test_start_without_a_met_entry_ends_at_the_cost_line(
 
     assert status == 0
     assert "versioned files" in capsys.readouterr().out.splitlines()[-1]
-
-
-@pytest.mark.parametrize(
-    ("flags", "printed"),
-    [((), MET_LINES), (("--json",), [])],
-    ids=["text prints them", "json carries none"],
-)
-def test_a_claim_prints_the_met_entries_in_text_only(
-    monkeypatch: pytest.MonkeyPatch,
-    stand_in: StandIn,
-    github_clone: Path,
-    capsys: pytest.CaptureFixture[str],
-    flags: tuple[str, ...],
-    printed: list[str],
-) -> None:
-    """Spec: CLM-43"""
-    commit_list(github_clone, MET_AND_UNMET)
-    stand_in()
-    serve_item(monkeypatch, SCOPE)
-
-    status = claim(*flags)
-
-    output = capsys.readouterr()
-    assert status == 0
-    named = [line for line in (output.out + output.err).splitlines() if "ahead" in line]
-    assert named == printed

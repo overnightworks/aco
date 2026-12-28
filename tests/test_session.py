@@ -588,7 +588,7 @@ def _forbid_context_reads(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     ("command", "stdin", "exit_code"),
     [
-        pytest.param(["claim", "--no-such-flag"], "", 2, id="parse-error"),
+        pytest.param(["start", "--no-such-flag"], "", 2, id="parse-error"),
     ],
 )
 def test_a_command_that_needs_no_repository_reads_no_context(
