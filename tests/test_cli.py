@@ -7700,7 +7700,7 @@ def test_cli_identity_and_release_refusals_print_the_shared_envelope(
     branch: str | None,
     sentence: str | None,
 ) -> None:
-    """Spec: REL-06, REL-07, OUT-05. Identity resolution and `release`'s own branch checks print
+    """Spec: REL-06, REL-07, OUT-03, OUT-05. Identity and `release`'s own branch checks print
     the shared envelope; the text form keeps the bare `ERROR:` sentence it always printed."""
     _prepare_identity_or_release_branch_refusal(monkeypatch, agent, branch)
     text_status = issue_claim.main(["--repo", REPOSITORY, *arguments])

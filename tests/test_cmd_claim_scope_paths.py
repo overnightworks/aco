@@ -77,7 +77,7 @@ def test_a_lane_claim_refuses_a_missing_or_display_control_scope_by_name(
     scope_arguments: list[str],
     refusal: str,
 ) -> None:
-    """Spec: CLM-38, NEXT-37. Lane mode has no item to derive a
+    """Spec: CLAIM-20, CLM-38, NEXT-37. Lane mode has no item to derive a
     scope from, and a path holding a display control, a TAB or a glob pattern refuses with the
     scope grammar's own sentence; both before any write, forge-free."""
     place = make_stand_in(monkeypatch, tmp_path, clone, bare_remote, TRUNK_FILES)

@@ -191,7 +191,7 @@ def test_a_rescope_with_json_prints_the_updated_scope_and_the_same_claim_id(
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: RESC-13. The envelope keeps the claim's own fields in
+    """Spec: CLAIM-69, OUT-02, RESC-13. The envelope keeps the claim's own fields in
     their order, and only `scope` differs from what the claim held."""
     standpoint = stand_in(standing=held_by_ada(HELD_SCOPE))
     serve_body(monkeypatch, complete_contract("Build it."))
