@@ -1225,7 +1225,7 @@ def test_an_abandoned_adoption_is_refused_by_land_and_by_adopt(
     refusal: str,
 ) -> None:
     """Spec: ADOPT-35, LAND-16, ADOPT-05 -- after the lane is given up, the line
-    that stayed in the body keeps `aco land` and a second `aco adopt` from acting on it."""
+    that stayed in the body keeps `aco land` and a second `aco start` from acting on it."""
     adopt(capsys).expect_success()
     _abandon_the_adoption(capsys).expect_success()
     effects_before = world.effects()

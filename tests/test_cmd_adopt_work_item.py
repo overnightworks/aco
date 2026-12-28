@@ -317,25 +317,22 @@ def test_land_lands_the_pull_request_releases_the_item_claim_and_removes_the_wor
 
 
 @pytest.mark.parametrize(
-    ("state", "on_the_board", "flags", "refusal"),
+    ("state", "flags", "refusal"),
     [
         pytest.param(
             forge.ItemState.CLOSED,
-            False,
             ("--scope", "uv.lock"),
             f"issue #{WORK_ITEM} is closed",
             id="closed-after-the-pull-request-check",
         ),
         pytest.param(
             forge.ItemState.MISSING,
-            False,
             ("--scope", "uv.lock"),
             f"issue #{WORK_ITEM} does not exist here",
             id="missing-after-the-pull-request-check",
         ),
         pytest.param(
             forge.ItemState.MISSING,
-            False,
             (),
             f"#{WORK_ITEM} does not exist",
             id="missing-while-its-scope-is-derived",
@@ -346,15 +343,13 @@ def test_start_refuses_an_item_that_left_the_open_board_before_it_builds_anythin
     work_item_world: AdoptionWorld,
     capsys: pytest.CaptureFixture[str],
     state: forge.ItemState,
-    on_the_board: bool,
     flags: tuple[str, ...],
     refusal: str,
 ) -> None:
     """Spec: CLM-12, CLM-24 -- the slice rules and the scope derivation name a target that is
     closed or missing."""
     world = work_item_world
-    if not on_the_board:
-        world.forge.board_issues = ()
+    world.forge.board_issues = ()
     world.forge.issue_references[WORK_ITEM] = forge.ItemReference(state, None, None)
     before = world.effects()
 

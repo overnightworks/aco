@@ -2217,7 +2217,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco claim` against a state-ref item runs its
+        """`aco start` on a state-ref item runs the claim's
         slice rules from `StateRefBoard`'s own reads alone, and `aco check`
         reads the same item back -- neither ever resolves `gh`. `start`
         builds the lane's linked worktree and branch itself."""
