@@ -119,6 +119,7 @@ layers = [
     "claim_overlap",
     "session",
     "ahead_of_caller",
+    "item_target",
     "state_export | state_history | state_runs",
     "submodule_stores",
     "trunk_history",

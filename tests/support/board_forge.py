@@ -400,7 +400,7 @@ class BoardForge:
             item.title,
             item.body,
             author_is_member=item.author_is_member,
-            parent=item.parent,
+            parent=self._parent_reference(item.parent),
         )
 
     def update_item_body(self, number: int, body: str, *, replacing: str) -> None:

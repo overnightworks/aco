@@ -237,12 +237,21 @@ def test_the_single_item_read_refuses_a_malformed_parent_url(url: object) -> Non
 @pytest.mark.parametrize(
     ("fields", "parent"),
     [
-        pytest.param({"parent_issue_url": _PARENT_URL}, 991, id="a-row-with-a-parent"),
+        pytest.param(
+            {"parent_issue_url": _PARENT_URL},
+            forge_records.IssueReference(REPOSITORY, 991),
+            id="a-row-with-a-parent",
+        ),
+        pytest.param(
+            {"parent_issue_url": "https://api.github.com/repos/example/program/issues/991"},
+            forge_records.IssueReference("example/program", 991),
+            id="a-row-with-a-parent-in-another-repository",
+        ),
         pytest.param({}, None, id="a-row-without-one"),
     ],
 )
 def test_the_single_item_read_takes_the_parent_from_the_same_answer(
-    fields: dict[str, object], parent: int | None
+    fields: dict[str, object], parent: forge_records.IssueReference | None
 ) -> None:
     """ITEM-82."""
     row = {"state": "open", "title": "Work", "body": "", "labels": [], **fields}

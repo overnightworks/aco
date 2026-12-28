@@ -8,7 +8,18 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import cast
 
-from . import body, forge, forge_records, item_attempt, items, protocol, report, state_board
+from . import (
+    body,
+    forge,
+    forge_records,
+    inbox,
+    item_attempt,
+    item_target,
+    items,
+    protocol,
+    report,
+    state_board,
+)
 from .session import RunContext
 
 
@@ -53,6 +64,29 @@ def body_shape_defects(
     only the defect sentences, never the verdict `check
     <item>` and `check -` read for their own `--json` `reason`."""
     return body.body_shape_check(raw_body, storage=storage).defects
+
+
+def context_of_repository(context: RunContext, repository: forge.RepositoryId | None) -> RunContext:
+    """Where an item of `repository` is created, read or written: this checkout, or, when
+    `repository` is another one, that repository's checkout on this machine, found by the
+    discovery the MCP tools use, under its own storage and rules."""
+    if repository is None or repository.path == context.remote_repository_id.path:
+        return context
+    return inbox.context_in_checkout_of(inbox.discovered(), repository.path)
+
+
+def names_another_repository(context: RunContext, target: item_target.ItemTarget) -> bool:
+    """Whether `target` sits outside the repository the command runs in. Asking it of a
+    qualified name reads that repository first, which judges `--repo` for this checkout."""
+    return target.repository is not None and target.repository.path != context.repository_id.path
+
+
+def context_of_item(context: RunContext, target: item_target.ItemTarget) -> RunContext:
+    """The context `target` is read and written in: `context` for an item of the repository
+    the command runs in, else `context_of_repository`'s."""
+    if not names_another_repository(context, target):
+        return context
+    return context_of_repository(context, target.repository)
 
 
 def state_ref_board(context: RunContext) -> state_board.StateRefBoard:

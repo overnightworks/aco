@@ -394,6 +394,12 @@ class StateRefBoard(forge.ItemBodyWriter):
             parent_pin=parent_pin,
         )
 
+    def _record_parent(self, record: items.ItemRecord) -> forge_records.IssueReference | None:
+        """`record`'s parent, always an item of this same repository."""
+        if record.parent_number is None:
+            return None
+        return forge_records.IssueReference(self.repository.path, record.parent_number)
+
     def _parent_pin(self, record: items.ItemRecord) -> ItemPin | None:
         """The blob of `record`'s parent as this instance last saw it -- its own retype's blob once
         `set_item_kind` wrote one (CAS-70/71) -- else `None` for a parentless item. A parent outside
@@ -459,9 +465,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             len(record.blocked_by),
             items.open_dependents((held.record for held in self._items.values()), item_id),
             author_is_member=True,
-            parent=None
-            if record.parent_number is None
-            else forge_records.IssueReference(self.repository.path, record.parent_number),
+            parent=self._record_parent(record),
             is_open=record.state is RecordState.OPEN,
         )
 
@@ -477,7 +481,7 @@ class StateRefBoard(forge.ItemBodyWriter):
             decoded.body,
             origin=record.origin,
             author_is_member=True,
-            parent=record.parent_number,
+            parent=self._record_parent(record),
         )
 
     def item_references(self, numbers: Iterable[int]) -> Mapping[int, forge.ItemReference]:

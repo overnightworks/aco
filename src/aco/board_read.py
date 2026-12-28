@@ -14,6 +14,7 @@ from . import (
     forge,
     forge_records,
     github,
+    item_target,
     items,
     landing_grammar,
     next_actions,
@@ -442,7 +443,7 @@ def require_readable_item(client: forge.ForgeReader, issue: forge_records.Issue 
 
 
 def _item_state(
-    target: ahead_of_caller.ItemTarget, own_forge: forge.ForgeReader
+    target: item_target.ItemTarget, own_forge: forge.ForgeReader
 ) -> tuple[ahead_of_caller.ItemState, str | None]:
     reader = own_forge if target.repository is None else github.GitHubForge(target.repository)
     try:

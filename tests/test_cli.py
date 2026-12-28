@@ -10820,7 +10820,11 @@ def test_item_show_reads_the_fake_forge_body_under_github_storage(
     refuses it only under `storage = "state-ref"`."""
     client = FakeForge()
     client.issue_references[number] = forge.ItemReference(
-        forge.ItemState.OPEN, "Title", "Body text.\n", False, parent=7
+        forge.ItemState.OPEN,
+        "Title",
+        "Body text.\n",
+        False,
+        parent=forge_records.IssueReference(REPOSITORY, 7),
     )
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
 
@@ -10841,7 +10845,11 @@ def test_item_show_as_json_reads_the_fake_forge_body_under_github_storage(
     """ITEM-09, ITEM-11: `item show --json` prints the envelope the forge issue's own body fills."""
     client = FakeForge()
     client.issue_references[42] = forge.ItemReference(
-        forge.ItemState.OPEN, "Title", "Body text.\n", False, parent=7
+        forge.ItemState.OPEN,
+        "Title",
+        "Body text.\n",
+        False,
+        parent=forge_records.IssueReference(REPOSITORY, 7),
     )
     monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
 

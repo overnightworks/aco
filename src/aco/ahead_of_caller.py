@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import PurePosixPath
 
-from . import body, forge, github, items, protocol
+from . import body, forge, item_target, items, protocol
 
 LIST_PATH = ".aco/ahead-of-caller.toml"
 
@@ -24,18 +24,9 @@ class ItemState(StrEnum):
 
 
 @dataclass(frozen=True)
-class ItemTarget:
-    """The item an entry names: a number in this repository
-    (`repository` is `None`) or in another one."""
-
-    repository: forge.RepositoryId | None
-    number: int
-
-
-@dataclass(frozen=True)
 class Entry:
     path: str
-    item: ItemTarget
+    item: item_target.ItemTarget
     reason: str
 
 
@@ -66,16 +57,6 @@ def state_of(reference: forge.ItemReference) -> ItemState:
     if reference.is_landing:
         return ItemState.PULL_REQUEST
     return ItemState.OPEN if reference.state is forge.ItemState.OPEN else ItemState.CLOSED
-
-
-def _item_target(item: str) -> ItemTarget:
-    repository_text, separator, number_text = item.rpartition("#")
-    if "/" not in repository_text:
-        return ItemTarget(None, items.parse_item_reference(item))
-    number = protocol.decimal_number_or_none(number_text)
-    if not separator or number is None:
-        raise protocol.ClaimError(f"{item!r} is not OWNER/REPO#n")
-    return ItemTarget(github.repository_id(repository_text), number)
 
 
 def _path_defect(path: str) -> str | None:
@@ -115,7 +96,7 @@ def _entry_or_sentence(position: int, table: dict[str, object]) -> Entry | str:
     if defect is not None:
         return f"{where} {defect}"
     try:
-        target = _item_target(item)
+        target = item_target.parse_item_target(item)
     except protocol.ClaimError:
         return f"{where} has an item {item!r} that is not aco-xxxxxx, #n, n or OWNER/REPO#n"
     return Entry(path, target, reason)
@@ -135,7 +116,7 @@ def parse(text: str) -> tuple[Entry, ...] | Unavailable:
     if not isinstance(tables, list) or not all(isinstance(table, dict) for table in tables):
         return Unavailable(f"{LIST_PATH}: 'code' must be an array of tables")
     entries: list[Entry] = []
-    seen: set[tuple[str, ItemTarget]] = set()
+    seen: set[tuple[str, item_target.ItemTarget]] = set()
     for position, table in enumerate(tables, start=1):
         parsed = _entry_or_sentence(position, table)
         if isinstance(parsed, str):
@@ -155,7 +136,7 @@ def entries_meeting(entries: tuple[Entry, ...], scope: tuple[str, ...]) -> tuple
     return tuple(entry for entry in entries if protocol.scopes_overlap((entry.path,), scope))
 
 
-def item_name(target: ItemTarget, storage: body.Storage) -> str:
+def item_name(target: item_target.ItemTarget, storage: body.Storage) -> str:
     if target.repository is None:
         return items.item_argument(target.number, storage)
     return f"{target.repository.path}#{target.number}"

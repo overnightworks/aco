@@ -195,7 +195,7 @@ def item_reference(value: dict[str, object]) -> forge.ItemReference:
         is_landing,
         author_is_member=is_member(value.get("author_association")),
         labels=tuple(labels),
-        parent=None if parent is None else parent.number,
+        parent=parent,
         kind=issue_kind(kind),
     )
 
