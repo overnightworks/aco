@@ -401,6 +401,7 @@ forbidden_modules = [
 ]
 
 [tool.pyright]
+include = ["src", "tests", "scripts"]
 extraPaths = ["src", "scripts", "tests/support"]
 venvPath = "."
 venv = ".venv"
