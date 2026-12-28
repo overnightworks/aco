@@ -62,9 +62,9 @@ def pull_command(
     scope: tuple[str, ...] | None,
     placeholders: tuple[str, ...],
 ) -> str:
-    """A `claim` or `start` advice: one `--scope` per
+    """A `start` advice: one `--scope` per
     path of `scope`, none at all for `()` -- the item's own body scope,
-    which both derive themselves -- and `SCOPE_PLACEHOLDER` when no paths
+    which `start` derives itself -- and `SCOPE_PLACEHOLDER` when no paths
     are known (`None`), ahead of every further `placeholders`."""
     scope_options = (AdviceOption("--scope", path) for path in scope or ())
     unknown = placeholders if scope is not None else (SCOPE_PLACEHOLDER, *placeholders)

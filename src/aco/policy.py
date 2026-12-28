@@ -37,7 +37,7 @@ from .session import (
 )
 
 NOT_OPEN_FOR_ADOPTION = "pull request #{number} is not open; it cannot be adopted"
-# `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
+# `land` and `start --pr` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
 _PULL_REQUEST_REFUSAL_PREFIX_ROOM = len("pull request #") + 7 + len(" ")
 
@@ -77,7 +77,7 @@ def reject_wide_scope(
     whole_from_body: Callable[[], str | None] | None = None,
 ) -> tuple[int, int, float, str | None]:
     """`scope`'s own width gate, `whole_reason`'s own text
-    admitting a wide one exactly as before -- plus, for `claim`/`start`, the effective reason
+    admitting a wide one exactly as before -- plus, for `start`, the effective reason
     actually used: `whole_reason` itself
     when given, else `whole_from_body()`, read only once the gate actually
     trips and the caller named none, so a narrow scope or an explicit

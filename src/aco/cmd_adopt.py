@@ -61,7 +61,7 @@ _BODY_WRITE_FAILED = {
 
 @dataclass(frozen=True)
 class _Adoption:
-    """The pull request `adopt` judged, as the main checkout read it."""
+    """The pull request `start --pr` judged, as the main checkout read it."""
 
     context: policy.LandingCheckContext
     detail: forge.Landing

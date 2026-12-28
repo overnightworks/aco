@@ -230,8 +230,8 @@ def versioned_paths(
 ) -> tuple[str, ...]:
     """Every versioned path git tracks, from `directory` via `-C` when given
     (`rescope`'s own resolved checkout, never the calling
-    process's cwd) or the process's own checkout otherwise (`claim`'s own
-    precondition) -- or, given `revision`, every path
+    process's cwd) or the process's own checkout otherwise
+    -- or, given `revision`, every path
     that commit's tree holds (`start` measures a scope against
     the trunk it has not checked out yet)."""
     listing = (
@@ -317,7 +317,7 @@ def scope_directories(
     """Return the scope entries that name a git tree or on-disk directory,
     read from `directory` via `-C` when given (`rescope`'s own resolved checkout, never the calling
     process's cwd) or
-    the process's own checkout otherwise (`claim`'s own precondition).
+    the process's own checkout otherwise.
     `toplevel` is the caller's own held toplevel
     (its run context's, never a second git read), asked once
     and only for an entry that is no git tree. Given `revision`, only that
@@ -377,7 +377,7 @@ ISOLATED_WORKTREE_RECIPE = (
 )
 
 # One owner for both worktree-isolation refusal sentences (Sonar
-# S1192): `claim`'s own cwd-based precondition
+# S1192): the claim precondition in `start`'s worktree
 # (`_validate_worktree_branch`) and `rescope`'s path-resolved one
 # (`refuse_shared_checkout`) raise the identical two sentences, so each is
 # spelled once here instead of twice across the two functions.
@@ -388,7 +388,7 @@ LINKED_ISOLATED_WORKTREE_REFUSAL = "build claims require a linked isolated workt
 class WorktreeRepair(StrEnum):
     """Which repair a worktree-isolation refusal should name.
 
-    `claim` has no worktree yet, so it needs one built (`CREATE`, the `git
+    A new claim has no worktree yet, so it needs one built (`CREATE`, the `git
     worktree add` recipe). `rescope` and `release` act on a claim that was
     taken from a worktree that therefore already exists, so naming the same
     create recipe sends an agent to build a second, foreign one -- exactly
@@ -424,13 +424,11 @@ def _validate_worktree_branch(
     *,
     default_branch: str | None,
     repair: WorktreeRepair = WorktreeRepair.CREATE,
-    directory: Path | None = None,
+    directory: Path,
 ) -> None:
     """Require an isolated non-main worktree checked out on `branch`, read
-    from `directory` via `-C` when given (`start`'s own resolved
-    worktree, never a process-wide `os.chdir`) or the calling process's own
-    cwd otherwise -- `claim`'s own precondition, since a fresh claim is
-    created by literally standing in the worktree it claims. `default_branch`
+    from `directory` via `-C` (`start`'s own resolved
+    worktree, never a process-wide `os.chdir`). `default_branch`
     is the canonical remote's recorded default branch, or `None` when none
     is recorded. `rescope` does not use this:
     it judges an already-resolved `PathCheckout` instead, via
@@ -852,12 +850,12 @@ def refuse_shared_checkout(
     repair: WorktreeRepair,
 ) -> None:
     """`rescope`'s own worktree-isolation refusal: the same
-    invariant `_validate_worktree_branch` enforces for `claim`, judged from
+    invariant `_validate_worktree_branch` enforces for a new claim, judged from
     an already path-resolved checkout and `default_branch`, the recorded
     default branch of that checkout's `canonical_remote`,
     instead of a fresh git read in the calling process's own cwd.
 
-    Unlike `claim`'s own `is_default_branch`, which falls back to guessing
+    Unlike the claim precondition's `is_default_branch`, which falls back to guessing
     `{main, master}` when no default branch is recorded, this denies
     outright: `rescope` judges an attacker-reachable payload location, so a
     repository whose default branch is `trunk`, read from a checkout with no
@@ -898,12 +896,11 @@ def validate_checkout(
     request: ClaimRequest,
     *,
     default_branch: Callable[[], str | None],
-    directory: Path | None = None,
+    directory: Path,
 ) -> None:
-    """A claim's checkout preconditions against `directory` via `-C` when given
+    """A claim's checkout preconditions against `directory` via `-C`
     (`start`'s own resolved worktree, never a process-wide
-    `os.chdir`) or the calling process's own cwd otherwise, judging the
-    recorded default branch `default_branch` answers as
+    `os.chdir`), judging the recorded default branch `default_branch` answers as
     `_validate_worktree_branch` does -- asked only once the base matches,
     so a refusal before it reads no configuration."""
     head = git_output(["rev-parse", "HEAD"], directory=directory)
@@ -921,7 +918,7 @@ def validate_checkout(
 DEFAULT_BRANCH_FALLBACK = ("main", "master")
 
 # `rescope`'s own denial when a resolved checkout's default branch cannot be
-# determined at all: unlike `claim`'s
+# determined at all: unlike the claim precondition's
 # `is_default_branch` fallback below, it never guesses -- see
 # `refuse_shared_checkout`'s own docstring for why the callers of the same
 # `recorded_default_branch` reader accept different risk here. It names the one git command that
@@ -983,7 +980,7 @@ def recorded_head_ref(remote: str, *, directory: Path | None = None) -> str | No
     the branch it names no longer resolves (the remote renamed
     it and `fetch --prune` removed the old one). The one reader of a
     remote's `HEAD`; each caller decides its own fallback,
-    since `claim`, `rescope`, and the trunk word or guess differently.
+    since the claim precondition, `rescope`, and the trunk word or guess differently.
 
     One git read resolves the symbolic ref and proves its target exists; a
     plain, non-symbolic `HEAD` ref names itself and so no branch. A git
@@ -1012,7 +1009,7 @@ def is_default_branch(branch: str, default_branch: str | None) -> bool:
     `default_branch` -- `recorded_default_branch`'s answer -- or the
     `{"main", "master"}` fallback guess when none is recorded.
 
-    The fallback guess is acceptable because every caller (`claim`'s worktree
+    The fallback guess is acceptable because every caller (the claim's worktree
     precondition, `cmd_next`, `release`) only reads the answer to pick a
     branch or a message, and none takes a payload from a location an attacker
     could spoof.

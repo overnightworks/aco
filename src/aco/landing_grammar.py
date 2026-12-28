@@ -375,7 +375,7 @@ def live_classification_line(body: str) -> str | None:
 
 
 def pull_request_declaration(number: int, author: str, classification: Classification) -> str:
-    """The sentence `check` and `adopt` print for a pull request that declares
+    """The sentence `check` and `start --pr` print for a pull request that declares
     its classification (LAND-05, LAND-72)."""
     return f"PR #{number} by {author} declares {classification}"
 
