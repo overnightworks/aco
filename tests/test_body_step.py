@@ -6,7 +6,7 @@ import json
 
 import pytest
 from block_rewrites import data_after_codec_rewrite, data_after_item_edit_write
-from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
+from board_fixtures import MINIMAL_BLOCK_TOML, OPERATOR_WAIT, block_body, complete_contract
 from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from option_cards import card, decide, ruled_card
@@ -163,5 +163,34 @@ def test_check_prints_the_verdict_on_a_step_table(
 ) -> None:
     """Spec: BODY-123, BODY-126, BODY-127. Example: E-BODY-22."""
     result = run_cli(["check", "-"], capsys, stdin=_hand_written(step))
+
+    assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)
+
+
+@pytest.mark.usefixtures("clone")
+@pytest.mark.parametrize(
+    ("block_entries", "status", "stdout", "stderr"),
+    [
+        pytest.param(
+            {},
+            2,
+            "",
+            "body malformed: step: step is required when wait names operator\n",
+            id="without-a-step-table",
+        ),
+        pytest.param({"step": _PASTE_TABLE}, 0, "body ok\n", "", id="with-its-step-table"),
+    ],
+)
+def test_check_holds_an_operator_wait_to_its_step_table(
+    capsys: pytest.CaptureFixture[str],
+    block_entries: dict[str, object],
+    status: int,
+    stdout: str,
+    stderr: str,
+) -> None:
+    """Spec: BODY-182. Example: E-BODY-34."""
+    held = complete_contract("Next.", wait=OPERATOR_WAIT, **block_entries)
+
+    result = run_cli(["check", "-"], capsys, stdin=held)
 
     assert (result.status, result.stdout, result.stderr) == (status, stdout, stderr)

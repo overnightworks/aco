@@ -8,13 +8,20 @@ from typing import Any
 import board_forge
 import pytest
 from aco_board_fixtures import board_checkout
-from board_fixtures import OPERATOR_WAIT, complete_contract, write_repository_config
+from board_fixtures import (
+    OPERATOR_WAIT,
+    complete_contract,
+    with_hand_written_step,
+    write_repository_config,
+)
 from cli_fixtures import real_git
 from discovery_fixtures import Fleet, repository_with_card, unreadable_checkout
 from github_fixtures import FakeForge
 from mcp_lines import call_line, run_mcp, serve_mcp
 from option_cards import open_option_entry
 from store_fixtures import push_item_tree, state_ref_body
+
+from aco import workboard
 
 pytestmark = [
     pytest.mark.usefixtures("config_file", "isolated_global_git_config"),
@@ -23,6 +30,7 @@ pytestmark = [
 
 _ROTATE = {**OPERATOR_WAIT, "operator": "Rotate the key."}
 _STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
+_ACTIONS_STEP = {"purpose": "Why.", "actions": "Do\nthis.", "expected": "See that."}
 
 
 @pytest.fixture
@@ -275,6 +283,41 @@ def test_unread_items_names_the_open_member_items_whose_body_does_not_read(
 
     [entry] = result["structuredContent"]["repositories"]
     assert entry["unread_items"] == unread
+
+
+@pytest.mark.parametrize(
+    ("item_body", "labels", "reason"),
+    [
+        pytest.param(
+            complete_contract("Work.", wait=_ROTATE),
+            [workboard.NEEDS_OPERATOR_LABEL],
+            "body malformed: step: step is required when wait names operator",
+            id="without-a-step-table",
+        ),
+        pytest.param(
+            with_hand_written_step(complete_contract("Work.", wait=_ROTATE), _ACTIONS_STEP),
+            [],
+            "body malformed: step.paste: step.paste must be a non-empty string",
+            id="with-an-actions-table",
+        ),
+    ],
+)
+def test_an_operator_wait_without_a_paste_table_is_named_unread_and_is_no_step(
+    root: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    item_body: str,
+    labels: list[str],
+    reason: str,
+) -> None:
+    """Spec: MCP-71, MCP-171, MCP-172"""
+    checkout = board_checkout(root / "a")
+    checkout.put_item(4, item_body, title="Key", labels=labels)
+
+    result = _read(monkeypatch)
+
+    [entry] = result["structuredContent"]["repositories"]
+    assert entry["unread_items"] == [_unread(4, "Key", reason)]
+    assert entry["steps"] == []
 
 
 def test_the_repository_s_configured_idea_label_marks_the_ideas(

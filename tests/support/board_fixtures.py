@@ -5,6 +5,7 @@ Consumers import this module directly: pytest's rootless collection puts
 tests/ on sys.path, so import board_fixtures resolves here.
 """
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -407,6 +408,14 @@ def unfilled_block_body(prose: str = "") -> str:
 WAIT_TRIGGER = "eine zweite Maschine bekommt einen Grund"
 TRIGGER_WAIT = {"trigger": WAIT_TRIGGER, "since": date(2026, 8, 31)}
 OPERATOR_WAIT = {"operator": "Decide.", "since": date(2026, 8, 31)}
+
+
+def with_hand_written_step(raw_body: str, step: Mapping[str, object]) -> str:
+    """`raw_body` with `step` as its `[step]` table, written key by key as an author would,
+    so a table the production writer cannot render still reaches the reader."""
+    located = locate_block(raw_body)
+    lines = "".join(f"{key} = {json.dumps(value)}\n" for key, value in step.items())
+    return f"{raw_body[: located.content_end]}[step]\n{lines}{raw_body[located.content_end :]}"
 
 
 def holding_for_the_operator(
