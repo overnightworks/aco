@@ -13,7 +13,7 @@ from . import (
     body,
     checkout,
     claim_names,
-    cmd_claim,
+    cmd_start_claim,
     forge,
     forge_records,
     github_body_write,
@@ -190,20 +190,20 @@ def _claim_on_head_branch(
     """Builds the lane on the head branch at the head the checks read, claims it as
     `requested` says and prints the claim."""
     branch = detail.source_branch
-    claim_plan = cmd_claim.checked_lane_claim(requested, context, revision=detail.head_sha)
+    claim_plan = cmd_start_claim.checked_lane_claim(requested, context, revision=detail.head_sha)
     if isinstance(claim_plan, int):
         return claim_plan
-    worktree = cmd_claim.LaneWorktree(_pull_request_worktree(context, detail.number), branch)
-    build = cmd_claim.LaneBuild(
+    worktree = cmd_start_claim.LaneWorktree(_pull_request_worktree(context, detail.number), branch)
+    build = cmd_start_claim.LaneBuild(
         worktree=worktree,
         start_point=checkout.remote_tracking_ref(context.configured_canonical_remote, branch),
         moved_refusal=_moved_refusal(detail.number),
     )
-    built = cmd_claim.claim_in_new_worktree(claim_plan, requested, context, build)
+    built = cmd_start_claim.claim_in_new_worktree(claim_plan, requested, context, build)
     if isinstance(built, int):
         return built
     claimed, live = built
-    return cmd_claim.report_claim(claim_plan, claimed, live, context)
+    return cmd_start_claim.report_claim(claim_plan, claimed, live, context)
 
 
 def _adopt_afresh(
@@ -212,14 +212,14 @@ def _adopt_afresh(
     """Steps 8 to 11: builds the lane on the head branch, claims it exclusively
     (CLAIM-71) for the listing's path set, then writes the line."""
     _refuse_head_branch_collisions(adoption.run, adoption.detail)
-    arguments = cmd_claim.ClaimArguments(
+    arguments = cmd_start_claim.ClaimArguments(
         agent=agent,
         base=plan.expected_head,
         branch=adoption.detail.source_branch,
         scope=list(plan.scope),
         whole=parsed.whole,
     )
-    requested = cmd_claim.claim_request(arguments, adopted=True)
+    requested = cmd_start_claim.claim_request(arguments, adopted=True)
     status = _claim_on_head_branch(adoption.run, adoption.detail, requested)
     if status != 0:
         return status
@@ -292,7 +292,7 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     )
     outcome = policy.adoption_preflight(
         adoption.context,
-        policy.AdoptionRequest(number, kind, agent, cmd_claim.DEFAULT_CLAIM_ROLE),
+        policy.AdoptionRequest(number, kind, agent, cmd_start_claim.DEFAULT_CLAIM_ROLE),
         adoption.detail,
         main.forge.item_reference(number),
         lambda: main.observation,
@@ -335,7 +335,7 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
         protocol.branch_holders(main.observation.claims, detail.source_branch),
         main.config.storage,
         parsed.agent,
-        cmd_claim.DEFAULT_CLAIM_ROLE,
+        cmd_start_claim.DEFAULT_CLAIM_ROLE,
         protocol.IssueIdentity(item),
     )
     if isinstance(holder, policy.AdoptionRefusal):
@@ -344,7 +344,7 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
         _print_holders_claim(holder.claim, main.config.storage)
         return 0
     _refuse_head_branch_collisions(main, detail)
-    arguments = cmd_claim.ClaimArguments(
+    arguments = cmd_start_claim.ClaimArguments(
         issue=item,
         agent=parsed.agent,
         base=detail.head_sha,
@@ -353,4 +353,4 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
         out_of_order=parsed.out_of_order,
         whole=parsed.whole,
     )
-    return _claim_on_head_branch(main, detail, cmd_claim.claim_request(arguments))
+    return _claim_on_head_branch(main, detail, cmd_start_claim.claim_request(arguments))

@@ -13,7 +13,6 @@ from . import (
     __version__,
     agent_identity,
     body,
-    cmd_adopt,
     cmd_board,
     cmd_bootstrap,
     cmd_brief,
@@ -37,6 +36,7 @@ from . import (
     cmd_rulings,
     cmd_serve,
     cmd_start,
+    cmd_start_pull_request,
     cmd_stats,
     cmd_status,
     cmd_wait,
@@ -472,8 +472,8 @@ def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
     the pull request, for this session's own identity; `cli` chooses because a command never
     imports another (START-38, START-39)."""
     adoption_run = {
-        cmd_start.Form.PULL_REQUEST: cmd_adopt.run,
-        cmd_start.Form.ITEM_ON_PULL_REQUEST: cmd_adopt.run_work_item,
+        cmd_start.Form.PULL_REQUEST: cmd_start_pull_request.run,
+        cmd_start.Form.ITEM_ON_PULL_REQUEST: cmd_start_pull_request.run_work_item,
     }.get(cmd_start.form(parsed))
     if adoption_run is None:
         return cmd_start.run(parsed, context)

@@ -38,7 +38,7 @@ from cli_fixtures import (
 )
 from store_fixtures import RaceOnceTransport, fail_every_state_ref_push, state_ref_tip
 
-from aco import agent_identity, checkout, cmd_claim, forge, github, protocol, store
+from aco import agent_identity, checkout, cmd_start_claim, forge, github, protocol, store
 from aco.github import GitHubForge
 
 pytestmark = pytest.mark.integration
@@ -1117,7 +1117,7 @@ def test_adopt_stops_with_the_status_of_the_claim_check_phase_and_builds_nothing
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: ADOPT-14 -- a claim check that refuses ends adopt before the build."""
-    monkeypatch.setattr(cmd_claim, "checked_lane_claim", lambda *_arguments, **_keywords: 2)
+    monkeypatch.setattr(cmd_start_claim, "checked_lane_claim", lambda *_arguments, **_keywords: 2)
     before = world.effects()
 
     result = adopt(capsys)

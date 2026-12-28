@@ -112,8 +112,8 @@ from aco import (
     claim_names,
     claim_overlap,
     cmd_brief,
-    cmd_claim,
     cmd_start,
+    cmd_start_claim,
     cmd_status,
     forge,
     forge_records,
@@ -3157,7 +3157,7 @@ def test_start_under_state_ref_checks_the_item_as_it_stands_after_the_fetch(
     status = issue_claim.main(["start", "314", "--scope", "src/x.py"])
 
     assert status == 2
-    assert capsys.readouterr().err == f"ERROR: {cmd_claim.CLAIM_SCOPE_MISMATCH}\n"
+    assert capsys.readouterr().err == f"ERROR: {cmd_start_claim.CLAIM_SCOPE_MISMATCH}\n"
     live = store.fetch_state(worktree=repo, remote="origin").claims
     assert protocol.claim_key(protocol.IssueIdentity(314), _START_BRANCH) not in live
 

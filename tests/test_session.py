@@ -25,7 +25,7 @@ from run_contexts import forge_never_built, searchless
 
 from aco import (
     checkout,
-    cmd_claim,
+    cmd_start_claim,
     forge,
     github,
     process,
@@ -716,7 +716,7 @@ def test_the_width_gate_refuses_when_the_first_toplevel_read_never_answered(
     context = searchless(None, build_forge=forge_never_built, directory=repository)
 
     with pytest.raises(ClaimError) as refusal:
-        cmd_claim.scope_versioning(("scratch",), None, context=context)
+        cmd_start_claim.scope_versioning(("scratch",), None, context=context)
 
     assert str(refusal.value) == width_gate_refusal
 

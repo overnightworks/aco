@@ -30,7 +30,7 @@ from . import (
 
 def _checkout_scope_is_wide(scope: tuple[str, ...], context: session.RunContext) -> bool:
     """Whether the width gate calls `scope` wide in `context`'s checkout,
-    measured as `cmd_claim.scope_versioning` measures a claim there."""
+    measured as `cmd_start_claim.scope_versioning` measures a claim there."""
     directories = checkout.scope_directories(
         scope, directory=context.directory, toplevel=lambda: context.toplevel
     )
