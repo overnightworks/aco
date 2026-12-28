@@ -50,7 +50,7 @@ Decided by the head.
 - OUT-08: On every command, `--repo` not shaped OWNER/REPO refuses `repository must be OWNER/REPO, not '<value>'`, exit `2`, before any git or forge call; with `--json` as OUT-06 (see E-OUT-05).
 - OUT-09: On every command, a long option spelled short of its full name is never read as that option: it is a parser refusal, exit `2`, with `--json` as OUT-06 (see E-OUT-06).
 - OUT-10: A body write the check finds overwritten, written over an unread change (`kept`: it stands only in the edit history) or not verified refuses with the check's sentence, exit `2`; the body was written.
-- OUT-11: Under `--json`, OUT-10 gives `reason: "overwritten"` with `kept` (true: it stands; false: a later one replaced it) after the payload, or `"not_verified"` without `kept`; `message` is last (E-OUT-07).
+- OUT-11: Under `--json`, OUT-10 gives `reason: "overwritten"` with `kept` (true: the write stands; false: it was replaced) after the payload, or `"not_verified"` without `kept`; `message` is last (E-OUT-07).
 - OUT-12: Under `--json`, a refusal from an unreachable forge (a timeout, an HTTP 5xx, a DNS or connect failure) or a GitHub rate limit carries `reason: "unreachable"` where its command gives it, exit `2`.
 - OUT-13: A GitHub call refused under a rate limit is told by one sentence, alone as `ERROR: <sentence>` or as the cause inside a command's own sentence, exit `2`, never as a permission refusal (see E-OUT-07).
 - OUT-14: In OUT-13's sentence `<time>` is the refused response's `X-RateLimit-Reset`; a response naming none, or one more than two hours ahead, gives the could-not-be-read form. No further call reads a reset.
