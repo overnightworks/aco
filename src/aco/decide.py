@@ -476,7 +476,7 @@ def _unlabelled_as_a_step(client: forge.ForgeWriter, number: int) -> str | None:
 
 
 def _without_step(fresh: FreshItem) -> dict[str, object]:
-    """The fresh block's fields but its `wait` and `[step]` table, whatever form the table has."""
+    """The fresh block's fields but its `wait` and `[step]` table."""
     return {
         key: value
         for key, value in fresh.located.data.items()

@@ -9,6 +9,7 @@ from .item_attempt import ATTEMPT_KEY, attempt_defects, render_attempt
 from .item_caller import CALLER_KEY, caller_defects, render_caller
 from .item_said_twice import SAID_TWICE_KEY, WORDS_PATH, render_said_twice, said_twice_defects
 from .item_step import STEP_KEY, render_step, step_defects
+from .item_wait import OPERATOR_KEY, valid_wait, waits_on_operator
 
 _Defects = Callable[[Mapping[str, object]], list[tuple[str, str]]]
 _Render = Callable[[Mapping[str, object]], list[str]]
@@ -22,9 +23,16 @@ class _Table(NamedTuple):
     outside_headers: tuple[str, ...]
 
 
+def _step_defects_with_wait(data: Mapping[str, object]) -> list[tuple[str, str]]:
+    """The refusals of `step`, or of its absence: an operator `wait` needs one."""
+    if STEP_KEY not in data and waits_on_operator(valid_wait(data)):
+        return [(STEP_KEY, f"{STEP_KEY} is required when wait names {OPERATOR_KEY}")]
+    return step_defects(data)
+
+
 _TABLES = (
     _Table(CALLER_KEY, caller_defects, render_caller, (CALLER_KEY,)),
-    _Table(STEP_KEY, step_defects, render_step, ()),
+    _Table(STEP_KEY, _step_defects_with_wait, render_step, ()),
     _Table(ATTEMPT_KEY, attempt_defects, render_attempt, (ATTEMPT_KEY,)),
     _Table(
         SAID_TWICE_KEY,

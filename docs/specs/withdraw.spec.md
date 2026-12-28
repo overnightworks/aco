@@ -31,7 +31,7 @@ Ruled by the operator.
 | line `N` already withdrawn | WITHDRAW-07 | — | WITHDRAW-14 |
 | line `N` ruled, an option line or a yes/no line | WITHDRAW-08 | — | WITHDRAW-14 |
 | a line named twice | WITHDRAW-09 | — | WITHDRAW-14 |
-| an operator `wait`, with a step table of any form or none | — | WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27 | WITHDRAW-24 |
+| an operator `wait` with its step table | — | WITHDRAW-19, WITHDRAW-20, WITHDRAW-22, WITHDRAW-27 | WITHDRAW-24 |
 | the label cannot be removed | — | WITHDRAW-25 | WITHDRAW-24 |
 | a missing, empty or not-one-line `--reason` | — | WITHDRAW-26 | WITHDRAW-14 |
 | no operator `wait` (none, a date, a trigger) | — | WITHDRAW-21 | WITHDRAW-14 |
@@ -67,7 +67,7 @@ Ruled by the operator.
 - WITHDRAW-27: `now` becomes `The head withdrew the step "<step>" on <YYYY-MM-DD>: <TEXT>` (the `--reason` trimmed) in the same body write; an operator's answer starts `The operator answered`.
 - WITHDRAW-20: It writes no other field (`next` included), never closes the item, writes the body once in the item's turn (WITHDRAW-15) and removes the label after that write stands.
 - WITHDRAW-21: An item whose block holds no operator `wait` (none, a date or a trigger) refuses `#<n> waits on no step of the operator`, exit `2`, before any write; `reason` is `no_step` (see E-WITHDRAW-08).
-- WITHDRAW-22: The item's state decides nothing: a closed item, one a non-member wrote and a step with a `paste` table are withdrawn alike.
+- WITHDRAW-22: The item's state decides nothing: a closed item and one a non-member wrote are withdrawn alike.
 - WITHDRAW-23: `--line` and `--step` exclude each other and one is required: both, or neither, refuse as the parser does (`invalid_usage`); `--help` lists `--step` with a help line.
 - WITHDRAW-24: `--json` prints `reason: "withdrawn"`, `"item": <n>`, `"step": "<the step line>"`, `"now": "<the written sentence>"` and, with WITHDRAW-25, `"note": "<its sentence>"` (see E-WITHDRAW-07).
 - WITHDRAW-25: A label the forge will not remove keeps the written body: stderr gets `WARNING: <note>`, which names `gh issue edit <n> --remove-label needs-operator`, exit `0`.
@@ -219,7 +219,7 @@ Forge requests of one call: read #7, no write.
 
 ### E-WITHDRAW-09 — a step withdrawal without a usable reason
 
-Setup: bare-remote, `storage = "github"`, fake `gh`, item `#7` open, labelled `needs-operator`, waiting on `Decide.`
+Setup: bare-remote, `storage = "github"`, fake `gh`, item `#7` open, labelled `needs-operator`, waiting on `Decide.` with a `step` table
 
 ```console
 $ aco withdraw 7 --step --json

@@ -14,6 +14,7 @@ pytestmark = pytest.mark.imports_adapter
 
 SINCE = date(2026, 11, 1)
 DEADLINE = date(2026, 12, 1)
+STEP_TABLE = '[step]\npurpose = "Why."\npaste = "make rotate"\nexpected = "See that."'
 
 
 def _parsed(wait_line: str) -> body.ParsedBody:
@@ -24,7 +25,7 @@ def _parsed(wait_line: str) -> body.ParsedBody:
     ("wait_line", "expected"),
     [
         pytest.param(
-            'wait = { operator = "Rotate the key.", since = 2026-11-01 }',
+            f'wait = {{ operator = "Rotate the key.", since = 2026-11-01 }}\n{STEP_TABLE}',
             item_wait.OperatorWait("Rotate the key.", SINCE),
             id="operator",
         ),
@@ -117,15 +118,17 @@ def test_the_removed_freeze_key_is_an_unknown_top_level_key() -> None:
 
 
 @pytest.mark.parametrize(
-    "wait_line",
+    ("wait_line", "step_table"),
     [
-        pytest.param('wait = { operator = "Say \\"yes\\".", since = 2026-11-01 }', id="operator"),
-        pytest.param("wait = { until = 2026-12-01, since = 2026-11-01 }", id="until"),
-        pytest.param('wait = { trigger = "A fact.", since = 2026-11-01 }', id="trigger"),
+        pytest.param(
+            'wait = { operator = "Say \\"yes\\".", since = 2026-11-01 }', STEP_TABLE, id="operator"
+        ),
+        pytest.param("wait = { until = 2026-12-01, since = 2026-11-01 }", "", id="until"),
+        pytest.param('wait = { trigger = "A fact.", since = 2026-11-01 }', "", id="trigger"),
     ],
 )
-def test_a_wait_survives_a_rewrite_of_the_block(wait_line: str) -> None:
-    original = block_body(MINIMAL_BLOCK_TOML + wait_line + "\n")
+def test_a_wait_survives_a_rewrite_of_the_block(wait_line: str, step_table: str) -> None:
+    original = block_body(MINIMAL_BLOCK_TOML + wait_line + "\n" + step_table + "\n")
     located = body.locate_block(original)
 
     rewritten = body.replace_block(original, located, located.data)

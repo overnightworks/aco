@@ -95,6 +95,11 @@ def parse_wait(data: Mapping[str, object]) -> ItemWait | None:
     return TriggerWait(cast(str, table[TRIGGER_KEY]).strip(), since)
 
 
+def valid_wait(data: Mapping[str, object]) -> ItemWait | None:
+    """The block's `wait`, `None` when it is absent or defective."""
+    return None if wait_defects(data) else parse_wait(data)
+
+
 def is_over(wait: ItemWait, today: date) -> bool:
     """Whether `today` frees the item: only an `until` wait ends by itself."""
     return isinstance(wait, UntilWait) and today >= wait.until
@@ -119,7 +124,7 @@ def operator_wait_table(
 ) -> dict[str, object]:
     """The `wait` table that holds `step` for the operator. A `block` already
     holding a step for the operator keeps its `since`, so a rewrite keeps its age."""
-    held = None if block is None or wait_defects(block) else parse_wait(block)
+    held = None if block is None else valid_wait(block)
     since = held.since if isinstance(held, OperatorWait) else today
     return {OPERATOR_KEY: step, SINCE_KEY: since}
 

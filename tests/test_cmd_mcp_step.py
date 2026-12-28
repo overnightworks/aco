@@ -10,7 +10,7 @@ from typing import Any
 
 import board_forge
 import pytest
-from board_fixtures import complete_contract, write_repository_config
+from board_fixtures import OPERATOR_STEP, complete_contract, write_repository_config
 from cli_fixtures import run_cli
 from discovery_fixtures import BoardUnit
 from fail_once import fail_once
@@ -130,13 +130,13 @@ def test_a_call_with_other_fields_rewrites_the_step_table_and_keeps_the_rest_of_
     ]
 
 
-def test_a_step_replaces_an_older_table_and_keeps_the_day_the_wait_began(
+def test_a_step_replaces_a_standing_table_and_keeps_the_day_the_wait_began(
     here: board_forge.BoardForge, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: MCP-66, MCP-67"""
-    older = {"purpose": "Why.", "actions": "Do this.", "expected": "See it.", "answer": "Say."}
+    standing = {"purpose": "Why.", "paste": "make old", "expected": "See it."}
     wait = {"operator": "Another step.", "since": date(2026, 8, 1)}
-    here.put_item(1, complete_contract("S1 Prepare.", wait=wait, step=older), title="Key")
+    here.put_item(1, complete_contract("S1 Prepare.", wait=wait, step=standing), title="Key")
 
     serve_mcp(monkeypatch, step_line(1))
 
@@ -207,7 +207,9 @@ def test_the_same_title_call_again_opens_no_second_item_and_calls_the_label_agai
 def _waiting_on(step: str) -> str:
     """A complete body whose block waits on the operator for `step`."""
     wait = {"operator": step, "since": board_forge.RULING_DAY}
-    return complete_contract("S1 Prepare the vault.\nS2 Rotate the key.", wait=wait)
+    return complete_contract(
+        "S1 Prepare the vault.\nS2 Rotate the key.", wait=wait, step=OPERATOR_STEP
+    )
 
 
 def _standing(
@@ -240,6 +242,20 @@ def _standing(
             3,
             True,
             id="the-step-only-in-next",
+        ),
+        pytest.param(
+            {
+                2: board_forge.StoredItem(
+                    TITLE,
+                    complete_contract(
+                        "Rotate.", wait={"operator": STEP, "since": board_forge.RULING_DAY}
+                    ),
+                )
+            },
+            TITLE,
+            3,
+            True,
+            id="the-step-without-its-table",
         ),
         pytest.param(
             {2: board_forge.StoredItem(TITLE, "no block here")}, TITLE, 3, True, id="unreadable"
@@ -356,6 +372,7 @@ def test_a_state_ref_repository_refuses_before_any_lookup_or_write(
     [result] = serve_mcp(monkeypatch, step_line(1, **changes))
 
     assert result["isError"] is True
+    assert "wait and step table" in result_text(result)
     assert f"aco item edit {item_reference} --base <body_hash>" in result_text(result)
     assert here.request_log() == ()
 
