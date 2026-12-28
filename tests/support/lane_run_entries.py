@@ -70,6 +70,14 @@ def commit_runs_file(
     )
 
 
+def approving_runs_file(head: str) -> bytes:
+    """The runs file of one stored run approving `head` with risk `normal`, which lets a lane
+    land."""
+    approval = {"stage": "review", "verdict": "approve", "sha": head}
+    run = added("run-1", "build", "review", verdicts=[approval], risk="normal")
+    return lane_runs.serialize_runs(lane_runs.RunsFile((run,)))
+
+
 def seed_approving_runs(
     landing_clone: Path, remote: Path, claims: Iterable[protocol.ActiveClaim], head: str
 ) -> protocol.ClaimState:
@@ -77,12 +85,8 @@ def seed_approving_runs(
     a second clone so the landing clone stays unstamped; the state after them."""
     seed = landing_clone.parent / "runs-seed"
     real_git(landing_clone.parent, "clone", "-q", str(remote), str(seed))
-    approval = {"stage": "review", "verdict": "approve", "sha": head}
-    runs = lane_runs.RunsFile(
-        (added("run-1", "build", "review", verdicts=[approval], risk="normal"),)
-    )
+    content = approving_runs_file(head)
     for claim in claims:
-        content = lane_runs.serialize_runs(runs)
         commit_runs_file(seed, remote, claim.claim_id, content, agent=claim.agent)
     return store.peek_state(worktree=seed, remote=str(remote))
 

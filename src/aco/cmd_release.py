@@ -2,7 +2,7 @@
 
 import argparse
 
-from . import checkout, claim_names, claim_release, lane_record_file, protocol, report
+from . import checkout, claim_names, claim_release, protocol, report
 from .session import RunContext
 
 KEEP_WORKTREE_FLAG = "--keep-worktree"
@@ -13,7 +13,6 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     are `invalid_usage`) is caught here and reported as `precondition_failed`."""
     as_json = parsed.json
     try:
-        lane_record_file.require_abandoned_release(parsed.record, parsed.abandoned)
         claim_release.release_transition(
             _release_request(parsed), context, _release_branch_for(parsed)
         )
@@ -39,7 +38,6 @@ def _release_request(parsed: argparse.Namespace) -> claim_release.ReleaseRequest
         issue=parsed.issue,
         explicit_branch=parsed.branch,
         requested=requested,
-        record=parsed.record,
         keep_worktree=parsed.keep_worktree,
         as_json=parsed.json,
     )

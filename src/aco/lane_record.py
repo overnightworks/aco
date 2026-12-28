@@ -151,8 +151,8 @@ class JudgedVerdict:
 
 @dataclass(frozen=True)
 class LaneFigures:
-    """The figures of a whole lane, stated by a record file or computed from its stored runs by
-    `lane_runs.lane_figures`: `None` is unknown, never zero; `stages` holds every routing stage."""
+    """The figures of a whole lane, computed from its stored runs by `lane_runs.lane_figures`:
+    `None` is unknown, never zero; `stages` holds every routing stage."""
 
     stages: Mapping[RoutingStage, str | None]
     risk: RiskClass | None
@@ -171,17 +171,6 @@ class LaneFigures:
             blocking=_summed(counts.blocking for counts in self.counts.values()),
             experiment=self.experiment,
         )
-
-
-UNKNOWN_FIGURES = LaneFigures(
-    stages=MappingProxyType(dict.fromkeys(RoutingStage)),
-    risk=None,
-    experiment=None,
-    counts=MappingProxyType(dict.fromkeys(FindingStage, StageCounts(None, None, None))),
-    verdicts=(),
-    sample=None,
-    recut=None,
-)
 
 
 def _summed(counts: Iterable[int | None]) -> int | None:
@@ -258,8 +247,7 @@ class ReleasedLane:
     """The release being recorded: `released_at` is Unix seconds, `merge_commit` the sha the
     forge or the trunk walk named for a landed lane, `state_tip` the state-ref tip the claim
     was read from, `item_size` the size class its work item declares, `figures` the routing
-    figures the release states: a record file's, or those computed from the lane's stored
-    runs."""
+    figures the release states, computed from the lane's stored runs."""
 
     claim: protocol.ActiveClaim
     outcome: protocol.ReleaseOutcome
@@ -597,7 +585,7 @@ MAXIMUM_COUNT = 999
 
 
 def require_landable_risk(risk: RiskClass | None) -> None:
-    """Refuse a landing whose lane record, the file or the stored runs, states no risk class."""
+    """Refuse a landing whose stored runs state no risk class."""
     if risk is None:
         raise protocol.ClaimUnavailableError(
             f"the lane record states no risk class; record risk as {' or '.join(RiskClass)}"
@@ -606,8 +594,8 @@ def require_landable_risk(risk: RiskClass | None) -> None:
 
 def require_landable_verdicts(verdicts: tuple[JudgedVerdict, ...], reviewed: str) -> None:
     """Refuse a landing whose last review or gate verdict, in run order, judged another commit
-    than `reviewed` or is not an approval, or that has neither: the verdicts of a record file and
-    of stored runs are judged alike. A verdict of another stage neither lands nor refuses."""
+    than `reviewed` or is not an approval, or that has neither. A verdict of another stage
+    neither lands nor refuses."""
     judging = tuple(
         judged for judged in verdicts if judged.stage in (VerdictStage.REVIEW, VerdictStage.GATE)
     )

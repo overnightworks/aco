@@ -49,8 +49,7 @@ order `merge`, `squash`, `rebase`.
 | `<path>` absent from this checkout | PIN-32 (cited) |
 | `<path>` present but untracked or ignored | PIN-01 (cited) |
 | `storage = "state-ref"` | LANDCMD-01 |
-| `--record <file>` malformed, or its last review or gate verdict not the `--head` or not an approval, or no risk class | LANDCMD-77 (LANREC-31, LANREC-38..LANREC-40, LANREC-44, LANREC-99, cited) |
-| the claims on the head branch store runs: unreadable, beside `--record`, or no approval of `--head`, or no risk class | LANDCMD-77 (LANREC-97, LANREC-98, LANREC-99, cited) |
+| the claims on the head branch store runs: unreadable, or no approval of `--head`, or no risk class | LANDCMD-77 (LANREC-97, LANREC-99, cited) |
 | the head is not `<reviewed>` | LANDCMD-31 |
 | pull request not open | LANDCMD-02 |
 | pull request is a draft | LANDCMD-74 |
@@ -71,7 +70,7 @@ order `merge`, `squash`, `rebase`.
 | classification's own claim/parent/closing defect | LANDCMD-09 (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97, LAND-101..102, cited) |
 | a pull request changing paths outside its claim or meeting another live claim | LANDCMD-102 (LAND-87, LAND-98..100, cited) |
 | claim held by another agent or role | LANDCMD-10 |
-| the authorized claim stores no run and no `--record` is given | LANDCMD-78 (LANREC-100, LANREC-101, cited) |
+| the authorized claim stores no run | LANDCMD-78 (LANREC-100, LANREC-101, cited) |
 | checkout unclean or off the default branch | LANDCMD-11 |
 | checkout without a git identity | LANDCMD-25 |
 | the repository's own settings allow neither a merge commit nor a squash merge | LANDCMD-28 |
@@ -122,7 +121,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-44: An integer `<n>` below 1 refuses `argument pull_request: <n> is not a positive number`, exit `2`, at the argument parse, before any read.
 - LANDCMD-01: Under `storage = "state-ref"`, `aco land <n>` refuses `aco land is a github command; storage = state-ref has no pull requests to land`, exit `2`, before any read.
 - LANDCMD-19 (retired).
-- LANDCMD-77: `--record` is checked before any merge or write, a rerun too: LANREC-31 at parse, LANREC-38, 39, 44, 99 after LANDCMD-01, LANREC-98 and the runs' 99 after LANDCMD-50; it writes its record (LANREC-42).
+- LANDCMD-77: The stored runs of the claims on the head branch are judged after LANDCMD-50, before any merge or write, a rerun too: LANREC-62, 97 and 99; the release writes their record (LANREC-90).
 - LANDCMD-31: `--head <reviewed>` refuses `pull request #<n> head is <actual>, not the reviewed <reviewed>; review the new head before landing`, exit `2`, unless the head equals `<reviewed>` (E-LANDCMD-31).
 - LANDCMD-32: Without `--head`, `aco land` refuses `aco land needs --head <sha>, the head the reviewers saw: it merges only that state`, exit `2`, before any read, on a rerun too (LANDCMD-18, 76).
 - LANDCMD-02: A pull request that is not open refuses `pull request #<n> is not open; it cannot be landed`, exit `2`.
@@ -150,7 +149,7 @@ second is the claim check of LANDCMD-10.
 - LANDCMD-101: A work item that is a running attempt (BODY-158) refuses `work item #<n> is` and BODY-159's phrase, exit `2`, after LANDCMD-08, before LANDCMD-09; `aco check <pr>` does not judge it.
 - LANDCMD-09: The classification's claim, parent and closing rules apply (LAND-14..28, LAND-70..77, LAND-79, LAND-92..97, LAND-101..102): defects refuse `pull request #<n> <that same defect sentence>`, exit `2`.
 - LANDCMD-10: A claim held by another agent refuses (REL-12's sentence, naming REL-41's `aco handover` route, an item's or a lane's), exit `2`, before the merge.
-- LANDCMD-78: After LANDCMD-10 and before LANDCMD-11, a claim storing no run, without `--record`, refuses as LANREC-100, exit `2`; a rerun finding the pull request merged or queued skips it (LANDCMD-18, 69).
+- LANDCMD-78: After LANDCMD-10 and before LANDCMD-11, a claim storing no run refuses as LANREC-100, exit `2`; a rerun finding the pull request merged or queued skips it (LANDCMD-18, 69).
 - LANDCMD-102: Once preflight passes, before the merge, `aco land` prints CHECK-26's lines on stdout; a run that skips preflight (LANDCMD-18, LANDCMD-69) prints none, and its trailer still counts.
 - LANDCMD-11: This checkout must sit on the forge's default branch with nothing uncommitted, or `aco land` refuses `land must run from a clean checkout of the default branch '<branch>'`, exit `2`.
 - LANDCMD-25: A checkout without a git identity refuses `land must run from a checkout with a git identity; set user.name and user.email there so its release can commit to the claim state`, exit `2`.

@@ -497,10 +497,13 @@ def add(
 def require_misses_within_blocking(runs: RunsFile) -> None:
     """Refuse runs whose summed misses at a stage exceed their summed blocking findings; counts a
     lost run makes unknown are not judged."""
-    try:
-        lane_record_file.require_misses_within_blocking(lane_figures(runs).counts)
-    except lane_record_file.RecordFileError as error:
-        raise RunsRefusedError(str(error)) from error
+    for stage, counts in lane_figures(runs).counts.items():
+        if (
+            counts.misses is not None
+            and counts.blocking is not None
+            and counts.misses > counts.blocking
+        ):
+            raise RunsRefusedError(f"misses.{stage} exceeds blocking.{stage}")
 
 
 def require_ran_stages_run(

@@ -1,4 +1,4 @@
-"""`aco land` of a claim that stores no run needs a lane record file, whatever the claim's kind
+"""`aco land` of a claim that stores no run has no lane record, whatever the claim's kind
 (`docs/specs/lane-record.spec.md`, "What a landing needs")."""
 
 from dataclasses import replace
@@ -10,21 +10,17 @@ from cli_fixtures import ADOPTED_PULL_REQUEST, run_cli
 from forge_over import forge_over
 from github_fixtures import (
     LaneLandingWorld,
-    arrange_follow_up_failures,
     landed_world,
     serve_forge,
 )
 from landing_refusals import refusal_observations
-from lane_record_fixtures import (
-    ROUTING,
-    land_arguments_with_record,
-    lane_record_object,
-    write_lane_record_file,
-)
-from lane_record_runs_world import routing_trailers_of
+from lane_record_fixtures import ROUTING, no_stored_run
+from lane_record_runs_world import LANDING_CLAIM_ID, routing_trailers_of
+from lane_run_entries import commit_runs_file
 from queue_forge import LANDS, QueueForge
 
 from aco import cmd_land_queue, forge, protocol
+from aco.board_config import MergeMethod
 
 pytestmark = pytest.mark.integration
 
@@ -34,13 +30,6 @@ LANE_BRANCH = "fix/lane"
 FOREIGN_BODY = "No-Item: fix"
 
 
-def no_lane_record(label: str, reviewed: str) -> str:
-    return (
-        f"{label} has no lane record (no stored runs, no --record), "
-        f"so no review is known to have judged {reviewed}"
-    )
-
-
 @pytest.fixture
 def lane(
     github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
@@ -48,7 +37,7 @@ def lane(
     return landed_world(github_clone, bare_remote, monkeypatch, stored_run=False).landing
 
 
-def test_a_landing_of_a_claim_with_no_stored_run_and_no_record_file_refuses_before_any_write(
+def test_a_landing_of_a_claim_with_no_stored_run_refuses_before_any_write(
     lane: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-100, LANDCMD-78. Example: E-LANREC-22."""
@@ -56,29 +45,19 @@ def test_a_landing_of_a_claim_with_no_stored_run_and_no_record_file_refuses_befo
 
     result = run_cli(["land", str(NUMBER), "--head", lane.head], capsys)
 
-    observed, expected = refusal_observations(lane, result, no_lane_record("#72", lane.head))
+    observed, expected = refusal_observations(lane, result, no_stored_run("#72", lane.head))
     assert observed == expected
 
 
 @pytest.mark.parametrize(
-    "landing_world", ["lane", "issue_less_lane"], ids=["issue-claim", "issue-less-claim"]
+    "runs_file",
+    [
+        pytest.param(None, id="no-runs-file"),
+        pytest.param(b'{"version": 1, "runs": []}', id="a-runs-file-without-an-entry"),
+    ],
 )
-def test_a_landing_with_a_record_file_merges(
-    landing_world: str,
-    request: pytest.FixtureRequest,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Spec: LANREC-100, LANREC-102. Example: E-LANREC-22."""
-    landing: LaneLandingWorld = request.getfixturevalue(landing_world)
-
-    result = run_cli(["land", *land_arguments_with_record(tmp_path, landing.head, NUMBER)], capsys)
-
-    assert (result.status, result.stderr, landing.forge.landings[NUMBER].merged) == (0, "", True)
-
-
-def test_a_rerun_of_a_merged_pull_request_needs_no_record_file(
-    lane: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_a_rerun_of_a_merged_pull_request_needs_no_stored_run(
+    lane: LaneLandingWorld, runs_file: bytes | None, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-101, LANDCMD-78, LANREC-119 -- the rerun judges the claim nowhere and
     reads no figure from the pull request body."""
@@ -86,17 +65,23 @@ def test_a_rerun_of_a_merged_pull_request_needs_no_record_file(
     lane.forge.landings[NUMBER] = replace(
         pull_request, body=f"Work-Item: #72\n\nCloses #72\n\n{ROUTING}"
     )
-    arrange_follow_up_failures(lane.forge, None, "branch deletion failed")
-    merged = run_cli(["land", *land_arguments_with_record(tmp_path, lane.head, NUMBER)], capsys)
-    lane.forge.delete_error = None
+    if runs_file is not None:
+        commit_runs_file(lane.clone, lane.remote, LANDING_CLAIM_ID, runs_file)
+    lane.forge.merge_landing(
+        NUMBER,
+        head_sha=lane.head,
+        method=MergeMethod.SQUASH,
+        title="landing",
+        body=f"Closes #72\n\n{ROUTING}\nWork-Item: #72\n",
+    )
 
     rerun = run_cli(["land", str(NUMBER), "--head", lane.head], capsys)
 
-    assert (merged.status, rerun.status, rerun.stderr) == (2, 0, "")
+    assert (rerun.status, rerun.stderr) == (0, "")
     assert routing_trailers_of(lane.remote) == ()
 
 
-def test_a_rerun_of_a_queued_pull_request_needs_no_record_file(
+def test_a_rerun_of_a_queued_pull_request_needs_no_stored_run(
     lane: LaneLandingWorld, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-101, LANDCMD-78 -- the queue merges the pull request, the rerun waits."""
@@ -143,16 +128,16 @@ def issue_less_lane(
     ).landing
 
 
-def test_an_issue_less_lane_without_a_record_file_refuses_and_names_its_claim_id(
+def test_an_issue_less_lane_without_a_stored_run_refuses_and_names_its_claim_id(
     issue_less_lane: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-102, LANREC-100."""
     result = run_cli(["land", str(NUMBER), "--head", issue_less_lane.head], capsys)
 
-    assert result.stderr == f"ERROR: {no_lane_record('landing', issue_less_lane.head)}\n"
+    assert result.stderr == f"ERROR: {no_stored_run('landing', issue_less_lane.head)}\n"
 
 
-def test_an_adopted_lane_without_a_record_file_refuses_before_any_write(
+def test_an_adopted_lane_without_a_stored_run_refuses_before_any_write(
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-102, LANREC-100 -- `aco start --pr --no-item` stores no run."""
@@ -164,28 +149,5 @@ def test_an_adopted_lane_without_a_record_file_refuses_before_any_write(
 
     result = run_cli(["land", str(ADOPTED_PULL_REQUEST), "--head", world.head], capsys)
 
-    sentence = no_lane_record(str(claim.claim_id), world.head)
+    sentence = no_stored_run(str(claim.claim_id), world.head)
     assert (result.status, result.stderr, world.effects()) == (2, f"ERROR: {sentence}\n", before)
-
-
-def test_a_landing_with_a_record_file_whose_misses_exceed_its_blocking_refuses_and_merges_nothing(
-    lane: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: LANREC-49, LANREC-31. Example: E-LANREC-11."""
-    approval = [{"stage": "review", "verdict": "approve", "sha": lane.head}]
-    record = write_lane_record_file(
-        tmp_path,
-        lane_record_object(
-            verdicts=approval,
-            blocking={"review": 0, "gate": 0, "ci": 1, "test": 0},
-            misses={"review": 0, "gate": 0, "ci": 2, "test": 0},
-        ),
-    )
-
-    result = run_cli(["land", str(NUMBER), "--head", lane.head, "--record", str(record)], capsys)
-
-    assert (result.status, result.stderr, lane.forge.landings[NUMBER].merged) == (
-        2,
-        f"ERROR: lane record {record} is invalid: misses.ci exceeds blocking.ci\n",
-        False,
-    )
