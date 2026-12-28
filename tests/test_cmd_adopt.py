@@ -21,6 +21,8 @@ from adoption_world import (
     remote_tip,
     removed_pair,
     repush_the_branch,
+    serve_work_item,
+    start_work_item,
     the_forge_reads_the_branch_ready,
 )
 from check_pull_request_fixtures import outside
@@ -1292,3 +1294,88 @@ def test_an_abandoned_adoption_is_refused_by_land_and_by_adopt(
     assert (refused.status, refused.stdout, refused.stderr) == (2, "", refusal)
     assert world.effects() == effects_before
     assert world.forge.merge_calls == []
+
+
+def _record_the_head_branch_as_default(world: AdoptionWorld) -> str:
+    real_git(world.clone, "remote", "set-head", "origin", ADOPTED_BRANCH)
+    return ADOPTED_BRANCH
+
+
+def _head_branch_with_no_recorded_default(branch: str) -> Callable[[AdoptionWorld], str]:
+    """The pull request's head is `branch` of a repository whose default branch is `trunk`,
+    in a clone that records no default branch."""
+
+    def arrange(world: AdoptionWorld) -> str:
+        world.serve(
+            lambda landing: replace(
+                landing, source_branch=branch, target_branch="trunk", default_branch="trunk"
+            )
+        )
+        real_git(world.clone, "remote", "set-head", "origin", "-d")
+        return branch
+
+    return arrange
+
+
+def _start_on_the_pull_request_without_an_item(
+    world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
+) -> CliRun:
+    return adopt(capsys)
+
+
+def _start_the_item_on_the_pull_request(
+    world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
+) -> CliRun:
+    return start_work_item(capsys)
+
+
+@pytest.mark.parametrize(
+    ("declare", "start"),
+    [
+        pytest.param(lambda _world: None, _start_on_the_pull_request_without_an_item, id="no-item"),
+        pytest.param(serve_work_item, _start_the_item_on_the_pull_request, id="item"),
+    ],
+)
+@pytest.mark.parametrize(
+    "arrange",
+    [
+        pytest.param(_record_the_head_branch_as_default, id="recorded-default"),
+        pytest.param(_head_branch_with_no_recorded_default("main"), id="unrecorded-main"),
+        pytest.param(_head_branch_with_no_recorded_default("master"), id="unrecorded-master"),
+    ],
+)
+def test_a_pull_request_whose_head_is_the_default_branch_is_refused_before_any_build(
+    world: AdoptionWorld,
+    capsys: pytest.CaptureFixture[str],
+    declare: Callable[[AdoptionWorld], object],
+    start: Callable[[AdoptionWorld, pytest.CaptureFixture[str]], CliRun],
+    arrange: Callable[[AdoptionWorld], str],
+) -> None:
+    """Spec: ADOPT-38, ADOPT-39 -- no lane may stand on the branch this clone takes as its
+    default, so nothing is built, claimed or written."""
+    declare(world)
+    branch = arrange(world)
+    before = world.effects()
+
+    result = start(world, capsys)
+
+    assert (result.status, result.stdout) == (2, "")
+    assert result.stderr == refusal_line(
+        f"head branch '{branch}' is recorded or guessed as this clone's default branch; run "
+        "git fetch origin and git remote set-head origin -a, then start again"
+    )
+    assert world.effects() == before
+
+
+def test_the_holders_rerun_resumes_though_the_clone_now_records_the_head_as_default(
+    world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: ADOPT-31 -- a rerun builds nothing, so it judges no head-branch collision."""
+    adopt(capsys).expect_success()
+    claim = adopted_claim(world)
+    _record_the_head_branch_as_default(world)
+
+    again = adopt(capsys)
+
+    assert (again.status, again.stderr) == (0, "")
+    assert again.stdout.startswith(_claimed_line(claim))
