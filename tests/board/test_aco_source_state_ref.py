@@ -357,16 +357,11 @@ def test_a_hand_written_paste_step_on_a_state_ref_item_is_listed(
     assert (listed["since"], listed["url"]) == ("2026-08-31", None)
 
 
-def test_an_item_edit_on_a_state_ref_item_keeps_an_older_step_table_with_its_answer_key_for_key(
+def test_an_item_edit_on_a_state_ref_item_keeps_a_step_table_with_a_multi_line_paste_key_for_key(
     checkout: _StateRefCheckout, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: BODY-128"""
-    step = {
-        "purpose": "Why.",
-        "actions": "Do\nthis.",
-        "expected": "See it.",
-        "answer": "Report the id.",
-    }
+    step = {"purpose": "Why.", "paste": "cd repo\n./rotate && done", "expected": "See it."}
     edited = state_ref_item_file(*_two_open_lines(), step=step)
 
     assert edit_item(_FIRST_ID, capsys, stdin=edited.decode()).status == 0

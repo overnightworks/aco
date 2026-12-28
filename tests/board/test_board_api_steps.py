@@ -17,11 +17,6 @@ STEP_TABLE = {
     "paste": "make release",
     "expected": "The page shows green.",
 }
-OLD_STEP_TABLE = {
-    "purpose": "Release the build.",
-    "actions": "open https://example.test/run\nclick Run",
-    "expected": "The page shows green.",
-}
 
 
 def _repo(board: BoardClient) -> dict[str, Any]:
@@ -94,23 +89,6 @@ def test_a_step_listed_again_unchanged_keeps_its_fingerprint(
     first = board.listed_step(7)["fingerprint"]
 
     assert board.listed_step(7)["fingerprint"] == first
-
-
-@pytest.mark.parametrize(
-    "table",
-    [
-        pytest.param(None, id="no-table"),
-        pytest.param(OLD_STEP_TABLE, id="actions"),
-    ],
-)
-def test_an_item_without_a_paste_table_lists_no_step(
-    repository: BoardForge, board: BoardClient, table: dict[str, str] | None
-) -> None:
-    """Spec: ABRD-157, MCP-71"""
-    fields: dict[str, Any] = {} if table is None else {"step": table}
-    repository.put_item(8, complete_contract("Run it.", wait=OPERATOR_WAIT, **fields))
-
-    assert _repo(board)["steps"] == []
 
 
 def test_steps_come_newest_since_first_then_by_descending_number_in_the_board_read(

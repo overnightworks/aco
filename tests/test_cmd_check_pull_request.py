@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import (
-    OPERATOR_WAIT,
+    HELD_FOR_THE_OPERATOR,
     REPOSITORY,
     block_body,
     complete_contract,
@@ -561,7 +561,7 @@ PARENT_ACCEPTANCES = {
         CLOSES_ITEM_AND_PARENT, ParentWorld(complete_contract("keiner", now="Epic."))
     ),
     "last-child-with-an-operator-wait-leaves-the-parent-open": accepted_with_parent(
-        WORK_ITEM_BODY, ParentWorld(complete_contract("keiner", wait=OPERATOR_WAIT))
+        WORK_ITEM_BODY, ParentWorld(complete_contract("keiner", **HELD_FOR_THE_OPERATOR))
     ),
     "last-child-with-an-open-card-leaves-the-parent-open": accepted_with_parent(
         WORK_ITEM_BODY,
@@ -605,7 +605,7 @@ PARENT_CLOSING_REFUSALS = {
     "closing-the-parent-that-waits-on-the-operator": refused_with_parent(
         CLOSES_ITEM_AND_PARENT,
         HELD_PARENT,
-        ParentWorld(complete_contract("keiner", wait=OPERATOR_WAIT)),
+        ParentWorld(complete_contract("keiner", **HELD_FOR_THE_OPERATOR)),
     ),
     "closing-the-parent-with-an-open-card": refused_with_parent(
         CLOSES_ITEM_AND_PARENT,

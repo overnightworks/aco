@@ -99,14 +99,12 @@ class Step:
 
 def step_in(number: int, title: str, item_body: str, *, storage: body.Storage) -> Step | None:
     """The step an item's body asks the operator for: `None` unless its `wait` names
-    the operator and its block holds a `step` table with a `paste`. The one reader of a
-    step, for the listing and for the board's answer to it, whose fingerprints must match."""
+    the operator. The one reader of a step, for the listing and for the board's answer to
+    it, whose fingerprints must match."""
     wait = body.parse_body(item_body, storage=storage).wait
     if not item_wait.waits_on_operator(wait):
         return None
     card = item_step.parse_step(body.locate_block(item_body).data)
-    if not isinstance(card, item_step.StepCard):
-        return None
     return Step(number, title, wait.step, wait.since, card)
 
 
@@ -122,8 +120,7 @@ def steps(
     issues: Iterable[forge_records.Issue], *, repository: forge.RepositoryId, storage: body.Storage
 ) -> tuple[Step, ...]:
     """The members' readable items among `issues` whose `wait` names the
-    operator and whose `step` table holds a `paste`, newest `since` first, then by descending
-    number."""
+    operator, newest `since` first, then by descending number."""
     found = [
         replace(step, url=item_url(repository, issue.number, storage=storage))
         for issue in _readable_members(issues)

@@ -621,7 +621,7 @@ answer 200: {"root": "<root>", "repos": [
 
 ### E-ABRD-20 -- progress per top-level container
 
-Setup: test-forge, open container `#10` titled `Song jump` whose sub-issue list holds 3 closed children, two of them named by a trunk commit's `Work-Item:` trailer, and the open child `#20` carrying a `wait` naming `operator`, with 2 uncut `[[slice]]` rows, and container `#11` with a parent `#10`
+Setup: test-forge, open container `#10` titled `Song jump` whose sub-issue list holds 3 closed children, two of them named by a trunk commit's `Work-Item:` trailer, and the open child `#20` carrying a `wait` naming `operator` and its `step` table, with 2 uncut `[[slice]]` rows, and container `#11` with a parent `#10`
 
 ```text
 request: GET /api/board, header X-Board-Token: <board token>
@@ -663,9 +663,9 @@ forge requests: read #7, no write
 answer 200: {"status": "failed", "message": "This step changed; reload."}
 ```
 
-### E-ABRD-24 -- an Erfolgreich answer to a step that stores an answer
+### E-ABRD-24 -- an Erfolgreich answer
 
-Setup: test-forge, item `#7` waiting on the operator whose `step` table names `answer = "the run report"`
+Setup: test-forge, item `#7` waiting on the operator with a `step` table
 
 ```text
 request: POST /api/step, header X-Board-Token: <board token>

@@ -321,7 +321,8 @@ def step(label: str, text: str, target: int | str, card: item_step.StepCard) -> 
         )
         raise protocol.ClaimError(
             f"{label} keeps its items in state-ref storage, where a step cannot be labelled; "
-            f"write it into the item's wait with aco item edit {item_argument} --base <body_hash>; "
+            f"write it into the item's wait and step table with aco item edit {item_argument} "
+            "--base <body_hash>; "
             f"aco item show {item_argument} --json prints the body_hash"
         )
     if isinstance(target, int):

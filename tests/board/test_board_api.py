@@ -26,7 +26,7 @@ from aco_board_fixtures import (
     serving,
     serving_two,
 )
-from board_fixtures import OPERATOR_WAIT, complete_contract, holding_for_the_operator
+from board_fixtures import HELD_FOR_THE_OPERATOR, complete_contract, holding_for_the_operator
 from board_forge import BoardForge, item_body
 from option_cards import open_option_entry
 
@@ -493,7 +493,7 @@ def test_a_repo_lists_only_its_name_error_items_and_progress(
     repository.put_item(42, _OPEN_CARD, title="Share page")
     repository.put_item(
         9,
-        complete_contract("Rotate the key.", wait=OPERATOR_WAIT),
+        complete_contract("Rotate the key.", **HELD_FOR_THE_OPERATOR),
         title="Key",
     )
 

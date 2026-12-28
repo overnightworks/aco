@@ -488,7 +488,7 @@ exit 2
 
 ### E-NEXT-13 — the top item waits on the operator
 
-Setup: bare-remote, fake `gh`; `#230` is labelled `security` and carries a `wait` naming `operator`, `#11` is a scopeless open item
+Setup: bare-remote, fake `gh`; `#230` is labelled `security` and carries a `wait` naming `operator` and its `step` table, `#11` is a scopeless open item
 
 ```console
 $ aco next
@@ -526,7 +526,7 @@ The same item with `scope` naming five paths and no `whole` prints `Run: aco sta
 
 ### E-NEXT-15 — containers the operator holds
 
-Setup: bare-remote, fake `gh`, each container with no open child; `#441` carrying an `operator` wait with one `[[slice]]` row, `#442` carrying an `operator` wait with `Next` naming work and no row, `#443` carrying an `operator` wait with `Next` line `keiner` and no row, `#444` carrying a `trigger` wait with one `[[slice]]` row; `#11` a scopeless open item
+Setup: bare-remote, fake `gh`, each container with no open child; `#441`, `#442` and `#443` each carrying an `operator` wait with its `step` table: `#441` with one `[[slice]]` row, `#442` with `Next` naming work and no row, `#443` with `Next` line `keiner` and no row, `#444` carrying a `trigger` wait with one `[[slice]]` row; `#11` a scopeless open item
 
 ```console
 $ aco next

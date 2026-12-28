@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE
 from board_fixtures import (
-    OPERATOR_WAIT,
+    HELD_FOR_THE_OPERATOR,
     TRIGGER_WAIT,
     WAIT_TRIGGER,
     board_issue,
@@ -111,7 +111,7 @@ def test_a_running_task_ranked_above_a_free_one_is_never_first(
     [
         pytest.param({"attempt": ENDED_TABLE}, True, ([], [], [(73, "claimed")]), id="claimed"),
         pytest.param(
-            {"attempt": ENDED_TABLE, "wait": OPERATOR_WAIT},
+            {"attempt": ENDED_TABLE, **HELD_FOR_THE_OPERATOR},
             False,
             ([], [73], []),
             id="waiting-on-the-operator",
@@ -135,7 +135,7 @@ def test_a_running_task_ranked_above_a_free_one_is_never_first(
             id="a-running-attempt-reads-its-phrase-before-a-trigger-wait",
         ),
         pytest.param(
-            {"attempt": OPEN_TABLE, "wait": OPERATOR_WAIT},
+            {"attempt": OPEN_TABLE, **HELD_FOR_THE_OPERATOR},
             False,
             ([], [73], []),
             id="a-running-attempt-waiting-on-the-operator",

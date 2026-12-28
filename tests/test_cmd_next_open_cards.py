@@ -6,7 +6,7 @@ import json
 
 import pytest
 from board_fixtures import (
-    OPERATOR_WAIT,
+    HELD_FOR_THE_OPERATOR,
     board_issue,
     complete_contract,
     container_with_children,
@@ -123,7 +123,7 @@ class TestNextWithAHeldContainer:
                 id="open-card",
             ),
             pytest.param(
-                complete_contract("keiner", wait=OPERATOR_WAIT), ([], [7]), id="operator-wait"
+                complete_contract("keiner", **HELD_FOR_THE_OPERATOR), ([], [7]), id="operator-wait"
             ),
             pytest.param(
                 complete_contract("keiner", expectation=[ruled_expectation("Alt")]),
