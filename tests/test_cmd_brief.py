@@ -400,7 +400,7 @@ def test_brief_json_prints_one_object_with_body_claim_tip_and_touched(
         ),
     ],
 )
-def test_brief_json_lists_touched_paths_a_surface_path_covers(
+def test_brief_json_lists_the_touched_surfaces(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     github_clone: Path,

@@ -1615,7 +1615,7 @@ def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> Non
         'idea_label = "idea"\ncanonical_remote = "upstream"\n'
         'storage = "state-ref"\nlane_shared = ["scripts/whitelist.py", "tests/"]\n'
         'dependency_paths = ["pyproject.toml", "uv.lock", ".github/workflows/"]\n'
-        'surface_paths = ["ui/"]\ntest_paths = ["*.svelte.test.ts", "ui/testing/"]\n'
+        'surface_paths = ["ui/"]\ntest_paths = ["*.svelte.test.ts", "*.a-b_c.ts", "ui/testing/"]\n'
     )
 
     assert board_config.load_config(config_path) == BoardConfig(
@@ -1625,7 +1625,7 @@ def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> Non
         ("scripts/whitelist.py", "tests/"),
         dependency_paths=("pyproject.toml", "uv.lock", ".github/workflows/"),
         surface_paths=("ui/",),
-        test_paths=("*.svelte.test.ts", "ui/testing/"),
+        test_paths=("*.svelte.test.ts", "*.a-b_c.ts", "ui/testing/"),
     )
 
 
@@ -2842,7 +2842,7 @@ def test_board_configuration_has_no_repository_paths_unless_named(key: str, text
 
 
 @pytest.mark.parametrize(
-    "entry", ["*", "*.ts", "**/*.test.ts", "ui/*.test.ts", "!*.test.ts", "*.test.ts/"]
+    "entry", ["*", "*.ts", "**/*.test.ts", "ui/*.test.ts", "!*.test.ts", "*.test.ts/", "*.é.ts"]
 )
 def test_board_configuration_refuses_a_test_path_star_that_is_no_name_pattern(entry: str) -> None:
     """Spec: PIN-70."""
