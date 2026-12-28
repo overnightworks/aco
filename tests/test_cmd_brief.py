@@ -369,6 +369,34 @@ def test_brief_json_prints_one_object_with_body_claim_tip_and_touched(
             ["page.html"],
             id="independent-of-other-keys",
         ),
+        pytest.param(
+            True,
+            'surface_paths = ["ui/"]\ntest_paths = ["*.test.ts"]\n',
+            ["ui/a.test.ts", "ui/a.ts"],
+            ["ui/a.ts"],
+            id="name-pattern-beside-source",
+        ),
+        pytest.param(
+            True,
+            'surface_paths = ["ui/"]\ntest_paths = ["*.test.ts", "*.fixtures.ts", "ui/testing/"]\n',
+            ["ui/a.fixtures.ts", "ui/a.test.ts", "ui/testing/fake.ts"],
+            [],
+            id="tests-alone",
+        ),
+        pytest.param(
+            True,
+            'surface_paths = ["ui/"]\n',
+            ["ui/a.fixtures.ts", "ui/a.test.ts", "ui/testing/fake.ts"],
+            ["ui/a.fixtures.ts", "ui/a.test.ts", "ui/testing/fake.ts"],
+            id="no-test-paths",
+        ),
+        pytest.param(
+            True,
+            'surface_paths = ["ui/"]\ntest_paths = ["*.test.ts"]\n',
+            ["ui/latest.ts", "ui/test.ts"],
+            ["ui/latest.ts", "ui/test.ts"],
+            id="name-pattern-needs-the-whole-suffix",
+        ),
     ],
 )
 def test_brief_json_lists_touched_paths_a_surface_path_covers(
@@ -383,7 +411,7 @@ def test_brief_json_lists_touched_paths_a_surface_path_covers(
     touched: list[str],
     surfaces: list[str],
 ) -> None:
-    """Spec: BRIEF-32, PIN-63."""
+    """Spec: BRIEF-32, PIN-63, PIN-67."""
     track_board_config(github_clone, board_toml)
     real_git(github_clone, "push", "-q", "origin", "main")
     world = make_lane(monkeypatch, tmp_path, github_clone, bare_remote, claimed=claimed)

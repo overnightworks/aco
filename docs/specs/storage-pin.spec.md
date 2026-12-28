@@ -25,6 +25,7 @@ reaches `ERROR: <sentence>` on stderr, exit `2`, unless noted otherwise.
 | dependency paths configured or invalid | PIN-44..48 | PIN-44..48 | PIN-44..48 | PIN-44..48 | — |
 | production paths configured or invalid | PIN-54..56 | PIN-54..56 | PIN-54..56 | PIN-54..56 | — |
 | surface paths configured or invalid | PIN-63..65 | PIN-63..65 | PIN-63..65 | PIN-63..65 | — |
+| test paths configured or invalid | PIN-67..70 | PIN-67..70 | PIN-67..70 | PIN-67..70 | — |
 | a recurring audit entry absent or invalid | PIN-58..62 | PIN-58..62 | PIN-58..62 | PIN-58..62 | — |
 | `idea_label` absent or invalid | PIN-49 | PIN-49 | PIN-49 | PIN-49 | — |
 | `canonical_remote` absent or invalid | PIN-50, PIN-51 | PIN-50, PIN-51 | PIN-50, PIN-51 | PIN-50, PIN-51 | — |
@@ -113,9 +114,6 @@ Ruled by the operator.
 - PIN-54: A tracked `<path>` may name `production_paths = ["<entry>", ...]`, in `dependency_paths`'s form (PIN-44, PIN-48): a path is production when an entry covers it and no `dependency_paths` entry does.
 - PIN-55: A `production_paths` value that is no list of unique strings refuses `board configuration <path> production_paths must be a list of unique repository paths`.
 - PIN-56: An absolute, `..`-climbing or non-canonical entry refuses `board configuration <path> production_paths entry '<entry>' is not a canonical path inside the repository`.
-- PIN-63: A tracked `<path>` may name `surface_paths = ["<entry>", ...]`, in `dependency_paths`'s form (PIN-44, PIN-48): a path is a surface when an entry covers it, whatever `dependency_paths` names.
-- PIN-64: A `surface_paths` value that is no list of unique strings refuses `board configuration <path> surface_paths must be a list of unique repository paths`.
-- PIN-65: An absolute, `..`-climbing or non-canonical entry refuses `board configuration <path> surface_paths entry '<entry>' is not a canonical path inside the repository`.
 - PIN-57: `item new` alone resolves a `--repo` naming another discovered repository to that checkout, under either storage, so PIN-04 and PIN-53 judge its own remote (ITEM-67).
 - PIN-58: `<path>` may hold `[[audit]]` tables with `name`, `label`, `landings`, `days`, `run`; an `audit` that is no array of tables refuses `board configuration <path> audit must be an array of tables`.
 - PIN-59: An entry with another key refuses `<entry> has unknown key <keys>`, one missing a key `<entry> is missing <keys>`.
@@ -124,6 +122,20 @@ Ruled by the operator.
 - PIN-62: A `run` that is no text with a visible character refuses `<entry> run must be non-empty text`.
 
 In PIN-59..62 `<entry>` is `board configuration <path> audit entry <i>`, `<i>` counting from 1. A `name` or `label` is plain when it is non-empty, unpadded, free of display controls and no other entry's; a label is also free of commas.
+
+## Surface paths and test paths
+
+Decided by the head.
+
+- PIN-63: A tracked `<path>` may name `surface_paths = ["<entry>", ...]`, in `dependency_paths`'s form (PIN-44, PIN-48): a path is a surface when an entry covers it and no `test_paths` entry (PIN-67) does.
+- PIN-64: A `surface_paths` value that is no list of unique strings refuses `board configuration <path> surface_paths must be a list of unique repository paths`.
+- PIN-65: An absolute, `..`-climbing or non-canonical entry refuses `board configuration <path> surface_paths entry '<entry>' is not a canonical path inside the repository`.
+- PIN-67: A tracked `<path>` may name `test_paths = ["<entry>", ...]`: an entry is in `dependency_paths`'s form (PIN-44) or a name pattern `*.<word>.<extension>`, covering each file whose name ends so.
+- PIN-68: A `test_paths` value that is no list of unique strings refuses `board configuration <path> test_paths must be a list of unique repository paths`.
+- PIN-69: An absolute, `..`-climbing or non-canonical entry refuses `board configuration <path> test_paths entry '<entry>' is not a canonical path inside the repository`.
+- PIN-70: Any other entry holding `*` refuses `board configuration <path> test_paths entry '<entry>' holds * but is no name pattern such as *.test.ts` (see E-PIN-44).
+
+`<word>` and `<extension>` are ASCII letters, digits, `_` and `-`; several words may stand between, as in `*.svelte.test.ts`. No other key takes a name pattern.
 
 ## `storage = "state-ref"` is forge-free
 
@@ -341,6 +353,16 @@ Setup: bare-remote checkout at `/repo`, `.aco/board.toml` tracked with one `[[au
 ```console
 $ aco next
 2> ERROR: board configuration /repo/.aco/board.toml audit entry 1 landings must be a positive integer up to 5000
+exit 2
+```
+
+### E-PIN-44 — a test_paths entry that would cover every source file
+
+Setup: bare-remote checkout at `/repo`, `.aco/board.toml` tracked with `test_paths = ["*.ts"]`
+
+```console
+$ aco status
+2> ERROR: board configuration /repo/.aco/board.toml test_paths entry '*.ts' holds * but is no name pattern such as *.test.ts
 exit 2
 ```
 

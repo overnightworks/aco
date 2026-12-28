@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import cast
 
 from . import (
-    board_config,
     checkout,
     claim_json,
     claim_names,
@@ -283,14 +282,6 @@ def _brief_claim_json(
     }
 
 
-def _touched_surfaces(touched: tuple[str, ...], surface_paths: tuple[str, ...]) -> tuple[str, ...]:
-    return tuple(
-        path
-        for path in touched
-        if any(board_config.repository_path_entry_covers(entry, path) for entry in surface_paths)
-    )
-
-
 def _brief_json(composition: _BriefComposition) -> int:
     live = composition.live
     payload: dict[str, object] = {
@@ -380,7 +371,7 @@ def _brief_report(parsed: argparse.Namespace, context: RunContext) -> int:
         observed_at,
         tip,
         touched,
-        _touched_surfaces(touched, context.config.surface_paths),
+        tuple(path for path in touched if context.config.is_surface(path)),
         step_rules,
         trunk_lane_shared_reading(context.configured_canonical_remote, context.toplevel),
     )

@@ -72,7 +72,7 @@ Decided by the head.
 
 - BRIEF-06: `aco brief <item> --json` prints `docs/specs/output.spec.md`'s envelope, `reason: "composed"`, `"body", "claim", "tip", "touched"` (as `TOUCHED`), `"claim"` null without a live claim (see E-BRIEF-14).
 - BRIEF-27 (retired).
-- BRIEF-32: `"touched_surfaces"`, after `"touched"`, lists each touched path, in order, that a `surface_paths` entry (PIN-63) covers, `[]` when none does or no claim is live (see E-BRIEF-20).
+- BRIEF-32: `"touched_surfaces"`, after `"touched"`, lists each touched path, in order, that is a surface (PIN-63), `[]` when none is or no claim is live (see E-BRIEF-20).
 - BRIEF-33: Text `aco brief` shows no surface: its four sections stay as BRIEF-01 says, whatever `surface_paths` names.
 - BRIEF-28: Text `aco brief` shows each display control in the `CLAIM` line's agent, role, branch and in its `whole:` line as NEXT-37 does; `--json`'s `claim` carries them as stored.
 - BRIEF-10: A non-`null` `"claim"` object is `{"agent", "role", "branch", "base", "scope", "whole", "age"}` then STAT-22's keys, `"whole"` `null` without one (see E-BRIEF-04).
@@ -465,11 +465,12 @@ exit 0
 ### E-BRIEF-20 -- touched surfaces
 
 Setup: as E-BRIEF-04, but the tracked `.aco/board.toml` names
-`surface_paths = ["ui/", "page.html"]` and the one commit on `ada/issue-42`
-past `<base>` touches `README.md`, `ui/a.css` and `page.html`
+`surface_paths = ["ui/", "page.html"]` and `test_paths = ["*.test.ts"]`, and the one
+commit on `ada/issue-42` past `<base>` touches `README.md`, `ui/a.css`,
+`ui/a.test.ts` and `page.html`
 
 ```console
 $ aco brief 42 --json
-{"ok": true, "reason": "composed", "body": "The item's own body.", "claim": {"agent": "Ada", "role": "builder", "branch": "ada/issue-42", "base": "<base>", "scope": ["README.md"], "whole": null, "age": "0h 0m", "lane_shared": [], "lane_shared_unavailable": null}, "tip": "<tip>", "touched": ["README.md", "page.html", "ui/a.css"], "touched_surfaces": ["page.html", "ui/a.css"]}
+{"ok": true, "reason": "composed", "body": "The item's own body.", "claim": {"agent": "Ada", "role": "builder", "branch": "ada/issue-42", "base": "<base>", "scope": ["README.md"], "whole": null, "age": "0h 0m", "lane_shared": [], "lane_shared_unavailable": null}, "tip": "<tip>", "touched": ["README.md", "page.html", "ui/a.css", "ui/a.test.ts"], "touched_surfaces": ["page.html", "ui/a.css"]}
 exit 0
 ```
