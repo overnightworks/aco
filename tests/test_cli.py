@@ -2164,6 +2164,26 @@ def test_start_mints_a_fresh_id_after_an_abandoned_release(
     assert worktree.exists()
 
 
+def test_start_claims_a_standing_worktree_from_its_own_head_after_the_trunk_moved(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """START-11: the claim's base is the standing worktree's `HEAD`, never the trunk."""
+    repo = _start_scenario(monkeypatch, tmp_path)
+    monkeypatch.chdir(repo)
+    assert issue_claim.main(["--repo", REPOSITORY, "start", "314"]) == 0
+    assert issue_claim.main(["--repo", REPOSITORY, "release", "314", "--abandoned", "paused"]) == 0
+    lane = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
+    lane_head = real_git(lane, "rev-parse", "HEAD").stdout.strip()
+    real_git(repo, "commit", "-q", "--allow-empty", "-m", "trunk moves")
+    push_repository_trunk(repo, "origin")
+
+    status = issue_claim.main(["--repo", REPOSITORY, "start", "314"])
+
+    assert status == 0, capsys.readouterr().err
+    [claim] = store.fetch_state(worktree=repo, remote="origin").claims.values()
+    assert claim.base == lane_head
+
+
 def test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
