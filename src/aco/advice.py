@@ -52,7 +52,7 @@ _DISPLAY_NAME_LENGTH_LIMIT = 40
 def quoted_prose(text: str) -> str:
     """`text` inside prose as one double-quoted span:
     its own `\\` and `"` are escaped first, so a
-    title such as `x"; run aco claim 9` cannot close the quote and fake a command."""
+    title such as `x"; run aco start 9` cannot close the quote and fake a command."""
     escaped = text.replace("\\", "\\\\").replace('"', '\\"')
     return f'"{escaped}"'
 

@@ -85,7 +85,7 @@ Decided by the head.
 - A `--repo` path, bare owner, third segment, or `.`/`..` name is never dropped for the checkout's own remote: it refuses by name (OUT-08).
 - Only the GitHub CLI's own closing message of a rate limit, or an HTTP 429, marks a rate limit: the same words inside a body, a diff or a JSON answer, and a 403 that names no rate limit, never do.
 - A non-zero exit never means a refusal on its own: a command may name a further code for an answer it did give, and its own spec owns that code.
-- `bootstrap`, `reset`, `start`, and `adopt` never gain a `--json` mode of their own (each command's own product decision, not a pending migration): each names it in its own `## Never` (`docs/specs/bootstrap.spec.md`, `docs/specs/reset.spec.md`, `docs/specs/start.spec.md`, `docs/specs/adopt.spec.md`).
+- `bootstrap`, `reset` and `start` never gain a `--json` mode of their own (each command's own product decision, not a pending migration): each names it in its own `## Never` (`docs/specs/bootstrap.spec.md`, `docs/specs/reset.spec.md`, `docs/specs/start.spec.md`, `docs/specs/adopt.spec.md`).
 
 ## Examples
 
@@ -120,9 +120,9 @@ exit 2
 Setup: bare-remote, bootstrapped, `ACO_AGENT`, `GROK_SESSION_ID` and `CLAUDE_CODE_SESSION_ID` all unset
 
 ```console
-$ aco claim 42 --scope src --json
-2> ERROR: agent identity is required: pass --agent or set ACO_AGENT, GROK_SESSION_ID, or CLAUDE_CODE_SESSION_ID
-{"ok": false, "reason": "precondition_failed", "message": "agent identity is required: pass --agent or set ACO_AGENT, GROK_SESSION_ID, or CLAUDE_CODE_SESSION_ID"}
+$ aco release 42 --abandoned stopped --json
+2> ERROR: agent identity is required: set ACO_AGENT, GROK_SESSION_ID, or CLAUDE_CODE_SESSION_ID
+{"ok": false, "reason": "precondition_failed", "message": "agent identity is required: set ACO_AGENT, GROK_SESSION_ID, or CLAUDE_CODE_SESSION_ID"}
 exit 2
 ```
 

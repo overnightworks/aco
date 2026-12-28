@@ -1,5 +1,5 @@
 """Pull-request landing checks for classification, closing references, claims,
-and parent requirements, `aco adopt`'s preflight, plus the claim width gate."""
+and parent requirements, the adoption's preflight, plus the claim width gate."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -715,7 +715,7 @@ def adoption_body(
     *,
     resumed: bool,
 ) -> landing_grammar.ClassificationDefect | str | None:
-    """The one decider of what `aco adopt` writes: the body it leaves on the
+    """The one decider of what an adoption writes: the body it leaves on the
     pull request, `None` when `detail.body` already reads as adopt leaves it
     (a resumed rerun keeps its own line, ADOPT-26), or why it is no issue-less
     landing: it already carries a classification line (ADOPT-05), it would not
@@ -790,7 +790,7 @@ def adoption_preflight(
     reference: forge.ItemReference,
     claims_provider: Callable[[], protocol.ClaimState],
 ) -> FreshAdoption | HolderResume | AdoptionRefusal:
-    """Every refusal of `aco adopt` that comes before its build, in the one
+    """Every refusal of an adoption that comes before its build, in the one
     order of `docs/specs/adopt.spec.md`: the first failing step wins. `detail` and
     `reference` are the caller's reads; the claims are read once, only past
     the pull request's own openness and repository, and the listing only past

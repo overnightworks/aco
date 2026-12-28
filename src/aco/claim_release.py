@@ -303,7 +303,7 @@ def _resolve_release_claimant(
 
 
 def _is_adopted_lane(identity: protocol.ClaimIdentity, branch: str) -> bool:
-    """A lane claim off `docs/` and `fix/`: `aco adopt` built its base, a commit moves the tip."""
+    """A lane claim off `docs/` and `fix/`: an adoption built its base, a commit moves the tip."""
     lane = isinstance(identity, protocol.LaneIdentity)
     return lane and not protocol.is_issueless_lane_branch(branch)
 
@@ -351,7 +351,7 @@ def _refuse_a_claim_the_landing_did_not_land(
     claim on the same issue -- a lane on another branch (REL-48), or one a
     fresh `start` built on the same branch from a trunk that already holds
     this landing (START-01, REL-53). That claim is never released and never skipped. A same-branch
-    claim based off the trunk, such as START-11 or `aco claim` in a lane
+    claim based off the trunk, such as START-11's `aco start` in a lane
     worktree still standing, passes both."""
     subject = protocol.identity_summary(
         selected.identity, selected.branch, items.item_labeller(storage)

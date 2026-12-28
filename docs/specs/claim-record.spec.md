@@ -2,7 +2,7 @@
 
 One live claim as it is stored under `refs/aco/state`: its identity, its file
 name and fields, the scope grammar and the width gate, roles,
-overlap, and age. `aco claim`, `aco rescope`, `aco release` and `aco status`
+overlap, and age. `aco start`, `aco rescope`, `aco release` and `aco status`
 all read and write this record; the commands appear here only as far as they
 make it visible, and each command's own spec cites these IDs instead of
 restating them.
@@ -15,16 +15,13 @@ an item as `docs/specs/landing-grammar.spec.md` names it: `#<n>` under
 
 ## Behavior table
 
-| state \ trigger | `aco claim <n> --scope P` | `aco status` | `aco rescope`/`aco release` |
+| state \ trigger | `aco start <n> --scope P` | `aco status` | `aco rescope`/`aco release` |
 |---|---|---|---|
 | no live claim | CLAIM-01, CLAIM-05, CLAIM-57, CLAIM-58, CLAIM-75 | CLAIM-36 | CLAIM-16, CLAIM-17 |
 | issue already claimed | CLAIM-11 | CLAIM-31 | — |
 | lane branch already claimed | CLAIM-12 | — | — |
-| same claim id, same fields | CLAIM-13 | — | — |
-| claim id active or released | CLAIM-14, CLAIM-15 | — | — |
 | lane claim beside an issue claim | CLAIM-10 | — | — |
 | `aco start --pr`'s exclusive claim on a held branch | CLAIM-71 | — | — |
-| `aco start --pr`'s exclusive claim replayed | CLAIM-72 | — | — |
 | a live item claim taken over by `aco handover` | CLAIM-76 | CLAIM-76 | CLAIM-37, CLAIM-38 |
 | scope path outside the repository | CLAIM-19 | — | — |
 | scope path not canonical | CLAIM-20, CLAIM-21 | — | — |
@@ -55,7 +52,7 @@ Ruled by the operator.
 - CLAIM-03: A lane claim's entry name percent-encodes its branch, so the lane `docs/tidy-readme` is stored as `claims/lane-docs%2Ftidy-readme.toml` (see E-CLAIM-02).
 - CLAIM-04: The two key prefixes never collide: a lane branch literally named `issue-1` is stored as `claims/lane-issue-1.toml`, never as the entry of issue `#1`.
 - CLAIM-05: A claim file carries `claim_id`, `agent`, `role`, `base`, `branch`, `scope`, `opened_commit`, and only then the optional `whole_reason`.
-- CLAIM-75: Without `--agent`, the agent is `$ACO_AGENT`, else `Grok $GROK_SESSION_ID`, else `Claude $CLAUDE_CODE_SESSION_ID`, the first of them non-empty; none refuses as OUT-05.
+- CLAIM-75: The agent is `$ACO_AGENT`, else `Grok $GROK_SESSION_ID`, else `Claude $CLAUDE_CODE_SESSION_ID`, the first of them non-empty; none refuses as START-03 or OUT-05.
 - CLAIM-76: `aco handover` (`docs/specs/handover.spec.md`) replaces a live item claim's agent with the acting one; the role, id, branch and scope stay, and the new agent is the holder CLAIM-37 and CLAIM-38 judge.
 - CLAIM-10: A lane claim and an issue claim never conflict by identity, so a `docs/` lane claims cleanly beside a live issue claim and `aco status` lists both; only CLAIM-71 refuses that.
 - CLAIM-57: A branch that is not a safe Git ref — a leading `-`, `..`, `//`, `@{`, a `.lock` suffix, a dot-segment — refuses `claim marker branch is not a safe Git ref: '<branch>'`, exit `2`.
@@ -91,13 +88,13 @@ Ruled by the operator.
 
 - CLAIM-11: A second claim on an already-claimed issue refuses `issue <label> is claimed by Ada (builder) on issue <label> branch ada/issue-42`, exit `2`, before anything is written (see E-CLAIM-03).
 - CLAIM-12: A second claim on an already-claimed lane branch refuses `lane 'docs/tidy-readme' is claimed by Ada (builder) on lane 'docs/tidy-readme' branch docs/tidy-readme`, exit `2`.
-- CLAIM-13: Repeating an interrupted claim with the same claim id, agent, role, branch and scope returns that same live claim and writes no second record, exit `0`.
-- CLAIM-14: A claim id already on the ledger with different fields refuses `claim id '<claim-id>' is already on this ledger, active or released; release it, then claim again with a fresh claim id`.
-- CLAIM-15: A released claim id stays terminal: claiming with it again refuses with that same `already on this ledger, active or released` sentence, exit `2`.
+- CLAIM-13 (retired).
+- CLAIM-14 (retired).
+- CLAIM-15 (retired).
 - CLAIM-16: `aco rescope` with no live claim on its identity/branch refuses the wording `rescope.spec.md` owns (RESC-14), exit `2`.
 - CLAIM-17: `aco release` with no live claim on its identity/branch refuses the wording `release.spec.md` owns (REL-09), exit `2`.
-- CLAIM-71: An exclusive claim, which only `aco adopt` requests, refuses on every write attempt while any live claim holds its branch, issue or lane, with CLAIM-11/12's sentence naming that holder.
-- CLAIM-72: Its exact replay returns the live claim as CLAIM-13 says; exclusivity is checked at write time only and never enters the claim record, which reads as an ordinary lane claim.
+- CLAIM-71: An exclusive claim, which only `aco start --pr <n> --no-item` requests, refuses on every write attempt while any live claim holds its branch, with CLAIM-11/12's sentence naming that holder.
+- CLAIM-72 (retired).
 
 ## Scope grammar
 
@@ -118,9 +115,9 @@ Decided by the head.
 - CLAIM-25: A scope of four paths refuses `scope is wide: 4 paths exceeds three; pass --whole REASON`, exit `2`, for a lane claim or a lane rescope; issue-mode claim ends it `or set whole in the body` instead.
 - CLAIM-26: Any directory in scope refuses `scope is wide: 1 directory in scope (docs); pass --whole REASON`, exit `2`, for a lane claim or a lane rescope; issue mode adds `or set whole in the body`.
 - CLAIM-27 (retired).
-- CLAIM-28: Under twelve versioned files a single named path is never wide on share: `aco claim 42 --scope README.md` prints its `CLAIMED` line, exit `0`.
+- CLAIM-28: Under twelve versioned files a single named path is never wide on share: `aco start 42 --scope README.md` prints its `CLAIMED` line, exit `0`.
 - CLAIM-29: `--whole "<one sentence>"` admits a wide scope, lands in the record, and `aco status` prints it as an indented `whole: <one sentence>` line (see E-CLAIM-04).
-- CLAIM-30: Exactly three named files with no directory are not wide: `aco claim 42 --scope README.md --scope AGENTS.md --scope CLAUDE.md` claims, exit `0`.
+- CLAIM-30: Exactly three named files with no directory are not wide: `aco start 42 --scope README.md --scope AGENTS.md --scope CLAUDE.md` claims, exit `0`.
 
 ## Overlap, advisory
 
@@ -132,17 +129,17 @@ Decided by the head.
 - CLAIM-34: An overlap of more than three paths names the first three and counts the rest, `docs/a.md, docs/b.md, docs/c.md, and 2 more`; each name is escaped as LAND-77.
 - CLAIM-35: Sibling prefixes never meet: `docs` and `docs2/guide.md` are disjoint, so two live claims on them print no `overlaps` line in `aco status`, exit `0`.
 - CLAIM-77: A live claim's touched paths are the paths `git diff --name-only <trunk>...<tip>` lists for its branch (BRIEF-04, BRIEF-05) that LAND-88 leaves uncovered; no record ever stores them.
-- CLAIM-78: Each overlap CLAIM-31..34, CLM-19, STAT-06, STAT-08 and STAT-24 name meets every claim's scope and touched paths alike, the claimant's own too: a branch that changed `src/a.py` meets `on src/a.py`.
+- CLAIM-78: Each overlap CLAIM-31..34, STAT-06, STAT-08 and STAT-24 name meets every claim's scope and touched paths alike, the claimant's own too: a branch that changed `src/a.py` meets `on src/a.py`.
 - CLAIM-79: A claim whose branch resolves neither locally nor as `origin/<branch>`, and every claim while `aco status` finds no trunk (STAT-31), has no touched paths and overlaps on its scope alone, silently.
-- CLAIM-80: A live claim whose branch read or diff fails overlaps on its scope alone; claim, start and adopt print `WARNING: issue <label>'s branch is unread, so it overlaps on its scope alone: <git detail>`.
-- CLAIM-81: Claim, start and adopt print each such warning on stdout before `CLAIMED`, on stderr under `--json` (CLM-16), git's detail escaped as NEXT-37; a refused claim reads no branch and warns of none.
-- CLAIM-82: With a trunk that fails to resolve or read, claim, start and adopt print one `WARNING: the trunk is unread, so every claim overlaps on its scope alone: <git detail>` and count scopes alone.
+- CLAIM-80: A live claim whose branch read or diff fails overlaps on its scope alone; `start` prints `WARNING: issue <label>'s branch is unread, so it overlaps on its scope alone: <git detail>`.
+- CLAIM-81: `start` prints each such warning on stdout before `CLAIMED`, git's detail escaped as NEXT-37; a refused claim reads no branch and warns of none.
+- CLAIM-82: With a trunk that fails to resolve or read, `start` prints one `WARNING: the trunk is unread, so every claim overlaps on its scope alone: <git detail>` and counts scopes alone.
 
 ## Roles
 
 Decided by the head.
 
-- CLAIM-36: An omitted `--role` makes the record a `builder`, and `aco status` prints `<agent> (builder)`.
+- CLAIM-36: Every claim `aco start` makes is a `builder`, and `aco status` prints `<agent> (builder)`.
 - CLAIM-37: A rescope by a different agent refuses `only the original claimant may rescope`, REL-41's route, `(holder='Ada (builder)', this session='Bob (builder)')`, exit `2`.
 - CLAIM-38: A release by a different agent refuses, exit `2`, naming holder and session and the `aco handover` route (REL-12, REL-41).
 - CLAIM-39 (retired).
@@ -169,9 +166,9 @@ Decided by the head.
 
 Ruled by the operator.
 
-- CLAIM-53: Issue-mode `aco claim 42` without `--scope` takes the item's own `scope` into the record and prints the same `CLAIMED issue #42` line an explicit scope would (see E-CLAIM-06).
+- CLAIM-53: `aco start 42` without `--scope` takes the item's own `scope` into the record and prints the same `CLAIMED issue #42` line an explicit scope would (see E-CLAIM-06).
 - CLAIM-54: A `--scope` set differing from the item's own `scope` refuses `claim scope differs from the item's scope; correct the item first`, exit `2`, so no reader claims a false disjointness.
-- CLAIM-55: An item naming no `scope` refuses issue-mode `aco claim 42` without `--scope` with `item names no scope; pass --scope`, exit `2`.
+- CLAIM-55: An item naming no `scope` refuses `aco start 42` without `--scope` with `item names no scope; pass --scope`, exit `2`.
 - CLAIM-67: An explicit `--scope` matching the item's own `scope` as a set, reordered, still claims: CLAIM-54 refuses only a genuine mismatch, never a reordering.
 - CLAIM-68: Deriving scope from a malformed `aco` block names that block's own defect (the family `aco check -` reports) before it ever refuses CLAIM-55's less specific "item names no scope".
 - CLAIM-73: Under `storage = "state-ref"`, an issue claim, whatever its scope, on an item PIN-14 or PIN-15 refuses prints that sentence with ITEM-38's repair clause, not CLAIM-68's, before any write.
@@ -186,7 +183,7 @@ Decided by the head.
 ## Never
 
 - A claim never refuses on overlapping scope: two lanes may hold the same file, and the overlap is a printed note, never a gate.
-- A claim, start or adopt never refuses because a branch or the trunk is unread for touched paths: the warning says so and the claim stands.
+- `aco start` never refuses because a branch or the trunk is unread for touched paths: the warning says so and the claim stands.
 - The width gate never reads a git failure as a path that is no directory: it counts every directory git or the checkout names, or the command refuses with git's own detail.
 - No claim, rescope or release ever writes a file outside the repository's own git directory, and none of them creates the state ref: only `aco bootstrap` does.
 - A released or rewritten claim record is never reused: its claim id never returns to a later claim.

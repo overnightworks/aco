@@ -1,12 +1,11 @@
 # Adopting a pull request (`aco start --pr`)
 
 `aco start --pr <n> --no-item <kind> [--whole REASON]` (START-38) makes an open pull request a
-lane; `aco adopt <n> --no-item <kind> [--whole REASON] [--agent NAME]` runs the same adoption with
-its own parser. The adoption checks that pull request `<n>`, which someone else opened (a dependency bot, a fixer),
-can declare `No-Item: <kind>` (`deps`, `fix` or `docs`) and be claimed on its own head branch,
-builds its worktree, claims it exclusively and appends the line to its body. This file owns the
-checks it makes before anything is written, their order, the writes and their recovery. It never
-restates the landing grammar (`docs/specs/landing-grammar.spec.md`), `aco claim`'s checks
+lane. The adoption checks that pull request `<n>`, which someone else opened (a dependency bot, a
+fixer), can declare `No-Item: <kind>` (`deps`, `fix` or `docs`) and be claimed on its own head
+branch, builds its worktree, claims it exclusively and appends the line to its body. This file owns
+the checks it makes before anything is written, their order, the writes and their recovery. It never
+restates the landing grammar (`docs/specs/landing-grammar.spec.md`), the claim's checks
 (`docs/specs/claim.spec.md`, `docs/specs/claim-record.spec.md`) or START-24's main-checkout rule
 (`docs/specs/start.spec.md`): it cites their IDs. A refusal prints `ERROR: <sentence>` on stderr, exit
 `2`, as `docs/specs/ref-store-cas.spec.md`'s preamble documents; `aco start --pr` has no `--json` mode.
@@ -33,6 +32,8 @@ directory in ADOPT-09.
 | the head branch name is unsafe | ADOPT-17 |
 | a path stands at the lane's worktree path | ADOPT-09 |
 | a local branch has the head branch's name | ADOPT-13 |
+| the head branch is this clone's default branch | ADOPT-38 |
+| the canonical remote's `HEAD` records no default branch that resolves | ADOPT-39 |
 | the remote's or the built head branch moved or is gone | ADOPT-10 |
 | the claim's scope is too wide or too long | ADOPT-14 |
 | run from a linked worktree whose git directory names no checkout | START-24 |
@@ -61,11 +62,9 @@ The first failing step wins; each reads only what it needs, so a refusal early i
 list reads nothing after it.
 
 1. `--no-item` is one of `deps`, `fix` or `docs`, and one positive pull request number is given (START-32; the Never line on one pull request per call).
-2. The agent identity is resolved from the environment (`aco adopt`: or `--agent`) before the
-   main checkout, the storage pin and any forge read (OUT-05): none refuses START-03's sentence
-   (`aco adopt`: `agent identity is required: pass --agent or set ACO_AGENT, GROK_SESSION_ID, or
-   CLAUDE_CODE_SESSION_ID`), and one that is not a bounded non-empty line refuses `agent must be
-   one bounded non-empty line`.
+2. The agent identity is resolved from the environment before the main checkout, the storage pin
+   and any forge read (OUT-05): none refuses START-03's sentence, and one that is not a bounded
+   non-empty line refuses `agent must be one bounded non-empty line`.
 3. The main checkout is resolved (START-24), then its storage pin is read (ADOPT-01); a linked
    worktree's own copy of `.aco/board.toml` is never read.
 4. The pull request and its item reference are read; the pull request is open (ADOPT-02) and its
@@ -81,10 +80,10 @@ list reads nothing after it.
    LAND-73, LAND-75, LAND-76), names a file (ADOPT-16), and for `deps` every path is covered
    (ADOPT-07, LAND-71). A resume ends its checks here (ADOPT-31): it never builds, fetches,
    rescopes or runs steps 8 and 9.
-8. The head branch name is safe (ADOPT-17); nothing stands at `<repo>-worktrees/pr-<n>` (ADOPT-09);
-   no local branch has its name (ADOPT-13); the remote still has the head branch, and its fetched tip
-   is the head the checks read (ADOPT-10).
-9. The claim `adopt` would make passes `claim`'s check phase for the listing's path set
+8. The head branch name is safe (ADOPT-17) and is not this clone's default branch (ADOPT-38);
+   nothing stands at `<repo>-worktrees/pr-<n>` (ADOPT-09); no local branch has its name (ADOPT-13);
+   the remote still has the head branch, and its fetched tip is the head the checks read (ADOPT-10).
+9. The claim the adoption would make passes the claim's check phase for the listing's path set
    (ADOPT-14), where it is exclusive on its branch (CLAIM-71).
 10. The worktree is built on the head branch from the fetched tip, and its HEAD is the head
    the checks read (ADOPT-10); the claim is written for the listing's path set (ADOPT-21,
@@ -126,13 +125,24 @@ Ruled by the operator.
 - ADOPT-28: A write the edit history cannot confirm prints `pull request #<n> body written, not verified (<cause>); the claim stands; run start again`, exit `2`.
 - ADOPT-29: ADOPT-06 holds at the claim write itself (CLAIM-71): a claim landing on the branch after adopt's checks refuses it there, then ADOPT-21 drops the build; the body stays unwritten.
 - ADOPT-30: On ADOPT-26's rerun a body with more than one live classification line refuses `pull request #<n> <the parser's defect>; adopt never changes a classification line`, exit `2`.
-- ADOPT-31: ADOPT-26's rerun judges ADOPT-02..07 and ADOPT-16 again on the body it would leave, at the head it read; it never builds, fetches, rescopes or checks ADOPT-09, ADOPT-10, ADOPT-13 or ADOPT-17.
+- ADOPT-31: ADOPT-26's rerun judges ADOPT-02..07 and ADOPT-16 again on the body it would leave, at the head it read; it never builds, fetches, rescopes or checks ADOPT-09, 10, 13, 17 or 38.
 - ADOPT-32: A same-agent lane claim under another role, or any claim beside the holder's on the branch, is no such rerun: ADOPT-06 refuses, naming that claim, and nothing is written.
 - ADOPT-33: A failed re-read before the write prints `pull request #<n> body could not be read before writing (<error>); the claim stands; run start again`, exit `2`.
 - ADOPT-34: A re-push of an adopted branch ends no claim; `aco land --head` demands the new head (LANDCMD-31), releases the lane (REL-57) and removes its clean worktree on `base` (REL-61).
 - ADOPT-35: `aco release --branch <branch> --abandoned` frees an adopted lane and keeps worktree, branch and `No-Item:` line (REL-33); then `aco land` refuses (LAND-16) and `aco start --pr` refuses (ADOPT-05).
 - ADOPT-36: A write kept over an unread change prints `pull request #<n> body written over a change by <editor> at <time> adopt had not read; the claim stands; that change is only in the edit history`, exit `2`.
 - ADOPT-37: An adopted lane's claim records as `base` the head adopt built (ADOPT-10); a rerun (ADOPT-26) writes no claim and a rescope keeps it (CLAIM-49).
+
+## A head branch that is the default branch
+
+Decided by the head.
+
+A head branch that is this clone's default branch refuses `pull request #<n> head branch '<branch>'
+is recorded or guessed as this clone's default branch; run git fetch <remote> and git remote
+set-head <remote> -a, then start again`, `<remote>` being the canonical remote.
+
+- ADOPT-38: With no claim on it, a head branch that is this clone's default branch refuses with the sentence above, exit `2`, before any build: no lane may stand on that branch.
+- ADOPT-39: ADOPT-38's default branch is the one the canonical remote's `HEAD` records; with none recorded, or one naming no branch that resolves, `main` and `master` count as default.
 
 ## Never
 
@@ -240,6 +250,16 @@ branch: dependabot/uv/x
 CLAIMED lane dependabot/uv/x: <claim-id>
 2 of 6 versioned files (33%); overlaps no other open claims
 2> ERROR: pull request #45 body written over a change by ghost at 2026-11-08T10:00:00Z adopt had not read; the claim stands; that change is only in the edit history
+exit 2
+```
+
+### E-ADOPT-38 -- a head branch guessed as the default branch refuses
+
+Setup: E-ADOPT-01 with the clone recording no `origin/HEAD` and pull request `#45` open from `master`
+
+```console
+$ aco start --pr 45 --no-item deps
+2> ERROR: pull request #45 head branch 'master' is recorded or guessed as this clone's default branch; run git fetch origin and git remote set-head origin -a, then start again
 exit 2
 ```
 

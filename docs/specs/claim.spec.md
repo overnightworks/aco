@@ -1,38 +1,28 @@
-# `aco claim`
+# The checks a claim made by `aco start` meets
 
-`aco claim` opens one live claim on an issue or an issueless lane before the
-first worktree edit. This file owns the command's own preconditions (an
-isolated worktree, a clean tree, `HEAD` matching `--base`), identity
-resolution (issue vs. lane), the slice-rule checks it runs against the open
-board (out-of-order, blocked, container, closed, missing, body-incomplete,
-missing-parent) and their `--out-of-order REASON` downgrade, the
-`CLAIMED ...`/`--json` report, and its own `--json` `reason` vocabulary.
-`docs/specs/output.spec.md` owns the `--json` envelope itself (OUT-nn: key
-order, `ok`, `message`); this file names only `claim`'s own `reason`
-values. `docs/specs/claim-record.spec.md` owns the record itself, the scope
-grammar, the width gate, roles, overlap, the cost line
-(CLAIM-*), the malformed-body-before-no-scope priority (CLAIM-68), and one
-claim's own `--json` field order (CLAIM-69); `docs/specs/body-block.spec.md`
-owns a malformed body's own defect sentence (BODY-50) and an incomplete
-projection's own skip (BODY-51); `aco claim` reuses either sentence
-verbatim before any write (BODY-52), except that under `storage = "state-ref"`
-an item PIN-14 or PIN-15 refuses prints that sentence instead (CLAIM-73). This file cites those IDs rather than
-restating them. `<n>` is a claimed issue number, a printed `#<n>` its
-`storage = "github"` form and the item id under `storage = "state-ref"`
-(PIN-30). `<path>` a repository-relative path, `<reason>` a free-text
-sentence.
+This file owns the checks a claim made by `aco start` meets: an isolated worktree, a clean tree and
+a `HEAD` matching the claim's base, identity resolution (issue vs. lane), the slice-rule checks
+against the open board (out-of-order, blocked, container, closed, missing, body-incomplete,
+missing-parent) and their `--out-of-order REASON` downgrade, and the warnings it prints.
+`docs/specs/start.spec.md` owns the command itself. `docs/specs/claim-record.spec.md` owns the
+record, the scope grammar, the width gate, roles, overlap, the cost line (CLAIM-*) and the
+malformed-body-before-no-scope priority (CLAIM-68); `docs/specs/body-block.spec.md` owns a malformed
+body's own defect sentence (BODY-50) and an incomplete projection's own skip (BODY-51); `aco start`
+reuses either sentence verbatim before any write (BODY-52), except that under
+`storage = "state-ref"` an item PIN-14 or PIN-15 refuses prints that sentence instead (CLAIM-73).
+This file cites those IDs rather than restating them. `<n>` is a claimed issue number, a printed
+`#<n>` its `storage = "github"` form and the item id under `storage = "state-ref"` (PIN-30).
+`<path>` a repository-relative path, `<reason>` a free-text sentence.
 
 ## Behavior table
 
-| state \ trigger | `aco claim <n> --scope P` | `aco claim <n>` (no `--scope`) | `aco claim` (lane) |
+| state \ trigger | `aco start <n> --scope P` | `aco start <n>` (no `--scope`) | `aco start --branch` |
 |---|---|---|---|
 | shared main checkout, or trunk branch | CLM-01, CLM-02 | CLM-01, CLM-02 | CLM-01, CLM-02 |
-| canonical remote with no URL configured | CLM-32 | CLM-32 | CLM-32 |
-| claim branch/base mismatch the checkout | CLM-03, CLM-04, CLM-20 | CLM-03, CLM-04, CLM-20 | CLM-03, CLM-04, CLM-20 |
+| claim branch/base mismatch the checkout | CLM-03, CLM-04 | CLM-03, CLM-04 | CLM-03, CLM-04 |
 | detached HEAD | CLM-33 | CLM-33 | CLM-33 |
 | dirty working tree | CLM-05 | CLM-05 | CLM-05 |
-| no `--scope` given | — | CLAIM-53, CLAIM-55 | CLM-06 |
-| branch not `docs/`/`fix/` prefixed | — | — | CLM-07 |
+| no `--scope` given | — | CLAIM-53, CLAIM-55 | START-35 |
 | `--scope` differs from the item's own scope | CLAIM-54 | — | — |
 | target unreachable while deriving scope | — | CLM-24 | — |
 | higher-priority actionable item is free | CLM-08 | CLM-08 | — |
@@ -47,20 +37,12 @@ sentence.
 | target body is malformed | BODY-50, BODY-52, CLAIM-73 | BODY-50, BODY-52, CLAIM-73 | — |
 | target body is incomplete | CLM-13 | CLM-13 | — |
 | slice-shaped title, no recorded parent | CLM-14, CLM-28 | CLM-14, CLM-28 | — |
-| a replayed (interrupted) request | CLM-15, CLAIM-13 | CLM-15, CLAIM-13 | CLM-15, CLAIM-13 |
-| every check clears, with `--json` | CLM-16 | CLM-16 | CLM-16 |
-| a check refuses, with `--json` | CLM-17 | CLM-17 | CLM-17 |
 | wide scope (width gate) | CLM-18 | CLM-18 | CLM-18 |
 | wide scope, `--whole` omitted, the item's own body names one | CLM-21 | CLM-21 | — |
 | `--whole REASON` outside BODY-61's bound | CLM-36 | CLM-36 | CLM-36 |
-| wide scope, `--whole` omitted, the item's own body malformed | CLM-37 | CLAIM-68 (fresh), CLM-37 (replay) | — |
+| wide scope, `--whole` omitted, the item's own body malformed | CLM-37 | CLAIM-68 | — |
 | wide scope, neither `--whole` nor the item's own body names one | CLM-22 | CLM-22 | CLM-18 |
 | higher-priority item names neither `scope` nor a `[[slice]]` row | CLM-23 | CLM-23 | — |
-| the identity or claim id is already taken | CLM-25 | CLM-25 | CLM-25 |
-| a `state-ref` item closed or edited after the checks read it | CLM-31 | CLM-31 | — |
-| `--repo` given, `storage = "state-ref"` | CLM-26 | CLM-26 | — |
-| every other refusal | CLM-27 | CLM-27 | CLM-27 |
-| the claim prints its cost line | CLM-43 | CLM-43 | CLM-43 |
 
 ## The checkout precondition
 
@@ -70,23 +52,23 @@ CLM-01 and CLM-02 both end with the same fix pointer, `; run git worktree add
 ../<repo>-worktrees/issue-<n>-<slug> -b <agent>/issue-<n>-<slug>`, appended
 to the clause each names below.
 
-- CLM-01: Off an isolated worktree, claim refuses `build claims require an isolated non-main worktree branch` plus the fix pointer above, exit `2`.
-- CLM-29: CLM-01's default branch is the one the canonical remote's `HEAD` records; with none recorded, or one naming no branch that resolves, `main` and `master` count as default; see CLM-32 first.
-- CLM-32: A canonical `<remote>` with no URL configured refuses `cannot determine the trunk: canonical remote '<remote>' is not configured`, exit `2`, before CLM-01 (see E-CLM-09).
-- CLM-30: CLM-01, CLM-02, CLM-03, CLM-05 and CLM-33 with `--branch` are judged after the board configuration is read, so its PIN-01/PIN-32 refusal comes first; CLM-04, CLM-20 and CLM-33 without it precede it.
-- CLM-02: Sharing main's git dir, claim refuses `build claims require a linked isolated worktree checkout` plus the fix pointer above, exit `2`.
-- CLM-03: A `--branch` differing from the checkout's own current branch refuses `claim branch '<branch>' does not match checkout branch '<current>'`, exit `2`.
-- CLM-33: On a detached HEAD claim refuses `HEAD is detached; check out the lane branch first`, exit `2`, and writes nothing (see E-CLM-10).
-- CLM-04: A `--base` differing from checkout `HEAD` refuses `claim base <base> does not match checkout HEAD <head>; omit --base to use checkout HEAD`, exit `2`.
-- CLM-20: A `--base` that is not a full lowercase 40-character commit SHA refuses `base must be a full lowercase commit SHA`, exit `2`.
-- CLM-05: A dirty working tree refuses `claim must be acquired before the first worktree edit: <path>`, naming the changed paths, exit `2`, before any write.
+- CLM-01: Off an isolated worktree, the claim `start` makes refuses `build claims require an isolated non-main worktree branch` plus the fix pointer above, exit `2`.
+- CLM-29: CLM-01's default branch is the one the canonical remote's `HEAD` records; with none recorded, or one naming no branch that resolves, `main` and `master` count as default.
+- CLM-32 (retired).
+- CLM-30 (retired).
+- CLM-02: Sharing main's git dir, the claim `start` makes refuses `build claims require a linked isolated worktree checkout` plus the fix pointer above, exit `2`.
+- CLM-03: A lane branch differing from its worktree's own current branch refuses `claim branch '<branch>' does not match checkout branch '<current>'`, exit `2`.
+- CLM-33: On a detached HEAD the claim refuses `HEAD is detached; check out the lane branch first`, exit `2`, and writes nothing.
+- CLM-04: A standing lane worktree whose `HEAD` moves while `start` checks refuses `claim base <base> does not match checkout HEAD <head>; run start again`, exit `2`; a built one, START-26.
+- CLM-20 (retired).
+- CLM-05: A lane worktree that turns dirty after START-10's check or during the build refuses `claim must be acquired before the first worktree edit: <path>`, naming the paths, exit `2`, unwritten.
 
 ## Identity: issue or lane
 
 Decided by the head.
 
-- CLM-06: Lane mode (the positional issue omitted) with no `--scope` refuses `lane claim requires --scope; a lane names no item to derive it from`, exit `2` (see E-CLM-01).
-- CLM-07: A lane-mode branch not prefixed `docs/`/`fix/` refuses `branch '<branch>' is not an issueless lane; pass an issue number, or check out a branch prefixed 'docs/' or 'fix/'`, exit `2`.
+- CLM-06 (retired).
+- CLM-07: Itemless `release`/`rescope` off `docs/`/`fix/`, no lane claim, refuse `branch '<branch>' is not an issueless lane; pass an issue number, or check out a branch prefixed 'docs/' or 'fix/'`, bar REL-58.
 
 ## The scope's entries
 
@@ -100,7 +82,7 @@ Decided by the head.
 
 - CLM-08: A higher-ranked actionable item free elsewhere (CLM-39) refuses `higher-priority actionable item #<n> (score <n>) is free: <title>; use --out-of-order REASON to proceed`, exit `2` (see E-CLM-02).
 - CLM-09: `--out-of-order <reason>` turns CLM-08's/CLM-10's refusal into `WARNING: <same sentence>` beside `CLAIMED`, exit `0`; the reason is never stored, only downgrading the check (see E-CLM-03).
-- CLM-34: Text shows CLM-08's `<title>` with each display control escaped (NEXT-37), in the refusal and in CLM-09's `WARNING`; `--json`'s check `text` keeps it as stored.
+- CLM-34: CLM-08's `<title>` shows each display control escaped (NEXT-37), in the refusal and in CLM-09's `WARNING`.
 - CLM-10: A target with an open blocker refuses `#<n> is blocked by <blockers> (open); pass --out-of-order REASON to claim it anyway`, exit `2`; `--out-of-order` downgrades this to a warning too.
 - CLM-11: A target that is a container refuses `#<n> is a container; claim a child`, exit `2`, unaffected by `--out-of-order`.
 - CLM-12: A closed or missing target refuses `issue #<n> is closed` or `issue #<n> does not exist here`, exit `2`.
@@ -110,200 +92,110 @@ Decided by the head.
 - CLM-39: CLM-08 counts an item higher-ranked only where NEXT-85..87's order puts it first before the container; an item first only by its container or number is not higher-ranked.
 - CLM-40: An item first only by its container or number neither refuses nor warns: the claim prints no `WARNING`, and `--out-of-order` has nothing to downgrade (see E-CLM-12).
 - CLM-41: A fresh item claim given `--out-of-order` that downgraded neither CLM-08 nor CLM-10 prints the hint `--out-of-order was not needed for #<n>` (E-CLM-12) before `CLAIMED`, exit `0`.
-- CLM-42: CLM-41's hint comes after the checks; under `--json` it goes to stderr only and adds nothing to `checks`; a replay (CLM-15) prints none (see E-CLM-12).
+- CLM-42: CLM-41's hint comes after CLM-16's warnings; a resume (START-06) prints none (see E-CLM-12).
+- CLM-43 (retired).
 
-## Code built ahead of its caller
-
-Decided by the head.
-
-- CLM-43: After the cost line, text prints START-45's or START-47's lines; `--json` carries none of them.
-
-## Replay and JSON
+## Warnings, width and refusals
 
 Ruled by the operator.
 
-- CLM-15: A replayed request (CLAIM-13) skips every slice-rule check and still prints `CLAIMED issue #<n>: <claim-id>`, even against a now-blocked, lower-ranked target (see E-CLM-04).
-- CLM-16: With `--json`, a clean claim's warnings print to stderr not stdout, and land in the payload's `checks` array; without `--json` they print to stdout, ahead of `CLAIMED`.
-- CLM-17: With `--json`, any error-level check refuses the envelope, `reason: "precondition_failed"`, then `"issue": <n>, "checks": [...]`, exit `2` (see E-CLM-06).
+- CLM-15 (retired).
+- CLM-16: A claim's check warnings print to stdout, after `worktree:` and `branch:` and ahead of `CLAIMED`.
+- CLM-17 (retired).
 - CLM-18: A scope tripping the width gate refuses before any write, in the wording `claim-record.spec.md` owns (CLAIM-25, CLAIM-26, CLAIM-29), exit `2`.
-- CLM-19: A successful `--json` claim's object carries `versioned_files`, `versioned_files_total`, `share`, `touches` and `checks`, beside the fields CLAIM-* already owns.
+- CLM-19 (retired).
 - CLM-21: With `--whole` omitted, a target naming its own top-level `whole` admits a wide scope exactly as `--whole REASON` would, both held to BODY-61; that sentence lands on the claim (see E-CLM-05).
 - CLM-22: Neither `--whole` nor the target's own body `whole` present, the width gate's refusal ends `; pass --whole REASON or set whole in the body`, exit `2` (see E-CLM-05).
 - CLM-23: A higher-ranked item naming neither `scope` nor a `[[slice]]` row is skipped by CLM-08's own walk (`docs/specs/next.spec.md` NEXT-23); claiming past it costs no `--out-of-order`.
 - CLM-35: A higher-ranked item waiting on the operator (`docs/specs/next.spec.md` NEXT-39) is skipped by CLM-08's own walk too: claiming past it warns of nothing.
 - CLM-36: A `--whole` outside BODY-61's bound refuses `whole reason must be one bounded non-empty line`, exit `2`, before any write.
-- CLM-37: An explicit wide scope, or a replayed wide one, naming no `--whole` refuses a malformed target body by its first defect as CLAIM-68, `body_invalid`; `state-ref` refuses PIN-15, `unavailable`.
-- CLM-24: Deriving scope for a target missing or a pull request refuses by name before any slice-rule check runs, `reason: "target_invalid"` under `--json` (see E-CLM-07).
-- CLM-25: The store's own refusal to write -- the identity or claim id already taken -- reports `reason: "claim_conflict"` under `--json`.
-- CLM-31: A `state-ref` item closed or edited after the checks read it open refuses CAS-20's sentence (CAS-59), `reason: "unavailable"`, and writes no claim (see E-CLM-08).
-- CLM-26: Under `storage = "state-ref"`, `aco claim` resolves the state-ref forge like `aco rule`; `--repo` there refuses the same as PIN-04, `reason: "invalid_usage"`.
-- CLM-27: Every other refusal the handler raises -- a checkout precondition, scope grammar, an unsafe branch or claim id -- reports `reason: "unavailable"`; a missing identity refuses through OUT-05.
-
-`reason`, by which refusal fired:
-
-| refusal | `reason` |
-|---|---|
-| CLM-01..14, CLM-18, CLM-20, CLM-22, CLM-23, CLM-36, CLM-37 and CLAIM-73 under `state-ref` (PIN-14, PIN-15) and every refusal not named below | `unavailable` |
-| CLM-17 (an error-level check) | `precondition_failed` |
-| CLM-24 (a missing or pull-request target while deriving scope) | `target_invalid` |
-| CLAIM-55 (item names no scope), CLAIM-54 (scope mismatch), CLAIM-68 (malformed body while deriving, `github` only), CLM-37 under `github` (malformed body behind a wide scope) | `body_invalid` |
-| CLM-25 (identity or claim id already taken) | `claim_conflict` |
-| CLM-26 (`--repo` under `storage = state-ref`) | `invalid_usage` |
-| a missing agent identity, before the command starts (OUT-05) | `precondition_failed` |
+- CLM-37: An explicit wide scope naming no `--whole` refuses a malformed target body by its first defect as CLAIM-68; under `state-ref`, PIN-15 refuses.
+- CLM-24: Deriving scope for a target that is missing or a pull request refuses by name, exit `2`, before any slice-rule check runs.
+- CLM-25 (retired).
+- CLM-31 (retired).
+- CLM-26 (retired).
+- CLM-27 (retired).
 
 ## Never
 
-- `aco claim` never writes the state ref when any slice-rule check is error-level: the refusal reaches the collection point before the transition runs.
+- `aco start` never writes the state ref when any slice-rule check is error-level: the refusal reaches the collection point before the transition runs.
 - `--out-of-order` never downgrades CLM-11 (container), CLM-12 (closed/missing), or a body-contract/body-incomplete refusal: only the out-of-order and blocked checks read it.
 - Lane mode never runs a slice-rule check at all: there is no target issue to weigh against the board.
-- `aco claim` never re-derives a replayed claim's scope from the item's body: it takes the live claim's own stored scope outright (CLAIM-53).
 - Lane mode never reads a body `whole` field either: a lane names no item to read one from, so its width gate keeps CLM-18's own wording, never CLM-21/22's.
-- `aco claim` never takes a lane on a branch outside `docs/`/`fix/`; only `aco adopt` does, on a pull request's own head branch (`docs/specs/adopt.spec.md`).
-- `aco claim` never lets a git failure while reading its scope drop a directory from the width gate (`docs/specs/claim-record.spec.md`, Never): it reports `unavailable` with git's detail.
+- `aco start --branch` never takes a lane on a branch outside `docs/`/`fix/`; only `aco start --pr` takes another branch, on a pull request's own head (`docs/specs/adopt.spec.md`).
+- `aco start` never lets a git failure while reading its scope drop a directory from the width gate (`docs/specs/claim-record.spec.md`, Never): it refuses with git's detail.
 
 ## Examples
 
-`Setup: bare-remote` is a fresh work repository whose `origin` is a local
-bare repository with `main` at one commit, a git identity, `origin/HEAD`, a
-tracked `.aco/board.toml`, and `ACO_AGENT` set to `Ada`.
-
-### E-CLM-01 — lane mode without `--scope` refuses by name
-
-Setup: bare-remote, bootstrapped, a linked worktree on `docs/tidy-readme`
-
-```console
-$ aco claim
-2> ERROR: lane claim requires --scope; a lane names no item to derive it from
-exit 2
-```
+`Setup: bare-remote` is a fresh work repository `/work/agent-coordination` whose `origin` is a local
+bare repository with `main` at one commit, a git identity, `origin/HEAD`, a tracked
+`.aco/board.toml`, `ACO_AGENT` set to `Ada`, and item reads served by a deterministic fake `gh`
+(`docs/specs/start.spec.md`, Examples). Commands run from the main checkout.
 
 ### E-CLM-02 — a higher-priority item free elsewhere refuses
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-10`, issue `#11` free and higher-ranked
+Setup: bare-remote, bootstrapped, issue `#11` free and higher-ranked than issue `#10`
 
 ```console
-$ aco claim 10 --scope src/lower.py
+$ aco start 10 --scope src/lower.py
 2> ERROR: higher-priority actionable item #11 (score 40) is free: Top work; use --out-of-order REASON to proceed
 exit 2
 ```
 
 ### E-CLM-03 — `--out-of-order` downgrades the refusal to a warning
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-10`, issue `#11` free and higher-ranked
+Setup: bare-remote, bootstrapped, issue `#11` free and higher-ranked than issue `#10`, title `Lower work`
 
 ```console
-$ aco claim 10 --scope src/lower.py --out-of-order "Urgent customer incident."
+$ aco start 10 --scope src/lower.py --out-of-order "Urgent customer incident."
+worktree: /work/agent-coordination-worktrees/issue-10-lower-work
+branch: ada/issue-10-lower-work
 WARNING: higher-priority actionable item #11 (score 40) is free: Top work; use --out-of-order REASON to proceed
 CLAIMED issue #10: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
 ```
 
-### E-CLM-04 — a replay skips the board entirely
-
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-10`, already `aco claim 10 --scope src/lower.py --claim-id fixed`, issue `#11` now free and higher-ranked
-
-```console
-$ aco claim 10 --scope src/lower.py --claim-id fixed
-CLAIMED issue #10: fixed
-1 of 6 versioned files (17%); overlaps no other open claims
-exit 0
-```
-
 ### E-CLM-05 — a wide scope justified from the item's own body, and the refusal when neither names one
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`, issue `#42` with `scope = [4 paths]` and `whole = "the four adapters share one lock"` in its body
+Setup: bare-remote, bootstrapped, issue `#42`, title `Shared lock`, with `scope = [4 paths]` and `whole = "the four adapters share one lock"` in its body
 
 ```console
-$ aco claim 42
+$ aco start 42
+worktree: /work/agent-coordination-worktrees/issue-42-shared-lock
+branch: ada/issue-42-shared-lock
 CLAIMED issue #42: <claim-id>
 0 of 6 versioned files (0%); overlaps no other open claims
 exit 0
 ```
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-43`, issue `#43` with `scope = [4 paths]` and no `whole` in its body
+Setup: bare-remote, bootstrapped, issue `#43` with `scope = [4 paths]` and no `whole` in its body
 
 ```console
-$ aco claim 43
+$ aco start 43
 2> ERROR: scope is wide: 4 paths exceeds three; pass --whole REASON or set whole in the body
 exit 2
 ```
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-44`, issue `#44` with `scope = ["a.py", "b.py", "c.py", "d.py"]` and a `whole` of 513 characters in its body
+Setup: bare-remote, bootstrapped, issue `#44` with `scope = ["a.py", "b.py", "c.py", "d.py"]` and a `whole` of 513 characters in its body
 
 ```console
-$ aco claim 44 --scope a.py --scope b.py --scope c.py --scope d.py
+$ aco start 44 --scope a.py --scope b.py --scope c.py --scope d.py
 2> ERROR: #44 body malformed: whole: whole reason must be one bounded non-empty line
 exit 2
 ```
 
-### E-CLM-06 — a blocked check refuses the envelope, `checks` beside it
-
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-12`, issue `#12` blocked by open issue `#11`
-
-```console
-$ aco claim 12 --scope src/lower.py --json
-{"ok": false, "reason": "precondition_failed", "issue": 12, "checks": [{"level": "error", "check": "blocked", "text": "#12 is blocked by #11 (open); pass --out-of-order REASON to claim it anyway", "slice": null, "issue": 11}]}
-exit 2
-```
-
-### E-CLM-07 — a target missing while deriving scope refuses `target_invalid`
-
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-72`, issue `#72` closed or missing
-
-```console
-$ aco claim 72 --json
-2> ERROR: #72 does not exist
-{"ok": false, "reason": "target_invalid", "message": "#72 does not exist"}
-exit 2
-```
-
-### E-CLM-08 — a `state-ref` item closed under the claim's rejected push refuses, no claim written
-
-Setup: bare-remote, bootstrapped, `storage = "state-ref"`, a linked worktree on `ada/issue-42-lane`, item `aco-00002a` open; another writer closes it after this call's checks read it open and before its push
-
-```console
-$ aco claim 42 --scope src/x.py --json
-2> ERROR: item 'aco-00002a' was written since it was read (expected <oid>, found '<oid>'); re-read and retry
-{"ok": false, "reason": "unavailable", "message": "item 'aco-00002a' was written since it was read (expected <oid>, found '<oid>'); re-read and retry"}
-exit 2
-```
-
-### E-CLM-09 — a canonical remote with no URL is named before the checkout check
-
-Setup: bare-remote added as `origin` only, `.aco/board.toml` tracked naming `canonical_remote = "hub"`, a global `[remote "hub"] prune = true`, `refs/remotes/hub/HEAD` left behind naming `main`, a linked worktree on `main`
-
-```console
-$ aco claim 42 --scope src/x.py
-2> ERROR: cannot determine the trunk: canonical remote 'hub' is not configured
-exit 2
-$ aco claim 42 --scope src/x.py --json
-2> ERROR: cannot determine the trunk: canonical remote 'hub' is not configured
-{"ok": false, "reason": "unavailable", "message": "cannot determine the trunk: canonical remote 'hub' is not configured"}
-exit 2
-```
-
-### E-CLM-10 — a detached HEAD is named, never a claim field
-
-Setup: bare-remote, bootstrapped, a linked worktree checked out with `git worktree add --detach`
-
-```console
-$ aco claim 42 --scope README.md
-2> ERROR: HEAD is detached; check out the lane branch first
-exit 2
-```
-
-`git for-each-ref refs/aco` on `origin` reads afterwards exactly as before the call.
-
 ### E-CLM-11 — a glob pattern in the scope refuses, a directory entry is the fix
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-42`
+Setup: bare-remote, bootstrapped, issue `#42`, title `Web pages`, with `scope = ["frontend"]` and a `whole` in its body
 
 ```console
-$ aco claim 42 --scope 'frontend/**'
+$ aco start 42 --scope 'frontend/**'
 2> ERROR: claim scope entries are paths or directories, not glob patterns: 'frontend/**'
 exit 2
-$ aco claim 42 --scope frontend
+$ aco start 42 --scope frontend
+worktree: /work/agent-coordination-worktrees/issue-42-web-pages
+branch: ada/issue-42-web-pages
 CLAIMED issue #42: <claim-id>
 <n> of <total> versioned files (<share>%); overlaps no other open claims
 exit 0
@@ -311,19 +203,23 @@ exit 0
 
 ### E-CLM-12 — an item ahead only by its number needs no reason
 
-Setup: bare-remote, bootstrapped, a linked worktree on `ada/issue-11`, issues `#10` and `#11` free, alike but for their number
+Setup: bare-remote, bootstrapped, issues `#10` and `#11` free, alike but for their number; `#11` is titled `Later work`
 
 ```console
-$ aco claim 11 --scope src/later.py
+$ aco start 11 --scope src/later.py
+worktree: /work/agent-coordination-worktrees/issue-11-later-work
+branch: ada/issue-11-later-work
 CLAIMED issue #11: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims
 exit 0
 ```
 
-Given `--out-of-order` it has nothing to downgrade and says so (CLM-41):
+Given `--out-of-order` on that first call instead, it has nothing to downgrade and says so (CLM-41):
 
 ```console
-$ aco claim 11 --scope src/later.py --out-of-order "Urgent customer incident."
+$ aco start 11 --scope src/later.py --out-of-order "Urgent customer incident."
+worktree: /work/agent-coordination-worktrees/issue-11-later-work
+branch: ada/issue-11-later-work
 hint: --out-of-order was not needed for #11: nothing free ranks above it and nothing blocks it; aco refuses a start that needs one
 CLAIMED issue #11: <claim-id>
 1 of 6 versioned files (17%); overlaps no other open claims

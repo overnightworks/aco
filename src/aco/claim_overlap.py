@@ -153,7 +153,7 @@ def overlap_with(
 def claim_overlap(
     claimed: protocol.ActiveClaim, live: tuple[protocol.ActiveClaim, ...], context: RunContext
 ) -> ClaimOverlap:
-    """The overlap `claim`, `start` and `adopt` report after their write."""
+    """The overlap `start` reports after its write."""
     return overlap_with(
         claimed,
         live,

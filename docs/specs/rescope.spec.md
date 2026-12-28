@@ -109,7 +109,7 @@ Decided by the head.
 - RESC-24: An item body without a valid `aco` block refuses `<label> <defect>; rescope needs a valid aco block`, exit `2`, before either write; a failed body write leaves the claim as it stood.
 - RESC-34: A body write the check answers (OUT-10, OUT-15, OUT-17) refuses, exit `2`, `--json` its `reason`; the claim stands, the same rescope completes it, after OUT-18's restore if unrecorded (see E-RESC-11).
 - RESC-33: An issue claim's `rescope` reads the item and claim and writes both in the item's turn (RULE-40): a held lock prints RULE-42's line; one it cannot take refuses as RULE-41 (E-RESC-10).
-- RESC-25: An issue claim's wide scope is admitted by `--whole`, the stored reason, or the body's own `whole`, as `claim` judges it (CLM-22), and `--whole` is written into the body too.
+- RESC-25: An issue claim's wide scope is admitted by `--whole`, the stored reason, or the body's own `whole`, as `start` judges it (CLM-22), and `--whole` is written into the body too.
 
 ## `--json`'s own `reason` vocabulary
 
@@ -122,7 +122,7 @@ Decided by the head.
 ## Never
 
 - `rescope` never reads a git failure as a branch with no commit (RESC-28) or as a remote that records no `HEAD` (RESC-29): it refuses with git's own text (RESC-17), except inside a git directory, where RESC-31's sentence replaces it.
-- `rescope` never reads or requires checkout `HEAD` to match the claim's own `base`, and never refuses on a dirty working tree: only `claim`'s own precondition (CLM-04, CLM-05) checks either.
+- `rescope` never reads or requires checkout `HEAD` to match the claim's own `base`, and never refuses on a dirty working tree: only `start`'s own precondition (CLM-04, CLM-05) checks either.
 - `rescope` never runs the comma-ungrounded check over `--drop`: a value the live claim already holds is a fact about the claim, not a checkout typo, so dropping a comma-bearing scoped path always matches it as one whole path.
 - `rescope` never joins a relative `--add`/`--drop` entry to the process's own cwd: it is read against the run checkout's toplevel, the form an item body's own `scope` list prints.
 - `rescope` never leaves the item body naming the old scope once the claim moved: the body is written first, and a failed claim write names the body it left (RESC-23).
