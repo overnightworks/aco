@@ -60,6 +60,8 @@ is its `storage = "github"` form; under `storage = "state-ref"` it prints
 | `--repo` names another repository, discovered or not | ITEM-67, ITEM-68 | — | — | — |
 | `--repo` names a repository whose checkout cannot be read | — | — | ITEM-78 | — |
 | `--repo` names this checkout's own repository | ITEM-69 | — | — | — |
+| a parent in another repository | — | ITEM-107 | — | — |
+| ITEM is `OWNER/REPO#<n>`: another repository, this one, beside `--repo`, malformed | — | ITEM-108..ITEM-110, ITEM-112, ITEM-68, ITEM-78 | ITEM-108..ITEM-112, ITEM-68, ITEM-78 | — |
 | the item's lock is held, or cannot be taken | — | — | ITEM-65 | — |
 | prose piped without a block, or nothing piped, either storage | ITEM-58, ITEM-60 | — | — | — |
 | a piped block a flag agrees with or contradicts, either storage | ITEM-59, ITEM-62, ITEM-89 | — | — | — |
@@ -190,6 +192,15 @@ Decided by the head.
 - ITEM-50: `--size`/`--whole`/`--caller`/`--now-append`/`--kind`/`--base` clash: argparse refuses a second, `argument <second>: not allowed with argument <first>`, exit `2`; so does a non-ITEM-70 `--base`.
 - ITEM-51: A socket, terminal, `/dev/null` or closed stdin on `--kind`, `--size`, `--whole`, `--caller` or `--now-append` passes unread, as an agent harness hands a socket when nothing was piped.
 
+## An item in another repository
+
+Decided by the head.
+
+- ITEM-107: `item show`, in text and `--json`, names a parent outside the repository the command runs in `OWNER/REPO#<n>`; a parent inside it stays ITEM-07's id (see E-ITEM-23).
+- ITEM-108: `item show` and `item edit --now-append` also take another repository's item as `OWNER/REPO#<n>` and act in its checkout, found by MCP-19's scan, under its own storage, rules and lock (see E-ITEM-23).
+- ITEM-109: `OWNER/REPO#<n>` naming this checkout's own repository is `#<n>` to `item show` and every form of `item edit`, without any scan, so a checkout outside the configured root works.
+- ITEM-110: Beside `OWNER/REPO#<n>`, `--repo` is judged for this checkout as beside `#<n>`: PIN-04 under `state-ref`, PIN-53 for another repository, each before the scan, and nothing is written.
+
 ## `item close`
 
 Decided by the head.
@@ -257,8 +268,8 @@ Decided by the head.
 |---|---|---|---|
 | ITEM-06 | `--origin FORGE#N` fails its grammar | `'<value>' is not an origin; use forge#n or host/owner/repo#n, e.g. gitlab#42` | exit `2`, before `item new`'s own body ever runs |
 | ITEM-36 | Under either storage, an empty or whitespace-only `--title` | `--title must be a non-empty string` | exit `2`, before anything is read, created, or minted (see E-ITEM-09) |
-| ITEM-68 | A `--repo` no discovered repository carries | `no repository <OWNER/NAME> found` | exit `2`, under `--json` as ITEM-25's `precondition_failed`, and writes nothing |
-| ITEM-78 | A `--repo` whose checkout the scan could not read | `repository <OWNER/NAME> is unreadable: <directory>: <reason>` | as MCP-18 lists it, exit `2`, ITEM-25's `precondition_failed`, no write |
+| ITEM-68 | A `--repo`, or ITEM-108's repository, no discovered repository carries | `no repository <OWNER/NAME> found` | exit `2`, under `--json` as ITEM-25's `precondition_failed`, and writes nothing |
+| ITEM-78 | A `--repo`, or ITEM-108's repository, whose checkout cannot be read | `repository <OWNER/NAME> is unreadable: <directory>: <reason>` | as MCP-18 lists it, exit `2`, `precondition_failed`, no write |
 | ITEM-59 | A piped body keeps its prose and fence lines byte for byte; a flag names another value | `--<flag> <value> contradicts the piped block's <key> = <value>` | exit `2` (see E-ITEM-16) |
 | ITEM-89 | A flag whose block value is a table, against a piped block holding another | `--caller { kind = "<kind>" } contradicts the piped block's caller = { kind = "<kind>" }` | exit `2`, nothing created |
 | ITEM-29 | `--parent N` records the issue as `#N`'s sub-issue; `#N` not open, or neither Container nor Task | `#N is not an open container`, `#N is not a container` | exit `2` (see E-ITEM-08) |
@@ -289,6 +300,8 @@ Decided by the head.
 | ITEM-99 | `--restore-revision` under `storage = "state-ref"` | `--restore-revision reads GitHub's edit history; this board's storage is state-ref` | exit `2`, `precondition_failed`, before any read |
 | ITEM-106 | `--audit NAME` naming no entry; `<names>` or `none` | `--audit '<name>' names no [[audit]] entry; .aco/board.toml declares <names>` | exit `2`, nothing read or written (see E-ITEM-22) |
 | ITEM-41 | That `[record]` naming `state = "closed"` | `a repair records state = "open"; close <id> afterwards with aco item close <id>` | before any write |
+| ITEM-111 | Any other `item edit` form on another repository's item | `item edit writes only --now-append in another repository; edit <OWNER/REPO>#<n> from that repository's checkout` | exit `2`, no write |
+| ITEM-112 | An ITEM of `item show` or `item edit` with a `/` before its `#` that is no `OWNER/REPO#<n>` | `'<value>' is not OWNER/REPO#n`, or OUT-08's sentence | exit `2`, as ITEM-18 |
 
 In the third column, `<...>` and `#N` stand for the value the command names; every other spec and test cites a row by its ID.
 
@@ -328,7 +341,7 @@ exit 2
 
 - `aco item new --scope` never applies CLAIM-25/CLAIM-26's wide-scope gate: a bare directory or four-plus paths write cleanly into the item's own `scope`; only a later `aco claim` on that item enforces width.
 - `aco item new` under `storage = "github"` never adds a `Parent: #<n>` line or a `[record]` table to the piped body: the forge's own sub-issue relation and issue type carry both.
-- `aco item show` never refuses merely for its storage value itself (ITEM-11 covers both); it does resolve the state-ref forge like `item new`/`edit`/`close`, so `--repo` there refuses same as `edit`/`close` (PIN-04, PIN-05); `item new` alone accepts another discovered repository's label (PIN-57).
+- `aco item show` never refuses merely for its storage value itself (ITEM-11 covers both); it does resolve the state-ref forge like `item new`/`edit`/`close`, so `--repo` there refuses same as `edit`/`close` (PIN-04, PIN-05); `item new` alone accepts another discovered repository's label in `--repo` (PIN-57); `item show` and `item edit --now-append` take it in ITEM (ITEM-108).
 - `aco item edit`/`close` never reach ITEM-17's refusal object ahead of PIN-08's own argparse-level check: the item argument is parsed before either command body ever runs.
 
 ## Examples
@@ -736,3 +749,26 @@ exit 2
 ```
 
 The first call creates `#<n>` and then adds the label `audit-tests` to it; the second sends no forge request. Where the forge refuses the label with `label refused`, the first call exits `2` with `#<n> is written, but the label audit-tests was not set: label refused; set it with gh issue edit <n> --add-label audit-tests`.
+
+### E-ITEM-23 — a parent in another repository, read and appended to by its printed name
+
+Setup: the checkouts of `example/child` and `example/program` under the configured root, both `storage = "github"`, fake `gh`; #7 of `example/child` is a sub-issue of #1511 of `example/program`, whose `now` is `Ready.`; the commands run in `example/child`
+
+```console
+$ aco item show 7
+aco-000007 · #7 · open · parent example/program#1511 · origin none
+<body>
+exit 0
+$ aco item edit example/program#1511 --now-append 'The first slice landed.'
+EDITED #1511 now=Ready. The first slice landed.
+exit 0
+$ aco item edit example/program#1511 --size S
+2> ERROR: item edit writes only --now-append in another repository; edit example/program#1511 from that repository's checkout
+exit 2
+$ aco item show example/absent#4
+2> ERROR: no repository example/absent found
+exit 2
+$ aco item show example/program#x
+2> ERROR: 'example/program#x' is not OWNER/REPO#n
+exit 2
+```
