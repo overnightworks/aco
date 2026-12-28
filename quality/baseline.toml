@@ -51,13 +51,12 @@
 [function_lines."tests/test_state_board.py"]
 "TestCliStateRefForge.test_cut_adopts_the_child_after_a_partial_failure_from_a_competing_write" = 110
 "TestCliStateRefForge.test_cut_removes_the_slice_row_byte_exact_and_a_fresh_board_shows_the_child" = 68
-"TestCliStateRefForge.test_readme_week_without_a_forge_runs_end_to_end_against_a_fresh_bare_remote" = 147
-"TestCliStateRefForge.test_whole_state_ref_paths_preserve_state" = 111
+"TestCliStateRefForge.test_readme_week_without_a_forge_runs_end_to_end_against_a_fresh_bare_remote" = 130
+"TestCliStateRefForge.test_whole_state_ref_paths_preserve_state" = 86
 
 [function_lines."tests/test_store.py"]
 "test_commit_transition_preserves_items_across_claim_rescope_and_release" = 63
 "test_commit_transition_ten_thread_contention_lands_every_distinct_key" = 66
-"test_fetch_state_canonicalizes_a_stored_unsorted_scope_without_rewriting_the_ref" = 73
 
 [clones]
 
@@ -85,16 +84,13 @@ tests = 36
 "tests/test_cmd_check_stdin.py" = { helpers = 1 }
 "tests/test_cmd_claim_checkout.py" = { helpers = 1 }
 "tests/test_cmd_claim_identity.py" = { helpers = 1 }
-"tests/test_cmd_claim_lane_mode.py" = { helpers = 1 }
 "tests/test_cmd_claim_out_of_order.py" = { helpers = 1 }
 "tests/test_cmd_claim_outcome.py" = { helpers = 1 }
 "tests/test_cmd_claim_reads.py" = { helpers = 1 }
 "tests/test_cmd_claim_remote.py" = { helpers = 1 }
-"tests/test_cmd_claim_replay.py" = { helpers = 1 }
 "tests/test_cmd_claim_scope_from_body.py" = { helpers = 1 }
 "tests/test_cmd_claim_scope_paths.py" = { helpers = 1 }
 "tests/test_cmd_claim_scope_width.py" = { helpers = 1 }
-"tests/test_cmd_claim_standing.py" = { helpers = 1 }
 "tests/test_cmd_cut.py" = { twins = 9 }
 "tests/test_cmd_cut_planned.py" = { helpers = 1 }
 "tests/test_cmd_cut_turn.py" = { helpers = 1 }

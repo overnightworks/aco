@@ -9,7 +9,6 @@ import runpy
 import shlex
 import subprocess
 import sys
-import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
@@ -1234,9 +1233,8 @@ _CLAIM_ID_PATTERN = r"[0-9a-f]{32}"
 
 def _claimed_line_id(out: str, subject: str) -> str:
     """The claim id `CLAIMED <subject>: <id>` printed in `out`:
-    `start` mints a fresh id exactly as a bare `aco
-    claim` does, so a test proving it never pins one -- only that a create
-    prints a real one and a resume reprints the same one."""
+    `start` mints a fresh id, so a test proving it never pins one -- only
+    that a create prints a real one and a resume reprints the same one."""
     match = re.search(rf"CLAIMED {re.escape(subject)}: ({_CLAIM_ID_PATTERN})\n", out)
     assert match is not None
     return match.group(1)
@@ -1600,61 +1598,6 @@ def test_a_refused_start_leaves_no_worktree_and_no_branch_behind(
         assert not claims_before
         assert not store.fetch_state(worktree=Path("."), remote="origin").claims
         assert tuple(client.list_open_board_issues()) == stored
-
-
-_OWN_DETACHED_HEAD_REFUSAL = "HEAD is detached; check out the lane branch first"
-
-
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        pytest.param(["claim", "314", "--scope", "base.txt"], id="claim"),
-        pytest.param(
-            ["claim", "314", "--scope", "base.txt", "--branch", "claude/issue-314-detached"],
-            id="claim-with-branch",
-        ),
-        pytest.param(
-            ["claim", "314", "--scope", "base.txt", "--branch", "main"],
-            id="claim-with-trunk-branch",
-        ),
-    ],
-)
-def test_a_detached_head_is_named_and_nothing_is_written(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-    arguments: list[str],
-) -> None:
-    """CLM-33: `claim` in a linked worktree on a detached HEAD
-    refuses by naming its own detached HEAD -- never a claim marker field
-    -- and writes no claim, worktree, or branch."""
-    repo, worktree, fake = _detached_start_worktree(monkeypatch, tmp_path)
-    _stand_in_with_the_live_trunk(monkeypatch, worktree)
-    before = worktrees_and_branches(repo)
-
-    status = issue_claim.main(["--repo", REPOSITORY, *arguments])
-
-    assert (status, capsys.readouterr().err) == (2, f"ERROR: {_OWN_DETACHED_HEAD_REFUSAL}\n")
-    assert (worktrees_and_branches(repo), fake.transitions) == (before, [])
-
-
-def test_claim_in_a_lane_worktree_refuses_with_gits_text_when_the_remote_head_read_fails(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    """A failed read of `<remote>/HEAD` is no trunk to guess for the claim's
-    checkout checks: nothing is written."""
-    repo = _start_scenario(monkeypatch, tmp_path)
-    fake = _patch_store_write(monkeypatch)
-    lane = _stand_in_another_lane(monkeypatch, repo, tmp_path)
-    before = worktrees_and_branches(repo)
-    stub_one_git_call(
-        monkeypatch, list(RECORDED_ORIGIN_HEAD_READ), exit_status=128, stderr="fatal: broken"
-    )
-
-    status = issue_claim.main(["--repo", REPOSITORY, "claim", "314", "--scope", "base.txt"])
-
-    assert (status, capsys.readouterr().err) == (2, "ERROR: fatal: broken\n")
-    assert (worktrees_and_branches(repo), fake.transitions, lane.is_dir()) == (before, [], True)
 
 
 @pytest.mark.parametrize(
@@ -2037,17 +1980,13 @@ def test_start_rebuilds_the_gone_worktree_of_its_live_claim_and_reprints_that_cl
 ) -> None:
     """A live claim of this session whose worktree and branch
     are both gone gets its worktree built again at the computed path and the
-    same claim reprinted, never a second id minted."""
+    same claim reprinted, never a second claim written."""
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
     assert issue_claim.main(["--repo", REPOSITORY, "start", "314"]) == 0
     claim_id = _claimed_line_id(capsys.readouterr().out, "issue #314")
     _remove_the_lane_pair(repo)
 
-    def refuse_to_mint() -> uuid.UUID:
-        raise AssertionError("a resume computed a second claim id")
-
-    monkeypatch.setattr(uuid, "uuid4", refuse_to_mint)
     status = issue_claim.main(["--repo", REPOSITORY, "start", "314"])
 
     worktree = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
@@ -2223,6 +2162,26 @@ def test_start_mints_a_fresh_id_after_an_abandoned_release(
     second_claim_id = _claimed_line_id(capsys.readouterr().out, "issue #314")
     assert second_claim_id != first_claim_id
     assert worktree.exists()
+
+
+def test_start_claims_a_standing_worktree_from_its_own_head_after_the_trunk_moved(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """START-11: the claim's base is the standing worktree's `HEAD`, never the trunk."""
+    repo = _start_scenario(monkeypatch, tmp_path)
+    monkeypatch.chdir(repo)
+    assert issue_claim.main(["--repo", REPOSITORY, "start", "314"]) == 0
+    assert issue_claim.main(["--repo", REPOSITORY, "release", "314", "--abandoned", "paused"]) == 0
+    lane = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
+    lane_head = real_git(lane, "rev-parse", "HEAD").stdout.strip()
+    real_git(repo, "commit", "-q", "--allow-empty", "-m", "trunk moves")
+    push_repository_trunk(repo, "origin")
+
+    status = issue_claim.main(["--repo", REPOSITORY, "start", "314"])
+
+    assert status == 0, capsys.readouterr().err
+    [claim] = store.fetch_state(worktree=repo, remote="origin").claims.values()
+    assert claim.base == lane_head
 
 
 def test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item(
@@ -2966,19 +2925,24 @@ def test_start_removes_only_its_own_build_when_the_store_refuses_its_sent_push_f
     assert _START_BRANCH not in {claim.branch for claim in live}
 
 
-def _start_in_main_checkout(
-    _monkeypatch: pytest.MonkeyPatch, _repo: Path, _tmp_path: Path
-) -> list[str]:
-    return ["start", "314", "--scope", "src/x.py"]
-
-
-def _claim_in_lane_worktree(
-    monkeypatch: pytest.MonkeyPatch, repo: Path, tmp_path: Path
-) -> list[str]:
-    worktree = tmp_path / "lane"
-    real_git(repo, "worktree", "add", "-q", "-b", "codex/issue-314-lane", str(worktree))
-    _stand_in_with_the_live_trunk(monkeypatch, worktree)
-    return ["claim", "314", "--scope", "src/x.py"]
+def _edit_real_item(
+    repo: Path, remote: Path, *, issue: int, open_oid: protocol.ObjectId
+) -> protocol.ObjectId:
+    """Rewrites open item `issue` on the real ref, as `item edit` writes it."""
+    item_id = items.format_item_id(issue)
+    edited = _state_ref_item_body("Edited Title")
+    edited_oid = store.hash_blob(repo, edited.encode())
+    store.commit_transition(
+        observed=fresh_observation(repo, remote),
+        subject=store.TransitionSubject(f"write item {item_id}"),
+        intent=protocol.ItemWriteIntent(
+            item_id=item_id,
+            expected=open_oid,
+            new_oid=edited_oid,
+            operation_id=f"edit-op-{issue}",
+        ),
+    )
+    return edited_oid
 
 
 def _close_real_item(
@@ -3043,70 +3007,43 @@ def _close_after_starts_build(monkeypatch: pytest.MonkeyPatch, close: Callable[[
 
 
 @pytest.mark.parametrize(
-    ("arrange", "close_at", "build_line", "json_flags"),
+    ("write", "write_at"),
     [
-        pytest.param(
-            _start_in_main_checkout,
-            _close_under_the_claims_push,
-            _REMOVED_BOTH,
-            [],
-            id="start-close-under-its-push",
-        ),
-        pytest.param(
-            _start_in_main_checkout,
-            _close_after_starts_build,
-            _REMOVED_BOTH,
-            [],
-            id="start-close-before-its-push",
-        ),
-        pytest.param(
-            _claim_in_lane_worktree,
-            _close_under_the_claims_push,
-            None,
-            ["--json"],
-            id="claim-close-under-its-push",
-        ),
+        pytest.param(_close_real_item, _close_under_the_claims_push, id="close-under-its-push"),
+        pytest.param(_close_real_item, _close_after_starts_build, id="close-before-its-push"),
+        pytest.param(_edit_real_item, _close_under_the_claims_push, id="edit-under-its-push"),
     ],
 )
-def test_a_claim_whose_item_closes_after_its_checks_refuses_and_writes_nothing(
+def test_a_start_whose_item_is_written_after_its_checks_refuses_and_writes_no_claim(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
-    arrange: Callable[[pytest.MonkeyPatch, Path, Path], list[str]],
-    close_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
-    build_line: str | None,
-    json_flags: list[str],
+    write: Callable[..., protocol.ObjectId],
+    write_at: Callable[[pytest.MonkeyPatch, Callable[[], object]], None],
 ) -> None:
-    """CLM-31, START-27, START-18: an item closed after the checks refuses, writes nothing."""
+    """START-27, START-18: an item closed or edited after the checks refuses, no claim."""
     repo, bare_remote, open_oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
-    argv = arrange(monkeypatch, repo, tmp_path)
-    closed_oids: list[protocol.ObjectId] = []
-    close_at(
+    written_oids: list[protocol.ObjectId] = []
+    write_at(
         monkeypatch,
-        lambda: closed_oids.append(
-            _close_real_item(repo, bare_remote, issue=314, open_oid=open_oid)
-        ),
+        lambda: written_oids.append(write(repo, bare_remote, issue=314, open_oid=open_oid)),
     )
 
-    status = issue_claim.main([*argv, *json_flags])
+    status = issue_claim.main(["start", "314", "--scope", "src/x.py"])
 
-    [closed_oid] = closed_oids
+    [written_oid] = written_oids
     worktree = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
-    build_lines = [build_line.format(worktree=worktree, branch=_START_BRANCH)] if build_line else []
-    captured = capsys.readouterr()
     assert status == 2
-    assert captured.err.splitlines() == [
+    assert capsys.readouterr().err.splitlines() == [
         f"ERROR: item '{items.format_item_id(314)}' was written since it was read "
-        f"(expected {open_oid}, found '{closed_oid}'); re-read and retry",
-        *build_lines,
+        f"(expected {open_oid}, found '{written_oid}'); re-read and retry",
+        _REMOVED_BOTH.format(worktree=worktree, branch=_START_BRANCH),
     ]
-    if json_flags:
-        assert_json_refusal_object(captured.err, captured.out, reason="unavailable")
     assert not worktree.exists()
     assert _START_BRANCH not in real_git(repo, "branch", "--list").stdout
     refetched = store.fetch_state(worktree=repo, remote="origin")
     assert not refetched.claims
-    assert refetched.items[items.format_item_id(314)] == closed_oid
+    assert refetched.items[items.format_item_id(314)] == written_oid
 
 
 def test_a_github_claim_lands_though_a_stale_ledger_item_changes_under_its_rejected_push(
@@ -3125,12 +3062,12 @@ def test_a_github_claim_lands_though_a_stale_ledger_item_changes_under_its_rejec
     open_oid = _land_real_item(repo, bare_remote, issue=314, content=b"open\n")
     _serve_start_board(monkeypatch, _start_item())
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
-    argv = _claim_in_lane_worktree(monkeypatch, repo, tmp_path)
+    _stand_in_with_the_live_trunk(monkeypatch, repo)
     _close_under_the_claims_push(
         monkeypatch, lambda: _close_real_item(repo, bare_remote, issue=314, open_oid=open_oid)
     )
 
-    assert issue_claim.main(["--repo", REPOSITORY, *argv]) == 0
+    assert issue_claim.main(["--repo", REPOSITORY, "start", "314", "--scope", "src/x.py"]) == 0
 
     refetched = store.fetch_state(worktree=repo, remote="origin")
     assert refetched.items[items.format_item_id(314)] != open_oid
@@ -3329,44 +3266,23 @@ def test_start_ignores_a_closed_dependency(
     assert "ERROR:" not in capsys.readouterr().err
 
 
-def test_claim_refuses_a_malformed_block_before_mutation(
+def test_start_refuses_a_malformed_block_before_mutation(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """A body whose block carries a key the schema does not define is refused
     by name -- the typed successor to prose's duplicate-section defect."""
     issue = board_issue(10, "Work", block_body(f'{MINIMAL_BLOCK_TOML}owner = "someone"\n'))
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=10).branch)
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,))
 
-    assert (
-        issue_claim.main(
-            [
-                "--repo",
-                REPOSITORY,
-                "claim",
-                "10",
-                "--agent",
-                "Codex Sol",
-                "--scope",
-                "src/work.py",
-                "--json",
-            ]
-        )
-        == 2
+    status = issue_claim.main(["--repo", REPOSITORY, "start", "10", "--scope", "src/work.py"])
+
+    printed = capsys.readouterr()
+    assert (status, printed.out, printed.err) == (
+        2,
+        "",
+        "ERROR: body malformed: owner: unknown top-level key owner\n",
     )
-
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["ok"] is False
-    assert payload["reason"] == "precondition_failed"
-    assert payload["checks"] == [
-        {
-            "level": "error",
-            "check": "body-contract",
-            "text": "body malformed: owner: unknown top-level key owner",
-            "slice": None,
-            "issue": None,
-        }
-    ]
+    assert not store.fetch_state(worktree=Path("."), remote="origin").claims
 
 
 def test_start_ignores_body_size_and_closed_next_references(
@@ -3438,25 +3354,6 @@ def test_release_ignores_body_contract_defects(
     assert "RELEASED issue #10: held" in capsys.readouterr().out
 
 
-def test_claim_parser_description_names_what_refuses_first() -> None:
-    """`claim --help` must not send an agent to the README for what refuses
-    first in practice: the parser's own description, pinned at
-    the layer that produces it, names an isolated worktree on a non-main
-    branch, a clean tree before the first edit, and --scope paths being
-    repository-relative."""
-    parser = issue_claim.parser()
-    subparsers_action = next(
-        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
-    )
-    claim_parser = subparsers_action.choices["claim"]
-
-    assert claim_parser.description == issue_claim.CLAIM_DESCRIPTION
-    assert "isolated" in issue_claim.CLAIM_DESCRIPTION
-    assert "non-main branch" in issue_claim.CLAIM_DESCRIPTION
-    assert "clean" in issue_claim.CLAIM_DESCRIPTION
-    assert "repository-relative" in issue_claim.CLAIM_DESCRIPTION
-
-
 def _every_parser(parser: argparse.ArgumentParser) -> Iterator[argparse.ArgumentParser]:
     yield parser
     for action in parser._actions:
@@ -3506,22 +3403,19 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
     ("command", "substrings"),
     [
         pytest.param(
-            "claim",
+            "start",
             ("refuse", "without a reason", "priority actionable item is free"),
-            id="claim-names-the-out-of-order-refusal",
+            id="start-names-the-out-of-order-refusal",
         ),
         pytest.param(
-            "claim",
-            (
-                "takes it from the item's own body when omitted",
-                "lane mode always requires it",
-            ),
-            id="claim-names-where-an-omitted-scope-comes-from",
+            "start",
+            ("an item's own body scope when omitted", "always required with --branch"),
+            id="start-names-where-an-omitted-scope-comes-from",
         ),
         pytest.param(
-            "claim",
+            "start",
             ("--whole", "three paths", "directory", "quarter", "twelve"),
-            id="claim-names-the-whole-reason",
+            id="start-names-the-whole-reason",
         ),
         pytest.param(
             "rescope",
@@ -3535,11 +3429,6 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
                 "--drop DROP an absolute or repository-relative path to drop",
             ),
             id="rescope-names-a-repository-relative-path",
-        ),
-        pytest.param(
-            "claim",
-            ("omit for lane mode, derived from a docs/ or fix/ checkout branch",),
-            id="claim-names-where-lane-mode-takes-its-branch-from",
         ),
         pytest.param(
             "rescope",
@@ -3568,7 +3457,7 @@ def test_readme_and_help_texts_carry_no_stale_state_ref_read_only_sentence() -> 
 def test_help_text_names_the_refusal_or_source_it_documents(
     capsys: pytest.CaptureFixture[str], command: str, substrings: tuple[str, ...]
 ) -> None:
-    """NEXT-40: `claim --help`, `rescope --help` and `release --help` each name, in prose,
+    """NEXT-40: `start --help`, `rescope --help` and `release --help` each name, in prose,
     the refusal or derivation source their own behaviour documents -- the
     out-of-order and wide-scope refusals, where an omitted `--scope` comes
     from, and which branches lane mode accepts; `next --help` names the label
@@ -3582,26 +3471,16 @@ def test_help_text_names_the_refusal_or_source_it_documents(
         assert "".join(substring.split()) in help_text
 
 
-@pytest.mark.parametrize(
-    "arguments",
-    [
-        ["claim", "5", "--scope", "src", "--allow-directory", "x"],
-        ["rescope", "5", "--allow-directory", "x"],
-    ],
-    ids=["claim", "rescope"],
-)
-def test_cli_claim_and_rescope_reject_the_removed_allow_directory_flag(
+def test_cli_rescope_rejects_the_removed_allow_directory_flag(
     capsys: pytest.CaptureFixture[str],
-    arguments: list[str],
 ) -> None:
     with pytest.raises(SystemExit) as exited:
-        issue_claim.main(arguments)
+        issue_claim.main(["rescope", "5", "--allow-directory", "x"])
 
     assert exited.value.code == 2
 
-    command = arguments[0]
     with pytest.raises(SystemExit) as help_exited:
-        issue_claim.main([command, "--help"])
+        issue_claim.main(["rescope", "--help"])
 
     assert help_exited.value.code == 0
     assert "--allow-directory" not in capsys.readouterr().out
@@ -3728,31 +3607,17 @@ def test_claim_names_an_incomplete_body_even_when_the_item_is_also_blocked(
     dependent = board_issue(
         51, "Dependent", complete_contract("", now="Work.", done_when=""), blocked_by_count=1
     )
-    _configured_board_client(
+    _configured_start_board_client(
         monkeypatch,
         tmp_path,
         open_issues=(blocker, dependent),
         dependencies={51: (block_dependency(50),)},
     )
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=51).branch)
 
-    exit_code = issue_claim.main(
-        [
-            "--repo",
-            REPOSITORY,
-            "claim",
-            "51",
-            "--agent",
-            "Codex Sol",
-            "--scope",
-            "src/work.py",
-            "--json",
-        ]
-    )
+    status = issue_claim.main(["--repo", REPOSITORY, "start", "51", "--scope", "src/work.py"])
 
-    assert exit_code == 2
-    payload = json.loads(capsys.readouterr().out)
-    assert "body-incomplete" in {check["check"] for check in payload["checks"]}
+    assert status == 2
+    assert "ERROR: #51 body incomplete: " in capsys.readouterr().err
 
 
 CUT_CONTAINER = 79
@@ -3965,75 +3830,20 @@ def test_next_prints_a_cut_command_cut_accepts_for_a_differing_next_line(
     } == {"Build this slice; claim it with aco start."}
 
 
-def test_claim_json_refusal_carries_refused_issue_and_checks(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    tmp_path: Path,
-) -> None:
-    """CLM-17: an error-level check under --json refuses with the issue and its checks."""
-    _configured_board_client(monkeypatch, tmp_path)
-    _stub_issue_reference(monkeypatch, {72: (forge.ItemState.CLOSED, "Title", "")})
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=72).branch)
-
-    exit_code = issue_claim.main(
-        [
-            "--repo",
-            REPOSITORY,
-            "claim",
-            "72",
-            "--agent",
-            "Codex Sol",
-            "--scope",
-            "src/work.py",
-            "--json",
-        ]
-    )
-
-    assert exit_code == 2
-    payload = json.loads(capsys.readouterr().out)
-    assert payload == {
-        "ok": False,
-        "reason": "precondition_failed",
-        "issue": 72,
-        "checks": [
-            {
-                "level": "error",
-                "check": "closed-issue",
-                "text": "issue #72 is closed",
-                "slice": None,
-                "issue": 72,
-            }
-        ],
-    }
-
-
-def test_claim_does_not_corridor_on_a_slice_list(
+def test_start_does_not_corridor_on_a_slice_list(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
 ) -> None:
     body = complete_contract("Ship it.", slice=slice_entries("First slice"))
     target = board_issue(72, "Epic", body)
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(target,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=72).branch)
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(target,))
 
-    exit_code = issue_claim.main(
-        [
-            "--repo",
-            REPOSITORY,
-            "claim",
-            "72",
-            "--agent",
-            "Codex Sol",
-            "--scope",
-            "src/work.py",
-            "--json",
-        ]
-    )
+    status = issue_claim.main(["--repo", REPOSITORY, "start", "72", "--scope", "src/work.py"])
 
-    assert exit_code == 0
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["checks"] == []
+    printed = capsys.readouterr()
+    assert (status, printed.err) == (0, "")
+    assert "WARNING:" not in printed.out
     assert store.fetch_state(worktree=Path("."), remote="origin").claims
 
 
@@ -5626,24 +5436,20 @@ def test_board_fetches_children_only_for_container_kinded_issues(
         ),
     ],
 )
-def test_claim_names_a_defective_body_by_its_body_contract_check(
+def test_start_names_a_defective_body_by_its_body_contract_check(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     issue: Issue,
     text: str,
 ) -> None:
-    _configured_board_client(monkeypatch, tmp_path, open_issues=(issue,))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, request(issue=issue.number).branch)
-    arguments = ["--repo", REPOSITORY, "claim", str(issue.number), "--agent", "Codex Sol"]
+    _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,))
+    arguments = ["--repo", REPOSITORY, "start", str(issue.number), "--scope", "src/work.py"]
 
-    status = issue_claim.main([*arguments, "--scope", "src/work.py", "--json"])
+    status = issue_claim.main(arguments)
 
-    checks = json.loads(capsys.readouterr().out)["checks"]
-    assert (status, [check["text"] for check in checks if check["check"] == "body-contract"]) == (
-        2,
-        [text],
-    )
+    assert status == 2
+    assert f"ERROR: {text}" in capsys.readouterr().err.splitlines()
 
 
 def test_board_shows_freed_from_a_sole_closed_local_dependency_and_start_reaches_mutation(
@@ -7142,40 +6948,6 @@ def _patch_release_session(
     )
 
 
-def _claim_without_agent_args(*flags: str) -> list[str]:
-    return [
-        "claim",
-        "72",
-        "--role",
-        "builder",
-        "--scope",
-        "src",
-        "--claim-id",
-        "cli-claim",
-        *flags,
-    ]
-
-
-def test_claim_never_replays_an_issueless_lane(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """Issueless lanes keep the one-claim-per-branch contract: only a
-    numbered item's replay is ever detected, so a lane claim repeated with the
-    standing claim's own fields is written again, never reused."""
-    lane_request = request(lane=True, branch="docs/lane-claim-a")
-    _configured_board_client(monkeypatch, tmp_path)
-    fake = _patch_store_write(monkeypatch, store_claim_from_request(lane_request))
-    _fake_lane_worktree_git_on_the_branch(monkeypatch, tmp_path, lane_request.branch)
-    scope_flags = [flag for entry in lane_request.scope for flag in ("--scope", entry)]
-    arguments = ["--repo", REPOSITORY, "claim", "--agent", lane_request.agent]
-
-    status = issue_claim.main(
-        [*arguments, "--role", lane_request.role, "--claim-id", lane_request.claim_id, *scope_flags]
-    )
-
-    assert (status, len(fake.transitions)) == (0, 1)
-
-
 def test_selected_store_claim_refuses_a_lane_identity_without_a_branch() -> None:
     """`rescope`/`release` both resolve a non-empty branch before this
     function ever sees a `protocol.LaneIdentity` in production; this pins the
@@ -7185,23 +6957,6 @@ def test_selected_store_claim_refuses_a_lane_identity_without_a_branch() -> None
     storage = body.Storage.GITHUB
     with pytest.raises(ClaimUnavailableError, match="lane release requires a non-empty"):
         claim_names.selected_store_claim(protocol.EMPTY_STATE, identity, "", storage)
-
-
-def test_claim_scope_is_optional_at_the_argparse_layer_for_issue_mode() -> None:
-    """`required=True` is gone from `--scope` -- issue mode
-    derives it from the item body when omitted, so argparse itself must
-    accept the omission; `cmd_claim.run`'s own runtime checks (lane mode still
-    requiring it, issue mode refusing a body with no scope) are proven
-    separately, against `cli.main`."""
-    parsed = issue_claim.parser().parse_args(["claim", "42", "--agent", "Ada", "--role", "builder"])
-
-    assert parsed.scope is None
-
-
-def test_claim_role_defaults_to_the_default_claim_role() -> None:
-    claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py"])
-
-    assert claimed.role == cmd_claim.DEFAULT_CLAIM_ROLE
 
 
 def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
@@ -7214,37 +6969,27 @@ def test_release_merged_bare_flag_parses_as_the_empty_sentinel() -> None:
     assert released.merged == ""
 
 
-def test_claim_parses_omitted_agent() -> None:
-    parsed = issue_claim.parser().parse_args(
-        ["claim", "42", "--role", "builder", "--scope", "src/widget.py"]
-    )
-    assert parsed.agent is None
-
-
 @pytest.mark.parametrize(
-    ("explicit", "environ"),
+    "environ",
     [
-        ("", {"ACO_AGENT": "Ada"}),
-        (None, {"ACO_AGENT": " ", "GROK_SESSION_ID": "sess-1"}),
-        (None, {"GROK_SESSION_ID": "bad\nid", "CLAUDE_CODE_SESSION_ID": "sess-2"}),
-        (None, {"GROK_SESSION_ID": "x" * 200, "CLAUDE_CODE_SESSION_ID": "sess-2"}),
+        {"ACO_AGENT": " ", "GROK_SESSION_ID": "sess-1"},
+        {"GROK_SESSION_ID": "bad\nid", "CLAUDE_CODE_SESSION_ID": "sess-2"},
+        {"GROK_SESSION_ID": "x" * 200, "CLAUDE_CODE_SESSION_ID": "sess-2"},
     ],
 )
 def test_invalid_agent_identity_fails_before_git_and_github(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    explicit: str | None,
     environ: dict[str, str],
 ) -> None:
     set_agent_identity_env(monkeypatch, environ)
     forbid_git_fill(monkeypatch)
-    command = _claim_without_agent_args()
-    if explicit is not None:
-        command.extend(["--agent", explicit])
 
     forbid_github_construction(monkeypatch)
-    releases = [] if explicit is not None else [["release", "72", "--abandoned", "stopped"]]
-    for argv in (command, *releases):
+    for argv in (
+        ["rescope", "72", "--add", "/repo/x.py"],
+        ["release", "72", "--abandoned", "stopped"],
+    ):
         assert issue_claim.main(["--repo", REPOSITORY, *argv]) == 2
         captured = capsys.readouterr()
         assert captured.out == ""
@@ -7271,11 +7016,10 @@ def test_missing_agent_identity_fails_closed_without_github(
 ) -> None:
     set_agent_identity_env(monkeypatch, environ)
     forbid_git_fill(monkeypatch)
-    command = _claim_without_agent_args()
 
     forbid_github_construction(monkeypatch)
     for argv in (
-        command,
+        ["rescope", "72", "--add", "/repo/x.py"],
         ["release", "72", "--abandoned", "stopped"],
     ):
         assert issue_claim.main(["--repo", REPOSITORY, *argv]) == 2
@@ -7666,9 +7410,7 @@ def test_every_output_names_a_github_item_by_its_number(
     assert "aco-" not in output
 
 
-@pytest.mark.parametrize("command", ["claim", "release"])
-def test_cli_lane_mode_refuses_a_non_conventional_branch(
-    command: str,
+def test_cli_release_refuses_a_non_conventional_branch(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -7679,24 +7421,7 @@ def test_cli_lane_mode_refuses_a_non_conventional_branch(
         checkout, "git_output", lambda arguments, **_kwargs: "codex/issue-38-issueless-claims"
     )
 
-    arguments = ["--repo", REPOSITORY, command]
-    if command == "claim":
-        arguments += [
-            "--role",
-            "builder",
-            "--base",
-            BASE,
-            "--branch",
-            "codex/issue-38-issueless-claims",
-            "--scope",
-            "src",
-            "--claim-id",
-            "cli-lane-claim",
-        ]
-    else:
-        arguments += ["--abandoned", "stopped"]
-
-    assert issue_claim.main(arguments) == 2
+    assert issue_claim.main(["--repo", REPOSITORY, "release", "--abandoned", "stopped"]) == 2
     captured = capsys.readouterr()
     assert "codex/issue-38-issueless-claims" in captured.err
     assert "issue number" in captured.err
@@ -7720,15 +7445,11 @@ def test_cli_release_requires_a_non_empty_current_branch_without_an_issue(
     assert "lane release requires a non-empty current branch" in capsys.readouterr().err
 
 
-def test_cli_claim_and_release_accept_json_while_parent_and_bootstrap_reject_it() -> None:
-    claimed = issue_claim.parser().parse_args(["claim", "42", "--scope", "src/widget.py", "--json"])
+def test_cli_release_accepts_json_while_parent_and_bootstrap_reject_it() -> None:
     released = issue_claim.parser().parse_args(["release", "42", "--merged", "12", "--json"])
-    omitted_claim = issue_claim.parser().parse_args(["claim", "42", "--scope", "src"])
     omitted_release = issue_claim.parser().parse_args(["release", "42", "--merged", "12"])
 
-    assert claimed.json is True
     assert released.json is True
-    assert omitted_claim.json is False
     assert omitted_release.json is False
     with pytest.raises(SystemExit) as refused_parent:
         issue_claim.main(["--json", "status"])
@@ -7947,7 +7668,6 @@ def _prepare_identity_or_release_branch_refusal(
 @pytest.mark.parametrize(
     ("arguments", "agent", "branch", "sentence"),
     [
-        pytest.param(_claim_without_agent_args(), None, None, None, id="claim-without-an-identity"),
         pytest.param(
             ["rescope", "72", "--add", "/repo/x.py"],
             None,
@@ -7980,7 +7700,7 @@ def test_cli_identity_and_release_refusals_print_the_shared_envelope(
     branch: str | None,
     sentence: str | None,
 ) -> None:
-    """Spec: REL-06, REL-07, OUT-05. Identity resolution and `release`'s own branch checks print
+    """Spec: REL-06, REL-07, OUT-03, OUT-05. Identity and `release`'s own branch checks print
     the shared envelope; the text form keeps the bare `ERROR:` sentence it always printed."""
     _prepare_identity_or_release_branch_refusal(monkeypatch, agent, branch)
     text_status = issue_claim.main(["--repo", REPOSITORY, *arguments])
@@ -8030,10 +7750,10 @@ def test_cli_repository_refusals_preserve_pin_and_handler_error_order(
     def refuse_handler(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimError(sentence)
 
-    command = cast(issue_claim.RepositoryCommand, issue_claim.COMMANDS["claim"])
-    monkeypatch.setitem(issue_claim.COMMANDS, "claim", replace(command, run=refuse_handler))
+    command = cast(issue_claim.RepositoryCommand, issue_claim.COMMANDS["release"])
+    monkeypatch.setitem(issue_claim.COMMANDS, "release", replace(command, run=refuse_handler))
 
-    status = issue_claim.main(["claim", item, "--json"])
+    status = issue_claim.main(["release", item, "--abandoned", "stopped", "--json"])
 
     captured = capsys.readouterr()
     assert status == 2
@@ -9101,17 +8821,17 @@ def _check_an_unpushed_commit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     return ["check", sha_of("HEAD")]
 
 
-def _claim_in_a_linked_worktree_on_main(
+def _start_from_a_linked_worktree_on_main(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> list[str]:
-    """CLM-01's case: a linked worktree sitting on `main`."""
+    """`start` called from a linked worktree sitting on `main`."""
     repo = _start_scenario(monkeypatch, tmp_path)
     worktree = tmp_path / "lane"
     real_git(repo, "checkout", "-q", "--detach")
     real_git(repo, "worktree", "add", "-q", str(worktree), "main")
     _name_hub_as_the_canonical_remote(worktree)
     _stand_in_with_the_live_trunk(monkeypatch, worktree)
-    return ["--repo", REPOSITORY, "claim", "314", "--scope", "src/x.py"]
+    return ["--repo", REPOSITORY, "start", "314", "--scope", "src/x.py"]
 
 
 def _bootstrap(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
@@ -9150,7 +8870,9 @@ def _reset_confirmed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[st
             id="board-json",
         ),
         pytest.param(_check_an_unpushed_commit, "", id="check-unpushed"),
-        pytest.param(_claim_in_a_linked_worktree_on_main, "", id="claim-on-main"),
+        pytest.param(
+            _start_from_a_linked_worktree_on_main, "", id="start-from-a-linked-worktree-on-main"
+        ),
     ],
 )
 @pytest.mark.parametrize(
@@ -9170,16 +8892,16 @@ def test_every_command_names_a_canonical_remote_with_no_url_configured(
     expected_out: str,
     unconfigure_hub: Callable[[pytest.MonkeyPatch, Path, Path], None],
 ) -> None:
-    """Spec: BOARD-53, BOOT-04, CHECK-15, CLM-32, REL-39, RESET-18, START-28.
+    """Spec: BOARD-53, BOOT-04, CHECK-15, REL-39, RESET-18, START-28.
 
     Against real git: the board names `hub`, which
-    this clone never added, so `start`, `release --merged`, `board`,
-    `check` and `claim` refuse by naming it rather than fetching nothing or
+    this clone never added, so `start`, `release --merged`, `board`
+    and `check` refuse by naming it rather than fetching nothing or
     reading the local `main` as its trunk -- before any write: no ref
     moves, the claim still stands and the forge closed nothing (START-28,
     REL-39). A `hub` git lists only through a URL-less config line, its
-    refs left behind, is not configured either, and `claim`
-    names it before its checkout check (CHECK-15, BOARD-53, CLM-32).
+    refs left behind, is not configured either, and `start`
+    names it from inside a linked worktree too (CHECK-15, BOARD-53).
     `bootstrap` and `reset`, confirmed or not, refuse in that same sentence rather
     than in git's own transport detail, writing no state ref (BOOT-04, RESET-18)."""
     argv = arrange(monkeypatch, tmp_path)
@@ -9498,9 +9220,9 @@ ARGPARSE_USAGE_REFUSALS = [
         id="release-naming-no-outcome",
     ),
     pytest.param(
-        ["claim", "42", "--scope", "src", "--nope"],
+        ["release", "42", "--merged", "12", "--nope"],
         "unrecognized arguments: --nope",
-        id="claim-carrying-an-unknown-flag",
+        id="release-carrying-an-unknown-flag",
     ),
     pytest.param(
         ["item", "new"],
@@ -9880,7 +9602,7 @@ def _write_untracked_board_config(toplevel: Path) -> None:
     [
         pytest.param(["bootstrap"], id="bootstrap"),
         pytest.param(["board", "--json"], id="board"),
-        pytest.param(["claim", "1", "--scope", "README.md"], id="claim-ahead-of-clm-01"),
+        pytest.param(["start", "1", "--scope", "README.md"], id="start"),
         pytest.param(["--repo", REPOSITORY, "land", "12", "--head", MERGE_COMMIT_SHA], id="land"),
     ],
 )
@@ -9892,14 +9614,12 @@ def test_an_untrusted_board_config_refuses_every_store_command_by_name(
     config_on_disk: bool,
     refusal: str,
 ) -> None:
-    """BOARD-01, CLM-30: a `.aco/board.toml` that is not tracked
+    """BOARD-01: a `.aco/board.toml` that is not tracked
     never reads as `storage = "github"`'s silent default -- every store
-    command, `land` included, refuses before any other work and writes
-    nothing. A file present but untracked or ignored names the `git add -f`
-    repair (PIN-01); a file absent altogether names the one-time adoption
-    instead (PIN-32). `claim` in the main checkout on `main` refuses it
-    ahead of CLM-01, since only the configuration names the canonical remote
-    whose recorded default branch CLM-01 judges."""
+    command, `start` and `land` included, refuses before any other work and
+    writes nothing. A file present but untracked or ignored names the
+    `git add -f` repair (PIN-01); a file absent altogether names the one-time
+    adoption instead (PIN-32)."""
     repository, remote = real_repository_with_bare_remote(tmp_path)
     (repository / "README.md").write_text("hello\n")
     real_git(repository, "add", "README.md")
@@ -11197,14 +10917,18 @@ def _rule_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> _CountedRu
     return _read_once(argv, toplevel=tmp_path, observes=False)
 
 
-def _claim_untracked_scope_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> _CountedRun:
-    """A scope entry that is no git tree sends the width
-    gate to the run's own held toplevel, never to a second git read."""
-    repo, _remote, _oid = _real_state_ref_start_scenario(monkeypatch, tmp_path)
-    worktree = tmp_path / "lane"
-    real_git(repo, "worktree", "add", "-q", "-b", "codex/issue-314-lane", str(worktree))
-    _stand_in_with_the_live_trunk(monkeypatch, worktree)
-    return _read_once(["claim", "314", "--scope", "src/x.py"], toplevel=worktree)
+def _start_in_a_standing_worktree_command(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> _CountedRun:
+    """A `start` that only claims, in a lane worktree that already stands: the
+    main checkout's one observation is the claim's, and the lane worktree's
+    toplevel and observation are read once, by the write."""
+    run = _start_command(monkeypatch, tmp_path)
+    repo = next(iter(run.config_reads))
+    assert repo is not None
+    lane = repo.parent / f"{repo.name}-worktrees" / _START_WORKTREE_NAME
+    real_git(repo, "worktree", "add", "-q", "-b", _START_BRANCH, str(lane))
+    return replace(run, toplevel_reads={None: 1, repo: 1, lane: 1}, observations={repo: 1, lane: 1})
 
 
 def _cut_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> _CountedRun:
@@ -11298,7 +11022,7 @@ def _start_lost_answer_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
         pytest.param(_state_ref_item_edit_command, id="item-edit"),
         pytest.param(_state_ref_release_merged_command, id="state-ref-release-merged"),
         pytest.param(_rule_command, id="one-write-rule"),
-        pytest.param(_claim_untracked_scope_command, id="claim-untracked-scope-entry"),
+        pytest.param(_start_in_a_standing_worktree_command, id="start-in-a-standing-worktree"),
         pytest.param(_release_command, id="release"),
         pytest.param(_cut_command, id="two-write-cut"),
         pytest.param(_start_command, id="two-directory-state-ref-start"),

@@ -12,8 +12,6 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
 from claim_worktrees import (
     ISSUE,
     StandIn,
-    assert_json_refusal_object,
-    claim,
     claimed_here,
     make_stand_in,
     serve_body,
@@ -191,44 +189,33 @@ def test_scope_derivation_against_the_items_own_body(
 
 
 @pytest.mark.parametrize(
-    ("arrange", "reason", "sentence"),
+    ("outage", "refusal"),
     [
         pytest.param(
-            "malformed",
-            "body_invalid",
+            False,
             "#72 body malformed: owner: unknown top-level key owner",
             id="a-malformed-body",
         ),
-        pytest.param("missing", "target_invalid", "#72 does not exist", id="a-missing-target"),
-        pytest.param("outage", "unavailable", None, id="a-forge-outage"),
+        pytest.param(True, "gh: connection reset", id="a-forge-outage"),
     ],
 )
-def test_claim_without_scope_refuses_a_malformed_body_a_missing_target_and_an_outage_by_name(
+def test_start_without_scope_refuses_a_malformed_body_and_an_outage_by_name(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    arrange: str,
-    reason: str,
-    sentence: str | None,
+    outage: bool,
+    refusal: str,
 ) -> None:
-    """Spec: CLAIM-68, CLM-24, CLM-27. A malformed `aco` block is named before
-    the less specific "item names no scope", a target missing from the open
-    board refuses `target_invalid`, and a forge outage while deriving the
-    scope is `unavailable`, never `target_invalid`."""
-    standpoint = stand_in()
+    """Spec: CLAIM-68. A malformed `aco` block is named before the less specific "item names
+    no scope", and a forge outage while deriving the scope is named as it is, never as a
+    missing target."""
+    standpoint = stand_in(at_main=True)
     served = serve_body(monkeypatch, block_body(f'{MINIMAL_BLOCK_TOML}owner = "someone"\n'))
-    if arrange != "malformed":
+    if outage:
         served.board_issues = ()
-    if arrange == "missing":
-        served.issue_references[ISSUE] = forge.ItemReference(forge.ItemState.MISSING, "", "")
-    if arrange == "outage":
-        served.scripted_item_reads = [forge.ForgeTransientError("gh: connection reset")]
+        served.scripted_item_reads = [None, forge.ForgeTransientError("gh: connection reset")]
 
-    status = claim("--json", scope=())
+    status = start(monkeypatch, scope=())
 
-    captured = capsys.readouterr()
-    assert status == 2
-    if sentence is not None:
-        assert captured.err == f"ERROR: {sentence}\n"
-    assert_json_refusal_object(captured.err, captured.out, reason=reason)
+    assert (status, capsys.readouterr().err) == (2, f"ERROR: {refusal}\n")
     assert standing_claims(standpoint) == []

@@ -12,7 +12,7 @@ owns the twin search `item new` shares with `cut` (CUT-29..CUT-31). `docs/specs/
 `size` field's own schema (BODY-57..BODY-59), cited by ITEM-20 rather than
 restated, and the stored `whole` field's own schema (BODY-60..BODY-62),
 cited by ITEM-23/24, and the `[caller]` table's schema (BODY-164..BODY-168),
-cited by ITEM-87; `docs/specs/claim.spec.md` owns what `claim`/`start` do
+cited by ITEM-87; `docs/specs/claim.spec.md` owns what `start` does
 with a stored `whole` (CLM-21/22).
 `docs/specs/storage-pin.spec.md` already owns the storage-pin refusals under
 `storage = "github"` (PIN-11), the id-argument grammar (PIN-08), the
@@ -24,7 +24,7 @@ closed refusals (PIN-25..PIN-28); `docs/specs/body-block.spec.md` owns a stored
 body refusal (BODY-01..BODY-50, cited by PIN-24); `docs/specs/claim-record.spec.md`
 owns the scope canonicalization grammar (CLAIM-19..CLAIM-23) `item new
 --scope` reuses -- never CLAIM-18's comma-versioned-file check, which only
-`aco claim`/`rescope` apply; `docs/specs/ref-store-cas.spec.md` owns the stale-oid refusal
+`aco start`/`rescope` apply; `docs/specs/ref-store-cas.spec.md` owns the stale-oid refusal
 (CAS-20) a second `item edit`/`item close` from the same snapshot meets,
 and `item close`'s live-claim re-check on every write attempt (CAS-52);
 `docs/specs/output.spec.md` owns the `--json` envelope itself (key order, `ok`,
@@ -111,7 +111,7 @@ Ruled by the operator.
   $ aco item new --title "Ship it" --size M
   writes size = "M" at the block's top level, ahead of [record]
   ```
-- ITEM-23: `--whole REASON` writes the item's own top-level `whole` (BODY-60..BODY-62), the same bound `claim`'s own `--whole` enforces; `claim`/`start` read it back when their own call names none (CLM-21).
+- ITEM-23: `--whole REASON` writes the item's own top-level `whole` (BODY-60..BODY-62), the same bound `start`'s own `--whole` enforces; `start` reads it back when its own call names none (CLM-21).
 - ITEM-87: `--caller operator|person|incident|ruling|agent` writes the item's own `[caller]` table with that `kind` (BODY-164..BODY-168); argparse refuses any other value first.
 
 ## `item new` in another repository
@@ -326,7 +326,7 @@ exit 2
 
 ## Never
 
-- `aco item new --scope` never applies CLAIM-25/CLAIM-26's wide-scope gate: a bare directory or four-plus paths write cleanly into the item's own `scope`; only a later `aco claim` on that item enforces width.
+- `aco item new --scope` never applies CLAIM-25/CLAIM-26's wide-scope gate: a bare directory or four-plus paths write cleanly into the item's own `scope`; only a later `aco start` on that item enforces width.
 - `aco item new` under `storage = "github"` never adds a `Parent: #<n>` line or a `[record]` table to the piped body: the forge's own sub-issue relation and issue type carry both.
 - `aco item show` never refuses merely for its storage value itself (ITEM-11 covers both); it does resolve the state-ref forge like `item new`/`edit`/`close`, so `--repo` there refuses same as `edit`/`close` (PIN-04, PIN-05); `item new` alone accepts another discovered repository's label (PIN-57).
 - `aco item edit`/`close` never reach ITEM-17's refusal object ahead of PIN-08's own argparse-level check: the item argument is parsed before either command body ever runs.

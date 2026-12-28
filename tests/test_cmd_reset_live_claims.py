@@ -122,7 +122,7 @@ def test_reset_refuses_live_claims_and_touches_nothing(
     else:
         monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
         order = agent_identity.IDENTITY_ENVIRONMENT_ORDER
-        identity_lead = f"agent identity is required: pass --agent or set {order}; "
+        identity_lead = f"agent identity is required: set {order}; "
         handovers = HANDOVERS
     expected_advice_results = [
         (0, [command], 0)

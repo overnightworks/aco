@@ -1,5 +1,5 @@
 """Pull-request landing checks for classification, closing references, claims,
-and parent requirements, `aco adopt`'s preflight, plus the claim width gate."""
+and parent requirements, the adoption's preflight, plus the claim width gate."""
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
@@ -37,7 +37,7 @@ from .session import (
 )
 
 NOT_OPEN_FOR_ADOPTION = "pull request #{number} is not open; it cannot be adopted"
-# `land` and `adopt` print `pull request #<number> ` before a defect's message and bound the
+# `land` and `start --pr` print `pull request #<number> ` before a defect's message and bound the
 # line; seven digits of number keep the message's closing words inside that bound.
 _PULL_REQUEST_REFUSAL_PREFIX_ROOM = len("pull request #") + 7 + len(" ")
 
@@ -77,7 +77,7 @@ def reject_wide_scope(
     whole_from_body: Callable[[], str | None] | None = None,
 ) -> tuple[int, int, float, str | None]:
     """`scope`'s own width gate, `whole_reason`'s own text
-    admitting a wide one exactly as before -- plus, for `claim`/`start`, the effective reason
+    admitting a wide one exactly as before -- plus, for `start`, the effective reason
     actually used: `whole_reason` itself
     when given, else `whole_from_body()`, read only once the gate actually
     trips and the caller named none, so a narrow scope or an explicit
@@ -715,7 +715,7 @@ def adoption_body(
     *,
     resumed: bool,
 ) -> landing_grammar.ClassificationDefect | str | None:
-    """The one decider of what `aco adopt` writes: the body it leaves on the
+    """The one decider of what an adoption writes: the body it leaves on the
     pull request, `None` when `detail.body` already reads as adopt leaves it
     (a resumed rerun keeps its own line, ADOPT-26), or why it is no issue-less
     landing: it already carries a classification line (ADOPT-05), it would not
@@ -790,7 +790,7 @@ def adoption_preflight(
     reference: forge.ItemReference,
     claims_provider: Callable[[], protocol.ClaimState],
 ) -> FreshAdoption | HolderResume | AdoptionRefusal:
-    """Every refusal of `aco adopt` that comes before its build, in the one
+    """Every refusal of an adoption that comes before its build, in the one
     order of `docs/specs/adopt.spec.md`: the first failing step wins. `detail` and
     `reference` are the caller's reads; the claims are read once, only past
     the pull request's own openness and repository, and the listing only past

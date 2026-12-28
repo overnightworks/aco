@@ -11,14 +11,14 @@ BOARD-01/BOARD-02/BOARD-42), `RECOVERY`'s own content and its first
 placement among plain `aco next`'s lines (`docs/specs/landing-grammar.spec.md`, LAND-53), the kind
 exclusion a container without a recognized `kind` gets from every
 container-shaped view (`docs/specs/board.spec.md`, BOARD-08), and the scope
-overlap grammar `aco claim`'s own cost line already defines
+overlap grammar `aco start`'s own cost line already defines
 (`docs/specs/claim-record.spec.md`, CLAIM-31..CLAIM-34); `docs/specs/output.spec.md`
 owns the `--json` envelope itself (OUT-nn: key order, `ok`, `message`)
 that wraps NEXT-11..13's own action fields. `<n>` is an
 item number, `<label>` an item as `docs/specs/landing-grammar.spec.md` prints
 it, `<s>` an integer score. A *display control* -- the one set this file
 owns, which `next` escapes (NEXT-37), `aco land`'s refusal escapes
-(`docs/specs/land.spec.md`), `release`'s `next:` line, `rulings` text, `claim`'s
+(`docs/specs/land.spec.md`), `release`'s `next:` line, `rulings` text, `start`'s
 out-of-order warning, the board and brief configurations' unknown-key
 refusals and, keeping their line feeds, the `brief` and `item show` bodies
 escape as NEXT-37 does, a slice title refuses (`docs/specs/body-block.spec.md`,
@@ -114,13 +114,13 @@ Decided by the head.
 - NEXT-02: The top item prints `<label> [first ]score <s>: <title>` (NEXT-88), `Next: <item's own Next>`, `Run: aco start <n> --slug=<slug>` (title's slug, else id) from any checkout; exit `0` (E-NEXT-14).
 - NEXT-72: An item's score adds 20 per open dependent in any repository, counted as `unblocks_count` (`github`: the listing's count; `state-ref`: open `blocked_by` items); it ranks as `blocker`.
 - NEXT-41 (retired).
-- NEXT-42: A scope `claim` calls wide here (four paths, or a directory such as `src`) and no body `whole` ends `Run:` with `--whole <reason>`; with `whole` set, it is left out (E-NEXT-14).
+- NEXT-42: A scope `start` calls wide here (four paths, or a directory such as `src`) and no body `whole` ends `Run:` with `--whole <reason>`; with `whole` set, it is left out (E-NEXT-14).
 - NEXT-37: Text shows each display control in a title, `Next`, slice title or `SKIPPED` reason as its escape: `a\x1b[2J` prints as typed; TAB, NBSP and `Größe` as is; `--json` unchanged but BODY-68.
 - NEXT-03: An item naming its own top-level `scope` drops `--scope` from `Run:`; a scopeless item's `Run:` ends `--scope <paths>` and gains a further `scope unknown` line (see E-NEXT-02).
 - NEXT-30: A scopeless item whose only `[[slice]]` row names paths prints `--scope=<path>` per path of that row, with no `scope unknown`.
 - NEXT-04: A still-proposed item that is pulled (NEXT-70 holds the others) adds `expectations unruled: refine before the pull`, a stale ruling `ruled <n> landings ago: refine again at the pull`, never both.
 - NEXT-48: A withdrawn line (BODY-104) never adds `expectations unruled` and never dates a ruling; an item of only withdrawn lines adds neither NEXT-04 hint.
-- NEXT-23: A scopeless, sliceless item still qualifies as this action (`scope unknown`, NEXT-03); `claim`/`start`'s own precedence check reads a narrower rule (`docs/specs/claim.spec.md` CLM-23).
+- NEXT-23: A scopeless, sliceless item still qualifies as this action (`scope unknown`, NEXT-03); `start`'s own precedence check reads a narrower rule (`docs/specs/claim.spec.md` CLM-23).
 
 ## Order
 
@@ -133,7 +133,7 @@ Decided by the head.
 - NEXT-82: A label counts on any item, whoever wrote it; a label on an item whose body does not read gives no level and passes none.
 - NEXT-83: An open item that an open item of the same board names as a blocker takes the higher of its own level and that item's, through every link of such a chain.
 - NEXT-84: A blocker is named by the forge's native blocked-by relation under `github` and by the `[record]`'s `blocked_by` under `state-ref`; a dependent in another repository or a pull request lifts nothing.
-- NEXT-85: `next`, `board`, `claim`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first`, then `normal`.
+- NEXT-85: `next`, `board`, `start`'s precedence check (CLM-08) and the landing's `next:` line (LAND-49) share one order: `critical`, `first`, then `normal`.
 - NEXT-86: Inside a level, the order is a critical label or a Bug, then a blocker (NEXT-72), then the last open child of a container one of whose children closed, then the rest.
 - NEXT-87: Then the higher score, then the critical label's place in `security`, `data`, `ci` with a Bug after them, then the container, then the number.
 - NEXT-88: The first line prints `first ` before `score` when the item's level is `first` (NEXT-78, E-NEXT-27).

@@ -18,8 +18,7 @@ CLAUDE_CODE_SESSION_ID_ENV = "CLAUDE_CODE_SESSION_ID"
 ROLE_ENV = "ACO_ROLE"
 ASKED_BY_MINIMUM_LENGTH = 1
 ASKED_BY_MAXIMUM_LENGTH = 512
-# `session_agent`'s own order, for the sentences built from it: `claim`'s and
-# `start`'s identity refusals and `--agent`'s help.
+# `session_agent`'s own order, for the sentences built from it: the identity refusals.
 IDENTITY_ENVIRONMENT_ORDER = (
     f"{ACO_AGENT_ENV}, {GROK_SESSION_ID_ENV}, or {CLAUDE_CODE_SESSION_ID_ENV}"
 )
@@ -30,9 +29,7 @@ def resolved_agent(explicit: str | None) -> str:
         return outbound_text(explicit, "agent", maximum=AGENT_MAX_LENGTH)
     agent = session_agent()
     if agent is None:
-        raise ClaimError(
-            f"agent identity is required: pass --agent or set {IDENTITY_ENVIRONMENT_ORDER}"
-        )
+        raise ClaimError(f"agent identity is required: set {IDENTITY_ENVIRONMENT_ORDER}")
     return agent
 
 
@@ -46,8 +43,7 @@ def configured_agent() -> str | None:
 
 def session_agent() -> str | None:
     """This session's own agent identity from its environment, or `None`
-    when it names none -- each caller says how to supply one, since only
-    the CLI commands have an `--agent` flag."""
+    when it names none -- each caller says what it needed one for."""
     configured = configured_agent()
     if configured is not None:
         return configured

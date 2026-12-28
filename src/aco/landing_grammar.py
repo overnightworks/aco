@@ -375,7 +375,7 @@ def live_classification_line(body: str) -> str | None:
 
 
 def pull_request_declaration(number: int, author: str, classification: Classification) -> str:
-    """The sentence `check` and `adopt` print for a pull request that declares
+    """The sentence `check` and `start --pr` print for a pull request that declares
     its classification (LAND-05, LAND-72)."""
     return f"PR #{number} by {author} declares {classification}"
 
@@ -407,7 +407,7 @@ ClassificationLineState = (
 def classification_line_state(
     body: str, kind: NoItemKind, repository: str
 ) -> ClassificationLineState:
-    """What `aco adopt` finds of its own line in `body`: none, the kind's own
+    """What an adoption finds of its own line in `body`: none, the kind's own
     `No-Item: <kind>` (as `parse_pull_request_classification` reads it), another
     single line as a terminal may show it, or the parser's defect for a body
     with several."""
@@ -426,7 +426,7 @@ def classification_line_state(
 def body_with_classification(body: str, kind: NoItemKind) -> str:
     """`body` byte for byte, then the blank line that sets the
     classification apart (only what `body`'s own end lacks of it), then
-    `No-Item: <kind>` -- the body `aco adopt` would write."""
+    `No-Item: <kind>` -- the body an adoption would write."""
     classification = f"No-Item: {kind}"
     if not body:
         return classification

@@ -8,15 +8,15 @@ aco start <item> --pr <n> [--scope PATH]... [--whole REASON] [--out-of-order REA
 ```
 
 opens a lane in one command, each form fetching first. The item form adds the worktree
-`../<repo>-worktrees/issue-<n>-<slug>` on branch `<prefix>/issue-<n>-<slug>` and runs `aco claim <n>`
-inside it. The `--branch` form opens an issue-less lane on the branch it names (START-33). The `--pr`
+`../<repo>-worktrees/issue-<n>-<slug>` on branch `<prefix>/issue-<n>-<slug>` and claims item `<n>`
+in it. The `--branch` form opens an issue-less lane on the branch it names (START-33). The `--pr`
 form adopts an open pull request (START-38). The `<item> --pr` form claims an item on an open pull
 request's own head branch (START-39); `<n>` there is the pull request's number. The caller's own
 directory stays where it was (START-05). This file owns the worktree/branch it builds or resumes, the slug and prefix
 it derives, its own refusals, and how it mints or reuses the claim id underneath. It never
-restates `aco claim`'s own preconditions, checks, or `CLAIMED ...`/cost-line grammar
-(`docs/specs/claim.spec.md`, `docs/specs/body-block.spec.md`): `start` acquires that same claim, inside the
-worktree, through the unchanged claim machinery, and cites those files' IDs rather than repeating
+restates the claim's preconditions and checks (`docs/specs/claim.spec.md`,
+`docs/specs/body-block.spec.md`) or its record and `CLAIMED ...`/cost-line grammar
+(`docs/specs/claim-record.spec.md`): it cites those files' IDs rather than repeating
 them. `<n>` is the claimed item number, a printed `#<n>` its `storage = "github"` form (PIN-30), `<slug>` the derived or given slug, `<prefix>` the derived
 branch prefix, `<claim-id>` the acquired claim's own id.
 
@@ -78,8 +78,8 @@ non-`[a-z0-9]` characters collapsed to one `-`, at most 40 characters, no leadin
 is read elsewhere, but rendered short: the first word of `ACO_AGENT`, lowercased, when set; else
 `grok` from a non-empty `GROK_SESSION_ID`; else `claude` from a non-empty `CLAUDE_CODE_SESSION_ID`.
 
-The claim id is never derived from the item number: a fresh build always mints one exactly as a
-bare `aco claim` would, and a clean resume looks the live claim up by identity and branch, the
+The claim id is never derived from the item number: a fresh build always mints a new random one,
+and a clean resume looks the live claim up by identity and branch, the
 same lookup `status`/`release` already use, and reprints that same id rather than minting or
 computing a second one. A prior claim that ended -- released, abandoned, or the item's own
 merge -- leaves no live claim behind, so the next `start` on that same clean worktree mints a
@@ -100,8 +100,8 @@ outcome the store cannot tell keeps it and says so (START-25); an interrupt remo
 
 - START-01: No worktree yet at `../<repo>-worktrees/issue-<n>-<slug>`: fetch, create it on `<prefix>/issue-<n>-<slug>` from the trunk, claim it, print `worktree:`/`branch:` (see E-START-01).
 - START-02: A title with no usable slug, `--slug` omitted, refuses `no usable slug in this item's title: pass --slug explicitly`, exit 2.
-- START-03: No identity resolves a prefix: refuses `branch prefix is required: set ACO_AGENT, GROK_SESSION_ID, or CLAUDE_CODE_SESSION_ID`, exit 2; an unusable one, `claim`'s own sentence, before any worktree.
-- START-04: `--scope`/`--whole`/`--out-of-order` pass through verbatim to the claim `start` acquires, exactly as `aco claim <n>` reads them (CLM-06..CLM-18, CLAIM-53..CLAIM-55).
+- START-03: No identity resolves a prefix: refuses `branch prefix is required: set ACO_AGENT, GROK_SESSION_ID, or CLAUDE_CODE_SESSION_ID`, exit 2; an unusable one, CLAIM-58's sentence, before any worktree.
+- START-04: `--scope`/`--whole`/`--out-of-order` pass through verbatim to the claim `start` makes, which reads them as CLM-08..CLM-18 and CLAIM-53..CLAIM-55 say.
 - START-05: `start` never changes the caller's own working directory: it stands wherever it started once `start` returns, whatever worktree it just built or claimed in.
 - START-06: A worktree already at the computed path, clean, same branch, with a live claim already on it: looks it up by identity/branch and reprints it verbatim, never minting a second id (see E-START-02).
 - START-11: The same clean resume with no live claim (released, abandoned, or reopened after merge) mints a fresh id through the ordinary claim path, exactly as a first build would (see E-START-06).
@@ -129,7 +129,7 @@ Ruled by the operator.
 Decided by the head.
 
 - START-39: `<item> --pr <pr>` claims `<item>` on open pull request `<pr>`'s head branch in `../<repo>-worktrees/pr-<pr>`, built from its fetched head, and prints E-START-24; no body is written; exit `0`.
-- START-40: Checks, first failing wins: START-03, START-24, ADOPT-01..03, START-41, START-42, ADOPT-17, ADOPT-09, ADOPT-13, ADOPT-10, then the item claim's own checks at that head; ADOPT-19 bounds each refusal.
+- START-40: Checks, first failing wins: START-03, START-24, ADOPT-01..03, START-41, START-42, ADOPT-17, ADOPT-38, ADOPT-09, ADOPT-13, ADOPT-10, then the item claim's own at that head; ADOPT-19 bounds each.
 - START-41: A body not declaring `Work-Item:` for `<item>` refuses `pull request #<pr> declares <line>, not Work-Item: #<item>` (LAND-06..11, 13 defects: `pull request #<pr> <defect>`); exit `2`.
 - START-42: A live claim on the head branch but this session's builder claim on `<item>` refuses as ADOPT-06 does for `issue #<item>`; that claim alone reprints `CLAIMED issue #<item>: <claim-id>`; exit `0`.
 - START-43: A claim refused after the build drops worktree and branch as ADOPT-21 says; a claim whose push outcome is unknown keeps both, as ADOPT-22 says.
@@ -156,7 +156,7 @@ Decided by the head.
 - START-13: A worktree at the computed path that is not this repository's own -- a foreign root, this repository's own main checkout, or a different repository's worktree -- refuses by name (see E-START-05).
 - START-14: An unsafe branch prefix refuses `agent identity '<prefix>' is not usable in a branch name: '<branch>' is not a safe Git ref`, exit `2`, before any git write (see E-START-07).
 - START-15: Something other than a git worktree already sitting at the computed path refuses `path exists and is not a worktree of this repository`, exit `2` (see E-START-08).
-- START-16: A live claim on the target held by a different agent or branch is never silently resumed: it falls through to the ordinary claim path, refused by CLAIM-11's own sentence (see E-START-09).
+- START-16: `<n>`/`--branch` resumes only this session's own builder claim, on the computed branch or by START-20; any other refuses as CLAIM-11/12 before worktree or scope is judged (see E-START-09).
 - START-17: A resume's own explicit `--scope` disagreeing with the live claim's stored scope refuses `live claim scope differs; release it first`, exit `2` (see E-START-10).
 - START-22: A refusal of the claim's own checks comes before the build: no `worktree:`/`branch:` line, no worktree, no branch; exit 2 (see E-START-11).
 - START-28: A canonical `<remote>` with no URL configured refuses before its fetch: `cannot determine the trunk: canonical remote '<remote>' is not configured`, exit 2, nothing built (see E-START-17).
@@ -172,8 +172,8 @@ Decided by the head.
 
 - `start` never launches a second, competing way to run git: every worktree it builds, resumes, or refuses goes through the one git launcher every other command in this package already uses.
 - `start` never overwrites, deletes, or reuses a worktree sitting on a different branch than the one it computed (START-09), or one that belongs to a foreign checkout (START-13): it refuses by name and leaves that worktree exactly as found.
-- `start` never derives the claimed scope independently of `aco claim`'s own body-scope resolution: an explicit `--scope` that disagrees with the item's own body still refuses the same way (CLAIM-54).
-- `start` never writes `refs/aco/state` itself: its one claim write is `aco claim`'s own, made after `aco claim`'s own checks passed.
+- `start` never derives the claimed scope independently of the item's body: an explicit `--scope` that disagrees with it refuses (CLAIM-54).
+- `start` never writes `refs/aco/state` before every check of the claim passed: its one claim write is that claim.
 - `start` never removes a worktree or branch it did not build in the same call: a refused resume leaves the worktree it found exactly as found.
 - `start` never reuses a prior, now-terminal claim id for the same item: a clean resume with no live claim mints a fresh one (START-11), exactly as a first build would.
 - `start` never gains a `--json` mode: its own parser defines no such flag, so every outcome, success or refusal, is `worktree:`/`branch:` text or a stderr sentence (own product decision).

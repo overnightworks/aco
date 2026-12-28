@@ -1,10 +1,9 @@
-"""The `claim` command (`docs/specs/claim.spec.md`)."""
+"""The claim `start` makes (`docs/specs/claim.spec.md`)."""
 
-import argparse
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from enum import StrEnum
+from functools import partial
 from pathlib import Path
 
 from . import (
@@ -13,7 +12,6 @@ from . import (
     board_read,
     body,
     checkout,
-    claim_json,
     claim_names,
     claim_overlap,
     forge,
@@ -35,102 +33,39 @@ DEFAULT_CLAIM_ROLE = "builder"
 
 @dataclass(frozen=True)
 class ClaimArguments:
-    """What `claim_request` reads of a claim command: `aco claim`'s parsed
-    arguments (`from_parsed`), or `start`'s and `adopt`'s own, which build
-    the same request without a command line."""
+    """What `claim_request` reads of the claim `start` makes."""
 
+    base: str
+    branch: str
     issue: int | None = None
     agent: str | None = None
-    role: str = DEFAULT_CLAIM_ROLE
-    base: str | None = None
-    branch: str | None = None
     scope: list[str] | None = None
-    claim_id: str | None = None
     out_of_order: str | None = None
     whole: str | None = None
 
-    @classmethod
-    def from_parsed(cls, parsed: argparse.Namespace) -> ClaimArguments:
-        return cls(
-            issue=parsed.issue,
-            agent=parsed.agent,
-            role=parsed.role,
-            base=parsed.base,
-            branch=parsed.branch,
-            scope=parsed.scope,
-            claim_id=parsed.claim_id,
-            out_of_order=parsed.out_of_order,
-            whole=parsed.whole,
-        )
 
-
-def _resolved_claim_branch(arguments: ClaimArguments, *, directory: Path | None = None) -> str:
-    """`claim`'s own branch: `--branch` when given, else `directory`'s
-    checked-out branch, read via `-C` when given (`start`'s own
-    resolved worktree, never a process-wide `os.chdir`) or the calling
-    process's own cwd otherwise -- the one resolution `_request` and
-    `run` (which needs it before `_request` builds a full
-    request) both bind to, so it stays a single owner rather than two copies
-    of the same git call and validation."""
-    branch = (
-        checkout.attached_branch(checkout.current_branch(directory=directory))
-        if arguments.branch is None
-        else arguments.branch
-    )
-    return protocol.valid_branch({"branch": branch})
-
-
-def _request(
-    arguments: argparse.Namespace,
-    *,
-    default_branch: Callable[[], str | None],
-    directory: Path | None = None,
-) -> protocol.ClaimRequest:
-    """`claim_request`, checked against the checkout it is made in:
-    `claim` stands in the worktree it claims, judged against the canonical
-    remote's recorded default branch `default_branch` answers."""
-    request = claim_request(ClaimArguments.from_parsed(arguments), directory=directory)
-    checkout.validate_checkout(request, default_branch=default_branch, directory=directory)
-    return request
-
-
-def claim_request(
-    arguments: ClaimArguments, *, directory: Path | None = None, adopted: bool = False
-) -> protocol.ClaimRequest:
-    """The `protocol.ClaimRequest` `claim` submits, `arguments.scope` bound as-is
-    when given. Omitted -- issue mode only; lane mode still
-    refuses it, `checked_claim`'s own first check -- it binds the empty
-    tuple instead of raising: `checked_claim` replaces it with the item's
-    own body scope, or a live claim's stored scope on replay, before this
-    request's scope ever reaches a wide-scope check or a write. With `--base` and
-    `--branch` given it reads no checkout at all (`start` checks its claim before the
-    worktree exists). `adopted` claims a pull request's own head branch, whatever its
-    prefix, as an issue-less lane (`aco adopt`); `aco claim` never passes it."""
+def claim_request(arguments: ClaimArguments, *, adopted: bool = False) -> protocol.ClaimRequest:
+    """The `protocol.ClaimRequest` a claim submits, `arguments.scope` bound as-is when
+    given. Omitted -- an item's claim only; `start` refuses a lane without one first -- it
+    binds the empty tuple: `checked_claim` replaces it with the item's own body scope
+    before this request's scope ever reaches a wide-scope check or a write. It reads no
+    checkout, since `start` checks its claim before the worktree exists. `adopted` claims
+    a pull request's own head branch, whatever its prefix, as an issue-less lane."""
     agent = protocol.outbound_text(
         agent_identity.resolved_agent(arguments.agent), "agent", maximum=protocol.AGENT_MAX_LENGTH
     )
-    role = protocol.outbound_text(arguments.role, "role", maximum=protocol.ROLE_MAX_LENGTH)
-    base = (
-        checkout.git_output(["rev-parse", "HEAD"], directory=directory)
-        if arguments.base is None
-        else arguments.base
-    )
-    if protocol.COMMIT_PATTERN.fullmatch(base) is None:
-        raise protocol.ClaimError("base must be a full lowercase commit SHA")
-    branch = _resolved_claim_branch(arguments, directory=directory)
+    branch = protocol.valid_branch({"branch": arguments.branch})
     issue = protocol.optional_issue_number(arguments.issue)
     identity = protocol.LaneIdentity() if adopted else protocol.resolved_identity(issue, branch)
-    claim_id = arguments.claim_id or uuid.uuid4().hex
-    protocol.ClaimId(claim_id)
     whole_reason = None if arguments.whole is None else body.bounded_whole_reason(arguments.whole)
     return protocol.ClaimRequest(
         identity=identity,
         agent=agent,
-        role=role,
-        base=base,
+        role=DEFAULT_CLAIM_ROLE,
+        base=arguments.base,
         branch=branch,
         scope=() if arguments.scope is None else protocol.valid_scope(arguments.scope),
-        claim_id=claim_id,
+        claim_id=uuid.uuid4().hex,
         out_of_order_reason=arguments.out_of_order,
         whole_reason=whole_reason,
         exclusive_branch=adopted,
@@ -139,51 +74,11 @@ def claim_request(
 
 @dataclass(frozen=True)
 class ScopeVersioning:
-    """How much of the claimed scope's Git history the checkout already has,
-    for the `--json` claim payload's `versioned_files`/`share` fields."""
+    """How much of the claimed scope's Git history the checkout already has, for the
+    claim's cost line."""
 
     versioned_files: int
     versioned_files_total: int
-    share: float
-
-
-class ClaimReason(StrEnum):
-    """`aco claim`'s own `--json` `reason` vocabulary (`docs/specs/claim.spec.md`):
-    `claimed` the only success. `precondition_failed` covers the shared
-    `checks` array `refuse_claim` reports (CLM-08..14). `target_invalid` and
-    `body_invalid` are the failures of deriving a scope from an item's own
-    body before those checks run: the item is unusable (missing, a pull
-    request), or its body cannot supply or confirm a scope. `claim_conflict`
-    is `protocol.apply()`'s single failure surface for a claim write. Every
-    other refusal falls to `unavailable`, as in `ask`/`rule`/`brief`."""
-
-    CLAIMED = "claimed"
-    PRECONDITION_FAILED = "precondition_failed"
-    TARGET_INVALID = "target_invalid"
-    BODY_INVALID = "body_invalid"
-    CLAIM_CONFLICT = "claim_conflict"
-    INVALID_USAGE = "invalid_usage"
-    UNAVAILABLE = "unavailable"
-
-
-def _claim_json(
-    claimed: protocol.ActiveClaim,
-    *,
-    versioning: ScopeVersioning,
-    touches: tuple[protocol.ActiveClaim, ...],
-    checks: tuple[_SliceCheck, ...],
-) -> int:
-    report.emit_json(
-        True,
-        ClaimReason.CLAIMED,
-        **claim_json.claim_identity_fields(claimed),
-        versioned_files=versioning.versioned_files,
-        versioned_files_total=versioning.versioned_files_total,
-        share=versioning.share,
-        touches=[claim_json.touch_json(claim) for claim in touches],
-        checks=[check.as_json() for check in checks],
-    )
-    return 0
 
 
 _OUT_OF_ORDER_CHECK = "out-of-order"
@@ -193,27 +88,15 @@ _DOWNGRADABLE_CHECKS = frozenset({_OUT_OF_ORDER_CHECK, _BLOCKED_CHECK})
 
 @dataclass(frozen=True)
 class _SliceCheck:
-    """One slice-rule finding; `slice`/`issue` carry the numbers `text` names
-    for a `--json` caller, `None` where the check names none."""
+    """One slice-rule finding."""
 
     level: str
     check: str
     text: str
-    slice: int | None = None
-    issue: int | None = None
 
     def render(self) -> str:
         prefix = "ERROR" if self.level == "error" else "WARNING"
         return f"{prefix}: {protocol.terminal_text(self.text)}"
-
-    def as_json(self) -> dict[str, object]:
-        return {
-            "level": self.level,
-            "check": self.check,
-            "text": self.text,
-            "slice": self.slice,
-            "issue": self.issue,
-        }
 
 
 def _issue_reference_state(
@@ -246,7 +129,6 @@ def _out_of_order_check(
         f"higher-priority actionable item {items.item_label(highest.number, storage)} "
         f"(score {highest.score}) is free: {highest.title}; "
         "use --out-of-order REASON to proceed",
-        issue=highest.number,
     )
 
 
@@ -266,7 +148,6 @@ def _blocked_check(
         _BLOCKED_CHECK,
         f"{items.item_label(item.number, storage)} is blocked by {blockers} (open); "
         "pass --out-of-order REASON to claim it anyway",
-        issue=item.number,
     )
 
 
@@ -291,8 +172,6 @@ def _parent_checks(
         "missing-parent",
         f"looks like slice {slice_number} of {parent_label} but is no sub-issue "
         f"of {parent_label}; the parent inherits nothing",
-        slice=slice_number,
-        issue=parent_item,
     )
 
 
@@ -328,7 +207,6 @@ def _body_checks(item: workboard.BoardItem, storage: body.Storage) -> tuple[_Sli
                 "error",
                 "body-incomplete",
                 f"{items.item_label(item.number, storage)} body incomplete: {missing}",
-                issue=item.number,
             )
         )
     return tuple(checks)
@@ -359,19 +237,15 @@ def _slice_rule_checks(
     label = items.item_label(issue, storage)
     item = next((item for item in projected.items if item.number == issue), None)
     if item is not None and item.kind is body.ItemKind.CONTAINER:
-        checks.append(
-            _SliceCheck("error", "container", f"{label} is a container; claim a child", issue=issue)
-        )
+        checks.append(_SliceCheck("error", "container", f"{label} is a container; claim a child"))
     blocked = _blocked_check(item, out_of_order_reason, lookup.repository, storage)
     if blocked is not None:
         checks.append(blocked)
     state, title, _body = _issue_reference_state(lookup.client, lookup.open_by_number, issue)
     if state is forge.ItemState.CLOSED:
-        checks.append(_SliceCheck("error", "closed-issue", f"issue {label} is closed", issue=issue))
+        checks.append(_SliceCheck("error", "closed-issue", f"issue {label} is closed"))
     elif state is forge.ItemState.MISSING:
-        checks.append(
-            _SliceCheck("error", "missing-issue", f"issue {label} does not exist here", issue=issue)
-        )
+        checks.append(_SliceCheck("error", "missing-issue", f"issue {label} does not exist here"))
     if item is not None:
         checks.extend(_body_checks(item, storage))
     if title is not None:
@@ -381,23 +255,10 @@ def _slice_rule_checks(
     return tuple(checks)
 
 
-def refuse_claim(as_json: bool, issue: int | None, checks: tuple[_SliceCheck, ...]) -> None:
-    if as_json:
-        report.emit_json(
-            False,
-            ClaimReason.PRECONDITION_FAILED,
-            issue=issue,
-            checks=[c.as_json() for c in checks],
-        )
-        return
-    for check in checks:
-        terminal.warn(check.render())
-
-
 def _claim_intent_from_request(
     request: protocol.ClaimRequest, operation_id: str, item_pin: protocol.ItemPin | None
 ) -> protocol.ClaimIntent:
-    """`_request`'s validated `protocol.ClaimRequest`, converted to the store's own
+    """`claim_request`'s validated `protocol.ClaimRequest`, converted to the store's own
     intent (`protocol.ClaimRequest` stays the CLI-facing input,
     `protocol.ClaimIntent` is what `protocol.apply` actually consumes), pinned to `item_pin`
     when the claim's checks judged a state-ref item open."""
@@ -431,30 +292,6 @@ def _claimed_item_pin(
     return None if oid is None else protocol.ItemPin(item_id, oid)
 
 
-def _matching_store_claim(
-    observed: protocol.ClaimState, request: protocol.ClaimRequest
-) -> protocol.ActiveClaim | None:
-    """The live store claim an interrupted, replayed `claim` invocation may
-    reuse (claim-record.spec.md, CLAIM-13): same identity, agent, role,
-    branch, scope, *and* claim id -- `protocol.apply` itself only replays on
-    an exact claim-id match, so a CLI-level replay check that skips
-    `claim`'s dispatch rules must use the same test, not
-    the ledger's looser field-only match. Only a numbered item's claim is
-    passed in; lanes keep the one-claim-per-branch contract.
-    """
-    existing = observed.claims.get(protocol.claim_key(request.identity, request.branch))
-    if (
-        existing is not None
-        and existing.claim_id == request.claim_id
-        and existing.agent == request.agent
-        and existing.role == request.role
-        and existing.branch == request.branch
-        and existing.scope == request.scope
-    ):
-        return existing
-    return None
-
-
 LANE_CLAIM_SCOPE_REQUIRED = "lane claim requires --scope; a lane names no item to derive it from"
 
 
@@ -464,24 +301,6 @@ _CLAIM_SCOPE_MISSING = "item names no scope; pass --scope"
 CLAIM_SCOPE_MISMATCH = "claim scope differs from the item's scope; correct the item first"
 
 
-class _ClaimTargetInvalidError(protocol.ClaimError):
-    """The item a claim's scope is being *derived* from is unusable --
-    missing, or a pull request -- discovered while reading its body, before
-    any slice-rule check ever runs. Named so `--json` can
-    choose `target_invalid` over the broad `unavailable` every other claim
-    refusal falls to."""
-
-
-class _ClaimBodyInvalidError(protocol.ClaimError):
-    """The item a claim's scope is being *derived* from has a body that
-    cannot supply or confirm one -- a malformed `aco` block (
-    named *before* "item names no scope", reusing the same
-    block-defect reader `check -` uses), no `scope` field at all, or
-    one differing from an explicit `--scope`. Named so
-    `--json` can choose `body_invalid`. Also covers CLM-37: a malformed
-    body on the whole fallback for an explicit or replayed wide scope."""
-
-
 def _item_target_body(
     client: forge.ForgeReader,
     open_by_number: Mapping[int, forge_records.Issue],
@@ -489,24 +308,16 @@ def _item_target_body(
     storage: body.Storage,
 ) -> str:
     """The item's own body for `_item_scope`/`_item_whole`:
-    from `open_by_number` -- the open-board listing `claim` needs anyway
+    from `open_by_number` -- the open-board listing a claim needs anyway
     for its slice-rule checks -- when the target is open, so a derived
     scope costs no separate body read; a closed, missing, or pull-request
     target never appears there, and falls back to the one single-item
-    lookup `_issue_reference_state` uses for the same reason.
-    `board_read.item_body_or_refuse`'s own `protocol.ClaimUnavailableError` -- missing or a
-    pull request, CLM-24's own two conditions -- becomes
-    `_ClaimTargetInvalidError` by name; a forge outage or
-    malformed response (`forge.ForgeError`, raised by `client.item_reference`
-    itself) is a different failure and passes through unwrapped to
-    `run`'s `unavailable` catch-all (CLM-27)."""
+    lookup `_issue_reference_state` uses for the same reason, which
+    refuses a missing item or a pull request by name."""
     issue = open_by_number.get(number)
     if issue is not None:
         return issue.body
-    try:
-        return board_read.item_body_or_refuse(client, number, command="claim", storage=storage)
-    except protocol.ClaimUnavailableError as error:
-        raise _ClaimTargetInvalidError(str(error)) from error
+    return board_read.item_body_or_refuse(client, number, command="start", storage=storage)
 
 
 def _read_item_body(
@@ -521,7 +332,7 @@ def _read_item_body(
     parsed = body.parse_body(raw_body, storage=storage)
     if parsed.read_state is body.BodyReadState.MALFORMED:
         defect = parsed.contract.defects[0]
-        raise _ClaimBodyInvalidError(
+        raise protocol.ClaimUnavailableError(
             f"{items.item_label(number, storage)} {body.body_defect_text(defect)}"
         )
     return parsed
@@ -555,7 +366,7 @@ def _whole_from_item_body(
 ) -> Callable[[], str | None] | None:
     """Read only the target when a wide claim has no explicit reason.
 
-    Lane claims have no body fallback. Narrow replays and live start resumes
+    Lane claims have no body fallback. Narrow claims and live start resumes
     avoid this read; a fallback that does read shares the scope reader's
     malformed-body refusal. Reuse the board listing when already available.
     """
@@ -572,38 +383,17 @@ def _whole_from_item_body(
 
 
 def _resolved_issue_scope(
-    identity: protocol.IssueIdentity,
-    branch: str,
-    observed: protocol.ClaimState,
-    context: session.RunContext,
-    storage: body.Storage,
-) -> tuple[tuple[str, ...], dict[int, forge_records.Issue] | None]:
-    """The scope of an issue-mode claim that omitted `--scope`,
-    paired with the open-board listing that resolving it cost -- `None` when
-    it cost nothing, so `run` never fetches that board a second time for its
-    own slice-rule checks.
-
-    A live claim already on this identity and branch is a replayed,
-    interrupted request even when the retry drops `--scope`: its own stored
-    scope is taken outright, with no forge call and no body read at all, so
-    scope resolution never refuses merely because the body changed, or lost
-    its scope, since the original claim was opened. CLM-37's later whole
-    fallback still refuses a malformed body for a wide replay without `--whole`.
-    `_matching_store_claim`
-    is guaranteed `None` for an identity with no live claim at all, so this
-    is the only place that needs to look. Otherwise the item's own body
-    `scope = [...]` is the source of truth, fetched from the same open board
-    `run` needs anyway for its slice-rule checks, so the caller reuses
-    it rather than asking again."""
-    live = observed.claims.get(protocol.claim_key(identity, branch))
-    if live is not None:
-        return live.scope, None
+    identity: protocol.IssueIdentity, context: session.RunContext, storage: body.Storage
+) -> tuple[tuple[str, ...], dict[int, forge_records.Issue]]:
+    """The scope of an item's claim that omitted `--scope`: the item's own body
+    `scope = [...]`, paired with the open-board listing that reading it cost, which the
+    slice-rule checks reuse rather than asking again."""
     client = context.forge
     open_by_number = {issue.number: issue for issue in client.list_open_board_issues()}
     board_read.require_readable_item(client, open_by_number.get(identity.issue))
     item_scope = _item_scope(client, open_by_number, identity.issue, storage=storage)
     if item_scope is None:
-        raise _ClaimBodyInvalidError(_CLAIM_SCOPE_MISSING)
+        raise protocol.ClaimUnavailableError(_CLAIM_SCOPE_MISSING)
     return item_scope, open_by_number
 
 
@@ -614,8 +404,8 @@ def _reject_scope_mismatch(
     storage: body.Storage,
 ) -> None:
     """Refuses an explicit `--scope` whose canonical set differs from the
-    target item's own body scope -- reusing the open board
-    `run` fetches once, whether for a derived scope or for its
+    target item's own body scope -- reusing the open board the claim
+    fetches once, whether for a derived scope or for its
     slice-rule checks, so this costs no second forge read. A target item
     outside the fetched open list, or one with no `scope` field of its own,
     has nothing to differ from and is silently accepted. A derived scope always
@@ -626,7 +416,7 @@ def _reject_scope_mismatch(
         return
     item_scope = body.parse_body(issue.body, storage=storage).scope
     if item_scope is not None and item_scope != scope:
-        raise _ClaimBodyInvalidError(CLAIM_SCOPE_MISMATCH)
+        raise protocol.ClaimUnavailableError(CLAIM_SCOPE_MISMATCH)
 
 
 def scope_versioning(
@@ -637,7 +427,7 @@ def scope_versioning(
     whole_from_body: Callable[[], str | None] | None = None,
     revision: str | None = None,
 ) -> tuple[ScopeVersioning, str | None]:
-    """`claim`'s local, forge-free scope checks (the comma guard,
+    """A claim's local, forge-free scope checks (the comma guard,
     the wide-scope width gate) against the real checkout, run once the
     requested scope is final -- whether it came from `--scope` or was
     derived from the item's own body. Read from `context`'s directory via
@@ -655,7 +445,7 @@ def scope_versioning(
     directories = checkout.scope_directories(
         scope, directory=context.directory, toplevel=lambda: context.toplevel, revision=revision
     )
-    covered_file_count, versioned_file_count, share, effective_whole_reason = (
+    covered_file_count, versioned_file_count, _share, effective_whole_reason = (
         policy.reject_wide_scope(
             scope,
             versioned,
@@ -664,20 +454,17 @@ def scope_versioning(
             whole_from_body=whole_from_body,
         )
     )
-    return (
-        ScopeVersioning(covered_file_count, versioned_file_count, share),
-        effective_whole_reason,
-    )
+    return ScopeVersioning(covered_file_count, versioned_file_count), effective_whole_reason
 
 
 @dataclass(frozen=True)
 class _ClaimTargetContext:
     """The board-environment scalars `_claim_target_checks` needs beyond
     the claim request itself, bundled once instead of PLR0913's
-    five-scalar ceiling: `storage` and `worktree` `run`
+    five-scalar ceiling: `storage` and `worktree` `checked_claim`
     already resolved before this point, and `open_by_number` -- the open
     board, when deriving the scope already fetched it, `None` otherwise --
-    so a fresh issue claim that did not derive its scope still fetches the
+    so an item's claim that did not derive its scope still fetches the
     board exactly once, inside `_claim_target_checks` itself."""
 
     storage: body.Storage
@@ -690,23 +477,15 @@ def _claim_target_checks(
     requested: protocol.ClaimRequest,
     observed: protocol.ClaimState,
     target: _ClaimTargetContext,
-) -> tuple[tuple[_SliceCheck, ...], int | None, protocol.ActiveClaim | None]:
-    """`run`'s slice-rule checks against its own target issue,
-    `()`/`None`/`None` for a lane claim -- there is no target issue to
-    check against. A replayed claim (`_matching_store_claim`) skips the
-    forge and the checks entirely, since an interrupted retry was already
-    accepted once. A fresh issue claim reuses `target.open_by_number` when
-    deriving the scope already fetched it, so this never
+) -> tuple[_SliceCheck, ...]:
+    """The slice-rule checks against a claim's own target item, `()` for a lane
+    claim -- there is no target item to check against. An item's claim reuses
+    `target.open_by_number` when deriving the scope already fetched it, so this never
     re-fetches the open board a second time, then runs the mismatch and
-    slice-rule gates against it. `context.forge` -- built and
-    Erwartung-6-checked on this first call -- runs only on
-    this fresh-claim path, never for a lane claim or a replay."""
+    slice-rule gates against it."""
     if not isinstance(requested.identity, protocol.IssueIdentity):
-        return (), None, None
+        return ()
     target_issue = requested.identity.issue
-    replayed = _matching_store_claim(observed, requested)
-    if replayed is not None:
-        return (), target_issue, replayed
     client = context.forge
     open_by_number = target.open_by_number
     if open_by_number is None:
@@ -719,100 +498,25 @@ def _claim_target_checks(
         listings=board_read.OpenListings(tuple(open_by_number.values())),
         history=board_read.ClaimHistory(ages=board_read.claim_ages(target.worktree, observed)),
     )
-    checks = _slice_rule_checks(
+    return _slice_rule_checks(
         _BoardReferenceLookup(client, client.repository.path, open_by_number),
         target_issue,
         projected,
         requested.out_of_order_reason,
         target.storage,
     )
-    return checks, target_issue, replayed
-
-
-def run(parsed: argparse.Namespace, context: session.RunContext) -> int:
-    try:
-        return claim_write(parsed, context)
-    except protocol.ClaimError as error:
-        return refuse_claim_error(error, context, as_json=parsed.json)
-
-
-def refuse_claim_error(
-    error: protocol.ClaimError, context: session.RunContext, *, as_json: bool
-) -> int:
-    """`claim`'s own `--json` refusals (`ClaimReason`):
-    `claim_write`'s typed exceptions choose `target_invalid`/
-    `body_invalid`/`claim_conflict`; `session.RepoMeaninglessUnderStateRefError`
-    chooses `invalid_usage`; every other `protocol.ClaimError` -- a checkout
-    precondition, scope grammar, an unsafe branch or claim id -- falls to
-    `unavailable`, matching `ask`/`rule`/`brief`'s own catch-all. Only a
-    conflict reads `context`'s board configuration, to name its item."""
-    match error:
-        case session.RepoMeaninglessUnderStateRefError():
-            reason = ClaimReason.INVALID_USAGE
-        case _ClaimTargetInvalidError():
-            reason = ClaimReason.TARGET_INVALID
-        case _ClaimBodyInvalidError():
-            reason = ClaimReason.BODY_INVALID
-        case protocol.ClaimConflictError():
-            # `protocol.apply()`'s own conflict, met on the observed state or by the
-            # claim's write (CLM-25), whether or not its push was sent; a
-            # transport, git, lineage, or retry-exhaustion failure is another
-            # `protocol.ClaimError` and falls to `unavailable` below (CLM-27).
-            return report.refuse(
-                ClaimReason.CLAIM_CONFLICT,
-                claim_names.named_refusal(error, context.config.storage),
-                as_json=as_json,
-            )
-        case _:
-            reason = ClaimReason.UNAVAILABLE
-    return report.refuse(reason, error, as_json=as_json)
-
-
-def claim_write(
-    parsed: argparse.Namespace, context: session.RunContext, *, worktree: Path | None = None
-) -> int:
-    """`claim` made in the session's own checkout, or in `worktree` when
-    given (`start` claiming in a lane worktree that already stands):
-    then the request is read and checked in `worktree` and the scope
-    measured against its HEAD, while the claim's checks read the session's
-    own board configuration -- the main checkout's."""
-
-    def default_branch() -> str | None:
-        # A remote this checkout does not configure records no default
-        # branch, so the `main`/`master` guess would judge the checkout
-        # against a trunk nobody named: name the remote first.
-        context.refuse_unconfigured_canonical_remote()
-        return context.recorded_default_branch
-
-    if worktree is None:
-        requested = _request(parsed, default_branch=default_branch, directory=context.directory)
-        plan = checked_claim(requested, context)
-        writer = context
-    else:
-        requested = _request(parsed, default_branch=default_branch, directory=worktree)
-        plan = checked_claim(requested, context, revision=requested.base)
-        writer = context.for_lane_worktree(worktree)
-    if plan.refused:
-        refuse_claim(parsed.json, plan.target_issue, plan.checks)
-        return 2
-    print_claim_checks(plan, as_json=parsed.json)
-    claimed, live = committed_claim(plan, writer)
-    return report_claim(plan, claimed, live, context, as_json=parsed.json)
 
 
 @dataclass(frozen=True)
 class _ClaimPlan:
-    """What `claim`'s check phase accepted, and everything its commit phase
+    """What a claim's check phase accepted, and everything its commit phase
     writes and reports: `start` runs the two phases around the
     worktree it builds, so a refusal comes before the build."""
 
     requested: protocol.ClaimRequest
-    observed: protocol.ClaimState
     storage: body.Storage
     versioning: ScopeVersioning
     checks: tuple[_SliceCheck, ...]
-    target_issue: int | None
-    replayed: protocol.ActiveClaim | None
     intent: protocol.ClaimIntent
 
     @property
@@ -822,7 +526,7 @@ class _ClaimPlan:
 
 @dataclass(frozen=True)
 class _PreparedClaimScope:
-    """`checked_claim`'s resolved, validated scope paired with the store observation
+    """A claim's resolved, validated scope paired with the store observation
     and open-board snapshot that resolving it produced."""
 
     requested: protocol.ClaimRequest
@@ -837,7 +541,7 @@ def _apply_scope_versioning(
     context: session.RunContext,
     *,
     open_by_number: dict[int, forge_records.Issue] | None,
-    revision: str | None,
+    revision: str,
 ) -> tuple[protocol.ClaimRequest, ScopeVersioning]:
     versioning, effective_whole = scope_versioning(
         requested.scope,
@@ -851,11 +555,34 @@ def _apply_scope_versioning(
     return replace(requested, whole_reason=effective_whole), versioning
 
 
+def held_refusal(
+    live: protocol.ActiveClaim, identity: protocol.ClaimIdentity, branch: str
+) -> protocol.ClaimConflictError:
+    """The refusal of a claim on `identity` and `branch` while `live` stands on it,
+    naming its holder (CLAIM-11, CLAIM-12)."""
+    return protocol.ClaimConflictError(
+        naming=partial(protocol.claimed_by_sentence, identity, branch, live)
+    )
+
+
+def _observe_unheld(
+    requested: protocol.ClaimRequest, context: session.RunContext
+) -> protocol.ClaimState:
+    """The store observation, refused before anything is derived from it when a live
+    claim already stands on the requested identity and branch."""
+    observed = context.observation
+    protocol.require_state_ref(observed)
+    live = observed.claims.get(protocol.claim_key(requested.identity, requested.branch))
+    if live is not None:
+        raise held_refusal(live, requested.identity, requested.branch)
+    return observed
+
+
 def _prepare_claim_scope(
     requested: protocol.ClaimRequest,
     context: session.RunContext,
     *,
-    revision: str | None,
+    revision: str,
 ) -> _PreparedClaimScope:
     """Resolve and validate the claim's scope alongside the store observation."""
     if requested.scope or not isinstance(requested.identity, protocol.IssueIdentity):
@@ -866,19 +593,15 @@ def _prepare_claim_scope(
         requested, versioning = _apply_scope_versioning(
             requested, context, open_by_number=None, revision=revision
         )
-        observed = context.observation
-        protocol.require_state_ref(observed)
+        observed = _observe_unheld(requested, context)
         return _PreparedClaimScope(
             requested, observed, context.config.storage, versioning, open_by_number=None
         )
     # `--scope` omitted in issue mode: the item's own scope comes from
     # the store and usually the forge, each observed once, here.
-    observed = context.observation
-    protocol.require_state_ref(observed)
+    observed = _observe_unheld(requested, context)
     storage = context.config.storage
-    scope, open_by_number = _resolved_issue_scope(
-        requested.identity, requested.branch, observed, context, storage
-    )
+    scope, open_by_number = _resolved_issue_scope(requested.identity, context, storage)
     requested, versioning = _apply_scope_versioning(
         replace(requested, scope=scope), context, open_by_number=open_by_number, revision=revision
     )
@@ -886,86 +609,70 @@ def _prepare_claim_scope(
 
 
 def checked_claim(
-    requested: protocol.ClaimRequest, context: session.RunContext, *, revision: str | None = None
+    requested: protocol.ClaimRequest, context: session.RunContext, *, revision: str
 ) -> _ClaimPlan:
-    """`claim`'s check phase: every refusal a claim meets before its one
-    ledger write -- the scope's shape and width, the store, the target's
-    slice rules, and the ledger's own conflict. Refusing slice rules come
-    back in the plan for the caller to report; every other refusal raises.
-    `revision` names the commit the scope is measured against when the
-    session's own checkout is not the one claimed in; else that checkout."""
-    if isinstance(requested.identity, protocol.LaneIdentity) and not requested.scope:
-        raise protocol.ClaimUnavailableError(LANE_CLAIM_SCOPE_REQUIRED)
+    """A claim's check phase: every refusal it meets before its one ledger write --
+    the holder, the scope's shape and width, the store and the target's slice rules.
+    Refusing slice rules come back in the plan for the caller to report; every other
+    refusal raises. `revision` names the commit the scope is measured against."""
     prepared = _prepare_claim_scope(requested, context, revision=revision)
-    worktree = context.toplevel
-    checks, target_issue, replayed = _claim_target_checks(
+    checks = _claim_target_checks(
         context,
         prepared.requested,
         prepared.observed,
-        _ClaimTargetContext(prepared.storage, worktree, prepared.open_by_number),
+        _ClaimTargetContext(prepared.storage, context.toplevel, prepared.open_by_number),
     )
-    plan = _ClaimPlan(
+    return _ClaimPlan(
         requested=prepared.requested,
-        observed=prepared.observed,
         storage=prepared.storage,
         versioning=prepared.versioning,
         checks=checks,
-        target_issue=target_issue,
-        replayed=replayed,
         intent=_claim_intent_from_request(
             prepared.requested,
             uuid.uuid4().hex,
             _claimed_item_pin(prepared.requested.identity, prepared.observed, prepared.storage),
         ),
     )
-    if replayed is None and not plan.refused:
-        protocol.apply(prepared.observed, plan.intent)
-    return plan
 
 
 def checked_lane_claim(
     requested: protocol.ClaimRequest, context: session.RunContext, *, revision: str
 ) -> _ClaimPlan | int:
-    """`checked_claim` for a lane claim whose worktree is not built yet
-    (`start`, `adopt`): the ledger's conflict is named as the user's own
-    storage names it, and a refusing check is reported -- the exit status
+    """`checked_claim` for a lane `start` claims: the holder's conflict is named as the
+    user's own storage names it, and a refusing check is reported -- the exit status
     `2` comes back instead of a plan."""
     try:
         plan = checked_claim(requested, context, revision=revision)
     except protocol.ClaimConflictError as error:
         raise claim_names.named_refusal(error, context.config.storage) from error
     if plan.refused:
-        refuse_claim(False, plan.target_issue, plan.checks)
+        for check in plan.checks:
+            terminal.warn(check.render())
         return 2
     return plan
 
 
-def print_claim_checks(plan: _ClaimPlan, *, as_json: bool) -> None:
+def print_claim_checks(plan: _ClaimPlan) -> None:
     for check in plan.checks:
-        terminal.note(check.render(), as_json=as_json)
+        terminal.say(check.render())
     identity = plan.requested.identity
     if (
         plan.requested.out_of_order_reason is not None
-        and plan.replayed is None
         and isinstance(identity, protocol.IssueIdentity)
         and not any(check.check in _DOWNGRADABLE_CHECKS for check in plan.checks)
     ):
         label = items.item_label(identity.issue, plan.storage)
-        terminal.note(
+        terminal.say(
             f"hint: --out-of-order was not needed for {label}: nothing free ranks above it "
-            "and nothing blocks it; aco refuses a start that needs one",
-            as_json=as_json,
+            "and nothing blocks it; aco refuses a start that needs one"
         )
 
 
 def committed_claim(
     plan: _ClaimPlan, writer: session.RunContext
 ) -> tuple[protocol.ActiveClaim, tuple[protocol.ActiveClaim, ...]]:
-    """`claim`'s commit phase: the plan's one ledger write, made from the
-    checkout `writer` stands for, or the replayed claim it already names,
-    with every live claim after it."""
-    if plan.replayed is not None:
-        return plan.replayed, tuple(plan.observed.claims.values())
+    """A claim's commit phase: the plan's one ledger write, made from the checkout `writer`
+    stands for, with every live claim after it."""
     requested = plan.requested
     new_state = writer.transition(
         store.transition_subject("claim", requested.identity, requested.branch), plan.intent
@@ -1010,16 +717,8 @@ def report_claim(
     claimed: protocol.ActiveClaim,
     live: tuple[protocol.ActiveClaim, ...],
     context: session.RunContext,
-    *,
-    as_json: bool,
 ) -> int:
     overlap = claim_overlap.claim_overlap(claimed, live, context)
-    if as_json:
-        for warning in overlap.warnings:
-            terminal.warn(warning)
-        return _claim_json(
-            claimed, versioning=plan.versioning, touches=overlap.touches, checks=plan.checks
-        )
     print_claimed(claimed, versioning=plan.versioning, overlap=overlap, context=context)
     return 0
 
@@ -1038,7 +737,6 @@ class LaneBuild:
 
     worktree: LaneWorktree
     start_point: str
-    command: str
     moved_refusal: str
 
 
@@ -1047,7 +745,7 @@ def print_lane_worktree(target: LaneWorktree) -> None:
     terminal.say(f"branch: {target.branch}")
 
 
-def _remove_refused_worktree(target: LaneWorktree, *, command: str) -> None:
+def _remove_refused_worktree(target: LaneWorktree) -> None:
     """Undo a build whose claim was refused after the check
     phase passed, saying so: a refusal must leave no worktree
     or branch behind. When git will not remove the worktree, that is said
@@ -1056,17 +754,17 @@ def _remove_refused_worktree(target: LaneWorktree, *, command: str) -> None:
         outcome = checkout.remove_linked_worktree(target.path, branch=target.branch)
     except protocol.ClaimError as error:
         terminal.warn(
-            f"worktree {target.path} and branch '{target.branch}' this {command} created "
+            f"worktree {target.path} and branch '{target.branch}' this start created "
             f"kept: git failure: {error}",
         )
         return
     if outcome.branch.fate is checkout.BranchFate.REMOVED:
         terminal.warn(
-            f"removed worktree {target.path} and branch '{target.branch}' this {command} created",
+            f"removed worktree {target.path} and branch '{target.branch}' this start created",
         )
         return
     terminal.warn(
-        f"removed worktree {target.path} this {command} created; "
+        f"removed worktree {target.path} this start created; "
         f"branch '{target.branch}' {outcome.branch.fate}: {outcome.branch.reason}",
     )
 
@@ -1091,27 +789,25 @@ def validate_built_worktree(
         raise protocol.ClaimUnavailableError(moved_refusal) from error
 
 
-def report_uncertain_worktree_claim(
-    error: protocol.ClaimError, target: LaneWorktree, *, command: str
-) -> int:
+def report_uncertain_worktree_claim(error: protocol.ClaimError, target: LaneWorktree) -> int:
     """A claim write whose outcome the store cannot tell after its push was
     sent: the claim may have landed, so the worktree it may name stays, and
     the next invocation resumes whichever it finds (START-25)."""
-    status = report.refuse(ClaimReason.UNAVAILABLE, error, as_json=False)
+    status = report.render_error(error)
     terminal.warn(
         f"the claim's push was sent, its outcome unknown; worktree {target.path} and "
-        f"branch '{target.branch}' kept; run {command} again to resume it",
+        f"branch '{target.branch}' kept; run start again to resume it",
     )
     return status
 
 
-def refuse_built_worktree(error: protocol.ClaimError, target: LaneWorktree, *, command: str) -> int:
+def refuse_built_worktree(error: protocol.ClaimError, target: LaneWorktree) -> int:
     try:
-        return report.refuse(ClaimReason.UNAVAILABLE, error, as_json=False)
+        return report.render_error(error)
     finally:
         # A refusal that cannot be written (a closed stderr) must still
         # leave nothing behind (START-18).
-        _remove_refused_worktree(target, command=command)
+        _remove_refused_worktree(target)
 
 
 def claim_in_new_worktree(
@@ -1129,20 +825,16 @@ def claim_in_new_worktree(
         directory=context.toplevel,
     )
     print_lane_worktree(worktree)
-    print_claim_checks(plan, as_json=False)
+    print_claim_checks(plan)
     try:
         validate_built_worktree(requested, worktree, context, moved_refusal=build.moved_refusal)
         # The lane's own lineage stamp and fetch anchor start at its claim (CAS-09).
         return committed_claim(plan, context.for_lane_worktree(worktree.path))
     except protocol.UncertainWriteError as error:
         return report_uncertain_worktree_claim(
-            claim_names.named_refusal(error, context.config.storage),
-            worktree,
-            command=build.command,
+            claim_names.named_refusal(error, context.config.storage), worktree
         )
     except protocol.ClaimError as error:
         return refuse_built_worktree(
-            claim_names.named_refusal(error, context.config.storage),
-            worktree,
-            command=build.command,
+            claim_names.named_refusal(error, context.config.storage), worktree
         )

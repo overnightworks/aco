@@ -69,7 +69,7 @@ def test_outbound_text_rejects_controlled_or_overlong_fields(invalid: str) -> No
     """`outbound_text` is the one owner of this validation since it moved out of the deleted
     ledger comment writers (`claim_comment` /
     `release_comment` / `supersede_comment`) and onto every real call site
-    that builds an intent: `cmd_claim._request`'s agent/role, and `release`'s
+    that builds an intent: `cmd_claim.claim_request`'s agent, and `release`'s
     abandoned reason."""
     with pytest.raises(ClaimError, match="agent must be one bounded non-empty line"):
         protocol.outbound_text(invalid, "agent", maximum=128)
@@ -92,7 +92,7 @@ def test_outbound_text_rejects_controlled_or_overlong_fields(invalid: str) -> No
 )
 def test_claim_branch_must_be_a_safe_git_ref(branch: object, match: str) -> None:
     """Spec: CLAIM-57. `valid_branch` guards every branch that reaches a claim --
-    `cmd_claim._request` is its live caller, taking the value from `--branch` or the
+    `cmd_claim.claim_request` is its live caller, taking the value from `--branch` or the
     checked-out branch name, neither of which this repository controls."""
     with pytest.raises(InvalidClaimMarkerError, match=match):
         protocol.valid_branch({"branch": branch})
@@ -100,7 +100,7 @@ def test_claim_branch_must_be_a_safe_git_ref(branch: object, match: str) -> None
 
 def test_claim_scope_is_recorded_and_serialized_in_canonical_order() -> None:
     """`valid_scope` is the one place a claim's scope order is decided --
-    `cmd_claim._request` calls it at creation, `combined_scope` calls it again at
+    `cmd_claim.claim_request` calls it at creation, `combined_scope` calls it again at
     rescope -- so a claim recorded from paths given in caller order still
     lands in `claims/<key>.toml` sorted: the body-scope
     projection `workboard._canonical_scope` reuses this exact function, never a
@@ -320,12 +320,12 @@ def test_apply_item_close_intent_refuses_while_the_item_is_claimed() -> None:
         pytest.param({}, id="gone"),
     ],
 )
-def test_apply_claim_intent_replaying_its_own_claim_refuses_once_its_pinned_item_changed(
+def test_apply_claim_intent_refuses_once_its_pinned_item_changed_beside_a_standing_claim(
     items_after_the_claim: dict[str, protocol.ObjectId],
 ) -> None:
-    """CAS-59: the item pin is checked on every attempt, the
-    retry of a claim whose own earlier push already landed included -- its
-    consumed claim id does not let it past an item written since."""
+    """CAS-59: the item pin is checked on every attempt, ahead of the ledger's
+    claims -- an item written since refuses by name even where a claim already
+    stands on it."""
     pinned = replace(claim_intent(), item_pin=protocol.ItemPin(_LANDING_ITEM_ID, _LANDING_ITEM_OID))
     claimed = protocol.apply(
         replace(STATE_WITH_TIP, items={_LANDING_ITEM_ID: _LANDING_ITEM_OID}), pinned
@@ -437,10 +437,6 @@ def test_lookup_identity_resolves_a_lane_by_prefix_claim_or_merged_rerun(case: s
 
 _LANE = protocol.LaneIdentity()
 _ISSUE_42 = protocol.IssueIdentity(42)
-_CLAIM_14_SENTENCE = (
-    "claim id 'a1' is already on this ledger, active or released; "
-    "release it, then claim again with a fresh claim id"
-)
 
 
 def _claimed_by(holder: str, holds: str) -> str:
@@ -448,7 +444,7 @@ def _claimed_by(holder: str, holds: str) -> str:
 
 
 @pytest.mark.parametrize(
-    ("earlier_claims", "attempt", "refusal", "replays"),
+    ("earlier_claims", "attempt", "refusal"),
     [
         pytest.param(
             (
@@ -462,7 +458,6 @@ def _claimed_by(holder: str, holds: str) -> str:
             ),
             partial(claim_intent, identity=_LANE, branch="dependabot/x", exclusive_branch=True),
             _claimed_by("Bob", "issue #42"),
-            False,
             id="cell-1-an-issue-claim-holds-the-branch",
         ),
         pytest.param(
@@ -477,7 +472,6 @@ def _claimed_by(holder: str, holds: str) -> str:
             ),
             partial(claim_intent, identity=_LANE, branch="dependabot/x", exclusive_branch=True),
             _claimed_by("Bob", "lane 'dependabot/x'"),
-            False,
             id="cell-2-a-lane-claim-holds-the-branch",
         ),
         pytest.param(
@@ -491,7 +485,6 @@ def _claimed_by(holder: str, holds: str) -> str:
             ),
             partial(claim_intent, identity=_LANE, branch="dependabot/x", exclusive_branch=True),
             _claimed_by("Ada", "issue #42"),
-            False,
             id="cell-3-the-claimant-itself-holds-the-branch",
         ),
         pytest.param(
@@ -513,7 +506,6 @@ def _claimed_by(holder: str, holds: str) -> str:
             ),
             partial(claim_intent, identity=_LANE, branch="dependabot/x", exclusive_branch=True),
             None,
-            False,
             id="cell-4-an-overlapping-scope-on-other-branches-never-refuses",
         ),
         pytest.param(
@@ -528,7 +520,6 @@ def _claimed_by(holder: str, holds: str) -> str:
             ),
             partial(claim_intent, identity=_LANE, branch="docs/x"),
             None,
-            False,
             id="cell-5-a-default-lane-claim-still-sits-beside-an-issue-claim",
         ),
         pytest.param(
@@ -548,60 +539,16 @@ def _claimed_by(holder: str, holds: str) -> str:
                 branch="dependabot/x",
             ),
             None,
-            False,
             id="cell-6-an-adopted-lane-does-not-block-a-later-issue-claim",
-        ),
-        pytest.param(
-            (
-                partial(
-                    claim_intent,
-                    identity=_LANE,
-                    claim_id="a1",
-                    branch="dependabot/x",
-                    exclusive_branch=True,
-                ),
-                partial(
-                    claim_intent,
-                    identity=_ISSUE_42,
-                    agent="Bob",
-                    claim_id="b1",
-                    branch="dependabot/x",
-                ),
-            ),
-            partial(
-                claim_intent,
-                identity=_LANE,
-                claim_id="a1",
-                branch="dependabot/x",
-                exclusive_branch=True,
-            ),
-            None,
-            True,
-            id="cell-7-the-exact-replay-returns-the-live-claim-past-a-later-holder",
-        ),
-        pytest.param(
-            (partial(claim_intent, identity=_LANE, claim_id="a1", branch="dependabot/x"),),
-            partial(
-                claim_intent,
-                identity=_LANE,
-                claim_id="a1",
-                branch="dependabot/x",
-                scope=("docs",),
-                exclusive_branch=True,
-            ),
-            _CLAIM_14_SENTENCE,
-            False,
-            id="cell-8-a-consumed-claim-id-keeps-claim-14s-sentence",
         ),
     ],
 )
-def test_an_exclusive_claim_refuses_any_holder_of_its_branch_and_replays_unchanged(
+def test_an_exclusive_claim_refuses_any_holder_of_its_branch(
     earlier_claims: tuple[partial[protocol.ClaimIntent], ...],
     attempt: partial[protocol.ClaimIntent],
     refusal: str | None,
-    replays: bool,
 ) -> None:
-    """Spec: CLAIM-71, CLAIM-72, CLAIM-10, CLAIM-14."""
+    """Spec: CLAIM-71, CLAIM-10."""
     state = STATE_WITH_TIP
     for earlier in earlier_claims:
         state = protocol.apply(state, earlier())
@@ -615,7 +562,6 @@ def test_an_exclusive_claim_refuses_any_holder_of_its_branch_and_replays_unchang
 
     claimed = protocol.apply(state, intent)
 
-    assert (claimed == state) is replays
     assert protocol.claim_key(intent.identity, intent.branch) in claimed.claims
 
 

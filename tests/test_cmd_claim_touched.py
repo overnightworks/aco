@@ -1,9 +1,7 @@
-"""`aco start` (and `aco claim --json`) beside the claims other agents hold whose branches changed
-paths outside their scope: the overlap a touched path makes, and the warnings an
-unread branch or trunk leaves, on real temporary git worktrees and the real
-state ref. The forge is the only fake."""
+"""`aco start` beside the claims other agents hold whose branches changed paths outside their
+scope: the overlap a touched path makes, and the warnings an unread branch or trunk leaves, on
+real temporary git worktrees and the real state ref. The forge is the only fake."""
 
-import json
 from pathlib import Path
 
 import pytest
@@ -11,12 +9,13 @@ from claim_worktrees import (
     StandIn,
     Standing,
     Standpoint,
-    claim,
     claimed_here,
     make_stand_in,
+    release,
     serve_item,
     standing_claims,
     start,
+    started_worktree,
 )
 from cli_fixtures import real_git, run_cli, stub_one_git_call
 
@@ -113,16 +112,17 @@ def test_a_touched_path_the_landing_covers_adds_no_overlap(
     assert cost_line(capsys).endswith("; overlaps no other open claims")
 
 
-def test_the_claimants_own_branch_touched_paths_meet_a_peer_scope_in_claim_and_status(
+def test_the_claimants_own_branch_touched_paths_meet_a_peer_scope_in_start_and_status(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-78"""
-    standpoint = stand_in(standing=bob())
-    (standpoint.directory / "src" / "widget.py").write_text("changed on the lane\n")
-    real_git(standpoint.directory, "commit", "-q", "-am", "lane work")
+    stand_in(at_main=True, standing=bob())
     serve_item(monkeypatch, ("src/work.py",))
+    lane = released_lane(monkeypatch, capsys)
+    (lane / "src" / "widget.py").write_text("changed on the lane\n")
+    real_git(lane, "commit", "-q", "-am", "lane work")
 
-    status = claim(scope=("src/work.py",))
+    status = start(monkeypatch, scope=("src/work.py",))
 
     assert status == 0
     assert cost_line(capsys).endswith("; overlaps issue #55 on src/widget.py")
@@ -146,25 +146,14 @@ def test_a_claim_whose_branch_resolves_nowhere_overlaps_on_its_scope_alone_silen
     assert lines[1].endswith("; overlaps no other open claims")
 
 
-def test_claim_json_lists_a_touched_peer_with_its_stored_scope(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: CLM-19, CLAIM-78"""
-    stand_in(standing=bob("src/work.py"))
-    serve_item(monkeypatch, ("src/work.py",))
-
-    status = claim("--json", scope=("src/work.py",))
-
-    assert status == 0
-    assert json.loads(capsys.readouterr().out)["touches"] == [
-        {
-            "issue": 55,
-            "lane": None,
-            "claim_id": "held-0",
-            "agent": "Bob",
-            "scope": ["src/widget.py"],
-        }
-    ]
+def released_lane(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> Path:
+    """A lane `start` built and whose claim was released, its worktree left standing for
+    the next `start` to claim in place."""
+    assert start(monkeypatch, scope=("src/work.py",)) == 0
+    lane = started_worktree(capsys.readouterr().out)
+    assert release() == 0
+    capsys.readouterr()
+    return lane
 
 
 def unreadable_branch(
@@ -203,32 +192,17 @@ def test_an_unreadable_branch_warns_before_claimed_and_the_claim_stands(
     assert claimed_here(standpoint).scope == ("src/widget.py",)
 
 
-def test_an_unreadable_branch_warns_on_stderr_under_json_and_stdout_stays_one_object(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: CLAIM-81, CLM-16"""
-    standpoint = stand_in(standing=bob("src/work.py"))
-    serve_item(monkeypatch, ("src/widget.py",))
-    _answered, warning = unreadable_branch(monkeypatch, standpoint)
-
-    status = claim("--json", scope=("src/widget.py",))
-
-    captured = capsys.readouterr()
-    assert (status, captured.err) == (0, warning + "\n")
-    assert json.loads(captured.out)["ok"] is True
-    assert captured.out.count("\n") == 1
-
-
 def test_a_refused_claim_reads_no_branch_and_warns_of_none(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLAIM-81"""
-    standpoint = stand_in(standing=bob("src/work.py"))
-    (standpoint.directory / "src" / "widget.py").write_text("edited before the claim\n")
-    serve_item(monkeypatch, ("src/widget.py",))
+    standpoint = stand_in(at_main=True, standing=bob("src/work.py"))
+    serve_item(monkeypatch, ("src/work.py",))
+    lane = released_lane(monkeypatch, capsys)
+    (lane / "src" / "widget.py").write_text("edited before the claim\n")
     answered, _warning = unreadable_branch(monkeypatch, standpoint)
 
-    status = claim(scope=("src/widget.py",))
+    status = start(monkeypatch, scope=("src/work.py",))
 
     captured = capsys.readouterr()
     assert status == 2

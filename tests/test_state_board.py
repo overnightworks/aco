@@ -54,7 +54,6 @@ from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, 
 from option_cards import decide, open_option_entry, returned_option_entry
 from run_contexts import searchless
 from store_fixtures import (
-    LANE_BRANCH,
     UnusedItemWriter,
     claim_intent,
     enter_claim_lane,
@@ -394,10 +393,10 @@ def _malformed_item_refusal_case(
     )
 
 
-def _whole_state_item(reason: str, *, wide: bool = False) -> bytes:
+def _whole_state_item(reason: str) -> bytes:
     data = {
         **_Projection("Build it.", "Ship it.", "It ships.").block_data(),
-        "scope": ["a.py", "b.py", "c.py", "d.py"] if wide else ["a.py"],
+        "scope": ["a.py"],
         "whole": reason,
         "record": item_record(title="Whole boundary", state="open", kind="task"),
     }
@@ -421,10 +420,6 @@ def _plant_whole_state_item(worktree: Path, remote: str, content: bytes) -> None
 def _assert_whole_state_result(cell: int, status: int | str | None, out: str, err: str) -> None:
     sentence = WHOLE_DEFECT.partition(": ")[2]
     defect = f"body malformed: {WHOLE_DEFECT}"
-    if cell == 24:
-        assert status == 0
-        assert out.startswith(f"CLAIMED issue {MALFORMED_ID}: whole-proof\n")
-        return
     assert status == 2
     if cell == 29:
         assert defect in err
@@ -1898,12 +1893,9 @@ class TestCliStateRefForge:
     @pytest.mark.parametrize(
         ("cell", "operation"),
         [
-            (20, "derived"),
             (21, "narrow"),
             (22, "wide"),
             (23, "wide-flag"),
-            (24, "replay-narrow"),
-            (25, "replay-wide"),
             (26, "start"),
             (27, "resume-standing"),
             (27, "resume-rebuild"),
@@ -1911,7 +1903,7 @@ class TestCliStateRefForge:
             (28, "edit-body"),
             (29, "new-body"),
             (29, "pipe-edit"),
-            (35, "claim-flag"),
+            (35, "start-long-flag"),
             (36, "start-flag"),
             (37, "rescope-flag"),
             (37, "new-flag"),
@@ -1919,12 +1911,9 @@ class TestCliStateRefForge:
             (39, "resume-flag"),
         ],
         ids=[
-            "cell20",
             "cell21",
             "cell22",
             "cell23",
-            "cell24",
-            "cell25",
             "cell26",
             "cell27a",
             "cell27b",
@@ -1951,8 +1940,8 @@ class TestCliStateRefForge:
         operation: str,
     ) -> None:
         """Spec: CLM-37, CLAIM-73, PIN-15, NEXT-36, ITEM-38, ITEM-52. T6: matrix refusals."""
-        valid = _whole_state_item("ok", wide=operation == "replay-wide")
-        invalid = _whole_state_item("x" * 513, wide=operation == "replay-wide")
+        valid = _whole_state_item("ok")
+        invalid = _whole_state_item("x" * 513)
         self._live_state_ref_checkout(
             monkeypatch, tmp_path, bare_remote, worktree, {f"{MALFORMED_ID}.md": valid}
         )
@@ -1960,24 +1949,9 @@ class TestCliStateRefForge:
         monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Codex Sol")
         remote = f"file://{bare_remote}"
         start = ["start", MALFORMED_ID, "--slug", "whole"]
-        claim = [
-            "claim",
-            MALFORMED_ID,
-            "--agent",
-            "Codex Sol",
-            "--branch",
-            "codex/whole",
-            "--base",
-            head_sha(worktree),
-            "--claim-id",
-            "whole-proof",
-        ]
-        live = operation.startswith(("replay-", "resume-", "rescope-"))
+        live = operation.startswith(("resume-", "rescope-"))
         if live:
-            assert (
-                issue_claim.main(start if operation.startswith(("resume-", "rescope-")) else claim)
-                == 0
-            )
+            assert issue_claim.main(start) == 0
             capsys.readouterr()
         if operation.startswith("rescope-"):
             lane = (
@@ -1996,7 +1970,7 @@ class TestCliStateRefForge:
         stored_invalid = operation not in {
             "new-body",
             "pipe-edit",
-            "claim-flag",
+            "start-long-flag",
             "start-flag",
             "rescope-flag",
             "new-flag",
@@ -2009,12 +1983,9 @@ class TestCliStateRefForge:
         checkout_before = worktrees_and_branches(worktree)
         wide = [part for path in ("a.py", "b.py", "c.py", "d.py") for part in ("--scope", path)]
         commands = {
-            "derived": claim,
-            "narrow": [*claim, "--scope", "a.py"],
-            "wide": [*claim, *wide],
-            "wide-flag": [*claim, *wide, "--whole", "ok"],
-            "replay-narrow": claim,
-            "replay-wide": claim,
+            "narrow": [*start, "--scope", "a.py"],
+            "wide": [*start, *wide],
+            "wide-flag": [*start, *wide, "--whole", "ok"],
             "start": start,
             "resume-standing": start,
             "resume-rebuild": start,
@@ -2022,7 +1993,7 @@ class TestCliStateRefForge:
             "edit-body": ["item", "edit", MALFORMED_ID, "--whole", "ok"],
             "new-body": ["item", "new", "--title", "Fresh"],
             "pipe-edit": ["item", "edit", MALFORMED_ID, "--base", CURRENT_BASE],
-            "claim-flag": [*claim, "--whole", "x" * 513],
+            "start-long-flag": [*start, "--whole", "x" * 513],
             "start-flag": [*start, "--whole", "a\nb"],
             "rescope-flag": ["rescope", MALFORMED_ID, "--whole", " a"],
             "new-flag": ["item", "new", "--title", "Fresh", "--whole", "x" * 513],
@@ -2033,18 +2004,11 @@ class TestCliStateRefForge:
         arguments = with_current_base(commands[operation], capsys)
         result = run_cli(arguments, capsys, stdin=piped or None)
         _assert_whole_state_result(cell, result.status, result.stdout, result.stderr)
-        if cell in {20, 21, 22, 23, 25, 28, 29}:
+        if cell in {28, 29}:
             json_result = run_cli([*arguments, "--json"], capsys, stdin=piped or None)
             payload = json.loads(json_result.stdout)
             assert (json_result.status, json_result.stderr) == (2, result.stderr)
-            reason = (
-                "body_invalid"
-                if cell == 29
-                else "precondition_failed"
-                if cell == 28
-                else "unavailable"
-            )
-            assert payload["reason"] == reason
+            assert payload["reason"] == ("body_invalid" if cell == 29 else "precondition_failed")
         after = store.fetch_state(worktree=worktree, remote=remote)
         assert after.claims == before.claims
         assert after.items == before.items
@@ -2253,7 +2217,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`aco claim` against a state-ref item runs its
+        """`aco start` on a state-ref item runs the claim's
         slice rules from `StateRefBoard`'s own reads alone, and `aco check`
         reads the same item back -- neither ever resolves `gh`. `start`
         builds the lane's linked worktree and branch itself."""
@@ -5349,28 +5313,11 @@ class TestCliStateRefForge:
         assert f"#{child_number}" not in next_out
 
         set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
-        head = enter_claim_lane(monkeypatch, worktree)
-        claim_out = run_cli(
-            [
-                "claim",
-                child_id,
-                "--agent",
-                "Codex Sol",
-                "--role",
-                "builder",
-                "--base",
-                head,
-                "--branch",
-                LANE_BRANCH,
-                "--scope",
-                "README",
-                "--claim-id",
-                "state-ref-claim",
-            ],
-            capsys,
-        ).expect_success()
-        # `claim`'s own success line prints the state-ref id too.
-        assert claim_out.splitlines()[0] == f"CLAIMED issue {child_id}: state-ref-claim"
+        started = run_cli(["start", child_id, "--scope", "README"], capsys).expect_success()
+        # `start`'s own success line prints the state-ref id too.
+        claimed = re.search(rf"^CLAIMED issue {child_id}: (\S+)$", started, re.MULTILINE)
+        assert claimed is not None
+        self._enter_pinned_checkout(monkeypatch, started_worktree(started))
 
         assert f"CLAIMED issue {child_id}" in run_cli(["status", child_id], capsys).expect_success()
 
@@ -5391,7 +5338,7 @@ class TestCliStateRefForge:
         # `release`'s own `RELEASED ...` line prints the state-ref id too;
         # an abandoned release prints neither
         # `freed:` nor `next:`.
-        assert release_out.strip() == f"RELEASED issue {child_id}: state-ref-claim"
+        assert release_out.strip() == f"RELEASED issue {child_id}: {claimed[1]}"
 
         assert (
             run_cli(["status", child_id], capsys).expect_success().strip()

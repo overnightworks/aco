@@ -1,12 +1,8 @@
-"""`aco start` (`aco claim` for its replay and `--json`) beside a higher-ranked item or an open
-blocker, on real temporary git worktrees and the real state ref: the out-of-order refusal and its
-downgrade, the items that do not rank, and the replay that skips the check.
-The forge is the only fake."""
+"""`aco start` beside a higher-ranked item or an open blocker, on real temporary git worktrees and
+the real state ref: the out-of-order refusal and its downgrade, the items that do not rank, and
+the resume that skips the check. The forge is the only fake."""
 
-import json
-from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 from board_fixtures import (
@@ -18,7 +14,7 @@ from board_fixtures import (
     complete_contract,
     container_with_children,
 )
-from claim_worktrees import StandIn, Standpoint, claim, make_stand_in, standing_claims, start
+from claim_worktrees import StandIn, Standpoint, make_stand_in, standing_claims, start
 from github_fixtures import FakeForge, serve_forge
 from option_cards import returned_option_entry
 
@@ -53,7 +49,7 @@ def lane_branch(issue: int) -> str:
 
 
 def claimable(number: int, title: str) -> forge_records.Issue:
-    """An item whose body scope is the one `claim` passes."""
+    """An item whose body scope is the one `start` passes."""
     return board_issue(
         number, title, complete_contract(f"Claim #{number}.", scope=list(CLAIMED_SCOPE))
     )
@@ -205,35 +201,6 @@ def test_claim_refuses_for_a_higher_priority_item_even_at_a_lower_score(
     assert claimed_issues(standpoint) == []
 
 
-def test_claim_json_refusal_reports_out_of_order_without_mutating(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: CLM-08."""
-    standpoint = stand_in(branch=lane_branch(10))
-    serve_board(monkeypatch, issues_behind_a_top_item(), dependencies=dependency_of_the_dependent())
-
-    status = claim("--json", scope=CLAIMED_SCOPE, issue=10)
-
-    assert status == 2
-    payload = json.loads(capsys.readouterr().out)
-    assert (payload["ok"], payload["reason"], payload["issue"]) == (
-        False,
-        "precondition_failed",
-        10,
-    )
-    [check] = payload["checks"]
-    assert (check["level"], check["check"], check["issue"], check["slice"]) == (
-        "error",
-        "out-of-order",
-        11,
-        None,
-    )
-    assert "#11" in check["text"]
-    assert "Top work" in check["text"]
-    assert "--out-of-order REASON" in check["text"]
-    assert claimed_issues(standpoint) == []
-
-
 @pytest.mark.parametrize(
     ("flags", "status", "stream"),
     [
@@ -263,19 +230,6 @@ def test_claim_shows_the_higher_priority_title_with_its_display_controls_escaped
     assert exit_status == status
     assert "Top\\x1b[2Jwork" in printed
     assert "\x1b" not in printed
-
-
-def test_claim_json_keeps_the_higher_priority_title_as_stored(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """CLM-34: the check `text` under `--json` keeps the title's display controls as stored."""
-    stand_in(branch=lane_branch(10))
-    serve_board(monkeypatch, (claimable(10, "Lower work"), top_item("Top\x1b[2Jwork")))
-
-    claim("--json", scope=CLAIMED_SCOPE, issue=10)
-
-    [check] = json.loads(capsys.readouterr().out)["checks"]
-    assert "Top\x1b[2Jwork" in check["text"]
 
 
 def test_claim_allows_an_open_dependency_with_out_of_order(
@@ -486,21 +440,6 @@ def test_claim_hints_that_out_of_order_was_not_needed_for_the_top_ranked_item(
     assert needless_hint(10) in capsys.readouterr().out.splitlines()
 
 
-def test_claim_json_hints_on_stderr_and_keeps_stdout_one_document(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: CLM-42."""
-    stand_in(branch=lane_branch(10))
-    serve_board(monkeypatch, (claimable(10, "Top work"),))
-
-    status = claim("--json", "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10)
-
-    captured = capsys.readouterr()
-    assert status == 0
-    assert needless_hint(10) in captured.err.splitlines()
-    assert json.loads(captured.out)["checks"] == []
-
-
 @pytest.mark.parametrize(
     ("issues", "dependencies", "claimed"),
     [
@@ -616,51 +555,32 @@ def test_claim_does_not_warn_about_a_higher_scored_item_no_agent_can_pull(
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
 
 
-def claim_while_free_then_rank_a_top_item_above(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn
-) -> Standpoint:
-    """Ada claims #10 when it is the only item, then #11 and its dependent
-    appear on the board."""
-    standpoint = stand_in(branch=lane_branch(10))
-    served = serve_board(monkeypatch, (claimable(10, "Lower work"),))
-    assert claim("--claim-id", "live-claim", scope=CLAIMED_SCOPE, issue=10, agent="Ada") == 0
-    served.board_issues = issues_behind_a_top_item()
-    served.board_dependencies = dependency_of_the_dependent()
-    return standpoint
-
-
-def test_cli_claim_replay_skips_out_of_order_for_the_matching_lower_priority_item(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    "flags",
+    [
+        pytest.param((), id="without-out-of-order"),
+        pytest.param(("--out-of-order", OUT_OF_ORDER_REASON), id="with-out-of-order"),
+    ],
+)
+def test_a_container_is_refused_whether_or_not_it_is_out_of_order(
+    monkeypatch: pytest.MonkeyPatch,
+    stand_in: StandIn,
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
 ) -> None:
-    """Spec: CLM-15, CLAIM-13."""
-    standpoint = claim_while_free_then_rank_a_top_item_above(monkeypatch, stand_in)
-    capsys.readouterr()
-
-    status = claim("--claim-id", "live-claim", scope=CLAIMED_SCOPE, issue=10, agent="Ada")
-
-    assert status == 0
-    assert "out-of-order" not in capsys.readouterr().out
-    [held] = standing_claims(standpoint)
-    assert (held.identity, held.agent, held.claim_id) == (
-        protocol.IssueIdentity(10),
-        "Ada",
-        "live-claim",
+    """Spec: CLM-11."""
+    standpoint = stand_in(at_main=True)
+    container, children = container_with_children(
+        5, closed=0, open_children=(6,), body=complete_contract("Cut the child.")
     )
+    serve_board(monkeypatch, (container, claimable(6, "Only child"))).children[5] = children
 
+    status = start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=5)
 
-def test_cli_claim_replay_does_not_bypass_out_of_order_for_another_agent(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: CLM-15, CLAIM-13."""
-    standpoint = claim_while_free_then_rank_a_top_item_above(monkeypatch, stand_in)
-    capsys.readouterr()
-
-    status = claim("--claim-id", "live-claim", scope=CLAIMED_SCOPE, issue=10, agent="Grok 4.6")
-
-    assert status == 2
-    assert HIGHER_PRIORITY in capsys.readouterr().err
-    [held] = standing_claims(standpoint)
-    assert (held.identity, held.agent) == (protocol.IssueIdentity(10), "Ada")
+    captured = capsys.readouterr()
+    assert (status, captured.out) == (2, "")
+    assert "ERROR: #5 is a container; claim a child" in captured.err
+    assert claimed_issues(standpoint) == []
 
 
 @pytest.mark.parametrize(
@@ -671,60 +591,63 @@ def test_cli_claim_replay_does_not_bypass_out_of_order_for_another_agent(
     ],
 )
 @pytest.mark.parametrize(
-    ("standing", "run_entry_point"),
+    ("issues", "dependencies"),
     [
+        pytest.param(issues_behind_a_top_item(), dependency_of_the_dependent(), id="now-outranked"),
         pytest.param(
-            {"at_main": True},
-            lambda monkeypatch, flags: start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=5),
-            id="start",
-        ),
-        pytest.param(
-            {"branch": lane_branch(5)},
-            lambda _monkeypatch, flags: claim(*flags, scope=CLAIMED_SCOPE, issue=5),
-            id="claim",
+            (
+                board_issue(
+                    10,
+                    "Lower work",
+                    complete_contract("Claim #10.", scope=list(CLAIMED_SCOPE)),
+                    blocked_by_count=1,
+                ),
+                board_issue(9, "Blocker 9", complete_contract("Claim #9.")),
+            ),
+            {10: (block_dependency(9),)},
+            id="now-blocked",
         ),
     ],
 )
-def test_a_container_is_refused_whether_or_not_it_is_out_of_order(
+def test_a_resumed_claim_on_an_item_now_outranked_or_blocked_reprints_and_hints_nothing(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
-    standing: dict[str, Any],
-    run_entry_point: Callable[[pytest.MonkeyPatch, tuple[str, ...]], int],
+    issues: tuple[forge_records.Issue, ...],
+    dependencies: dict[int, tuple[forge_records.IssueDependency, ...]],
     flags: tuple[str, ...],
 ) -> None:
-    """Spec: CLM-11."""
-    standpoint = stand_in(**standing)
-    container, children = container_with_children(
-        5, closed=0, open_children=(6,), body=complete_contract("Cut the child.")
-    )
-    serve_board(monkeypatch, (container, claimable(6, "Only child"))).children[5] = children
+    """Spec: CLM-42, START-06."""
+    standpoint = stand_in(at_main=True)
+    served = serve_board(monkeypatch, (claimable(10, "Lower work"),))
+    assert start(monkeypatch, scope=CLAIMED_SCOPE, issue=10) == 0
+    first = capsys.readouterr().out
+    served.board_issues = issues
+    served.board_dependencies = dependencies
 
-    status = run_entry_point(monkeypatch, flags)
+    status = start(monkeypatch, *flags, scope=CLAIMED_SCOPE, issue=10)
 
     captured = capsys.readouterr()
-    assert (status, captured.out) == (2, "")
-    assert "ERROR: #5 is a container; claim a child" in captured.err
-    assert claimed_issues(standpoint) == []
+    assert (status, captured.out, captured.err) == (0, first, "")
+    assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
 
 
-def test_cli_claim_replay_given_out_of_order_prints_no_hint(
+def test_a_downgraded_check_prints_after_the_branch_line_and_ahead_of_claimed(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: CLM-42, CLM-15."""
-    claim_while_free_then_rank_a_top_item_above(monkeypatch, stand_in)
-    capsys.readouterr()
+    """Spec: CLM-16, CLM-09."""
+    stand_in(at_main=True)
+    serve_board(monkeypatch, issues_behind_a_top_item(), dependencies=dependency_of_the_dependent())
 
-    status = claim(
-        "--claim-id",
-        "live-claim",
-        "--out-of-order",
-        OUT_OF_ORDER_REASON,
-        scope=CLAIMED_SCOPE,
-        issue=10,
-        agent="Ada",
+    status = start(
+        monkeypatch, "--out-of-order", OUT_OF_ORDER_REASON, scope=CLAIMED_SCOPE, issue=10
     )
 
-    captured = capsys.readouterr()
+    lines = capsys.readouterr().out.splitlines()
     assert status == 0
-    assert "hint:" not in captured.out + captured.err
+    assert [line.split(" ")[0] for line in lines[:4]] == [
+        "worktree:",
+        "branch:",
+        "WARNING:",
+        "CLAIMED",
+    ]

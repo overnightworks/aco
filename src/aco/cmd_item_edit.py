@@ -66,7 +66,7 @@ BLOCK_FIELDS = (
         "whole",
         "whole reason",
         "one sentence justifying this item's own wide scope, stored in its body; "
-        "claim/start read it as --whole's own fallback when the call itself names none",
+        "start reads it as --whole's own fallback when the call itself names none",
         metavar="REASON",
         checked=body.bounded_whole_reason,
     ),

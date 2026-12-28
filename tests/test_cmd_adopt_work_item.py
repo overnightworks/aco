@@ -22,7 +22,7 @@ from board_fixtures import REPOSITORY, board_issue, complete_contract
 from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, run_cli, track_board_config
 from store_fixtures import fail_every_state_ref_push
 
-from aco import cmd_claim, github, protocol
+from aco import cmd_claim, forge, github, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -314,3 +314,46 @@ def test_land_lands_the_pull_request_releases_the_item_claim_and_removes_the_wor
 
     assert (landed.status, landed.stderr) == (0, "")
     assert (world.pull_request_directory.exists(), claims_on_the_branch(world)) == (False, ())
+
+
+@pytest.mark.parametrize(
+    ("state", "flags", "refusal"),
+    [
+        pytest.param(
+            forge.ItemState.CLOSED,
+            ("--scope", "uv.lock"),
+            f"issue #{WORK_ITEM} is closed",
+            id="closed-after-the-pull-request-check",
+        ),
+        pytest.param(
+            forge.ItemState.MISSING,
+            ("--scope", "uv.lock"),
+            f"issue #{WORK_ITEM} does not exist here",
+            id="missing-after-the-pull-request-check",
+        ),
+        pytest.param(
+            forge.ItemState.MISSING,
+            (),
+            f"#{WORK_ITEM} does not exist",
+            id="missing-while-its-scope-is-derived",
+        ),
+    ],
+)
+def test_start_refuses_an_item_that_left_the_open_board_before_it_builds_anything(
+    work_item_world: AdoptionWorld,
+    capsys: pytest.CaptureFixture[str],
+    state: forge.ItemState,
+    flags: tuple[str, ...],
+    refusal: str,
+) -> None:
+    """Spec: CLM-12, CLM-24 -- the slice rules and the scope derivation name a target that is
+    closed or missing."""
+    world = work_item_world
+    world.forge.board_issues = ()
+    world.forge.issue_references[WORK_ITEM] = forge.ItemReference(state, None, None)
+    before = world.effects()
+
+    result = start_work_item(capsys, *flags)
+
+    assert (result.status, result.stdout, result.stderr) == (2, "", f"ERROR: {refusal}\n")
+    assert world.effects() == before

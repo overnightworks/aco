@@ -60,7 +60,7 @@ CLAIM-11/CLAIM-12).
 
 Decided by the head.
 
-The cost-and-overlap line `aco claim` prints at claim time is that
+The cost-and-overlap line `aco start` prints at claim time is that
 command's own fact; `aco status` renders overlap separately as one line per
 claim block, positioned after any `whole:` line, naming only
 the peer and its claim id, never the meeting paths.
@@ -124,7 +124,7 @@ Decided by the head.
 - `aco status` never guesses the trunk after a failed read of `<remote>/HEAD`: it reports `unavailable` with git's own text, exit `2` (STAT-18); STAT-21 stays for a defective trunk copy, STAT-33 refuses a copy that holds no file.
 - `aco status` never writes: it is a pure read of the fetched state, never a compare-and-swap transition -- only `aco bootstrap`'s ordinary path creates `refs/aco/state` (`docs/specs/ref-store-cas.spec.md`'s own Never line; `aco reset --confirm` reaches the same creation, CAS-44/CAS-46), and no other command here writes it either.
 - `aco status --json`'s `"issue"` field is never the state-ref item id, even under that pin (STAT-15).
-- `aco status`'s own overlap note never names the meeting paths: that detail stays `aco claim`'s own cost line, never duplicated here (STAT-06).
+- `aco status`'s own overlap note never names the meeting paths: that detail stays `aco start`'s own cost line, never duplicated here (STAT-06).
 
 ## Examples
 
