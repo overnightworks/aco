@@ -10,7 +10,7 @@ import pytest
 from cli_fixtures import CliRun, run_cli
 from forge_over import forge_over
 from github_fixtures import LandedWorld, landed_world, landing_readiness, serve_forge
-from lane_record_fixtures import approving_record_file
+from lane_run_entries import seed_approving_runs
 from queue_forge import LANDS, QueueForge, QueueRead
 
 from aco import cmd_land_queue, forge, github, protocol, store
@@ -436,19 +436,19 @@ class TestLandThroughTheMergeQueue:
         indirect=True,
     )
     def test_land_queues_waits_and_releases_or_refuses(
-        self, world: QueueWorld, capsys: pytest.CaptureFixture[str], tmp_path: Path
+        self, world: QueueWorld, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """LANDCMD-59, LANDCMD-60, LANDCMD-61, LANDCMD-62, LANDCMD-63, LANDCMD-64, LANDCMD-65,
         LANDCMD-75, LANDCMD-66, LANDCMD-67, LANDCMD-68, LANDCMD-69, LANDCMD-76 and LANDCMD-70:
         the queued landing's message, one enqueue, wait, removal, re-run and read failures.
         """
+        landing = world.landed.landing
+        if world.case.pin is Pin.OTHER_HEAD:
+            claims = store.peek_state(worktree=landing.clone, remote=str(landing.remote)).claims
+            seed_approving_runs(landing.clone, landing.remote, claims.values(), OTHER_HEAD)
         capsys.readouterr()
-        record = approving_record_file(tmp_path, OTHER_HEAD.ljust(40, "0"))
-        pin = {
-            Pin.QUEUED_HEAD: ["--head", world.landed.landing.head],
-            Pin.OTHER_HEAD: ["--head", OTHER_HEAD, "--record", str(record)],
-        }[world.case.pin]
-        result = run_cli(["land", str(NUMBER), *pin], capsys)
+        head = {Pin.QUEUED_HEAD: landing.head, Pin.OTHER_HEAD: OTHER_HEAD}[world.case.pin]
+        result = run_cli(["land", str(NUMBER), "--head", head], capsys)
 
         observed, expected = observations(world, result)
 

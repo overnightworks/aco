@@ -10,6 +10,7 @@ from claim_worktrees import (
     OUTSIDE_LANE_BRANCH,
     StandIn,
     Standing,
+    assert_json_refusal_object,
     issueless_lane_refusal,
     lane_held_by_ada,
     make_stand_in,
@@ -140,6 +141,25 @@ def test_a_lane_release_on_a_docs_branch_reads_the_state_ref_once(
         "",
     )
     assert sum(reads.observations.values()) == 1
+
+
+def test_a_lane_release_of_a_detached_head_refuses_in_json_when_the_board_cannot_be_read(
+    stand_in: StandIn, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: REL-24, REL-06 -- a refusal that names no item needs no configuration."""
+    standpoint = stand_in(
+        standing=lane_held_by_ada(DOCS_BRANCH, HELD_SCOPE), board_config="storage = [\n"
+    )
+    real_git(standpoint.directory, "checkout", "-q", "--detach")
+
+    result = run_cli(["release", "--abandoned", "stopped", "--json"], capsys)
+
+    assert result.status == 2
+    assert_json_refusal_object(result.stderr, result.stdout, reason="precondition_failed")
+    assert result.stderr == (
+        "ERROR: lane release requires a non-empty current branch; "
+        "check out the docs/ or fix/ lane branch, or pass an issue number\n"
+    )
 
 
 def test_a_merged_lane_release_is_no_rerun_under_state_ref_storage(

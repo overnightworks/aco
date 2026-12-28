@@ -1,5 +1,6 @@
 """The lane record of a release run against an in-memory store."""
 
+import dataclasses
 import json
 from collections.abc import Mapping, Sequence
 from datetime import datetime
@@ -9,7 +10,7 @@ from typing import cast
 
 import pytest
 
-from aco import board_config, forge, lane_record_file, protocol, release_record, store
+from aco import board_config, forge, protocol, release_record, store
 from aco.lane_record import FindingStage, StageCounts
 from aco.routing_stage import RoutingStage
 from aco.session import RunContext
@@ -24,17 +25,21 @@ ROUTING = (
 
 def stub_lane_record(monkeypatch: pytest.MonkeyPatch) -> None:
     """An in-memory store holds no state-ref commit, and a faked git answers no commit read,
-    so its releases carry no lane record; `test_lane_record.py` drives the real one."""
+    so its releases carry no lane record, only the runs file their claim stores;
+    `test_lane_record.py` drives the real one."""
 
     def plain_write(
-        _context: object,
+        context: RunContext,
         claim: protocol.ActiveClaim,
         _outcome: protocol.ReleaseOutcome,
         _evidence: release_record.ReleaseEvidence,
         intent: protocol.ReleaseIntent | protocol.LandingIntent,
     ) -> release_record.ReleaseWrite:
         subject = store.transition_subject("release", claim.identity, claim.branch)
-        return release_record.ReleaseWrite(subject, intent)
+        stored = context.observation.runs.get(claim.claim_id)
+        return release_record.ReleaseWrite(
+            subject, dataclasses.replace(intent, expected_runs=stored)
+        )
 
     monkeypatch.setattr(release_record, "release_write", plain_write)
 
@@ -49,7 +54,6 @@ def release_written_of(
     outcome: protocol.ReleaseOutcome,
     verified_merge: str | None = None,
     item: forge.ItemReference | None = None,
-    record_file: lane_record_file.LaneRecordFile | None = None,
     stored_runs: Mapping[str, protocol.ObjectId] | None = None,
 ) -> release_record.ReleaseWrite:
     """What `release_write` writes for the release of `claim`, whose observation holds the
@@ -62,7 +66,7 @@ def release_written_of(
         observation=SimpleNamespace(tip=tip, runs=stored_runs or {}),
         now=lambda: now,
     )
-    evidence = release_record.ReleaseEvidence(verified_merge, item, record_file)
+    evidence = release_record.ReleaseEvidence(verified_merge, item)
     intent = protocol.ReleaseIntent(
         claim_id=claim.claim_id,
         agent=claim.agent,
@@ -186,7 +190,7 @@ NO_VERDICT = "the lane record states no review or gate verdict, so it judged no 
 _APPROVED = stated_verdict("approve")
 _TEST_PASSED = stated_verdict("approve", stage="test")
 
-# The verdict lists a landing takes, a record file's and stored runs' alike.
+# The verdict lists a landing takes.
 VERDICTS_THAT_LAND = {
     "an-approval": [_APPROVED],
     "a-passed-test-after-the-approval": [_APPROVED, _TEST_PASSED],
@@ -238,17 +242,12 @@ VERDICTS_THAT_REFUSE = {
 }
 
 
-def approving_record_file(directory: Path, head: str) -> Path:
-    """A valid lane record file in `directory` whose last verdict approves `head`."""
-    approval = [stated_verdict("approve", head)]
-    return write_lane_record_file(directory, lane_record_object(verdicts=approval))
-
-
-def land_arguments_with_record(directory: Path, head: str, pull_request: int) -> list[str]:
-    """The arguments after `aco land` for `pull_request` at `head`, with a lane record file in
-    `directory` approving it, for a lane whose claim stores no run."""
-    record = approving_record_file(directory, head)
-    return [str(pull_request), "--head", head, "--record", str(record)]
+def no_stored_run(label: str, reviewed: str) -> str:
+    """What `aco land` refuses the claim `label` names with when it stores no run."""
+    return (
+        f"{label} has no stored run, so no review is known to have judged {reviewed}; "
+        "store one with aco lane-record begin and add"
+    )
 
 
 def stage_counts(

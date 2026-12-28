@@ -91,7 +91,8 @@ from github_fixtures import (
     landing_readiness,
 )
 from github_pages import listing_answer, relation_connection, relation_node, relations_answer
-from landing_world_parts import land_command_with_record, landing_listing
+from landing_world_parts import landing_listing
+from lane_run_entries import approving_runs_file
 from option_cards import card, decide, open_option_entry, returned_option_entry
 from reader_only_forge import ReaderOnlyForge
 from run_contexts import run_context_over
@@ -7249,6 +7250,7 @@ class _FakeStore:
         ages: Mapping[str, datetime] | None = None,
         consumed_ids: frozenset[protocol.ClaimId] | None = None,
         items: Mapping[str, protocol.ObjectId] | None = None,
+        runs: Mapping[str, protocol.ObjectId] | None = None,
     ) -> None:
         live = dict(claims or {})
         derived_ids = frozenset(claim.claim_id for claim in live.values())
@@ -7257,6 +7259,7 @@ class _FakeStore:
             claims=live,
             consumed_ids=consumed_ids if consumed_ids is not None else derived_ids,
             items=dict(items or {}),
+            runs=dict(runs or {}),
         )
         self.transitions: list[protocol.ClaimTransitionIntent] = []
         self._ages = dict(ages or {})
@@ -7302,6 +7305,7 @@ def _patch_store_write(
     ages: Mapping[str, datetime] | None = None,
     consumed_ids: frozenset[protocol.ClaimId] | None = None,
     items: Mapping[str, protocol.ObjectId] | None = None,
+    runs: Mapping[str, protocol.ObjectId] | None = None,
 ) -> _FakeStore:
     fake = _FakeStore(
         {protocol.claim_key(claim.identity, claim.branch): claim for claim in claims},
@@ -7309,6 +7313,7 @@ def _patch_store_write(
         ages=ages,
         consumed_ids=consumed_ids,
         items=items,
+        runs=runs,
     )
     monkeypatch.setattr(store, "fetch_state", fake.fetch_state)
     monkeypatch.setattr(store, "peek_state", fake.peek_state)
@@ -8665,14 +8670,19 @@ def _release_merged_of_an_open_item(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     return argv
 
 
+def _land_argv() -> list[str]:
+    """`aco land` of the pull request `_land_scenario` serves, at its head."""
+    return ["--repo", REPOSITORY, "land", "12", "--head", MERGE_COMMIT_SHA]
+
+
 def _land(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
     _land_scenario(monkeypatch, tmp_path)
-    return land_command_with_record(tmp_path, MERGE_COMMIT_SHA)
+    return _land_argv()
 
 
 def _land_rerun(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
     _land_with_its_release_failing_once(monkeypatch, tmp_path)
-    return land_command_with_record(tmp_path, MERGE_COMMIT_SHA)
+    return _land_argv()
 
 
 def test_start_fetches_its_trunk_once_and_reads_the_recorded_head_after_the_fetch(
@@ -9065,7 +9075,9 @@ def _land_scenario(
     client.merge_remote = tmp_path / "remote.git"
     monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
     monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
-    _patch_store_write(monkeypatch, store_claim_from_request(standing))
+    claim = store_claim_from_request(standing)
+    stored_run = store.hash_blob(repo, approving_runs_file(MERGE_COMMIT_SHA))
+    _patch_store_write(monkeypatch, claim, runs={claim.claim_id: stored_run})
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
     return repo, client
@@ -9084,7 +9096,7 @@ def _land_with_its_release_failing_once(
         raise ClaimError("forge unreachable (simulated)")
 
     monkeypatch.setattr(client, "close_landed_item", failing_close)
-    status = issue_claim.main(land_command_with_record(tmp_path, MERGE_COMMIT_SHA))
+    status = issue_claim.main(_land_argv())
     monkeypatch.setattr(client, "close_landed_item", real_close)
     return repo, client, status
 
@@ -10970,7 +10982,7 @@ def _land_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> _CountedRu
     release's fresh context, after its own write (CAS-54)."""
     repo, _client = _land_scenario(monkeypatch, tmp_path)
     return _CountedRun(
-        land_command_with_record(tmp_path, MERGE_COMMIT_SHA),
+        _land_argv(),
         toplevel_reads={None: 2},
         config_reads={repo: 2},
         observations={repo: 1},

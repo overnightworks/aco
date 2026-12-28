@@ -384,16 +384,8 @@ def test_a_record_file_larger_than_the_limit_is_refused_unread(
     )
 
 
-@pytest.mark.parametrize(
-    "command",
-    [
-        pytest.param(["lane-record", "check"], id="check"),
-        pytest.param(["land", "12", "--head", "a" * 40, "--record"], id="land"),
-        pytest.param(["release", "--abandoned", "reason", "--record"], id="release"),
-    ],
-)
 def test_a_refusal_keeps_its_defect_and_the_file_name_however_long_the_file_path_is(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: list[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-31, LANREC-45."""
     deep = tmp_path.joinpath(*["d" * 25] * 8)
@@ -401,7 +393,7 @@ def test_a_refusal_keeps_its_defect_and_the_file_name_however_long_the_file_path
     path = deep / "lane-record.json"
     path.write_text(json.dumps(lane_record_object(version=2)), encoding="utf-8")
 
-    result = run_cli([*command, str(path)], capsys)
+    result = run_cli(["lane-record", "check", str(path)], capsys)
 
     assert result.status == 2
     assert result.stderr.startswith("ERROR: lane record …/")
