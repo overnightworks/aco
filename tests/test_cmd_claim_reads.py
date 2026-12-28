@@ -1,11 +1,11 @@
-"""What `aco claim` reads of the repository and of the state ref, counted on a
-real linked worktree and the real state ref. The forge is the only fake."""
+"""What the claim `aco start` makes reads of the repository and of the state ref, counted on a
+real checkout and the real state ref. The forge is the only fake."""
 
 from pathlib import Path
 
 import pytest
 from board_fixtures import complete_contract
-from claim_worktrees import StandIn, Standing, claim, make_stand_in, serve_body, serve_item
+from claim_worktrees import StandIn, Standing, make_stand_in, serve_body, serve_item, start
 from cli_fixtures import count_context_reads
 
 pytestmark = pytest.mark.integration
@@ -22,65 +22,47 @@ def stand_in(
     return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
-def test_a_claim_reads_its_toplevel_its_configuration_and_the_state_ref_once(
+def test_a_start_beside_a_touched_peer_reads_the_same_as_one_beside_none(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn
 ) -> None:
-    """Spec: CAS-53. However many of its steps ask, the claim resolves the
-    working directory's toplevel once, reads that checkout's board
-    configuration once, and observes the state ref once."""
-    standpoint = stand_in()
-    serve_item(monkeypatch, TRUNK_FILES)
-    reads = count_context_reads(monkeypatch)
-
-    status = claim(scope=TRUNK_FILES)
-
-    assert (status, *reads.drain()) == (
-        0,
-        {None: 1},
-        {standpoint.directory: 1},
-        {standpoint.directory: 1},
-    )
-
-
-def test_a_claim_beside_a_touched_peer_still_reads_each_once(
-    monkeypatch: pytest.MonkeyPatch, stand_in: StandIn
-) -> None:
-    """Spec: CAS-53, CLAIM-78. Reading a peer branch's touched paths asks git
-    only; it resolves no toplevel, configuration or state ref again."""
+    """Spec: CAS-53, CAS-55, CLAIM-78. Reading a peer branch's touched paths asks git
+    only; it resolves no toplevel or configuration again, and the state ref is read for the
+    holder and once more after the trunk fetch, as beside no peer."""
     peer = Standing(
         ("src/widget.py",), issue=55, branch="bob/issue-55", agent="Bob", commits=("README.md",)
     )
-    standpoint = stand_in(standing=(peer,))
+    standpoint = stand_in(at_main=True, standing=(peer,))
     serve_item(monkeypatch, TRUNK_FILES)
     reads = count_context_reads(monkeypatch)
 
-    status = claim(scope=TRUNK_FILES)
+    status = start(monkeypatch, scope=TRUNK_FILES)
 
-    assert (status, *reads.drain()) == (
+    toplevels, configurations, states = reads.drain()
+    assert (status, toplevels, configurations, states[standpoint.directory]) == (
         0,
-        {None: 1},
+        {None: 1, standpoint.directory: 1},
         {standpoint.directory: 1},
-        {standpoint.directory: 1},
+        2,
     )
 
 
-def test_a_claim_refused_for_a_comma_scope_matching_nothing_never_observes_the_state_ref(
+def test_a_start_refused_for_a_comma_scope_matching_nothing_adds_no_state_ref_read(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CAS-53, CLAIM-18. The comma guard lists the checkout's versioned
-    files, so it reads the toplevel and configuration once; it refuses before
-    the claim needs the state ref, which it therefore never observes."""
-    standpoint = stand_in()
+    files; it refuses after the one state-ref read the holder lookup made, and
+    reads the state ref no second time."""
+    standpoint = stand_in(at_main=True)
     serve_body(monkeypatch, complete_contract("Build it."))
     reads = count_context_reads(monkeypatch)
 
-    status = claim(scope=("a,b",))
+    status = start(monkeypatch, scope=("a,b",))
 
     refusal = capsys.readouterr().err
-    assert (status, refusal.startswith(COMMA_REFUSAL_OPENING), *reads.drain()) == (
-        2,
-        True,
-        {None: 1},
+    toplevels, configurations, states = reads.drain()
+    assert (status, refusal.startswith(COMMA_REFUSAL_OPENING)) == (2, True)
+    assert (toplevels, configurations, states) == (
+        {None: 1, standpoint.directory: 1},
         {standpoint.directory: 1},
-        {},
+        {standpoint.directory: 1},
     )
