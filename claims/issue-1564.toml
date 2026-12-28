@@ -1,0 +1,8 @@
+claim_id = "bebe6be9ca964cba81d2c85a1aa565f5"
+agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
+role = "builder"
+base = "3dcc6d3742c166281c29e7412cd319930afc40d4"
+branch = "claude/issue-1564-lane-record-only-from-runs"
+scope = ["docs/specs/land.spec.md", "docs/specs/lane-record.spec.md", "docs/specs/release.spec.md", "quality/baseline.toml", "src/aco/claim_release.py", "src/aco/cli.py", "src/aco/cmd_land.py", "src/aco/cmd_lane_record.py", "src/aco/cmd_release.py", "src/aco/lane_record.py", "src/aco/lane_record_file.py", "src/aco/lane_runs.py", "src/aco/release_record.py", "tests/support/adoption_world.py", "tests/support/landing_world_parts.py", "tests/support/lane_record_fixtures.py", "tests/test_cli.py", "tests/test_cmd_adopt.py", "tests/test_cmd_adopt_landing.py", "tests/test_cmd_adopt_work_item.py", "tests/test_cmd_land_door.py", "tests/test_cmd_land_lane_record.py", "tests/test_cmd_land_queue.py", "tests/test_cmd_land_record.py", "tests/test_cmd_land_runs.py", "tests/test_cmd_release_lane_mode.py", "tests/test_cmd_release_record.py", "tests/test_cmd_release_runs.py", "tests/test_lane_record.py", "tests/test_lane_record_check.py", "tests/test_lane_record_risk_class.py", "tests/test_release_record.py"]
+opened_commit = "07682aaf3525d75c60f1197f8b5cface52d091b9"
+whole_reason = "One option leaves two commands: its parser, its refusals, its spec sentences and every test that hands a record over by file go together, or a half stays that nothing reaches."
