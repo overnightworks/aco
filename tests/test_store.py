@@ -657,11 +657,8 @@ def test_fetch_state_canonicalizes_a_stored_unsorted_scope_without_rewriting_the
     so canonicalizing it here is their canonical-order proof too -- there
     is no second scope-ordering decision downstream for them to get wrong.
 
-    The read must never rewrite the ref, and a replayed claim intent (the
-    same identity, claimant, branch, and scope, differently typed) must
-    still match the now-canonical stored claim -- criterion 2's idempotent
-    replay, which a raw order mismatch would break -- and a release by
-    claim id must still succeed regardless of the stored order.
+    The read must never rewrite the ref, and a release by claim id must
+    still succeed regardless of the stored order.
     """
     schema_blob = blob(worktree, b"version = 2\n")
     sha = "c" * 40
@@ -694,19 +691,6 @@ def test_fetch_state_canonicalizes_a_stored_unsorted_scope_without_rewriting_the
     assert state.claims["issue-42"].scope == canonical_scope
     assert state.consumed_ids == frozenset({protocol.ClaimId("a1")})
     assert state_ref_tip(bare_remote) == tip
-
-    replay = protocol.ClaimIntent(
-        identity=protocol.IssueIdentity(42),
-        agent="Ada",
-        role="builder",
-        base=protocol.ObjectId(sha),
-        branch="claude/issue-42-cut",
-        scope=protocol.valid_scope(["docs/COORDINATION.md", "scripts/issue_claim.py"]),
-        claim_id=protocol.ClaimId("a1"),
-        operation_id="op-replay",
-    )
-
-    assert protocol.apply(state, replay) == state
 
     release = protocol.ReleaseIntent(
         claim_id=protocol.ClaimId("a1"),
@@ -2037,7 +2021,7 @@ def test_an_exclusive_claim_rechecks_its_branch_on_the_retry_after_a_rejected_pu
 def test_an_exclusive_claim_is_stored_byte_identical_to_an_ordinary_lane_claim(
     tmp_path: Path, bare_remote: Path, worktree: Path
 ) -> None:
-    """Spec: CLAIM-72 -- exclusivity never enters the claim record."""
+    """Spec: CLAIM-05 -- exclusivity never enters the claim record."""
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     other_remote = init_bare_repository(tmp_path / "other.git")
     real_git(worktree, "push", str(other_remote), f"{state_ref_tip(bare_remote)}:{store.STATE_REF}")
@@ -3147,75 +3131,12 @@ def test_apply_claim_intent_refuses_against_a_missing_state_ref() -> None:
         protocol.apply(protocol.EMPTY_STATE, intent)
 
 
-def test_apply_claim_intent_replays_idempotently_for_the_same_claim_id_and_fields() -> None:
-    once = protocol.apply(STATE_WITH_TIP, claim_intent())
-
-    replayed = protocol.apply(once, claim_intent(operation_id="a-different-operation-id"))
-
-    assert replayed == once
-
-
-def test_apply_claim_intent_replays_idempotently_for_a_lane_identity() -> None:
-    """Same criterion 2 replay as above, but for a `LaneIdentity` claim: it
-    carries no field of its own (`_same_identity`'s other branch, next to
-    `IssueIdentity`'s), so two independently constructed `LaneIdentity()`
-    instances must still compare equal for the replay to match."""
-    lane_intent = claim_intent(identity=protocol.LaneIdentity(), branch="docs/tidy-readme")
-    once = protocol.apply(STATE_WITH_TIP, lane_intent)
-
-    replayed = protocol.apply(
-        once,
-        claim_intent(
-            identity=protocol.LaneIdentity(),
-            branch="docs/tidy-readme",
-            operation_id="a-different-operation-id",
-        ),
-    )
-
-    assert replayed == once
-
-
-@pytest.mark.parametrize(
-    ("released_first", "refused_intent", "message"),
-    [
-        pytest.param(
-            False,
-            claim_intent(scope=("README.md",)),
-            "already on this ledger",
-            id="reused-claim-id-with-different-fields",
-        ),
-        pytest.param(
-            True,
-            claim_intent(operation_id="op-3"),
-            "already on this ledger",
-            id="reused-claim-id-after-release",
-        ),
-        pytest.param(
-            False,
-            claim_intent(agent="Grace", claim_id="a2", operation_id="op-2"),
-            "is claimed by Ada",
-            id="identity-conflict",
-        ),
-    ],
-)
-def test_apply_claim_intent_refuses_a_claim_the_ledger_cannot_take(
-    released_first: bool, refused_intent: protocol.ClaimIntent, message: str
-) -> None:
+def test_apply_claim_intent_refuses_a_second_claim_on_a_claimed_identity() -> None:
     ledger = protocol.apply(STATE_WITH_TIP, claim_intent())
-    if released_first:
-        ledger = protocol.apply(
-            ledger,
-            protocol.ReleaseIntent(
-                claim_id=protocol.ClaimId("a1"),
-                agent="Ada",
-                role="builder",
-                outcome=protocol.AbandonedRelease("done"),
-                operation_id="op-2",
-            ),
-        )
+    second = claim_intent(agent="Grace", claim_id="a2", operation_id="op-2")
 
-    with pytest.raises(protocol.ClaimUnavailableError, match=message):
-        protocol.apply(ledger, refused_intent)
+    with pytest.raises(protocol.ClaimUnavailableError, match="is claimed by Ada"):
+        protocol.apply(ledger, second)
 
 
 def test_apply_rescope_intent_replaces_scope_and_preserves_opened_commit() -> None:

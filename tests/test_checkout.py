@@ -2,10 +2,10 @@
 `git_output` boundary and its `directory`, `resolve_path_checkout`
 (the path-based checkout resolver `rescope` uses), dirty-path
 reading, `versioned_paths`, trunk landings, and remote-location parsing.
-`validate_checkout` -- the precondition every `claim` call site in `cli.py`
-uses -- is exercised directly. Tests that drive these through
-`issue_claim.main([...])` stay in `tests/test_cli.py` as CLI-wiring behavior,
-except `claim`'s and `rescope`'s own proofs of the checkout they judge."""
+`validate_checkout` -- the precondition of every claim `start` makes -- is
+exercised directly. Tests that drive these through `issue_claim.main([...])`
+stay in `tests/test_cli.py` as CLI-wiring behavior, except `rescope`'s own
+proofs of the checkout it judges."""
 
 import dataclasses
 import os
@@ -410,9 +410,17 @@ def test_checkout_validation_accepts_a_clean_linked_worktree_on_the_claimed_bran
             "main",
             (),
             True,
-            f"claim base {BASE} does not match checkout HEAD {{head}}; "
-            "omit --base to use checkout HEAD",
+            f"claim base {BASE} does not match checkout HEAD {{head}}; run start again",
             id="base-repair",
+        ),
+        pytest.param(
+            True,
+            "detached",
+            "main",
+            (),
+            False,
+            "HEAD is detached; check out the lane branch first",
+            id="detached-head",
         ),
         pytest.param(
             True,
@@ -519,11 +527,13 @@ def test_checkout_validation_refuses_with_the_sentence_that_names_the_repair(
     stale_base: bool,
     sentence: str,
 ) -> None:
-    """Spec: CLM-01, CLM-02, CLM-03, CLM-04, CLM-05, CLM-29. Each refusal
+    """Spec: CLM-01, CLM-02, CLM-03, CLM-04, CLM-05, CLM-29, CLM-33. Each refusal
     names the repair an agent reading it needs, not just the rule it
     violates, whichever checkout layout it stands in."""
     directory, head = _real_checkout(tmp_path, linked=linked, branch=branch, dirty=dirty)
-    claimed_branch = _LANE_BRANCH if branch == "other" else branch
+    claimed_branch = _LANE_BRANCH if branch in {"other", "detached"} else branch
+    if branch == "detached":
+        real_git(directory, "checkout", "-q", "--detach")
     candidate = request(branch=claimed_branch)
     if not stale_base:
         candidate = dataclasses.replace(candidate, base=head)
@@ -534,46 +544,6 @@ def test_checkout_validation_refuses_with_the_sentence_that_names_the_repair(
         )
 
     assert str(error.value) == sentence.format(head=head)
-
-
-@pytest.mark.usefixtures("isolated_global_git_config")
-@pytest.mark.parametrize(
-    ("canonical_head", "branch"),
-    [
-        pytest.param("trunk", "trunk", id="claim-hub-default"),
-        pytest.param(None, "master", id="claim-hub-unrecorded-guesses"),
-    ],
-)
-def test_claim_judges_the_canonical_remotes_recorded_default_branch(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    capsys: pytest.CaptureFixture[str],
-    canonical_head: str | None,
-    branch: str,
-) -> None:
-    """Spec: CLM-29. With `hub` canonical and `origin/HEAD`
-    naming `main`, a worktree on `hub`'s default branch is refused; without a
-    recorded `hub/HEAD`, `claim` guesses `main`/`master` -- `origin/HEAD`
-    never answers for `hub`. `claim` stands in the worktree, so its toplevel
-    read asks that worktree."""
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
-    path = hub_canonical_worktree_file(
-        tmp_path, canonical="hub", canonical_head=canonical_head, branch=branch
-    )
-    monkeypatch.setattr(store, "fetch_state", store_must_not_be_read)
-    monkeypatch.chdir(path.parent)
-
-    status = issue_claim.main(["claim", "72", "--scope", path.name])
-
-    assert status == 2
-    sentence = (
-        "build claims require an isolated non-main worktree branch; run git worktree add "
-        "../<repo>-worktrees/issue-<n>-<slug> -b <agent>/issue-<n>-<slug>"
-    )
-    assert capsys.readouterr().err == f"ERROR: {sentence}\n"
 
 
 @pytest.mark.usefixtures("isolated_global_git_config")
