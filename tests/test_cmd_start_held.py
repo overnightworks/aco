@@ -1,6 +1,7 @@
-"""`aco start` on an item or lane another session holds, through the real CLI: the holder's sentence
-comes before the worktree is judged and before a scope is derived (`docs/specs/start.spec.md`,
-START-16). Real git over a bare remote; the forge is the only fake."""
+"""`aco start` refusals through the real CLI (`docs/specs/start.spec.md`, `claim.spec.md`): on an
+item or lane another session holds, the holder's sentence comes before the worktree is judged and
+before a scope is derived; a lane that changes while `start` checks or builds is refused unclaimed.
+Real git over a bare remote; the forge is the only fake."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from cli_fixtures import (
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, state_ref_tip
 
-from aco import agent_identity, checkout, forge, protocol, store
+from aco import agent_identity, checkout, forge, forge_records, protocol, store
 
 pytestmark = pytest.mark.integration
 
@@ -286,3 +287,96 @@ def test_a_session_inside_its_own_lane_under_another_branch_name_still_resumes(
     assert (inside.status, inside.stderr) == (0, "")
     assert inside.stdout == first.stdout
     assert held_world.effects() == before
+
+
+def _head(lane: Path) -> str:
+    return real_git(lane, "rev-parse", "HEAD").stdout.strip()
+
+
+def _released_lane(world: HeldWorld, capsys: pytest.CaptureFixture[str]) -> Path:
+    run_cli(list(START_ITEM), capsys).expect_success()
+    run_cli(["release", str(ITEM), "--abandoned", "paused"], capsys).expect_success()
+    return world.worktree(ITEM_DIRECTORY)
+
+
+def _during_the_board_read(
+    world: HeldWorld, monkeypatch: pytest.MonkeyPatch, change: Callable[[], object]
+) -> None:
+    """`change` happens while `start` checks the claim, as the forge answers its board read."""
+    real_read = world.forge.list_open_board_issues
+
+    def read_then_change() -> tuple[forge_records.Issue, ...]:
+        issues = real_read()
+        change()
+        return issues
+
+    monkeypatch.setattr(world.forge, "list_open_board_issues", read_then_change)
+
+
+DIRTY_REFUSAL = "ERROR: claim must be acquired before the first worktree edit: unsaved.txt\n"
+
+
+def _the_standing_lanes_head_moves(
+    world: HeldWorld, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> Callable[[], str]:
+    lane = _released_lane(world, capsys)
+    base = _head(lane)
+    _during_the_board_read(
+        world,
+        monkeypatch,
+        lambda: real_git(lane, "commit", "-q", "--allow-empty", "-m", "moved"),
+    )
+    return lambda: (
+        f"ERROR: claim base {base} does not match checkout HEAD {_head(lane)}; run start again\n"
+    )
+
+
+def _the_standing_lane_turns_dirty(
+    world: HeldWorld, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> Callable[[], str]:
+    _released_lane(world, capsys)
+    _during_the_board_read(world, monkeypatch, lambda: _dirty(world, ITEM_DIRECTORY))
+    return lambda: DIRTY_REFUSAL
+
+
+def _a_checkout_hook_dirties_the_build(
+    world: HeldWorld, _monkeypatch: pytest.MonkeyPatch, _capsys: pytest.CaptureFixture[str]
+) -> Callable[[], str]:
+    """Git will not remove a dirty worktree, so what the hook wrote stays and is named."""
+    hook = world.clone / ".git" / "hooks" / "post-checkout"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text("#!/bin/sh\necho mid-edit > unsaved.txt\n")
+    hook.chmod(0o755)
+    kept = (
+        f"worktree {world.worktree(ITEM_DIRECTORY)} and branch '{ITEM_BRANCH}' "
+        "this start created kept: git failure: "
+    )
+    return lambda: DIRTY_REFUSAL + kept
+
+
+@pytest.mark.parametrize(
+    "arrange",
+    [
+        pytest.param(_the_standing_lanes_head_moves, id="standing-lane-head-moves"),
+        pytest.param(_the_standing_lane_turns_dirty, id="standing-lane-turns-dirty"),
+        pytest.param(_a_checkout_hook_dirties_the_build, id="hook-dirties-the-build"),
+    ],
+)
+def test_a_lane_that_changes_under_start_is_refused_unclaimed_and_stays(
+    held_world: HeldWorld,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    arrange: Callable[
+        [HeldWorld, pytest.MonkeyPatch, pytest.CaptureFixture[str]], Callable[[], str]
+    ],
+) -> None:
+    """Spec: CLM-04, CLM-05, START-23"""
+    refusal = arrange(held_world, monkeypatch, capsys)
+    state_before = state_ref_tip(held_world.remote)
+
+    result = run_cli(list(START_ITEM), capsys)
+
+    assert result.status == 2
+    assert result.stderr.startswith(refusal())
+    assert state_ref_tip(held_world.remote) == state_before
+    assert held_world.worktree(ITEM_DIRECTORY).exists()
