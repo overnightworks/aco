@@ -261,14 +261,14 @@ USAGE = "invalid_usage"
             id="append-missing-number",
         ),
         pytest.param(
-            ["--repo", "example/other", "item", "show", PARENT],
+            ["--repo", "example/other", "item", "show", "example/absent#4"],
             _foreign_repo("example/other"),
             PRECONDITION,
             id="show-beside-a-foreign-repo",
         ),
         pytest.param(
-            ["--repo", PROGRAM, "item", "edit", PARENT, *APPEND],
-            _foreign_repo(PROGRAM),
+            ["--repo", "example/absent", "item", "edit", "example/absent#4", *APPEND],
+            _foreign_repo("example/absent"),
             PRECONDITION,
             id="append-beside-the-items-repo",
         ),
@@ -317,7 +317,7 @@ def test_a_refused_name_of_another_repositorys_item_writes_nothing(
 @pytest.mark.parametrize("flags", [[], ["--json"]], ids=["text", "json"])
 @pytest.mark.parametrize(
     "command",
-    [["item", "show", PARENT], ["item", "edit", PARENT, *APPEND]],
+    [["item", "show", "example/absent#4"], ["item", "edit", "example/absent#4", *APPEND]],
     ids=["show", "append"],
 )
 def test_repo_beside_another_repositorys_item_is_refused_under_state_ref(
@@ -325,7 +325,6 @@ def test_repo_beside_another_repositorys_item_is_refused_under_state_ref(
     flags: list[str],
     monkeypatch: pytest.MonkeyPatch,
     fleet: Fleet,
-    program: FakeForge,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Spec: ITEM-110, PIN-04."""
