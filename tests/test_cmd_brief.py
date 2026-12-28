@@ -378,8 +378,9 @@ def test_brief_json_prints_one_object_with_body_claim_tip_and_touched(
         ),
         pytest.param(
             True,
-            'surface_paths = ["ui/"]\ntest_paths = ["*.test.ts", "*.fixtures.ts", "ui/testing/"]\n',
-            ["ui/a.fixtures.ts", "ui/a.test.ts", "ui/testing/fake.ts"],
+            'surface_paths = ["ui/"]\n'
+            'test_paths = ["*.test.ts", "*.fixtures.ts", "ui/setup.ts", "ui/testing/"]\n',
+            ["ui/a.fixtures.ts", "ui/a.test.ts", "ui/setup.ts", "ui/testing/fake.ts"],
             [],
             id="tests-alone",
         ),
