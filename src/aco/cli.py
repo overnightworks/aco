@@ -36,7 +36,6 @@ from . import (
     cmd_rulings,
     cmd_serve,
     cmd_start,
-    cmd_start_pull_request,
     cmd_stats,
     cmd_status,
     cmd_wait,
@@ -467,20 +466,6 @@ class RepositoryCommand:
     resolves_agent: bool = False
 
 
-def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`start --pr` runs the adoption of a pull request, and `start <item> --pr` the item's lane on
-    the pull request, for this session's own identity; `cli` chooses because a command never
-    imports another (START-38, START-39)."""
-    adoption_run = {
-        cmd_start.Form.PULL_REQUEST: cmd_start_pull_request.run,
-        cmd_start.Form.ITEM_ON_PULL_REQUEST: cmd_start_pull_request.run_work_item,
-    }.get(cmd_start.form(parsed))
-    if adoption_run is None:
-        return cmd_start.run(parsed, context)
-    parsed.agent = agent_identity.required_session_agent()
-    return adoption_run(parsed, context)
-
-
 COMMANDS: dict[str, RepositoryCommand] = {
     "bootstrap": RepositoryCommand(
         _add_bootstrap_parser, lambda _parsed, context: cmd_bootstrap.run(context)
@@ -494,7 +479,7 @@ COMMANDS: dict[str, RepositoryCommand] = {
     "fleet-plans": RepositoryCommand(cmd_fleet_plans.add_parser, cmd_fleet_plans.run),
     "stats": RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
     "next": RepositoryCommand(_add_next_parser, cmd_next.run),
-    "start": RepositoryCommand(cmd_start.add_parser, _run_start),
+    "start": RepositoryCommand(cmd_start.add_parser, cmd_start.run),
     "release": RepositoryCommand(_add_release_parser, cmd_release.run, resolves_agent=True),
     "land": RepositoryCommand(_add_land_parser, cmd_land.run, resolves_agent=True),
     "lane-record": RepositoryCommand(cmd_lane_record.add_parser, cmd_lane_record.run),
@@ -517,7 +502,7 @@ def _resolve_agent_or_refuse(parsed: argparse.Namespace) -> int | None:
     """Only identity failures own precondition_failed; handler failures do not. The identity is
     the session's alone."""
     try:
-        parsed.agent = agent_identity.resolved_agent(None)
+        parsed.agent = agent_identity.resolved_agent()
     except protocol.ClaimError as error:
         return report.refuse(
             PreDispatchReason.PRECONDITION_FAILED,

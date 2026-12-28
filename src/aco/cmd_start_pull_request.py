@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import (
+    agent_identity,
     body,
     checkout,
     claim_names,
@@ -207,13 +208,12 @@ def _claim_on_head_branch(
 
 
 def _adopt_afresh(
-    adoption: _Adoption, plan: policy.FreshAdoption, parsed: argparse.Namespace, agent: str
+    adoption: _Adoption, plan: policy.FreshAdoption, parsed: argparse.Namespace
 ) -> int:
     """Steps 8 to 11: builds the lane on the head branch, claims it exclusively
     (CLAIM-71) for the listing's path set, then writes the line."""
     _refuse_head_branch_collisions(adoption.run, adoption.detail)
     arguments = cmd_start_claim.ClaimArguments(
-        agent=agent,
         base=plan.expected_head,
         branch=adoption.detail.source_branch,
         scope=list(plan.scope),
@@ -281,9 +281,9 @@ def _landing_check_context(main: RunContext) -> policy.LandingCheckContext:
 def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     """Judges pull request `parsed.pull_request` from the main checkout, refuses with the
     first failing step, and adopts it."""
+    agent = agent_identity.required_session_agent()
     main = _github_main_checkout(context)
     number = parsed.pull_request
-    agent = parsed.agent
     kind = landing_grammar.NoItemKind(parsed.no_item)
     adoption = _Adoption(
         _landing_check_context(main),
@@ -300,7 +300,7 @@ def _judge(parsed: argparse.Namespace, context: RunContext) -> int:
     if isinstance(outcome, policy.AdoptionRefusal):
         raise protocol.ClaimUnavailableError(outcome.sentence)
     if isinstance(outcome, policy.FreshAdoption):
-        return _adopt_afresh(adoption, outcome, parsed, agent)
+        return _adopt_afresh(adoption, outcome, parsed)
     return _resume(adoption, outcome)
 
 
@@ -325,6 +325,7 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
     """START-40: judges pull request `parsed.pull_request` for item `parsed.item` from the
     main checkout and refuses with the first failing step; a rerun by the holder reprints its
     claim, anything else builds the lane and claims the item on it."""
+    agent = agent_identity.required_session_agent()
     main = _github_main_checkout(context)
     number, item = parsed.pull_request, parsed.item
     if main.forge.item_reference(number).state is not forge.ItemState.OPEN:
@@ -334,7 +335,7 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
     holder = policy.adoption_holder(
         protocol.branch_holders(main.observation.claims, detail.source_branch),
         main.config.storage,
-        parsed.agent,
+        agent,
         cmd_start_claim.DEFAULT_CLAIM_ROLE,
         protocol.IssueIdentity(item),
     )
@@ -346,7 +347,6 @@ def _judge_work_item(parsed: argparse.Namespace, context: RunContext) -> int:
     _refuse_head_branch_collisions(main, detail)
     arguments = cmd_start_claim.ClaimArguments(
         issue=item,
-        agent=parsed.agent,
         base=detail.head_sha,
         branch=detail.source_branch,
         scope=parsed.scope,

@@ -38,7 +38,6 @@ class ClaimArguments:
     base: str
     branch: str
     issue: int | None = None
-    agent: str | None = None
     scope: list[str] | None = None
     out_of_order: str | None = None
     whole: str | None = None
@@ -52,7 +51,7 @@ def claim_request(arguments: ClaimArguments, *, adopted: bool = False) -> protoc
     checkout, since `start` checks its claim before the worktree exists. `adopted` claims
     a pull request's own head branch, whatever its prefix, as an issue-less lane."""
     agent = protocol.outbound_text(
-        agent_identity.resolved_agent(arguments.agent), "agent", maximum=protocol.AGENT_MAX_LENGTH
+        agent_identity.resolved_agent(), "agent", maximum=protocol.AGENT_MAX_LENGTH
     )
     branch = protocol.valid_branch({"branch": arguments.branch})
     issue = protocol.optional_issue_number(arguments.issue)

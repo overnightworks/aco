@@ -117,12 +117,18 @@ def _assert_invalid_agent_message(message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("arrange", "arguments", "assert_message"),
+    ("arrange", "start", "assert_message"),
     [
-        pytest.param(_no_agent_identity, (), _assert_start_identity_required, id="missing"),
+        pytest.param(_no_agent_identity, adopt, _assert_start_identity_required, id="missing"),
+        pytest.param(
+            _no_agent_identity,
+            start_work_item,
+            _assert_start_identity_required,
+            id="missing-for-an-item",
+        ),
         pytest.param(
             _no_agent_identity_and_a_state_ref_pin,
-            (),
+            adopt,
             _assert_start_identity_required,
             id="missing-beside-a-state-ref-pin",
         ),
@@ -131,7 +137,7 @@ def _assert_invalid_agent_message(message: str) -> None:
                 monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Ada\x1b"),
                 track_board_config(world.clone, 'storage = "state-ref"\n'),
             ),
-            (),
+            adopt,
             _assert_invalid_agent_message,
             id="invalid-environment-identity-beside-a-state-ref-pin",
         ),
@@ -142,7 +148,7 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     arrange: Callable[[AdoptionWorld, pytest.MonkeyPatch], object],
-    arguments: tuple[str, ...],
+    start: Callable[[pytest.CaptureFixture[str]], CliRun],
     assert_message: Callable[[str], None],
 ) -> None:
     """Spec: OUT-05 (checks, in order) -- a missing or invalid identity from the
@@ -151,7 +157,7 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
     arrange(world, monkeypatch)
     before = world.effects()
 
-    result = adopt(capsys, *arguments)
+    result = start(capsys)
 
     assert (result.status, result.stdout) == (2, "")
     assert_message(result.stderr)

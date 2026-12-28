@@ -11,6 +11,7 @@ from . import (
     claim_names,
     claim_overlap,
     cmd_start_claim,
+    cmd_start_pull_request,
     forge,
     items,
     landing_grammar,
@@ -153,7 +154,7 @@ def _is_own_claim(live: protocol.ActiveClaim) -> bool:
     `protocol.claim_key` is an issue-only key for a `protocol.IssueIdentity`, so a claim
     found under it may belong to another agent, another role or another branch."""
     return protocol.held_by(
-        live, agent_identity.resolved_agent(None), cmd_start_claim.DEFAULT_CLAIM_ROLE
+        live, agent_identity.resolved_agent(), cmd_start_claim.DEFAULT_CLAIM_ROLE
     )
 
 
@@ -259,6 +260,17 @@ def _branch_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
+    """Opens the lane of the form the command line names."""
+    match form(parsed):
+        case Form.PULL_REQUEST:
+            return cmd_start_pull_request.run(parsed, context)
+        case Form.ITEM_ON_PULL_REQUEST:
+            return cmd_start_pull_request.run_work_item(parsed, context)
+        case _:
+            return _open_own_lane(parsed, context)
+
+
+def _open_own_lane(parsed: argparse.Namespace, context: RunContext) -> int:
     """Checks, then builds: a worktree already standing -- the
     caller's own lane, or a prior `start`'s at the computed path -- is
     claimed in place; otherwise the claim is checked against the freshly

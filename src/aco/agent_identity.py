@@ -24,9 +24,7 @@ IDENTITY_ENVIRONMENT_ORDER = (
 )
 
 
-def resolved_agent(explicit: str | None) -> str:
-    if explicit is not None:
-        return outbound_text(explicit, "agent", maximum=AGENT_MAX_LENGTH)
+def resolved_agent() -> str:
     agent = session_agent()
     if agent is None:
         raise ClaimError(f"agent identity is required: set {IDENTITY_ENVIRONMENT_ORDER}")
