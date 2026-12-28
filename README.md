@@ -20,7 +20,8 @@ uv tool upgrade overnightworks-aco
 uv tool uninstall overnightworks-aco
 ```
 
-The supported Python range is in `pyproject.toml`.
+The supported Python range is in `pyproject.toml`. aco needs git 2.45 or newer, the first
+release with `git --no-lazy-fetch`.
 
 ## One lane
 
