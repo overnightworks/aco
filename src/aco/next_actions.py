@@ -17,18 +17,18 @@ from .workboard import Board, BoardItem, ContainerProgress, UncutSlices
 
 
 def _buildable(item: BoardItem) -> bool:
-    """Whether `item` names a path `claim`/`start` could actually claim right
+    """Whether `item` names a path `start` could actually claim right
     now: actionable, and naming either a top-level `scope` or at
     least one `[[slice]]` row to cut one from. `next`'s own top action still
     picks a scopeless, sliceless item -- printed `scope unknown` rather than
-    refused (NEXT-03) -- so this predicate is asked only by the claim/start
+    refused (NEXT-03) -- so this predicate is asked only by the start
     precedence check (`highest_scored_actionable`), never folded into
     `actionable`/`ready_now` themselves."""
     return item.actionable and (item.scope is not None or item.has_slices)
 
 
 def highest_scored_actionable(board: Board) -> BoardItem | None:
-    """The highest-ranked buildable row `claim`/`start`'s precedence check (CLM-08) compares
+    """The highest-ranked buildable row `start`'s precedence check (CLM-08) compares
     its target against: the first buildable element of `ready_now`, which `build_board` orders
     by `board_rank`. An actionable item naming neither `scope` nor a slice row is one `next`
     still recommends (`scope unknown`), but claiming past it costs no `--out-of-order`."""
@@ -89,10 +89,10 @@ def _work_item_scope(
 @dataclass(frozen=True)
 class PullScope:
     """What pulling a work item claims: its own
-    top-level `scope`, which `claim` and `start` derive themselves; the
+    top-level `scope`, which `start` derives itself; the
     `occupied` paths `_work_item_scope` names; its own `whole` reason,
-    which both read from the body when the scope is wide; and whether the
-    width gate `claim` and `start` apply calls `occupied` wide, as the
+    which it reads from the body when the scope is wide; and whether the
+    width gate `start` applies calls `occupied` wide, as the
     caller measured it against the tree it stands in."""
 
     own: tuple[str, ...] | None

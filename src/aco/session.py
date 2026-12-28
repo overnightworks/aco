@@ -550,7 +550,7 @@ class RunContext:
         """`checkout.unconfigured_remote_refusal`'s answer for the canonical
         remote, asked once per context.
         `configured_canonical_remote` refuses on it before the remote's URL,
-        state ref, trunk, fetch, the `state-ref` default branch refusal, `claim`'s checkout check,
+        state ref, trunk, fetch, the `state-ref` default branch refusal,
         `bootstrap` and `reset`; `recorded_default_branch`, the offline
         checks' read, answers `None` on it instead and leaves `None` to
         each check's own rule."""
@@ -560,15 +560,10 @@ class RunContext:
     def configured_canonical_remote(self) -> str:
         """The canonical remote's name, refused by name when the checkout
         does not configure it."""
-        self.refuse_unconfigured_canonical_remote()
-        return self.canonical_remote
-
-    def refuse_unconfigured_canonical_remote(self) -> None:
-        """Refuse by name when the checkout does not configure the
-        canonical remote."""
         refusal = self._unconfigured_canonical_remote_refusal
         if refusal is not None:
             raise protocol.ClaimError(refusal)
+        return self.canonical_remote
 
     @cached_property
     def canonical_remote_url(self) -> str:

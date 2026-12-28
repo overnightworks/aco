@@ -215,7 +215,7 @@ def requested_body_scope(raw: list[str] | None) -> tuple[str, ...] | None:
     """A repeated `--scope` flag's canonical value, or `None` when it was
     never given -- `item new` and `cut` both take an optional
     `--scope`, so this is the one place either turns the raw flag list into
-    the same canonical form `protocol.valid_scope` produces for `claim`."""
+    the same canonical form `protocol.valid_scope` produces for `start`."""
     return None if raw is None else protocol.valid_scope(raw)
 
 

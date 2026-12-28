@@ -99,7 +99,7 @@ def dependency_of_the_dependent() -> dict[int, tuple[forge_records.IssueDependen
     return {12: (block_dependency(11),)}
 
 
-def test_claim_refuses_out_of_order_without_a_reason_before_mutating(
+def test_start_refuses_out_of_order_without_a_reason_before_mutating(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
@@ -116,7 +116,7 @@ def test_claim_refuses_out_of_order_without_a_reason_before_mutating(
     assert claimed_issues(standpoint) == []
 
 
-def test_claim_allows_out_of_order_with_a_reason_and_records_it(
+def test_start_allows_out_of_order_with_a_reason_and_records_it(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-09."""
@@ -133,7 +133,7 @@ def test_claim_allows_out_of_order_with_a_reason_and_records_it(
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
 
 
-def test_claim_refuses_when_the_higher_priority_item_needs_refining(
+def test_start_refuses_when_the_higher_priority_item_needs_refining(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
@@ -167,7 +167,7 @@ def test_claim_refuses_when_the_higher_priority_item_needs_refining(
     assert claimed_issues(standpoint) == []
 
 
-def test_claim_refuses_for_a_higher_priority_item_even_at_a_lower_score(
+def test_start_refuses_for_a_higher_priority_item_even_at_a_lower_score(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08. `board`/`next` rank a labelled blocker ahead of an
@@ -208,7 +208,7 @@ def test_claim_refuses_for_a_higher_priority_item_even_at_a_lower_score(
         pytest.param(("--out-of-order", OUT_OF_ORDER_REASON), 0, "out", id="warning"),
     ],
 )
-def test_claim_shows_the_higher_priority_title_with_its_display_controls_escaped(
+def test_start_shows_the_higher_priority_title_with_its_display_controls_escaped(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
@@ -232,7 +232,7 @@ def test_claim_shows_the_higher_priority_title_with_its_display_controls_escaped
     assert "\x1b" not in printed
 
 
-def test_claim_allows_an_open_dependency_with_out_of_order(
+def test_start_allows_an_open_dependency_with_out_of_order(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-10, CLM-09."""
@@ -293,7 +293,7 @@ def standalone_item_behind_an_open_container() -> tuple[
         ),
     ],
 )
-def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_number(
+def test_start_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_number(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
@@ -334,7 +334,7 @@ def test_claim_neither_refuses_nor_warns_for_an_item_ahead_only_by_container_or_
         ),
     ],
 )
-def test_claim_hints_that_the_reason_was_needless_only_when_a_reason_was_given(
+def test_start_hints_that_the_reason_was_needless_only_when_a_reason_was_given(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
@@ -393,7 +393,7 @@ def test_claim_hints_that_the_reason_was_needless_only_when_a_reason_was_given(
         ),
     ],
 )
-def test_claim_refuses_for_an_item_ahead_by_score_or_critical_label(
+def test_start_refuses_for_an_item_ahead_by_score_or_critical_label(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
@@ -411,7 +411,7 @@ def test_claim_refuses_for_an_item_ahead_by_score_or_critical_label(
     assert claimed_issues(standpoint) == []
 
 
-def test_claim_does_not_require_out_of_order_for_the_top_ranked_item(
+def test_start_does_not_require_out_of_order_for_the_top_ranked_item(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
@@ -425,7 +425,7 @@ def test_claim_does_not_require_out_of_order_for_the_top_ranked_item(
     assert claimed_issues(standpoint) == [protocol.IssueIdentity(10)]
 
 
-def test_claim_hints_that_out_of_order_was_not_needed_for_the_top_ranked_item(
+def test_start_hints_that_out_of_order_was_not_needed_for_the_top_ranked_item(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-41."""
@@ -465,7 +465,7 @@ def test_claim_hints_that_out_of_order_was_not_needed_for_the_top_ranked_item(
         ),
     ],
 )
-def test_claim_does_not_hint_when_out_of_order_downgraded_a_check(
+def test_start_does_not_hint_when_out_of_order_downgraded_a_check(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],
@@ -487,7 +487,7 @@ def test_claim_does_not_hint_when_out_of_order_downgraded_a_check(
     assert "hint:" not in captured.out + captured.err
 
 
-def test_claim_does_not_require_out_of_order_past_a_higher_ranked_labelled_idea(
+def test_start_does_not_require_out_of_order_past_a_higher_ranked_labelled_idea(
     monkeypatch: pytest.MonkeyPatch, stand_in: StandIn, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: CLM-08."""
@@ -538,7 +538,7 @@ def test_claim_does_not_require_out_of_order_past_a_higher_ranked_labelled_idea(
         ),
     ],
 )
-def test_claim_does_not_warn_about_a_higher_scored_item_no_agent_can_pull(
+def test_start_does_not_warn_about_a_higher_scored_item_no_agent_can_pull(
     monkeypatch: pytest.MonkeyPatch,
     stand_in: StandIn,
     capsys: pytest.CaptureFixture[str],

@@ -126,7 +126,7 @@ class BoardItem:
     # overlap walk both have to name rather than guess through.
     scope: tuple[str, ...] | None
     # The block's own top-level `whole` reason, exactly
-    # `ParsedBody.whole`: the reason `claim`/`start` read for a wide scope,
+    # `ParsedBody.whole`: the reason `start` reads for a wide scope,
     # so `next`'s `Run:` line asks for `--whole` only where the body has none.
     whole: str | None
     contract: Contract

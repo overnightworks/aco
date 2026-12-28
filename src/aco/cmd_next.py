@@ -259,8 +259,7 @@ class _NextReport:
     qualifies), the unworkable rows `SKIPPED` names, the landed-but-open
     `RECOVERY` rows, the parallel-capacity projection, the zero-cost
     `close:` list, the items waiting on the operator, the items
-    labelled as ideas, and whether `claim` accepts this checkout, which picks
-    `claim` or `start` as the advice."""
+    labelled as ideas, and what the checkout says about pulling the action."""
 
     action: next_actions.NextAction | None
     skipped: tuple[workboard.BoardItem, ...]

@@ -319,7 +319,7 @@ Decided by the head.
 
 - BODY-53: A block carrying `scope = ["README.md", "docs"]` is valid, and a `[[slice]]` row may carry its own `scope = ["docs"]` under the same grammar: `aco check -` prints `body ok`, exit `0`.
 - BODY-54: `scope = []` prints `body malformed: scope: scope must name at least one path`, exit `2`; an empty `[[slice]]` row `scope` prints the `slice[0].scope` form. Absent `scope` means unknown, never empty.
-- BODY-55: A `scope = ["/etc/passwd"]` entry fails the same way `claim --scope` would: `body malformed: scope: claim scope must be repository-relative: '/etc/passwd'`.
+- BODY-55: A `scope = ["/etc/passwd"]` entry fails the same way `start --scope` would: `body malformed: scope: claim scope must be repository-relative: '/etc/passwd'`.
 - BODY-111: A `scope = ["frontend/**"]` entry fails as CLM-38 does: `body malformed: scope: claim scope entries are paths or directories, not glob patterns: 'frontend/**'`.
 - BODY-56: A valid `scope` renders sorted ahead of the first `[[expectation]]`/`[[slice]]` table — else TOML binds a bare key to the prior table — so a re-read names the same canonical `scope`.
 
