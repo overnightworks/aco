@@ -562,7 +562,7 @@ AGENT_IDENTITY_ENV_NAMES = (
 @pytest.fixture(autouse=True)
 def _isolate_agent_identity(monkeypatch: pytest.MonkeyPatch) -> None:
     """No test inherits the session's own agent identity: run inside an agent
-    session, a test that omits `--agent` would otherwise resolve to the real
+    session, a test that sets none would otherwise resolve to the real
     session's `ACO_AGENT`, `GROK_SESSION_ID` or `CLAUDE_CODE_SESSION_ID`. A
     test that needs an identity sets it itself."""
     for name in AGENT_IDENTITY_ENV_NAMES:
@@ -592,10 +592,10 @@ def forbid_git_fill(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def assert_missing_identity_message(message: str) -> None:
-    assert "--agent" in message
-    assert agent_identity.ACO_AGENT_ENV in message
-    assert agent_identity.GROK_SESSION_ID_ENV in message
-    assert agent_identity.CLAUDE_CODE_SESSION_ID_ENV in message
+    assert (
+        f"agent identity is required: set {agent_identity.ACO_AGENT_ENV}, "
+        f"{agent_identity.GROK_SESSION_ID_ENV}, or {agent_identity.CLAUDE_CODE_SESSION_ID_ENV}"
+    ) in message
     assert "GROK_AGENT" not in message
 
 

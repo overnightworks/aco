@@ -1,4 +1,4 @@
-"""The checkout a real-worktree `aco claim` or `aco rescope` scenario runs in:
+"""The checkout a real-worktree `aco start` or `aco rescope` scenario runs in:
 a clone of the scenario's bare remote carrying the trunk files a scenario
 names, the live claims other agents hold, and the linked worktree the command
 is made from."""
@@ -133,33 +133,18 @@ def assert_no_item_body_written(served: FakeForge) -> None:
     assert served.created_issues == []
 
 
-def claim(
-    *flags: str,
-    scope: tuple[str, ...] = ("src",),
-    agent: str | None = "Codex Sol",
-    issue: int | None = ISSUE,
-) -> int:
-    """`aco claim` as an agent runs it: the item `issue` (none for a lane
-    claim), `agent` (none leaves the identity to the environment) and `scope`."""
-    number = [] if issue is None else [str(issue)]
-    agent_flags = [] if agent is None else ["--agent", agent]
-    scope_flags = [part for path in scope for part in ("--scope", path)]
-    return issue_claim.main(
-        ["--repo", REPOSITORY, "claim", *number, *agent_flags, *scope_flags, *flags]
-    )
-
-
 def start(
     monkeypatch: pytest.MonkeyPatch,
     *flags: str,
     scope: tuple[str, ...] = ("src",),
-    agent: str = "Codex Sol",
+    agent: str | None = "Codex Sol",
     issue: int = ISSUE,
 ) -> int:
     """`aco start` as an agent runs it: the item `issue`, `agent` as the
-    environment names it and `scope`; the lane's worktree is built beside the
-    checkout the scenario stands in."""
-    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
+    environment names it (none leaves the identity to the environment) and `scope`;
+    the lane's worktree is built beside the checkout the scenario stands in."""
+    if agent is not None:
+        set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
     scope_flags = [part for path in scope for part in ("--scope", path)]
     return issue_claim.main(["--repo", REPOSITORY, "start", str(issue), *scope_flags, *flags])
 
