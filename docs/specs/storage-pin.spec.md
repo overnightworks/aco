@@ -196,7 +196,7 @@ Decided by the head.
 - `--repo` never selects a repository under `storage = "state-ref"`: there is no host-based target to override.
 - Under `storage = "state-ref"`, `aco item edit`/`close` never overwrite a concurrent writer's change: a stale expected oid refuses by name instead (CAS-20; `item edit` reports it `stale`, ITEM-72), and the item's stored bytes stay exactly what the last landed write left. Under `storage = "github"` the forge has no conditional write: a change between the read and the write is overwritten and only the history check afterwards reports it (ITEM-76).
 - `item edit --kind` never lands beside an item that turned malformed after PIN-29's check: its write commits only onto the `items/` it checked (`docs/specs/ref-store-cas.spec.md` CAS-51), else refuses `items/ was written since this write checked it; re-read and retry`.
-- An `aco start` resuming its live claim (START-06) never reads the board: a wide scope naming no `--whole` reads its own item's `whole` alone.
+- An `aco start` resuming its live claim (START-06) never reads the board.
 - `aco item close` never deletes an item file or any of its other bytes: only `state`, `closed_at`, and `updated_at` move.
 
 ## Examples

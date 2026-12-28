@@ -17,7 +17,7 @@ MISSING_STATE_REF = (
     "the claim state ref does not exist yet; run bootstrap before claim, rescope, "
     "release, or item write"
 )
-# Coordination-contract convention: the branch prefixes `claim` accepts for an issue-less
+# Coordination-contract convention: the branch prefixes `start --branch` accepts for an issue-less
 # lane, so a builder that forgot its issue number never gets a silent, unlabeled,
 # non-projected claim instead of a loud refusal.
 ISSUELESS_LANE_BRANCH_PREFIXES = ("docs/", "fix/")
