@@ -121,10 +121,10 @@ def _assert_invalid_agent_message(message: str) -> None:
     [
         pytest.param(_no_agent_identity, adopt, _assert_start_identity_required, id="missing"),
         pytest.param(
-            _no_agent_identity,
+            _no_agent_identity_and_a_state_ref_pin,
             start_work_item,
             _assert_start_identity_required,
-            id="missing-for-an-item",
+            id="missing-for-an-item-beside-a-state-ref-pin",
         ),
         pytest.param(
             _no_agent_identity_and_a_state_ref_pin,
