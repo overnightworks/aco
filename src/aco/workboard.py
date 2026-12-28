@@ -738,10 +738,10 @@ def _claim_or_completeness_reason(facts: _ActionabilityFacts) -> str | None:
 
 def _waits_on_operator(facts: _ActionabilityFacts) -> bool:
     """Whether only the operator's ruling frees this item: its `wait` names the
-    operator, on a readable container, which `next` then never cuts, or
-    on any other readable item while unclaimed -- a claimed one names the step as
-    its `waiting:` reason instead. The label `NEEDS_OPERATOR_LABEL` is a view of
-    that wait and decides nothing. An idea waits on no ruling: `next` lists it apart."""
+    operator, or it has open option lines of which none went back to its head.
+    That holds on a readable container, which `next` then never cuts, and on any
+    other readable item while unclaimed. The label `NEEDS_OPERATOR_LABEL` is only
+    a view and decides nothing. An idea waits on no ruling: `next` lists it apart."""
     if facts.idea or facts.read_state is BodyReadState.MALFORMED:
         return False
     if facts.kind is ItemKind.CONTAINER:

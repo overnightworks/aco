@@ -156,9 +156,9 @@ _UNKNOWN_HISTORY = "GitHub returned a malformed batched edit history"
 def test_the_judgement_says_what_the_newest_two_revisions_show_of_the_write(
     nodes: list[dict[str, object]], replacing: str | None, sentence: str | None
 ) -> None:
-    """The compare is pure: it says what the history shows of this write, and nothing it
-    cannot show. With no earlier body to compare (`replacing` is `None`) the write is judged
-    by its own revisions alone."""
+    """Spec: OUT-11 -- the compare is pure: it says what the history shows of this write, and
+    nothing it cannot show. With no earlier body to compare (`replacing` is `None`) the write
+    is judged by its own revisions alone."""
     judgement = github_body_check.judge_write(79, "new", replacing, _revisions(*nodes))
 
     assert (None if judgement is None else str(judgement)) == sentence

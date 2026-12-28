@@ -102,7 +102,7 @@ Decided by the head.
 
 - CLAIM-18: Each `--scope` value is exactly one path, comma and all, and a comma-bearing value matching no versioned file refuses `matches no versioned file; one --scope path per flag`, exit `2`.
 - CLAIM-19: A scope value that is absolute, starts with `~`, carries `..`, is `.`, or opens with `.git` refuses `claim scope must be repository-relative: '<path>'`, exit `2`.
-- CLAIM-20: A scope value with surrounding whitespace, a backslash, a TAB, a display control (NEXT-37) or over 512 characters refuses `claim scope entries must be canonical bounded paths`, exit `2`.
+- CLAIM-20: A scope value with outer whitespace, a backslash, TAB, display control (NEXT-37) or over 512 characters refuses `claim scope entries must be canonical bounded paths`, exit `2`; `*`, `?`: see CLM-38.
 - CLAIM-21: A scope naming the same path twice refuses `claim scope contains duplicate paths`, exit `2`.
 - CLAIM-22: An empty scope refuses `claim marker scope must be a non-empty list`, exit `2`.
 - CLAIM-23: A scope of more than 256 entries refuses `claim marker scope exceeds 256 entries`, exit `2`; 256 entries still claim.
@@ -158,7 +158,7 @@ Decided by the head.
 - CLAIM-47: `aco status` prints each live claim's age from the committer date of the commit that added it, the first-parent child of its `opened_commit`, as `Xh Ym`; a fresh claim reads `0h 0m` on an idle ref.
 - CLAIM-48: A claim older than one hour is marked, so its `aco status` line ends `3h 12m old`; at or under an hour it ends `0h 59m`.
 - CLAIM-49: `aco rescope` replaces only the scope: `claim=<claim-id>`, `base=<sha>` and the printed age keep counting from the first claim (see E-CLAIM-05).
-- CLAIM-50: A claim whose `opened_commit` is not an ancestor of the fetched tip refuses `<oid> is not an ancestor of <tip>; the ref may have been rewritten`, exit `2`.
+- CLAIM-50: A claim whose `opened_commit` is the fetched tip or no ancestor of it refuses `<oid> is not an ancestor of <tip>; the ref may have been rewritten`, exit `2`.
 - CLAIM-51: A takeover of a stale claim is an `aco handover` (HANDOVER-01) which keeps the claim's id (HANDOVER-02).
 - CLAIM-52: Closing an item never removes its claim: it stays `CLAIMED` in `aco status`, but drops from `aco board`, which reads open issues only; LAND-53's `RECOVERY` lists an open landed item.
 
