@@ -1,0 +1,8 @@
+claim_id = "0011290ec0364440bc76788eb08ca443"
+agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
+role = "builder"
+base = "a9492ba30baa7d6bbf96a952b15148f8956fc5de"
+branch = "claude/issue-1557-operator-wait-needs-its-step"
+scope = ["docs/specs/body-block.spec.md", "docs/specs/mcp.spec.md", "docs/specs/next.spec.md", "docs/specs/serve.spec.md", "docs/specs/wait.spec.md", "docs/specs/withdraw.spec.md", "quality/baseline.toml", "src/aco/cmd_mcp.py", "src/aco/decide.py", "src/aco/inbox.py", "src/aco/item_step.py", "src/aco/item_tables.py", "src/aco/item_wait.py", "tests/board/test_aco_source_state_ref.py", "tests/board/test_board_api.py", "tests/board/test_board_api_step_answers.py", "tests/board/test_board_api_steps.py", "tests/support/board_fixtures.py", "tests/test_body_step.py", "tests/test_cli.py", "tests/test_cmd_check_pull_request.py", "tests/test_cmd_claim_out_of_order.py", "tests/test_cmd_mcp_inbox.py", "tests/test_cmd_mcp_startable.py", "tests/test_cmd_mcp_step.py", "tests/test_cmd_next_attempt.py", "tests/test_cmd_next_open_cards.py", "tests/test_cmd_wait_board.py", "tests/test_container_verdict.py", "tests/test_inbox.py", "tests/test_item_step.py", "tests/test_item_wait.py", "tests/test_mcp_server_step.py", "tests/test_next_actions_wait.py"]
+opened_commit = "df09e200fefecc6e2c3673e9ab894854fd9b7e8b"
+whole_reason = "One grammar rule: the moment an operator wait without its step table is malformed, every spec sentence and test body that holds one must change with it."
