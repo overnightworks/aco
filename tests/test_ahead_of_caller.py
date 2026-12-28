@@ -3,7 +3,7 @@ caller (`docs/specs/ahead-of-caller.spec.md`)."""
 
 import pytest
 
-from aco import ahead_of_caller, forge, github
+from aco import ahead_of_caller, forge, github, item_target
 
 pytestmark = pytest.mark.integration
 
@@ -30,14 +30,14 @@ def test_a_file_without_entries_holds_none(text: str) -> None:
 @pytest.mark.parametrize(
     ("item", "expected"),
     [
-        ("#12", ahead_of_caller.ItemTarget(None, 12)),
-        ("12", ahead_of_caller.ItemTarget(None, 12)),
-        ("aco-00000c", ahead_of_caller.ItemTarget(None, 12)),
-        ("owner/repo#7", ahead_of_caller.ItemTarget(github.repository_id("owner/repo"), 7)),
+        ("#12", item_target.ItemTarget(None, 12)),
+        ("12", item_target.ItemTarget(None, 12)),
+        ("aco-00000c", item_target.ItemTarget(None, 12)),
+        ("owner/repo#7", item_target.ItemTarget(github.repository_id("owner/repo"), 7)),
     ],
 )
 def test_an_item_takes_the_forms_of_this_repository_or_another(
-    item: str, expected: ahead_of_caller.ItemTarget
+    item: str, expected: item_target.ItemTarget
 ) -> None:
     """Spec: AHEAD-08."""
     text = listing(f'path = "a.py"\nitem = "{item}"\nreason = "why"\n')

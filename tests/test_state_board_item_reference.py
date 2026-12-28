@@ -83,7 +83,7 @@ def test_a_childs_item_reference_carries_its_parent_number() -> None:
 
     assert [reference.parent for reference in references.values()] == [
         None,
-        items.item_number(_ITEM_ID),
+        forge_records.IssueReference("acme/items", items.item_number(_ITEM_ID)),
     ]
 
 
@@ -93,7 +93,9 @@ def test_an_item_reference_of_a_child_whose_parent_is_missing_still_reads() -> N
 
     reference = board.item_reference(items.item_number(_ITEM_ID))
 
-    assert reference.parent == items.item_number("aco-ffffff")
+    assert reference.parent == forge_records.IssueReference(
+        "acme/items", items.item_number("aco-ffffff")
+    )
 
 
 def test_a_listed_child_names_its_parent_without_reading_it() -> None:

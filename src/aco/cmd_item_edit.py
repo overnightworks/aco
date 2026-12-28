@@ -27,7 +27,9 @@ from .cmd_item_common import (
     ItemReason,
     PartialWriteError,
     body_shape_defects,
+    context_of_item,
     label_as_an_attempt,
+    names_another_repository,
     refuse_an_unreadable_relative,
     refuse_item_body_invalid,
     refuse_partial_write,
@@ -86,6 +88,10 @@ _ITEM_EDIT_KINDS = (body.ItemKind.TASK.value, body.ItemKind.CONTAINER.value)
 _NOW_APPEND_FLAG = "--now-append"
 _RESTORE_FLAG = "--restore-revision"
 _RESTORE_COMMAND = f"item edit {_RESTORE_FLAG}"
+_NOW_APPEND_ONLY = (
+    "item edit writes only --now-append in another repository; "
+    "edit {repository}#{number} from that repository's checkout"
+)
 
 
 def add_edit_flags(edit: argparse.ArgumentParser) -> None:
@@ -134,6 +140,17 @@ def _refuse_a_body_on_stdin(command: str) -> None:
         raise protocol.ClaimUnavailableError(f"{command} reads no stdin; drop the redirect")
 
 
+def _context_of_edit(parsed: argparse.Namespace, context: RunContext) -> RunContext:
+    """The context `item edit` writes its item in. Another repository's item takes
+    `--now-append` alone, refused before that repository is looked for."""
+    target = parsed.item
+    if parsed.now_append is None and names_another_repository(context, target):
+        raise protocol.ClaimUnavailableError(
+            _NOW_APPEND_ONLY.format(repository=target.repository, number=target.number)
+        )
+    return context_of_item(context, target)
+
+
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
     """`aco item edit ITEM`: with a block field's flag (`BLOCK_FIELDS`), `--now-append` or
     `--kind`, a narrow write of only that one field (both storages); with none, the item's
@@ -141,7 +158,13 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     or with `--restore-revision` its newest edit revision written as its whole body. Every
     refusal is `precondition_failed` except a malformed piped body (`body_invalid`, with
     `check -`'s own `defects`), a stale base (`stale`), a write the forge's check answers
-    (ITEM-76) and a written body whose attempt label failed (`partial_write`)."""
+    (ITEM-76) and a written body whose attempt label failed (`partial_write`). An item of
+    another repository takes `--now-append` alone (ITEM-111), under that repository's own
+    storage, rules and lock."""
+    try:
+        context = _context_of_edit(parsed, context)
+    except protocol.ClaimError as error:
+        return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=parsed.json)
     for field in BLOCK_FIELDS:
         if getattr(parsed, field.key) is not None:
             return _cmd_item_edit_field(parsed, context, field)
@@ -158,7 +181,7 @@ def _cmd_item_edit_body(parsed: argparse.Namespace, context: RunContext) -> int:
     """The whole-body `item edit` of `run`."""
     as_json = parsed.json
     try:
-        number = parsed.item
+        number = parsed.item.number
         storage = context.config.storage
         new_body = _read_item_edit_body(number, storage, base=parsed.base)
         defects = body_shape_defects(new_body, storage=storage)
@@ -287,7 +310,7 @@ def _cmd_item_edit_restore(parsed: argparse.Namespace, context: RunContext) -> i
     the forge's check answers."""
     as_json = parsed.json
     try:
-        number = parsed.item
+        number = parsed.item.number
         storage = context.config.storage
         if storage is body.Storage.STATE_REF:
             raise protocol.ClaimUnavailableError(
@@ -395,7 +418,7 @@ def _cmd_item_edit_narrow(
     command = f"item edit {narrow.flag}"
     try:
         _refuse_a_body_on_stdin(command)
-        number = parsed.item
+        number = parsed.item.number
         early = narrow.value() if narrow.checked_before_read else None
         with _item_turn(context, number, command) as fresh:
             value = early if early is not None else narrow.value()
@@ -470,7 +493,7 @@ def _cmd_item_edit_kind(parsed: argparse.Namespace, context: RunContext) -> int:
         _refuse_a_body_on_stdin(_ITEM_EDIT_KIND_COMMAND)
         client = context.forge_writer
         storage = context.config.storage
-        number = parsed.item
+        number = parsed.item.number
         kind = body.ItemKind(parsed.kind)
         # Under state-ref the retype reads its item alone (ITEM-37/38);
         # the forge answers only through its open-issue list.

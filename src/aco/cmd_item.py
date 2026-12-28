@@ -11,7 +11,6 @@ from . import (
     decide,
     forge,
     forge_records,
-    inbox,
     items,
     landing_grammar,
     protocol,
@@ -26,6 +25,8 @@ from .cmd_item_common import (
     add_item_labels,
     attempt_labels,
     body_shape_defects,
+    context_of_item,
+    context_of_repository,
     label_command,
     numbered_titles,
     open_container,
@@ -50,15 +51,6 @@ ITEM_NEW_PROJECTION_FLAGS = (
 _ITEM_NEW_ORIGIN_ON_GITHUB_REFUSAL = '--origin needs storage = "state-ref"'
 
 
-def _context_of_item_new(context: RunContext) -> RunContext:
-    """Where `item new` creates its item: this checkout, or, when `--repo` names
-    another repository, that repository's checkout on this machine, found by
-    the discovery the MCP tools use, under its own storage and rules."""
-    if context.repo is None or context.repo.path == context.remote_repository_id.path:
-        return context
-    return inbox.context_in_checkout_of(inbox.discovered(), context.repo.path)
-
-
 def _cmd_item_new(parsed: argparse.Namespace, context: RunContext) -> int:
     """`aco item new`: one fresh item under
     either storage pin, each through its own adapter's write
@@ -68,7 +60,7 @@ def _cmd_item_new(parsed: argparse.Namespace, context: RunContext) -> int:
     shared envelope as `precondition_failed`."""
     as_json = parsed.json
     try:
-        context = _context_of_item_new(context)
+        context = context_of_repository(context, context.repo)
         audit_label = (
             None
             if parsed.audit is None
@@ -428,8 +420,16 @@ def _item_state_text(state: forge.ItemState) -> str:
     return "open" if state is forge.ItemState.OPEN else "closed"
 
 
-def _item_parent_id(parent: int | None) -> str | None:
-    return None if parent is None else items.format_item_id(parent)
+def _item_parent_name(
+    parent: forge_records.IssueReference | None, context: RunContext
+) -> str | None:
+    """The name `item show` prints for `parent`: its id when it sits in the repository the
+    command runs in, else `OWNER/REPO#n`."""
+    if parent is None:
+        return None
+    if parent.repository == context.repository_id.path:
+        return items.format_item_id(parent.number)
+    return str(parent)
 
 
 def _refuse_a_parent_items_lacks(context: RunContext, number: int) -> None:
@@ -438,7 +438,7 @@ def _refuse_a_parent_items_lacks(context: RunContext, number: int) -> None:
         state_ref_board(context).parent_number(number)
 
 
-def _item_header(number: int, reference: forge.ItemReference) -> str:
+def _item_header(number: int, reference: forge.ItemReference, parent: str | None) -> str:
     """`item show`'s one header line: id, number, state, parent, and origin
     -- the same shape regardless of which forge answered the reads, since an
     id (`items.format_item_id`) is a pure encoding of `number`, never a
@@ -448,7 +448,7 @@ def _item_header(number: int, reference: forge.ItemReference) -> str:
     return (
         f"{items.format_item_id(number)} · #{number} · "
         f"{_item_state_text(reference.state)} · "
-        f"parent {_item_parent_id(reference.parent) or 'none'} · "
+        f"parent {parent or 'none'} · "
         f"origin {reference.origin or 'none'}"
     )
 
@@ -464,15 +464,16 @@ def _cmd_item_show(parsed: argparse.Namespace, context: RunContext) -> int:
     reports through the shared envelope as `precondition_failed`."""
     as_json = parsed.json
     try:
-        client = context.forge
-        number = parsed.item
+        subject = context_of_item(context, parsed.item)
+        client = subject.forge
+        number = parsed.item.number
         reference = client.item_reference(number)
         if reference.state is forge.ItemState.MISSING:
-            storage = context.config.storage
+            storage = subject.config.storage
             raise protocol.ClaimUnavailableError(
                 board_read.missing_item_refusal(number, client, storage)
             )
-        _refuse_a_parent_items_lacks(context, number)
+        _refuse_a_parent_items_lacks(subject, number)
     except items.MalformedItemError as error:
         return report.refuse(
             ItemReason.PRECONDITION_FAILED, error, as_json=as_json, body_hash=error.body_hash
@@ -480,15 +481,16 @@ def _cmd_item_show(parsed: argparse.Namespace, context: RunContext) -> int:
     except protocol.ClaimError as error:
         return report.refuse(ItemReason.PRECONDITION_FAILED, error, as_json=as_json)
     stored_body = reference.body or ""
+    parent = _item_parent_name(reference.parent, context)
     if as_json:
-        contract = body.parse_body(stored_body, storage=context.config.storage).contract
+        contract = body.parse_body(stored_body, storage=subject.config.storage).contract
         report.emit_json(
             True,
             ItemReason.SHOWN,
             item=items.format_item_id(number),
             number=number,
             state=_item_state_text(reference.state),
-            parent=_item_parent_id(reference.parent),
+            parent=parent,
             origin=reference.origin,
             body=stored_body,
             body_hash=decide.body_hash(stored_body),
@@ -496,7 +498,7 @@ def _cmd_item_show(parsed: argparse.Namespace, context: RunContext) -> int:
             next=contract.next,
         )
         return 0
-    terminal.say(_item_header(number, reference))
+    terminal.say(_item_header(number, reference, parent))
     terminal.say(protocol.terminal_block(stored_body), end="")
     return 0
 

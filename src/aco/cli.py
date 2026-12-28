@@ -44,6 +44,7 @@ from . import (
     github,
     github_calls,
     github_responses,
+    item_target,
     items,
     protocol,
     report,
@@ -335,7 +336,9 @@ def _add_item_parser(commands: usage.Subcommands, name: str) -> None:
         " (--json keeps the body as stored)",
     )
     show.add_argument(
-        "item", type=items.parse_item_reference, help=f"the item to show, {ITEM_REF_HELP}"
+        "item",
+        type=item_target.parse_item_target,
+        help=f"the item to show, {ITEM_REF_HELP}, or OWNER/REPO#n in another repository",
     )
     report.add_json_flag(show)
     _add_item_edit_parser(item_commands)
@@ -404,7 +407,12 @@ def _add_item_edit_parser(item_commands: usage.Subcommands) -> None:
         ),
     )
     edit.add_argument(
-        "item", type=items.parse_item_reference, help=f"the item to edit, {ITEM_REF_HELP}"
+        "item",
+        type=item_target.parse_item_target,
+        help=(
+            f"the item to edit, {ITEM_REF_HELP}, "
+            "or OWNER/REPO#n in another repository with --now-append"
+        ),
     )
     cmd_item_edit.add_edit_flags(edit)
     report.add_json_flag(edit)
@@ -566,7 +574,9 @@ def _reached_levels(
 
 # Every argparse `type=` that reads an item reference. `check`'s subject also
 # reads a trunk commit id, which parses to a string and so names no item.
-ITEM_ARGUMENT_TYPES = frozenset({items.parse_item_reference, _parse_check_subject})
+ITEM_ARGUMENT_TYPES = frozenset(
+    {items.parse_item_reference, item_target.parse_item_target, _parse_check_subject}
+)
 
 
 def _item_arguments(
@@ -578,8 +588,9 @@ def _item_arguments(
         for action in parser.declared_actions:
             value = getattr(parsed, action.dest, None)
             names_item = action.type in ITEM_ARGUMENT_TYPES or action.dest == "item"
-            if names_item and isinstance(value, int):
-                yield value
+            number = value.number if isinstance(value, item_target.ItemTarget) else value
+            if names_item and isinstance(number, int):
+                yield number
 
 
 def _refuse_item_past_the_id_space(

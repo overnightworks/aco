@@ -295,7 +295,7 @@ class ItemReference:
     by the same rule as the board listing; the default is a stranger's.
     `labels` are the item's label names under `github`; state-ref keeps them in
     its block's `[record]`, so it leaves them empty.
-    `parent` is the number of the item's parent, as the same read carries it.
+    `parent` is the item's parent, in whichever repository it sits, as the same read carries it.
     `kind` is the item's issue type under `github`, `None` when it has none.
     """
 
@@ -306,7 +306,7 @@ class ItemReference:
     origin: str | None = None
     author_is_member: bool = False
     labels: tuple[str, ...] = ()
-    parent: int | None = None
+    parent: forge_records.IssueReference | None = None
     kind: ItemKind | None = None
 
 
