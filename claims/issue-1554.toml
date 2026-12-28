@@ -1,8 +1,0 @@
-claim_id = "04abfab3ce004406b47d6080be2e6e8a"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "d47c23b326b34fe8e8ca6151865c14e87755b7f7"
-branch = "claude/issue-1554-nine-short-texts-of-aco-say-what-is-true"
-scope = [".aco/brief.toml", "README.md", "docs/specs/claim-record.spec.md", "docs/specs/output.spec.md", "docs/specs/ref-store-cas.spec.md", "src/aco/github_relations.py", "src/aco/protocol.py", "src/aco/workboard.py", "tests/test_github_relations.py"]
-opened_commit = "f84a41c96b5b004bba504adde8752ce0b89d4f1f"
-whole_reason = "Nine one-sentence corrections that one reviewer reads in one sitting."
