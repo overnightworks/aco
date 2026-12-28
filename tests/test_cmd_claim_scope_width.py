@@ -1,8 +1,7 @@
-"""The scope-width gate of `aco start` (`aco claim --json` for its json), `aco start --branch` and
-`aco rescope`, on real temporary worktrees: which scopes are refused without
-`--whole` and with which sentence, which are accepted and what the claim then
-holds, and the refusals a failed git read keeps apart from a wide scope. The
-forge is the only fake."""
+"""The scope-width gate of `aco start`, `aco start --branch` and `aco rescope`, on real
+temporary worktrees: which scopes are refused without `--whole` and with which sentence, which
+are accepted and what the claim then holds, and the refusals a failed git read keeps apart from
+a wide scope. The forge is the only fake."""
 
 import json
 from dataclasses import dataclass
@@ -60,7 +59,7 @@ SCOPE_READ_FAILURE = "fatal: object database unreadable"
 
 
 class Command(Enum):
-    CLAIM = "claim"
+    ITEM = "item"
     LANE = "lane"
     RESCOPE = "rescope"
 
@@ -76,18 +75,7 @@ class WidthCase:
     standing_scope: tuple[str, ...] = ()
     whole: str | None = None
     body: str | None = None
-    json_output: bool = False
     empty_directories: tuple[str, ...] = ()
-
-    @property
-    def opens_with_start(self) -> bool:
-        """Whether `aco start` runs it: `--json` and the checkout's untracked directories are
-        `aco claim`'s alone, and a rescope is no lane."""
-        return (
-            self.command is not Command.RESCOPE
-            and not self.json_output
-            and not self.empty_directories
-        )
 
     @property
     def branch(self) -> str:
@@ -104,7 +92,6 @@ class Refusal:
 class Acceptance:
     case: WidthCase
     printed_ends_with: str | None = None
-    share: tuple[int, int] | None = None
 
 
 def wide(condition: str) -> str:
@@ -113,30 +100,30 @@ def wide(condition: str) -> str:
 
 REFUSALS = [
     pytest.param(
-        Refusal(WidthCase(Command.CLAIM, ("docs",)), wide("1 directory in scope (docs)")),
+        Refusal(WidthCase(Command.ITEM, ("docs",)), wide("1 directory in scope (docs)")),
         id="a-directory",
     ),
     pytest.param(
-        Refusal(WidthCase(Command.CLAIM, ("docs", "docs/a.md"))),
+        Refusal(WidthCase(Command.ITEM, ("docs", "docs/a.md"))),
         id="a-directory-beside-its-child",
     ),
     pytest.param(
         Refusal(
-            WidthCase(Command.CLAIM, ("docs",), body=CUT_BODY),
+            WidthCase(Command.ITEM, ("docs",), body=CUT_BODY),
             wide("1 directory in scope (docs)"),
         ),
         id="a-directory-of-a-cut-item",
     ),
     pytest.param(
         Refusal(
-            WidthCase(Command.CLAIM, ("docs",), body=UNCUT_BODY),
+            WidthCase(Command.ITEM, ("docs",), body=UNCUT_BODY),
             wide("1 directory in scope (docs)"),
         ),
         id="a-directory-under-a-schnitt-heading-without-a-slice",
     ),
     pytest.param(
         Refusal(
-            WidthCase(Command.CLAIM, ("docs",), trunk=SMALL_TREE_WITH_TWO_DOCS, body=CUT_BODY),
+            WidthCase(Command.ITEM, ("docs",), trunk=SMALL_TREE_WITH_TWO_DOCS, body=CUT_BODY),
             wide("1 directory in scope (docs)"),
         ),
         id="a-directory-of-a-cut-item-holding-a-high-share",
@@ -144,13 +131,13 @@ REFUSALS = [
     pytest.param(Refusal(WidthCase(Command.LANE, ("docs",)), None), id="a-directory-in-lane-mode"),
     pytest.param(
         Refusal(
-            WidthCase(Command.CLAIM, ("fresh",), empty_directories=("fresh",)),
+            WidthCase(Command.ITEM, ("fresh",), empty_directories=("fresh",)),
             wide("1 directory in scope (fresh)"),
         ),
         id="a-directory-git-does-not-track-yet",
     ),
     pytest.param(
-        Refusal(WidthCase(Command.CLAIM, FOUR_NEW_FILES), wide("4 paths exceeds three")),
+        Refusal(WidthCase(Command.ITEM, FOUR_NEW_FILES), wide("4 paths exceeds three")),
         id="four-named-paths",
     ),
     pytest.param(
@@ -190,7 +177,7 @@ ACCEPTANCES = [
     pytest.param(
         Acceptance(
             WidthCase(
-                Command.CLAIM,
+                Command.ITEM,
                 ("LICENSE", "README.md", "pyproject.toml"),
                 trunk=TRUNK_OF_ELEVEN,
             ),
@@ -201,7 +188,7 @@ ACCEPTANCES = [
     pytest.param(
         Acceptance(
             WidthCase(
-                Command.CLAIM,
+                Command.ITEM,
                 ("LICENSE", "README.md", "pyproject.toml"),
                 trunk=TRUNK_OF_TWELVE,
             ),
@@ -212,32 +199,31 @@ ACCEPTANCES = [
     pytest.param(
         Acceptance(
             WidthCase(
-                Command.CLAIM,
+                Command.ITEM,
                 ("LICENSE", "README.md", "src"),
                 trunk=TRUNK_OF_TWELVE,
                 whole="cover four files",
-                json_output=True,
             ),
-            share=(4, 12),
+            printed_ends_with="4 of 12 versioned files (33%); overlaps no other open claims\n",
         ),
         id="a-share-above-a-quarter-with-whole",
     ),
     pytest.param(
-        Acceptance(WidthCase(Command.CLAIM, FOUR_NEW_FILES[:3])),
+        Acceptance(WidthCase(Command.ITEM, FOUR_NEW_FILES[:3])),
         id="three-named-paths",
     ),
     pytest.param(
-        Acceptance(WidthCase(Command.CLAIM, ("src/widget.py",))),
+        Acceptance(WidthCase(Command.ITEM, ("src/widget.py",))),
         id="a-single-named-path-beside-a-small-tree",
     ),
     pytest.param(
         Acceptance(
-            WidthCase(Command.CLAIM, FOUR_NEW_FILES, whole="the four adapters share one lock")
+            WidthCase(Command.ITEM, FOUR_NEW_FILES, whole="the four adapters share one lock")
         ),
         id="four-named-paths-with-whole",
     ),
     pytest.param(
-        Acceptance(WidthCase(Command.CLAIM, ("docs",), whole="rewrite the docs tree")),
+        Acceptance(WidthCase(Command.ITEM, ("docs",), whole="rewrite the docs tree")),
         id="a-directory-with-whole",
     ),
     pytest.param(
@@ -269,11 +255,11 @@ def arrange(stand_in: StandIn, monkeypatch: pytest.MonkeyPatch, case: WidthCase)
     )
     standpoint = stand_in(
         branch=case.branch,
-        at_main=case.opens_with_start,
+        at_main=case.command is not Command.RESCOPE,
         standing=standing,
         more_trunk_files=case.trunk,
     )
-    if case.opens_with_start:
+    if case.command is not Command.RESCOPE:
         set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     for name in case.empty_directories:
         (standpoint.directory / name).mkdir()
@@ -282,20 +268,15 @@ def arrange(stand_in: StandIn, monkeypatch: pytest.MonkeyPatch, case: WidthCase)
 
 
 def arguments(case: WidthCase, standpoint: Standpoint) -> list[str]:
-    tail = ["--json"] if case.json_output else []
-    if case.whole is not None:
-        tail = ["--whole", case.whole, *tail]
+    tail = [] if case.whole is None else ["--whole", case.whole]
     if case.command is Command.RESCOPE:
         added = [
             flag for path in case.scope for flag in ("--add", str(standpoint.directory / path))
         ]
         return rescope_arguments(*added, *tail)
     scoped = [flag for path in case.scope for flag in ("--scope", path)]
-    target = [] if case.command is Command.LANE else [str(ISSUE)]
-    if case.opens_with_start:
-        lane = ["--branch", LANE_MODE_BRANCH] if case.command is Command.LANE else []
-        return ["--repo", REPOSITORY, "start", *target, *lane, *scoped, *tail]
-    return ["--repo", REPOSITORY, "claim", *target, *scoped, *tail]
+    lane = ["--branch", LANE_MODE_BRANCH] if case.command is Command.LANE else [str(ISSUE)]
+    return ["--repo", REPOSITORY, "start", *lane, *scoped, *tail]
 
 
 @pytest.mark.parametrize("refusal", REFUSALS)
@@ -343,44 +324,6 @@ def test_a_scope_within_the_width_limits_or_with_whole_is_claimed_with_its_reaso
     assert held.whole_reason == case.whole
     if acceptance.printed_ends_with is not None:
         assert out.endswith(acceptance.printed_ends_with)
-    if acceptance.share is not None:
-        payload = json.loads(out)
-        versioned_files, versioned_files_total = acceptance.share
-        assert payload["versioned_files"] == versioned_files
-        assert payload["versioned_files_total"] == versioned_files_total
-        assert payload["share"] == pytest.approx(1 / 3)
-        assert payload["touches"] == []
-
-
-def test_claim_under_state_ref_storage_refuses_repo_as_invalid_usage_before_the_width_gate(
-    monkeypatch: pytest.MonkeyPatch,
-    stand_in: StandIn,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Spec: CLM-18, CLM-26."""
-
-    standpoint = stand_in(board_config='storage = "state-ref"\n', more_trunk_files=FOUR_NEW_FILES)
-
-    status = issue_claim.main(
-        [
-            "--repo",
-            "acme/items",
-            "claim",
-            str(ISSUE),
-            *(flag for path in FOUR_NEW_FILES for flag in ("--scope", path)),
-            "--json",
-        ]
-    )
-
-    captured = capsys.readouterr()
-    message = "--repo is meaningless under storage = state-ref"
-    assert status == 2
-    assert captured.err == f"ERROR: {message}\n"
-    assert (
-        captured.out
-        == json.dumps({"ok": False, "reason": "invalid_usage", "message": message}) + "\n"
-    )
-    assert not standing_claims(standpoint)
 
 
 def fail_reading_tree_entry(monkeypatch: pytest.MonkeyPatch, path: str) -> None:
@@ -398,17 +341,18 @@ def unavailable(message: str) -> str:
 
 
 @pytest.mark.parametrize(
-    ("case", "path"),
+    ("case", "path", "flags", "printed"),
     [
-        pytest.param(WidthCase(Command.CLAIM, ("docs",), json_output=True), "docs", id="claim"),
+        pytest.param(WidthCase(Command.ITEM, ("docs",)), "docs", (), "", id="start"),
         pytest.param(
             WidthCase(
                 Command.RESCOPE,
                 ("src/new.py",),
                 standing_scope=("src/widget.py",),
-                json_output=True,
             ),
             "src/new.py",
+            ("--json",),
+            unavailable(SCOPE_READ_FAILURE),
             id="rescope",
         ),
     ],
@@ -419,18 +363,20 @@ def test_a_git_failure_reading_a_scope_entry_is_unavailable_and_never_a_wide_sco
     capsys: pytest.CaptureFixture[str],
     case: WidthCase,
     path: str,
+    flags: tuple[str, ...],
+    printed: str,
 ) -> None:
     """Spec: CLAIM-26, RESC-17."""
 
     standpoint = arrange(stand_in, monkeypatch, case)
     fail_reading_tree_entry(monkeypatch, path)
 
-    status = issue_claim.main(arguments(case, standpoint))
+    status = issue_claim.main([*arguments(case, standpoint), *flags])
 
     captured = capsys.readouterr()
     assert status == 2
     assert captured.err == f"ERROR: {SCOPE_READ_FAILURE}\n"
-    assert captured.out == unavailable(SCOPE_READ_FAILURE)
+    assert captured.out == printed
 
 
 def test_an_untracked_scope_entry_outside_a_working_tree_keeps_the_checkout_refusal(
@@ -440,7 +386,7 @@ def test_an_untracked_scope_entry_outside_a_working_tree_keeps_the_checkout_refu
 ) -> None:
     """Spec: RESC-17."""
 
-    case = WidthCase(Command.CLAIM, ("scratch",))
+    case = WidthCase(Command.RESCOPE, ("scratch",), standing_scope=("src/widget.py",))
     standpoint = arrange(stand_in, monkeypatch, case)
     read_git = checkout.git_output
 
