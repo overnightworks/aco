@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from . import forge, forge_records, github_graphql, protocol
 
-SUBJECT = "relations"
+SUBJECT = "relations read"
 PAGE_SIZE = 100
 # GraphQL's issue states, as the values the board's own state enums carry.
 _STATES = {"OPEN": "open", "CLOSED": "closed"}

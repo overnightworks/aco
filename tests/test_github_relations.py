@@ -137,14 +137,14 @@ MALFORMED_NODES = {
 def test_an_answer_that_is_no_complete_relation_is_refused(node: object) -> None:
     client = forge_over(relations_of_one(node))
 
-    with pytest.raises(forge.ForgeMalformedResponseError, match="malformed batched relations"):
+    with pytest.raises(forge.ForgeMalformedResponseError, match="malformed batched relations read"):
         client.board_relations([NUMBER])
 
 
 def test_an_omitted_alias_is_refused_rather_than_read_as_no_relations() -> None:
     client = forge_over(ScriptedGraphql(lambda _aliases: {}))
 
-    with pytest.raises(forge.ForgeMalformedResponseError, match="malformed batched relations"):
+    with pytest.raises(forge.ForgeMalformedResponseError, match="malformed batched relations read"):
         client.board_relations([NUMBER])
 
 
