@@ -22,8 +22,8 @@ import pytest
 from board_fixtures import (
     BASE,
     BIDI_AND_ZERO_WIDTH_CONTROLS,
+    HELD_FOR_THE_OPERATOR,
     MINIMAL_BLOCK_TOML,
-    OPERATOR_WAIT,
     REPOSITORY,
     TRIGGER_WAIT,
     WAIT_TRIGGER,
@@ -783,7 +783,7 @@ _WAITING_AND_PULLABLE = (
     board_issue(
         230,
         "Operator ruling",
-        complete_contract("wait for session with the operator", wait=OPERATOR_WAIT),
+        complete_contract("wait for session with the operator", **HELD_FOR_THE_OPERATOR),
         labels=("security",),
     ),
     board_issue(11, "Top work", complete_contract("Claim #11.")),
@@ -812,10 +812,10 @@ _CUT_WHILE_WAITING = complete_contract(
 )
 _OPERATOR_HELD_CONTAINERS = (
     _childless_container(
-        441, complete_contract("Cut it.", slice=slice_entries("Scheibe A"), wait=OPERATOR_WAIT)
+        441, complete_contract("Cut it.", slice=slice_entries("Scheibe A"), **HELD_FOR_THE_OPERATOR)
     ),
-    _childless_container(442, complete_contract("Check it.", wait=OPERATOR_WAIT)),
-    _childless_container(443, complete_contract("keiner", wait=OPERATOR_WAIT)),
+    _childless_container(442, complete_contract("Check it.", **HELD_FOR_THE_OPERATOR)),
+    _childless_container(443, complete_contract("keiner", **HELD_FOR_THE_OPERATOR)),
     _childless_container(444, _CUT_WHILE_WAITING),
     _childless_container(445, complete_contract("keiner", wait=TRIGGER_WAIT)),
     board_issue(11, "Top work", complete_contract("Claim #11.")),
@@ -5131,7 +5131,7 @@ def test_state_ref_next_pulls_past_an_item_waiting_on_the_operator_and_claim_doe
             10: _state_ref_item_body(
                 "Operator ruling",
                 labels=("security",),
-                wait=OPERATOR_WAIT,
+                **HELD_FOR_THE_OPERATOR,
                 scope=["docs/ruling.md"],
             ),
             11: _state_ref_item_body("Pullable work", scope=["docs/work.md"]),
@@ -5462,7 +5462,7 @@ def test_next_close_names_every_zero_cost_action_regardless_of_rank(
     landed_but_open = board_issue(
         72,
         "Landed but open",
-        complete_contract("Close it.", wait=OPERATOR_WAIT),
+        complete_contract("Close it.", **HELD_FOR_THE_OPERATOR),
     )
     client = _configured_board_client(
         monkeypatch, tmp_path, open_issues=(top_ranked, closable_container, landed_but_open)

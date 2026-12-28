@@ -72,7 +72,7 @@ so an agent holds the line index and the `card_hash` that `aco rule` takes. Whic
 | `read_attempts` with arguments | — | — | MCP-156 |
 | the description of `read_attempts` | — | — | MCP-157 |
 | an open item a member wrote whose block has an operator `wait` | — | — | MCP-39, MCP-41, MCP-94 |
-| an item labelled `needs-operator` without an operator `wait` or without a `step` table with a `paste` | — | — | MCP-71 |
+| an item labelled `needs-operator` without an operator `wait`, or one whose operator `wait` has no `step` table | — | — | MCP-71 |
 | such an item a non-member wrote, or one the store could not read | — | — | MCP-42 |
 | several such items in one repository, or one that also has a waiting line | — | — | MCP-43 |
 | a step on an open item a member wrote | — | — | MCP-44, MCP-46 |
@@ -256,7 +256,7 @@ Ruled by the operator.
 - MCP-54: A new item whose issue type the forge did not set is a tool error naming the issue; the same call again sets the label and the type stays unset, to be set on the forge by hand.
 - MCP-55: An unknown argument, a wrong type, not exactly one of `item` and `title`, or a blank `step`, `title` or card field is a tool error naming each; nothing is read or written (see E-MCP-17).
 - MCP-56: A `record_answer` that is written and verified touches the item's signal (WAIT-12), as `aco rule` does (RULE-44); `ask` and `step` never touch it.
-- MCP-67: `step` requires and stores `purpose`, `paste` and `expected` in the block's `step` table, replacing a table of either form; it takes no `actions` and no `answer` (MCP-55).
+- MCP-67: `step` requires and stores `purpose`, `paste` and `expected` in the block's `step` table, replacing the table that stands there.
 - MCP-68: `steps` lists `purpose`, `paste`, `paste_kind` and `expected`.
 - MCP-69: The same call with the same fields writes no body (MCP-45); other fields replace the `step` table and keep every other field of the block (MCP-46).
 - MCP-70: A missing, non-string or blank `purpose`, `paste` or `expected` is a tool error naming each field and, when missing, what it is for; nothing is read or written (see E-MCP-17).
@@ -265,7 +265,7 @@ Ruled by the operator.
 - MCP-91: `paste` is one line; else the tool error of E-MCP-22.
 - MCP-92: A `paste` starting `<scheme>://` is a link (`paste_kind` `link`) and must start `https://` or `http://127.0.0.1`, without spaces; else the tool error of E-MCP-22.
 - MCP-93: Any other `paste` is a command (`paste_kind` `command`) that, after an optional leading `cd <word> && `, holds no `&&`, `||`, `;`, `|`, `&`, `$(` or backtick; else the tool error of E-MCP-22.
-- MCP-71: An item labelled `needs-operator` whose block has no operator `wait`, or whose `step` table holds no `paste`, is no step: `steps` omits it.
+- MCP-71: An item labelled `needs-operator` without an operator `wait` is no step: `steps` omits it. An operator `wait` without a `step` table does not read (BODY-182): `unread_items` names the item.
 
 ## Recording that he had to explain again
 
@@ -310,7 +310,7 @@ Ruled by the operator.
 - MCP-80: Wherever the link cannot be built (`board_port` unset or malformed, the token file missing, malformed or unreadable), `link` is `null` and the call succeeds all the same.
 - MCP-72: `answer_step` takes `repository`, `item`, `step` (as shown), `result` (`Erfolgreich` or `Fehlgeschlagen`) and `text`; it answers as `POST /api/step` does, `in chat` (E-MCP-20).
 - MCP-76: It writes through the board's writer in the item's turn: `wait` and `step` go, `now` tells the outcome, `next` stays as it is, the label `needs-operator` goes (ABRD-168, ABRD-169, ABRD-171).
-- MCP-73: `Erfolgreich` clears the wait; `Fehlgeschlagen` with a note keeps it cleared, the item open and writes the note into `now` (#859 line 5); a stored step with an `answer` is answered the same.
+- MCP-73: `Erfolgreich` clears the wait; `Fehlgeschlagen` with a note keeps it cleared, the item open and writes the note into `now` (#859 line 5).
 - MCP-77: The answer is `repository`, `item`, `answered` true and, when the forge kept the write over a change aco had not read or refused the label, that `note`.
 - MCP-74: A `step` that is no longer the item's current step, or an item with no step for the operator, is a tool error with a sentence; nothing is written.
 - MCP-75: An unknown argument, a wrong type, a `result` outside the two, a blank `step`, or a `text` missing, blank or given with `Erfolgreich` is a tool error; nothing is read or written.
@@ -515,7 +515,7 @@ Setup: `owner/a` holds item `#9` titled `Rotate the key`, whose block has `wait 
 < {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"<the structured content>"}],"structuredContent":{"root":"<root>","repositories":[{"repository":"owner/a","items":[],"steps":[{"number":9,"title":"Rotate the key","step":"Rotate the deploy key in the host's settings.","since":"2026-11-01","url":"https://github.com/owner/a/issues/9","purpose":"The old key leaked.","paste":"make rotate-key","paste_kind":"command","expected":"A new key shows."}],"unread_items":[]}],"unreadable":[]},"isError":false}}
 ```
 
-An item labelled `needs-operator` without an operator `wait`, or whose block holds no `step` table with a `paste`, is not listed (MCP-71).
+An item labelled `needs-operator` without an operator `wait` is not listed; one whose operator `wait` has no `step` table stands in `unread_items` (MCP-71).
 
 ### E-MCP-12 -- a step marked on an open item
 
@@ -554,7 +554,7 @@ An item a non-member wrote answers `item 7 was not written by a member; its step
 Setup: `owner/a` is pinned to `storage = "state-ref"`; the request targets an item by title, so the hint prints the `<item>` placeholder (a number target prints that item's own id)
 
 ```text
-< {"jsonrpc":"2.0","id":15,"result":{"content":[{"type":"text","text":"owner/a keeps its items in state-ref storage, where a step cannot be labelled; write it into the item's wait with aco item edit <item> --base <body_hash>; aco item show <item> --json prints the body_hash"}],"isError":true}}
+< {"jsonrpc":"2.0","id":15,"result":{"content":[{"type":"text","text":"owner/a keeps its items in state-ref storage, where a step cannot be labelled; write it into the item's wait and step table with aco item edit <item> --base <body_hash>; aco item show <item> --json prints the body_hash"}],"isError":true}}
 ```
 
 Nothing was read or written.

@@ -74,12 +74,6 @@ def test_every_broken_rule_is_named_in_one_refusal() -> None:
     assert _refusal(arguments) == f"step must be one line; {_ONE_LINE}"
 
 
-@pytest.mark.parametrize("key", ["actions", "answer"])
-def test_the_older_card_fields_are_unknown_arguments(key: str) -> None:
-    """Spec: MCP-55, MCP-67"""
-    assert _refusal(step_arguments(**{key: "Say."})) == f"unknown argument: {key}"
-
-
 @pytest.mark.parametrize(
     ("arguments", "sentence"),
     [

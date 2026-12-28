@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE
 from board_fixtures import (
-    OPERATOR_WAIT,
+    HELD_FOR_THE_OPERATOR,
     TRIGGER_WAIT,
     complete_contract,
     ruled_expectation,
@@ -79,7 +79,7 @@ def running_attempt_held() -> tuple[object, ...]:
             id="a-ruled-line-beside-an-open-one-holds",
         ),
         pytest.param(
-            {"wait": OPERATOR_WAIT}, option_line_held(), None, id="an-operator-wait-holds"
+            {**HELD_FOR_THE_OPERATOR}, option_line_held(), None, id="an-operator-wait-holds"
         ),
         pytest.param({"wait": TRIGGER_WAIT}, ("close",), 5, id="a-trigger-wait-closes"),
         pytest.param(

@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 from audit_world import entry_toml
 from board_fixtures import (
+    OPERATOR_STEP,
     OPERATOR_WAIT,
     block_dependency,
     board_issue,
@@ -68,7 +69,7 @@ def _uncut_container(
     contract = (
         complete_contract("Cut it.", slice=entries)
         if wait is None
-        else complete_contract("Cut it.", slice=entries, wait=wait)
+        else complete_contract("Cut it.", slice=entries, wait=wait, step=OPERATOR_STEP)
     )
     return board_issue(
         number,

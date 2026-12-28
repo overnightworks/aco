@@ -33,7 +33,7 @@ a bracketed table header alone, as written, with no surrounding space and no com
 | `[record]` under `storage = "state-ref"` | BODY-16..BODY-20 | — | — |
 | `wait` defective | BODY-21..BODY-24, BODY-112, BODY-113 | BODY-50 | BODY-52 |
 | `handover` defective | BODY-114..BODY-117 | BODY-50 | BODY-52 |
-| `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145 | BODY-50 (defective only) | BODY-52 (defective only) |
+| `step` valid or defective | BODY-122..BODY-128, BODY-144, BODY-145, BODY-182, BODY-183 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `attempt` valid or defective | BODY-129..BODY-137, BODY-158..BODY-162, BODY-170..BODY-176 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `said_twice` valid or defective | BODY-146..BODY-157, BODY-169 | BODY-50 (defective only) | BODY-52 (defective only) |
 | `caller` valid or defective | BODY-164..BODY-168 | BODY-50 (defective only) | BODY-52 (defective only) |
@@ -368,15 +368,17 @@ Ruled by the operator.
 
 Decided by the head.
 
-- BODY-122: A block with no `[step]` table is valid: an older step item carries none, and `aco check -` prints `body ok`, exit `0`.
-- BODY-123: `[step]` with `purpose`, `actions` and `expected`, each a non-empty string that may span lines, and optionally `answer` the same, is valid: `aco check -` prints `body ok`, exit `0`.
-- BODY-124: A `[step]` that is no table, lacks or blanks `purpose`, `expected` or its `paste` or `actions`, blanks `answer` or holds another key prints `body malformed: step.<key>: ...`, exit `2` (E-BODY-21).
-- BODY-125: A rewrite of the block (BODY-07) keeps the table of either form, ahead of every `[[expectation]]` and `[[slice]]` table.
+- BODY-122: A block with no `[step]` table is valid unless its `wait` names `operator` (BODY-182): `aco check -` prints `body ok`, exit `0`.
+- BODY-123 (retired).
+- BODY-124: A `[step]` that is no table, or lacks or blanks `purpose`, `paste` or `expected`, prints `body malformed: step: ...` or `body malformed: step.<key>: ...`, exit `2` (see E-BODY-21).
+- BODY-125: A rewrite of the block (BODY-07) keeps the table ahead of every `[[expectation]]` and `[[slice]]` table.
 - BODY-126: `[step]` with `purpose`, `paste` and `expected`, each a non-empty string, is valid even when `paste` spans lines: `aco check -` prints `body ok`, exit `0`.
-- BODY-127: A `[step]` that holds `paste` and also `actions` or `answer` prints `body malformed: step.<key>: unknown key step.<key>`, exit `2` (see E-BODY-22).
-- BODY-128: Any write of the block that neither answers nor takes back the step keeps its `[step]` table of either form key for key and value for value, so a rewrite never drops a key.
-- BODY-144: `[step]` of either form with `asked_by`, as BODY-141 limits it, as a key of its own prints `body ok`, exit `0`; a rewrite keeps it as the table's last key (see E-BODY-26).
+- BODY-127: A `[step]` key other than `purpose`, `paste`, `expected` and `asked_by` prints `body malformed: step.<key>: unknown key step.<key>`, exit `2` (see E-BODY-22).
+- BODY-128: Any write of the block that neither answers nor takes back the step keeps its `[step]` table key for key and value for value, so a rewrite never drops a key.
+- BODY-144: `[step]` with `asked_by`, as BODY-141 limits it, as a key of its own prints `body ok`, exit `0`; a rewrite keeps it as the table's last key (see E-BODY-26).
 - BODY-145: A `[step]` whose `asked_by` BODY-141 refuses prints `body malformed: step.asked_by: step.asked_by must be one unpadded non-empty line of at most 512 characters`, exit `2` (see E-BODY-26).
+- BODY-182: A valid `wait` that names `operator` in a block with no `[step]` prints `body malformed: step: step is required when wait names operator`, exit `2` (see E-BODY-34).
+- BODY-183: A `[step]` in a block whose `wait` names no `operator`, or that has no `wait`, is valid and waits on nobody: `aco check -` prints `body ok`, exit `0`.
 
 ## `attempt`, a trial item's what was tried and how it ended
 
@@ -1282,7 +1284,7 @@ done_when = "It is rotated."
 
 [step]
 purpose = " "
-actions = "Open the link."
+paste = "make rotate"
 expected = "A new key shows."
 ```
 BODY
@@ -1438,7 +1440,7 @@ done_when = "It is rotated."
 
 [step]
 purpose = "The old key leaked."
-actions = "Open the link."
+paste = "make rotate"
 expected = "A new key shows."
 asked_by = " "
 ```
@@ -1597,4 +1599,38 @@ attachments = ["<digest>", "<digest>"]
 BODY
 2> body malformed: expectation[0].attachments: expectation[0].attachments must not name a content hash twice
 exit 2
+````
+
+### E-BODY-34 — an operator wait without its step table
+
+Setup: bare-remote, `storage = "github"`
+
+````console
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Open."
+next = "Rotate the key."
+done_when = "It is rotated."
+wait = { operator = "Rotate the deploy key.", since = 2026-11-01 }
+```
+BODY
+2> body malformed: step: step is required when wait names operator
+exit 2
+$ aco check - <<'BODY'
+```aco
+version = 1
+now = "Open."
+next = "Rotate the key."
+done_when = "It is rotated."
+wait = { operator = "Rotate the deploy key.", since = 2026-11-01 }
+
+[step]
+purpose = "The old key leaked."
+paste = "make rotate"
+expected = "A new key shows."
+```
+BODY
+body ok
+exit 0
 ````

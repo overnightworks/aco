@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from board_fixtures import (
+    OPERATOR_STEP,
     block_dependency,
     board_issue,
     complete_contract,
@@ -32,7 +33,7 @@ def _item(
     contract = (
         complete_contract("Claim it.", scope=scope)
         if wait is None
-        else complete_contract("Claim it.", scope=scope, wait=wait)
+        else complete_contract("Claim it.", scope=scope, wait=wait, step=OPERATOR_STEP)
     )
     issue = board_issue(NUMBER, "Held", contract, labels=labels)
     claims = (store_claim_from_request(request(issue=NUMBER)),) if claimed else ()
@@ -105,7 +106,9 @@ WAITS_WITH_REASON = [
 def _waiting_container_board(
     wait: Mapping[str, object], rows: list[dict[str, object]]
 ) -> workboard.Board:
-    contract = complete_contract("Cut it.", slice=rows, wait={**wait, "since": date(2026, 11, 1)})
+    contract = complete_contract(
+        "Cut it.", slice=rows, wait={**wait, "since": date(2026, 11, 1)}, step=OPERATOR_STEP
+    )
     issue = forge_records.Issue(
         NUMBER,
         "Held epic",

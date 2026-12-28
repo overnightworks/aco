@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import (
-    OPERATOR_WAIT,
+    HELD_FOR_THE_OPERATOR,
     REPOSITORY,
     FakeBoardProbe,
     block_dependency,
@@ -698,7 +698,7 @@ class TestUnderStateRef:
             "next": "Next.",
             "done_when": "Done.",
             "record": record,
-            "wait": OPERATOR_WAIT,
+            **HELD_FOR_THE_OPERATOR,
             "expectation": [open_option_entry()],
         }
         text = f"Prose.\n\n```{BLOCK_FENCE_INFO}\n{render_block(data)}```\n"

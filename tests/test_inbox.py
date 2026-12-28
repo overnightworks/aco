@@ -366,24 +366,6 @@ def test_a_step_lists_its_card_and_opens_only_an_accepted_link(
     }
 
 
-@pytest.mark.parametrize(
-    "table",
-    [
-        pytest.param(None, id="no-table"),
-        pytest.param(
-            {"purpose": "Why.", "actions": "Do\nthis.", "expected": "See that."}, id="actions"
-        ),
-    ],
-)
-def test_an_item_without_a_paste_table_is_no_step(table: dict[str, object] | None) -> None:
-    """Spec: MCP-71"""
-    wait = {"operator": "Rotate.", "since": date(2026, 11, 1)}
-    fields: dict[str, Any] = {} if table is None else {"step": table}
-    issues = (_step_issue(9, body_text=complete_contract("Work.", wait=wait, **fields)),)
-
-    assert inbox.steps(issues, repository=_REPOSITORY, storage=body.Storage.GITHUB) == ()
-
-
 def test_only_an_item_a_member_wrote_and_the_store_could_read_is_a_step() -> None:
     """MCP-42."""
     unreadable = replace(_step_issue(6), unreadable=body.ContractDefect("body", "unreadable"))
