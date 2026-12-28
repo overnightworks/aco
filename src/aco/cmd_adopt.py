@@ -30,6 +30,10 @@ _COMMAND = "start"
 _GITHUB_ONLY_REFUSAL = (
     "aco start --pr is a github command; storage = state-ref has no pull requests to adopt"
 )
+_HEAD_IS_DEFAULT_BRANCH = (
+    "pull request #{number} head branch '{foreign}' is recorded or guessed as this clone's default "
+    "branch; run git fetch {remote} and git remote set-head {remote} -a, then start again"
+)
 _CLAIM_STANDS = f"the claim stands; run {_COMMAND} again"
 _RE_READ_FAILED = (
     "pull request #{number} body could not be read before writing ({foreign}); " + _CLAIM_STANDS
@@ -85,19 +89,21 @@ def _pull_request_worktree(context: RunContext, number: int) -> Path:
 
 
 def _refuse_head_branch_collisions(context: RunContext, detail: forge.Landing) -> None:
-    """ADOPT-17, ADOPT-09, ADOPT-13, ADOPT-10: the head branch must be a safe
-    name, nothing may stand where the lane would be built, and the remote's
-    tip must still be the head the checks read."""
+    """ADOPT-17, ADOPT-38, ADOPT-09, ADOPT-13, ADOPT-10: the head branch must be a safe
+    name other than this clone's default branch, nothing may stand where the lane would be
+    built, and the remote's tip must still be the head the checks read."""
     number, branch = detail.number, detail.source_branch
     unsafe_head = policy.unsafe_head_branch_defect(detail)
     if unsafe_head is not None:
         raise protocol.ClaimUnavailableError(f"pull request #{number} {unsafe_head.message}")
+    remote = context.configured_canonical_remote
+    if checkout.is_default_branch(branch, context.recorded_default_branch):
+        raise _refusal_around_foreign_text(_HEAD_IS_DEFAULT_BRANCH, number, branch, remote=remote)
     worktree = _pull_request_worktree(context, number)
     if os.path.lexists(worktree):
         raise _collision_refusal(f"{worktree} already exists")
     if checkout.branch_exists(branch):
         raise _collision_refusal(f"branch {branch!r} already exists here")
-    remote = context.configured_canonical_remote
     moved = protocol.ClaimUnavailableError(_moved_refusal(number))
     head_sha = detail.head_sha
     if checkout.remote_branch_tip(remote, branch, directory=context.toplevel) != head_sha:
@@ -191,14 +197,13 @@ def _claim_on_head_branch(
     build = cmd_claim.LaneBuild(
         worktree=worktree,
         start_point=checkout.remote_tracking_ref(context.configured_canonical_remote, branch),
-        command=_COMMAND,
         moved_refusal=_moved_refusal(detail.number),
     )
     built = cmd_claim.claim_in_new_worktree(claim_plan, requested, context, build)
     if isinstance(built, int):
         return built
     claimed, live = built
-    return cmd_claim.report_claim(claim_plan, claimed, live, context, as_json=False)
+    return cmd_claim.report_claim(claim_plan, claimed, live, context)
 
 
 def _adopt_afresh(

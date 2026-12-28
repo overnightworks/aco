@@ -28,7 +28,6 @@ DISPLAY_CONTROLS = ["\x9b", "\u202e", "\u200b", "\u2028", "\U000e0041", "\t"]
 CONTROL_IDS = ["c1", "bidi", "zero-width", "line-separator", "tag", "tab"]
 VALIDATIONS = {
     "agent": ("agent must be one bounded non-empty line", protocol.AGENT_MAX_LENGTH),
-    "role": ("role must be one bounded non-empty line", protocol.ROLE_MAX_LENGTH),
     "abandoned reason": (
         "abandoned reason must be one bounded non-empty line",
         protocol.REASON_MAX_LENGTH,

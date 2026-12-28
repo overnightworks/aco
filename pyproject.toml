@@ -163,9 +163,8 @@ layers = [
     "terminal | presence",
 ]
 # `items` may import `body`, never the reverse.
-# `aco start` and `aco adopt` still call the lane-claim rules in `cmd_claim` (start.spec
-# CLM-05/06/18; adopt.spec ADOPT-14 cites CLM-18 and CLAIM-31); removing `aco claim` and
-# `aco adopt` moves those rules out of `cmd_claim` and deletes both entries.
+# `aco start` and the adoption call the lane-claim rules in `cmd_claim`; moving those rules
+# below the command row deletes both entries.
 ignore_imports = [
     "aco.cmd_adopt -> aco.cmd_claim",
     "aco.cmd_start -> aco.cmd_claim",

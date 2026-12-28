@@ -1,5 +1,5 @@
 """`aco start --pr` through the real CLI (`docs/specs/adopt.spec.md`): its refusals, the build, the
-claim, the body write and the holder's rerun; `aco adopt` runs the same adoption."""
+claim, the body write and the holder's rerun."""
 
 import json
 import re
@@ -30,16 +30,13 @@ from cli_fixtures import (
     ADOPTED_BRANCH,
     ADOPTED_PULL_REQUEST,
     CliRun,
-    assert_missing_identity_message,
     count_context_reads,
-    fresh_observation,
     real_git,
     run_cli,
     track_board_config,
     worktrees_and_branches,
 )
-from run_contexts import run_context_over
-from store_fixtures import RaceOnceTransport, claim_intent, fail_every_state_ref_push, state_ref_tip
+from store_fixtures import RaceOnceTransport, fail_every_state_ref_push, state_ref_tip
 
 from aco import agent_identity, checkout, cmd_claim, forge, github, protocol, store
 from aco.github import GitHubForge
@@ -161,23 +158,6 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
     assert world.forge.requests == 0
     assert world.forge.issue_reference_lookups == []
     assert world.effects() == before
-
-
-def test_the_frozen_adopt_command_runs_the_adoption_of_start_pr_and_takes_its_agent_option(
-    world: AdoptionWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Spec: OUT-05, ADOPT-20 -- `aco adopt` stays beside `start --pr`: it refuses a missing
-    identity naming `--agent`, and with the option adopts the pull request as `start --pr` does."""
-    monkeypatch.delenv(agent_identity.ACO_AGENT_ENV)
-    refused = run_cli(["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", "deps"], capsys)
-
-    adopted = run_cli(
-        ["adopt", str(ADOPTED_PULL_REQUEST), "--no-item", "deps", "--agent", "Ada"], capsys
-    )
-
-    assert (refused.status, adopted.status, adopted.stderr) == (2, 0, "")
-    assert_missing_identity_message(refused.stderr)
-    assert adopted_claim(world).agent == "Ada"
 
 
 def _occupy_the_pull_request_path_with_a_dangling_symlink(world: AdoptionWorld) -> None:
@@ -507,57 +487,18 @@ def test_adopt_judges_the_main_checkouts_pin_when_a_linked_worktree_pins_state_r
     assert world.forge.body_writes == [(ADOPTED_PULL_REQUEST, ADOPTED_BODY)]
 
 
-def test_adopt_and_its_dry_run_claim_name_the_same_holder_of_a_twice_held_branch(
+def test_adopt_names_the_lane_holder_of_a_twice_held_branch(
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: ADOPT-06, CLAIM-71 -- an issue claim and a lane claim hold the branch; the
-    refusal and the claim check both name the lane holder."""
+    refusal names the lane holder."""
     claim_the_branch_as("Bob", protocol.IssueIdentity(42), "b1")(world)
     claim_the_branch_as("Carol", claim_id="c1")(world)
-    arguments = cmd_claim.ClaimArguments(
-        agent="Ada", base=world.head, branch=ADOPTED_BRANCH, scope=["uv.lock"]
-    )
-    request = cmd_claim.claim_request(arguments, adopted=True)
-    context = run_context_over(world.forge)
 
-    with pytest.raises(protocol.ClaimConflictError) as refused:
-        cmd_claim.checked_claim(request, context, revision=world.head)
     result = adopt(capsys, kind="deps")
 
     holder = f"claimed by Carol (builder) on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}"
-    assert str(refused.value).endswith(holder)
     assert result.stderr.endswith(f"{holder}\n")
-
-
-def test_adopts_dry_run_claim_refuses_a_branch_another_claim_holds(world: AdoptionWorld) -> None:
-    """Spec: CLAIM-71 -- the claim `adopt` would make, checked as `cmd_adopt` checks it,
-    refuses with CLAIM-11's sentence and writes nothing."""
-    store.commit_transition(
-        observed=fresh_observation(world.clone, world.remote),
-        subject=store.transition_subject("claim", protocol.IssueIdentity(42), ADOPTED_BRANCH),
-        intent=claim_intent(
-            identity=protocol.IssueIdentity(42),
-            agent="Bob",
-            claim_id="b1",
-            operation_id="op-b1",
-            branch=ADOPTED_BRANCH,
-        ),
-    )
-    tip_before = state_ref_tip(world.remote)
-    arguments = cmd_claim.ClaimArguments(
-        agent="Ada", base=world.head, branch=ADOPTED_BRANCH, scope=["uv.lock", "pyproject.toml"]
-    )
-
-    request = cmd_claim.claim_request(arguments, adopted=True)
-    context = run_context_over(world.forge)
-
-    with pytest.raises(protocol.ClaimConflictError) as refused:
-        cmd_claim.checked_claim(request, context, revision=world.head)
-
-    assert str(refused.value) == (
-        f"lane '{ADOPTED_BRANCH}' is claimed by Bob (builder) on issue #42 branch {ADOPTED_BRANCH}"
-    )
-    assert state_ref_tip(world.remote) == tip_before
 
 
 def _declaration(kind: str, author: str = "app/dependabot") -> str:

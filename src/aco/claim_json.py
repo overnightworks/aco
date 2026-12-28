@@ -1,21 +1,11 @@
-"""One claim's views that `claim`, `status`, `rescope`, `release`, `brief` and `next` share."""
+"""One claim's views that `status`, `rescope`, `release`, `brief` and `next` share."""
 
 from .protocol import (
     ActiveClaim,
     ClaimIdentity,
     LaneIdentity,
-    ScopedClaim,
     terminal_text,
 )
-
-
-def touch_json(claim: ScopedClaim) -> dict[str, object]:
-    return {
-        **identity_json(claim.identity),
-        "claim_id": claim.claim_id,
-        "agent": claim.agent,
-        "scope": list(claim.scope),
-    }
 
 
 def identity_json(identity: ClaimIdentity) -> dict[str, object]:
@@ -31,10 +21,10 @@ def identity_json(identity: ClaimIdentity) -> dict[str, object]:
 
 def claim_identity_fields(claim: ActiveClaim) -> dict[str, object]:
     """The one claim-identity dict every `--json` view of a live claim
-    shares -- `status`, `claim`, and `rescope` each spread this instead of typing the same seven
+    shares -- `status` and `rescope` each spread this instead of typing the same seven
     fields out by hand with their own drifting order. A view still projects its own remaining
     fields explicitly beside it: `whole` (`status` alone) and whatever else is that view's own
-    (`overlaps`/`age`/`old` for `status`, `versioned_files`/`touches`/`checks` for `claim`)."""
+    (`overlaps`/`age`/`old` for `status`)."""
     return {
         **identity_json(claim.identity),
         "claim_id": claim.claim_id,

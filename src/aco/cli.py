@@ -18,7 +18,6 @@ from . import (
     cmd_bootstrap,
     cmd_brief,
     cmd_check,
-    cmd_claim,
     cmd_cut,
     cmd_fleet_plans,
     cmd_handover,
@@ -46,7 +45,6 @@ from . import (
     github_calls,
     github_responses,
     items,
-    landing_grammar,
     protocol,
     report,
     repositories,
@@ -56,7 +54,7 @@ from . import (
     workboard,
 )
 from .session import RunContext
-from .usage import ITEM_REF_HELP, OUT_OF_ORDER_HELP, WHOLE_HELP, positive_int
+from .usage import ITEM_REF_HELP, WHOLE_HELP, positive_int
 
 NEXT_PULL_DESCRIPTION = (
     "Name the one next action: pull, cut, check or close an item. Pulling is not "
@@ -66,24 +64,14 @@ NEXT_PULL_DESCRIPTION = (
     "never pulled; the step tool sets it, and the label "
     f"{workboard.NEEDS_OPERATOR_LABEL} is its GitHub view."
 )
-CLAIM_DESCRIPTION = (
-    "Refuses before the first edit unless the checkout is a linked, isolated "
-    "worktree on a non-main branch, the tree is clean, and every --scope value is "
-    "a repository-relative path."
-)
 NOT_A_TWIN_HELP = "create even though an open or recently closed issue carries a similar title"
 
-LANE_ISSUE_HELP = "omit for lane mode, derived from a docs/ or fix/ checkout branch"
 LANE_LOOKUP_HELP = "omit for lane mode: a docs/ or fix/ branch, or one holding a live lane claim"
 LANE_RELEASE_HELP = (
     "omit for lane mode: a docs/ or fix/ branch, one holding a live lane claim, "
     "or a github --merged rerun on a branch no claim holds"
 )
 LONG_OPTION_PREFIX = "--"
-AGENT_HELP = (
-    f"the acting agent's name; filled from a non-empty {agent_identity.IDENTITY_ENVIRONMENT_ORDER} "
-    "when omitted"
-)
 
 
 def _add_bootstrap_parser(commands: usage.Subcommands, name: str) -> None:
@@ -143,52 +131,6 @@ def _add_next_parser(commands: usage.Subcommands, name: str) -> None:
     report.add_json_flag(next_command)
 
 
-def _add_claim_parser(commands: usage.Subcommands, name: str) -> None:
-    claim = commands.add_parser(
-        name,
-        help="claim an issue and scope before editing",
-        description=CLAIM_DESCRIPTION,
-    )
-    claim.add_argument(
-        "issue",
-        type=items.parse_item_reference,
-        nargs="?",
-        help=LANE_ISSUE_HELP,
-    )
-    claim.add_argument("--agent", help=AGENT_HELP)
-    claim.add_argument(
-        "--role",
-        default=cmd_claim.DEFAULT_CLAIM_ROLE,
-        help=f"the claiming role; default {cmd_claim.DEFAULT_CLAIM_ROLE}",
-    )
-    claim.add_argument(
-        "--base",
-        help="the full commit SHA this lane starts from; the current HEAD when omitted",
-    )
-    claim.add_argument(
-        "--branch", help="the lane's branch; the current checkout branch when omitted"
-    )
-    claim.add_argument(
-        "--scope",
-        action="append",
-        help=(
-            "a repository-relative path; repeat --scope for more than one path; issue mode "
-            "takes it from the item's own body when omitted, and refuses a value whose set "
-            "differs from it; lane mode always requires it"
-        ),
-    )
-    claim.add_argument(
-        "--claim-id",
-        help=(
-            "this claim's own id; generated when omitted, and repeating an identical claim "
-            "with it returns the active claim instead of writing a second one"
-        ),
-    )
-    claim.add_argument("--out-of-order", metavar="REASON", help=OUT_OF_ORDER_HELP)
-    claim.add_argument("--whole", metavar="REASON", help=WHOLE_HELP)
-    report.add_json_flag(claim)
-
-
 def _add_release_parser(commands: usage.Subcommands, name: str) -> None:
     release = commands.add_parser(name, help="release a landed or abandoned claim")
     release.add_argument(
@@ -200,8 +142,8 @@ def _add_release_parser(commands: usage.Subcommands, name: str) -> None:
     release.add_argument(
         "--branch",
         help=(
-            "the claim's lane branch; selects it without checking out that branch, unlike "
-            "claim's --branch, and defaults to the current checkout branch when omitted"
+            "the claim's lane branch; selects it without checking out that branch, and "
+            "defaults to the current checkout branch when omitted"
         ),
     )
     outcome = release.add_mutually_exclusive_group(required=True)
@@ -258,27 +200,6 @@ def _add_land_parser(commands: usage.Subcommands, name: str) -> None:
             "worktree whose branch is already merged is removed"
         ),
     )
-
-
-def _add_adopt_parser(commands: usage.Subcommands, name: str) -> None:
-    adopt = commands.add_parser(
-        name,
-        help=(
-            "make an open pull request an issue-less lane: build its worktree, claim its "
-            "head branch and append its No-Item line to the body"
-        ),
-    )
-    adopt.add_argument(
-        "pull_request", type=positive_int, help="the positive pull request number to adopt"
-    )
-    adopt.add_argument(
-        "--no-item",
-        required=True,
-        choices=[kind.value for kind in landing_grammar.NoItemKind],
-        help="the issue-less classification the pull request would declare",
-    )
-    adopt.add_argument("--agent", help=AGENT_HELP)
-    adopt.add_argument("--whole", metavar="REASON", help=WHOLE_HELP)
 
 
 REVIEWED_HEAD_PATTERN = re.compile(r"[0-9a-fA-F]{40}")
@@ -539,7 +460,7 @@ class RepositoryCommand:
 
 
 def _run_start(parsed: argparse.Namespace, context: RunContext) -> int:
-    """`start --pr` runs the adoption `adopt` runs, and `start <item> --pr` the item's lane on
+    """`start --pr` runs the adoption of a pull request, and `start <item> --pr` the item's lane on
     the pull request, for this session's own identity; `cli` chooses because a command never
     imports another (START-38, START-39)."""
     adoption_run = {
@@ -566,11 +487,9 @@ COMMANDS: dict[str, RepositoryCommand] = {
     "stats": RepositoryCommand(cmd_stats.add_parser, cmd_stats.run),
     "next": RepositoryCommand(_add_next_parser, cmd_next.run),
     "start": RepositoryCommand(cmd_start.add_parser, _run_start),
-    "claim": RepositoryCommand(_add_claim_parser, cmd_claim.run, resolves_agent=True),
     "release": RepositoryCommand(_add_release_parser, cmd_release.run, resolves_agent=True),
     "land": RepositoryCommand(_add_land_parser, cmd_land.run, resolves_agent=True),
     "lane-record": RepositoryCommand(cmd_lane_record.add_parser, cmd_lane_record.run),
-    "adopt": RepositoryCommand(_add_adopt_parser, cmd_adopt.run, resolves_agent=True),
     "rescope": RepositoryCommand(_add_rescope_parser, cmd_rescope.run, resolves_agent=True),
     "handover": RepositoryCommand(cmd_handover.add_parser, cmd_handover.run, resolves_agent=True),
     "cut": RepositoryCommand(_add_cut_parser, cmd_cut.run),
@@ -587,10 +506,10 @@ COMMANDS: dict[str, RepositoryCommand] = {
 
 
 def _resolve_agent_or_refuse(parsed: argparse.Namespace) -> int | None:
-    """Only identity failures own precondition_failed; handler failures do not. A command without
-    an `--agent` flag takes its identity from the session alone."""
+    """Only identity failures own precondition_failed; handler failures do not. The identity is
+    the session's alone."""
     try:
-        parsed.agent = agent_identity.resolved_agent(getattr(parsed, "agent", None))
+        parsed.agent = agent_identity.resolved_agent(None)
     except protocol.ClaimError as error:
         return report.refuse(
             PreDispatchReason.PRECONDITION_FAILED,

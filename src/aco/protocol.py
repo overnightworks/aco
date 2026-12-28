@@ -31,7 +31,6 @@ ITEM_FILENAME_SUFFIX = ".md"
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}")
 BRANCH_NAME_MAX_LENGTH = 255
 AGENT_MAX_LENGTH = 128
-ROLE_MAX_LENGTH = 64
 REASON_MAX_LENGTH = 512
 BRANCH_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*")
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}")
@@ -87,13 +86,10 @@ class StoredRunsChangedError(ClaimUnavailableError):
 
 
 class ClaimConflictError(ClaimUnavailableError):
-    """`apply()`'s own refusal to write a claim intent because another live
-    claim or a consumed claim id already occupies the
-    value (CLM-25) -- distinct from every other
-    `ClaimUnavailableError` (a transport, git, lineage, or
-    retry-exhaustion failure surfacing through `store.commit_transition`)
-    so `cmd_claim.run` can choose `claim_conflict` over the broader
-    `unavailable` by type rather than by parsing prose."""
+    """A refusal to write a claim because another live claim already occupies its identity or
+    its exclusive branch -- distinct from every other `ClaimUnavailableError` (a transport, git,
+    lineage, or retry-exhaustion failure surfacing through `store.commit_transition`), so a
+    caller names the holder as its storage does by type rather than by parsing prose."""
 
 
 class InvalidClaimMarkerError(ClaimError):
@@ -870,7 +866,7 @@ class ClaimIntent:
     state-ref item has one; under `github` the forge holds the item's state
     and the ledger no fact of it.
 
-    `exclusive_branch` (only `aco adopt` sets it) refuses the claim, on every
+    `exclusive_branch` (only `start --pr` without an item sets it) refuses the claim, on every
     attempt, while any live claim holds its branch -- issue or lane -- which
     CLAIM-10 otherwise lets share one. It is never stored in the claim
     record."""
@@ -1038,19 +1034,10 @@ ClaimTransitionIntent = (
 )
 
 
-def _same_identity(left: ClaimIdentity, right: ClaimIdentity) -> bool:
-    """Structural equality between two `ClaimIdentity` values: `IssueIdentity`
-    compares its `issue` number, and `LaneIdentity` carries no field of its
-    own, since every caller here compares branch separately."""
-    if isinstance(left, IssueIdentity) and isinstance(right, IssueIdentity):
-        return left.issue == right.issue
-    return isinstance(left, LaneIdentity) and isinstance(right, LaneIdentity)
-
-
 def held_by(claim: ActiveClaim, agent: str, role: str) -> bool:
     """Whether `claim` is held by `agent` as `role`, compared as a tuple so
     "same claimant" stays one named domain concept everywhere it is checked
-    (claim replay, rescope, release, a rerun of `adopt`)."""
+    (a resumed start, rescope, release, an adoption's rerun)."""
     return (claim.agent, claim.role) == (agent, role)
 
 
@@ -1065,18 +1052,6 @@ def claimant_text(agent: str, role: str) -> str:
     """Render the `(agent, role)` tuple `_same_claimant` compares, for a
     refusal that must name which two claimants disagreed."""
     return f"{agent} ({role})"
-
-
-def _claim_matches_intent(claim: ActiveClaim, intent: ClaimIntent) -> bool:
-    """Whether `claim` is the exact live claim an interrupted, replayed
-    `intent` would have produced (claim-record.spec.md, CLAIM-13): same identity, claimant,
-    branch, and scope."""
-    return (
-        _same_identity(claim.identity, intent.identity)
-        and _same_claimant(claim, intent)
-        and claim.branch == intent.branch
-        and claim.scope == intent.scope
-    )
 
 
 def _live_claim_by_id(state: ClaimState, claim_id: ClaimId) -> tuple[str, ActiveClaim] | None:
@@ -1114,14 +1089,6 @@ def _apply_claim_intent(state: ClaimState, intent: ClaimIntent) -> ClaimState:
         raise ClaimError(MISSING_STATE_REF)
     if intent.item_pin is not None:
         _require_item_unwritten(state, intent.item_pin.item_id, intent.item_pin.oid)
-    live = _live_claim_by_id(state, intent.claim_id)
-    if intent.claim_id in state.consumed_ids:
-        if live is not None and _claim_matches_intent(live[1], intent):
-            return state
-        raise ClaimConflictError(
-            f"claim id {intent.claim_id!r} is already on this ledger, active or "
-            "released; release it, then claim again with a fresh claim id"
-        )
     blocked_by = blocking_claims(tuple(state.claims.values()), intent)
     if intent.exclusive_branch:
         blocked_by = branch_holders(state.claims, intent.branch)

@@ -15,8 +15,6 @@ WHOLE_HELP = (
     "three paths, any directory, or, once the repository has at least twelve "
     "versioned files, more than a quarter of them"
 )
-# Shared by `claim` and `start`: CLM-09's own contract, spelled once so `start`'s pass-through
-# help text can never drift from what `claim` does with the flag (the reason is never stored).
 OUT_OF_ORDER_HELP = (
     "refuses a claim without a reason when a higher-priority actionable item is free or "
     "an open blocker remains; the reason is never stored, only downgrading the check"

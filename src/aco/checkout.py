@@ -900,7 +900,7 @@ def validate_checkout(
     default_branch: Callable[[], str | None],
     directory: Path | None = None,
 ) -> None:
-    """`claim`'s own preconditions against `directory` via `-C` when given
+    """A claim's checkout preconditions against `directory` via `-C` when given
     (`start`'s own resolved worktree, never a process-wide
     `os.chdir`) or the calling process's own cwd otherwise, judging the
     recorded default branch `default_branch` answers as
@@ -909,8 +909,7 @@ def validate_checkout(
     head = git_output(["rev-parse", "HEAD"], directory=directory)
     if head != request.base:
         raise CheckoutBaseMismatchError(
-            f"claim base {request.base} does not match checkout HEAD {head}; "
-            "omit --base to use checkout HEAD"
+            f"claim base {request.base} does not match checkout HEAD {head}; run start again"
         )
     _validate_worktree_branch(request.branch, default_branch=default_branch(), directory=directory)
     dirty = git_output(["status", "--porcelain"], directory=directory)
