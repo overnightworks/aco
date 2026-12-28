@@ -1,8 +1,0 @@
-claim_id = "250988c5be5244778791828457ae34e2"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "407c831316b06c532ca6974e1eb1b133782c3952"
-branch = "claude/issue-1560-tests-are-no-surface"
-scope = ["README.md", "docs/specs/brief.spec.md", "docs/specs/storage-pin.spec.md", "src/aco/board_config.py", "src/aco/cmd_brief.py", "tests/test_board.py", "tests/test_cmd_brief.py"]
-opened_commit = "755b0ac9f1746e6e5bf0f2fc43779f0e386a3d91"
-whole_reason = "One configuration key: its validation, its one reader, its two specs and their tests are wrong without each other."
