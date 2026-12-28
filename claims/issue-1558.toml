@@ -1,8 +1,0 @@
-claim_id = "e387cc28db604852bc766655f070b332"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "96746c6edd1a2396a315dbb2205a558673d5607a"
-branch = "claude/issue-1558-item-parent-in-another-repository"
-scope = ["docs/specs/item.spec.md", "docs/specs/storage-pin.spec.md", "pyproject.toml", "src/aco/ahead_of_caller.py", "src/aco/board_read.py", "src/aco/cli.py", "src/aco/cmd_item.py", "src/aco/cmd_item_common.py", "src/aco/cmd_item_edit.py", "src/aco/forge.py", "src/aco/github_issue_payload.py", "src/aco/item_target.py", "src/aco/state_board.py", "tests/support/board_forge.py", "tests/test_ahead_of_caller.py", "tests/test_cli.py", "tests/test_cmd_item_other_repository.py", "tests/test_github_issue_payload.py", "tests/test_state_board_item_reference.py"]
-opened_commit = "8413583dcf99a0bdee4a97c2a61d6b477bfd0447"
-whole_reason = "The printed name of a foreign parent and the argument that takes it back are one contract; split, aco would print a name none of its commands accepts."
