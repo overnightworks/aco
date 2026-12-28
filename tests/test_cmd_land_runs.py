@@ -289,7 +289,7 @@ def test_a_routing_line_pasted_into_the_pull_request_body_changes_no_figure_of_t
     assert ROUTING in merge_message
 
 
-def test_an_issue_less_lane_lands_from_its_stored_runs_without_a_record_file(
+def test_an_issue_less_lane_lands_from_its_stored_runs(
     github_clone: Path,
     bare_remote: Path,
     monkeypatch: pytest.MonkeyPatch,
