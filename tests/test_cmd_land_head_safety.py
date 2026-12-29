@@ -1,14 +1,12 @@
 """`aco land` refuses a pull request whose head branch it must not act on."""
 
 from dataclasses import dataclass, replace
-from pathlib import Path
 
 import pytest
 from cli_fixtures import run_cli
 from github_fixtures import (
     MERGE_COMMIT_SHA,
     LaneLandingWorld,
-    landed_world,
 )
 from landing_refusals import RefusalLength, refusal_observations
 
@@ -42,13 +40,6 @@ FORK_SENTENCE = (
 
 def unsafe_sentence(shown_branch: str) -> str:
     return f"pull request #12 head branch {shown_branch} is no safe branch name"
-
-
-@pytest.fixture
-def lane(
-    github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
-) -> LaneLandingWorld:
-    return landed_world(github_clone, bare_remote, monkeypatch).landing
 
 
 @pytest.mark.parametrize(
@@ -104,37 +95,37 @@ def lane(
     ],
 )
 def test_land_refuses_a_head_it_must_not_act_on_before_any_write(
-    lane: LaneLandingWorld, capsys: pytest.CaptureFixture[str], case: Refused
+    landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str], case: Refused
 ) -> None:
     """Spec: LANDCMD-50, LANDCMD-51, LANDCMD-52, LANDCMD-53
     -- an unsafe head name refuses on both paths and a merged
     pull request of another repository refuses on rerun, before anything is written,
     the unsafe name first."""
-    landing = lane.forge.landings[12]
-    lane.forge.landings[12] = replace(
-        landing,
+    pull_request = landing.forge.landings[12]
+    landing.forge.landings[12] = replace(
+        pull_request,
         source_branch=case.head_branch,
         source_repository=github.repository_id(
-            case.head_repository or landing.source_repository.path
+            case.head_repository or pull_request.source_repository.path
         ),
         merge_commit=MERGE_COMMIT_SHA if case.merged else None,
     )
     if case.dirty_checkout:
-        (lane.clone / "dirty.txt").write_text("uncommitted\n")
-        (lane.clone / "README").write_text("changed\n")
+        (landing.clone / "dirty.txt").write_text("uncommitted\n")
+        (landing.clone / "README").write_text("changed\n")
     capsys.readouterr()
-    result = run_cli(["land", "12", "--head", lane.head], capsys)
-    observed, expected = refusal_observations(lane, result, case.sentence, length=case.length)
+    result = run_cli(["land", "12", "--head", landing.head], capsys)
+    observed, expected = refusal_observations(landing, result, case.sentence, length=case.length)
     assert observed == expected
 
 
 def test_land_still_deletes_exactly_the_branch_of_its_own_merged_pull_request(
-    lane: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
+    landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANDCMD-50 -- a merged pull request of this repository with a safe head
     name continues as before."""
-    landing = lane.forge.landings[12]
-    lane.forge.landings[12] = replace(landing, merge_commit=MERGE_COMMIT_SHA)
+    pull_request = landing.forge.landings[12]
+    landing.forge.landings[12] = replace(pull_request, merge_commit=MERGE_COMMIT_SHA)
     capsys.readouterr()
-    run_cli(["land", "12", "--head", lane.head], capsys)
-    assert lane.forge.deleted_branches == [landing.source_branch]
+    run_cli(["land", "12", "--head", landing.head], capsys)
+    assert landing.forge.deleted_branches == [pull_request.source_branch]

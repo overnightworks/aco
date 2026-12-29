@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 from cli_fixtures import run_cli
@@ -10,7 +9,6 @@ from github_fixtures import (
     MERGE_COMMIT_SHA,
     FakeForge,
     LaneLandingWorld,
-    landed_world,
 )
 from landing_refusals import RefusalLength, refusal_observations
 
@@ -59,13 +57,6 @@ def fail_on_call(
 
     monkeypatch.setattr(client, failure.read, read)
     return calls
-
-
-@pytest.fixture
-def lane(
-    github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
-) -> LaneLandingWorld:
-    return landed_world(github_clone, bare_remote, monkeypatch).landing
 
 
 @pytest.mark.parametrize(
@@ -144,7 +135,7 @@ def lane(
     ],
 )
 def test_a_failed_read_refuses_naming_what_was_read(
-    lane: LaneLandingWorld,
+    landing: LaneLandingWorld,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     failure: ReadFailure,
@@ -152,9 +143,9 @@ def test_a_failed_read_refuses_naming_what_was_read(
     """Spec: LANDCMD-46, LANDCMD-47, LANDCMD-48, LANDCMD-49 -- the refusal names what was read
     and advises a re-run; the failed read ran once, and nothing was written."""
     if failure.rerun:
-        merged = replace(lane.forge.landings[12], merge_commit=MERGE_COMMIT_SHA)
-        lane.forge.landings[12] = merged
-    calls = fail_on_call(monkeypatch, lane.forge, failure)
+        merged = replace(landing.forge.landings[12], merge_commit=MERGE_COMMIT_SHA)
+        landing.forge.landings[12] = merged
+    calls = fail_on_call(monkeypatch, landing.forge, failure)
     prefix = "pull request #12 was not merged: reading "
     suffix = "); re-run aco land 12 --head <sha>"
     if failure.step is None:
@@ -170,8 +161,8 @@ def test_a_failed_read_refuses_naming_what_was_read(
             f"({shown_controls}{'x' * (room - len(shown_controls) - 1)}…{suffix}"
         )
     capsys.readouterr()
-    result = run_cli(["land", "12", "--head", lane.head], capsys)
-    observed, expected = refusal_observations(lane, result, sentence, length=failure.length)
+    result = run_cli(["land", "12", "--head", landing.head], capsys)
+    observed, expected = refusal_observations(landing, result, sentence, length=failure.length)
     observed["failed read runs"] = len(calls)
     expected["failed read runs"] = failure.call
     assert observed == expected

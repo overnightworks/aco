@@ -1,6 +1,7 @@
 """A claimed lane whose squash merge already stands on the remote's `main`, the forge's answers
 `aco land` and a merged release ask for over the one fake `gh`, those of a checked write of a pull
-request's body, and the record of the calls such a run started."""
+request's body, and the record of the calls such a run started. Beside them the fixtures of a lane
+ready to land over the fake forge, with and without the stored run of its claim."""
 
 import json
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from board_fixtures import REPOSITORY
 from check_pull_request_fixtures import serve_json
 from cli_fixtures import push_lane_branch, real_git
 from fake_gh import NOT_FOUND, FakeGh, Resource
-from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE
+from github_fixtures import LANDING_BRANCH, WORK_ITEM_ISSUE, LaneLandingWorld, landed_world
 from github_pages import (
     api_head,
     api_issue,
@@ -61,6 +62,20 @@ def lane(clone: Path, remote: Path, monkeypatch: pytest.MonkeyPatch) -> Lane:
     message = f"feat: land the lane (#12)\n\nWork-Item: #{WORK_ITEM_ISSUE}"
     merged = merge_on_the_forge(remote, "main", LANDING_BRANCH, message, MergeMethod.SQUASH)
     return Lane(base, head, merged)
+
+
+@pytest.fixture
+def landing(
+    github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
+) -> LaneLandingWorld:
+    return landed_world(github_clone, bare_remote, monkeypatch).landing
+
+
+@pytest.fixture
+def landing_without_runs(
+    github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
+) -> LaneLandingWorld:
+    return landed_world(github_clone, bare_remote, monkeypatch, stored_run=False).landing
 
 
 def serve_checks(gh: FakeGh, lane: Lane) -> None:

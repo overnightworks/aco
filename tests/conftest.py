@@ -5,9 +5,10 @@ than one module asks for by name -- plus `git_call_spy`, the git call counter tw
 modules share; everything else stays local to its test
 module. The one exception is registration: `cli_fixtures`, `github_fixtures`, `adoption_world`,
 `release_cleanup_world`, `check_pull_request_fixtures`, `lane_record_runs_world`,
-`claim_worktrees`, `discovery_fixtures`, `wait_fixtures`, `audit_world`, `caller_world` and
-`store_fixtures` are loaded as pytest plugins (`pytest_plugins` below), as is pytest's own
-`pytester`, which the board server's test of its fixture module runs a nested pytest through.
+`claim_worktrees`, `discovery_fixtures`, `wait_fixtures`, `audit_world`, `caller_world`,
+`store_fixtures` and `landing_over_gh` are loaded as pytest plugins (`pytest_plugins` below), as
+is pytest's own `pytester`, which the board server's test of its fixture module runs a nested
+pytest through.
 `cli_fixtures` gives every test module its `bare_remote` and `worktree` fixtures,
 and its autouse `_isolate_agent_identity` applies to every test;
 `github_fixtures` gives every module its `github_world`, the GitHub-checkout world check, and
@@ -17,6 +18,7 @@ and its autouse `_isolate_agent_identity` applies to every test;
 `adoption_world` gives every module its `world` fixture, and
 `release_cleanup_world` gives the release cleanup modules their `cleanup_check`;
 `check_pull_request_fixtures` gives the `aco check <pr>` tests their `check_pull_request`;
+`landing_over_gh` gives the `aco land` tests their `landing` and `landing_without_runs`;
 `lane_record_runs_world` gives the `aco lane-record begin` and `add` tests their world;
 `discovery_fixtures` gives the modules that run aco over a configured root their
 `config_file`, `root` and `here`, and every module its `fleet`; `wait_fixtures` gives the
@@ -46,6 +48,7 @@ pytest_plugins = [
     "adoption_world",
     "release_cleanup_world",
     "check_pull_request_fixtures",
+    "landing_over_gh",
     "lane_record_runs_world",
     "discovery_fixtures",
     "wait_fixtures",
