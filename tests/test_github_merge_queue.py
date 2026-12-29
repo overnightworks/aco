@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 import pytest
 from board_fixtures import REPOSITORY
+from fixed_answers import FixedAnswer, FixedError
 from github_pages import listing_answer
 from queue_forge import QueueForge
 
@@ -95,7 +96,7 @@ def adapter_answering(
 
 
 def adapter_answering_once(answer: object) -> github.GitHubForge:
-    return adapter_answering(lambda _arguments: json.dumps(answer))[0]
+    return adapter_answering(FixedAnswer(json.dumps(answer)))[0]
 
 
 def rules_answer(*rule_types: str) -> str:
@@ -121,10 +122,11 @@ def test_requires_merge_queue_reads_the_rule_on_the_branch(
 
 
 def test_requires_merge_queue_is_false_on_a_plan_without_rulesets() -> None:
-    def refuse(_arguments: list[str]) -> str:
-        raise forge.ForgePermissionDeniedError(
+    refuse = FixedError(
+        forge.ForgePermissionDeniedError(
             "gh: Upgrade to GitHub Pro or make this repository public (HTTP 403)"
         )
+    )
 
     client, _ = adapter_answering(refuse)
 
@@ -206,7 +208,7 @@ def test_merge_queue_state_names_exactly_one_state(
 
 
 def test_merge_queue_state_asks_for_the_pull_request_by_number() -> None:
-    client, observed = adapter_answering(lambda _arguments: json.dumps(MERGED))
+    client, observed = adapter_answering(FixedAnswer(json.dumps(MERGED)))
 
     client.merge_queue_state(NUMBER)
 
@@ -264,7 +266,7 @@ def enqueue_answers(
 
 
 def test_enqueue_pins_the_pull_request_to_the_expected_head() -> None:
-    client, observed = adapter_answering(enqueue_answers(lambda _arguments: json.dumps(ENQUEUED)))
+    client, observed = adapter_answering(enqueue_answers(FixedAnswer(json.dumps(ENQUEUED))))
 
     client.enqueue_pull_request(NUMBER, expected_head=HEAD)
 
@@ -274,8 +276,7 @@ def test_enqueue_pins_the_pull_request_to_the_expected_head() -> None:
 
 
 def test_enqueue_tells_a_moved_head_from_every_other_refusal() -> None:
-    def refuse(_arguments: list[str]) -> str:
-        raise forge.ForgeError("gh: refused")
+    refuse = FixedError(forge.ForgeError("gh: refused"))
 
     client, _ = adapter_answering(enqueue_answers(refuse, head_now=MOVED_HEAD))
 
@@ -284,8 +285,7 @@ def test_enqueue_tells_a_moved_head_from_every_other_refusal() -> None:
 
 
 def test_enqueue_keeps_another_refusal_as_it_came() -> None:
-    def refuse(_arguments: list[str]) -> str:
-        raise forge.ForgeError("gh: Pull request is not mergeable")
+    refuse = FixedError(forge.ForgeError("gh: Pull request is not mergeable"))
 
     client, _ = adapter_answering(enqueue_answers(refuse))
 
@@ -296,8 +296,7 @@ def test_enqueue_keeps_another_refusal_as_it_came() -> None:
 
 
 def test_enqueue_leaves_a_transient_failure_to_the_caller() -> None:
-    def fail(_arguments: list[str]) -> str:
-        raise forge.ForgeTransientError("gh: HTTP 502")
+    fail = FixedError(forge.ForgeTransientError("gh: HTTP 502"))
 
     client, observed = adapter_answering(enqueue_answers(fail))
 
@@ -308,7 +307,7 @@ def test_enqueue_leaves_a_transient_failure_to_the_caller() -> None:
 
 
 def test_enqueue_of_a_missing_pull_request_is_not_found() -> None:
-    client, observed = adapter_answering(lambda _arguments: "null")
+    client, observed = adapter_answering(FixedAnswer("null"))
 
     with pytest.raises(forge.ForgeNotFoundError):
         client.enqueue_pull_request(NUMBER, expected_head=HEAD)
@@ -340,7 +339,7 @@ def test_enqueue_refuses_a_lookup_it_cannot_read(answer: object) -> None:
 )
 def test_enqueue_refuses_a_mutation_answer_with_no_entry(mutation_answer: object) -> None:
     client, _ = adapter_answering(
-        enqueue_answers(lambda _arguments: json.dumps(mutation_answer)),
+        enqueue_answers(FixedAnswer(json.dumps(mutation_answer))),
     )
 
     with pytest.raises(forge.ForgeMalformedResponseError):
@@ -387,7 +386,7 @@ def test_the_fake_forge_refuses_an_enqueue_it_was_told_to_refuse() -> None:
 
 
 def test_merge_queue_state_refuses_an_answer_of_two_values() -> None:
-    client, _ = adapter_answering(lambda _arguments: f"{json.dumps(MERGED)}\n{json.dumps(QUEUED)}")
+    client, _ = adapter_answering(FixedAnswer(f"{json.dumps(MERGED)}\n{json.dumps(QUEUED)}"))
 
     with pytest.raises(forge.ForgeMalformedResponseError):
         client.merge_queue_state(NUMBER)

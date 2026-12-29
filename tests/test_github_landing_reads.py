@@ -129,7 +129,7 @@ def test_a_renamed_file_names_its_previous_path() -> None:
     [
         pytest.param([False], id="row-not-an-object"),
         pytest.param([{"filename": ""}], id="empty-filename"),
-        pytest.param([{}], id="missing-filename"),
+        pytest.param([dict[str, object]()], id="missing-filename"),
         pytest.param([{"filename": 1}], id="non-string-filename"),
         pytest.param([{"filename": "uv.lock", "status": "renamed"}], id="rename-without-previous"),
         pytest.param([{"filename": "uv.lock", "previous_filename": ""}], id="empty-previous"),

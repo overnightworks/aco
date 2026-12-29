@@ -5,6 +5,7 @@ import json
 
 import pytest
 from board_fixtures import REPOSITORY
+from fixed_answers import FixedError
 
 from aco import forge, github
 
@@ -90,10 +91,10 @@ def test_removing_the_label_deletes_it_from_the_issues_label_list(
 
 
 def test_a_label_the_issue_does_not_hold_counts_as_removed() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        raise forge.ForgeNotFoundError("gh: Label does not exist (HTTP 404)")
-
-    client = github.GitHubForge(github.repository_id(REPOSITORY), run=run)
+    client = github.GitHubForge(
+        github.repository_id(REPOSITORY),
+        run=FixedError(forge.ForgeNotFoundError("gh: Label does not exist (HTTP 404)")),
+    )
 
     client.remove_label(484, _LABEL)
 
@@ -144,10 +145,10 @@ def test_labelled_issues_come_from_one_request_for_the_quoted_label_in_any_state
 
 
 def test_a_refused_label_removal_stays_a_failure() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        raise forge.ForgePermissionDeniedError("gh: Resource not accessible (HTTP 403)")
-
-    client = github.GitHubForge(github.repository_id(REPOSITORY), run=run)
+    client = github.GitHubForge(
+        github.repository_id(REPOSITORY),
+        run=FixedError(forge.ForgePermissionDeniedError("gh: Resource not accessible (HTTP 403)")),
+    )
 
     with pytest.raises(forge.ForgePermissionDeniedError):
         client.remove_label(484, _LABEL)

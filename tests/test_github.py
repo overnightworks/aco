@@ -9,13 +9,14 @@ import dataclasses
 import json
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, NoReturn, cast
 
 import pytest
 from board_fixtures import REPOSITORY
+from fixed_answers import FixedAnswer, FixedError
 from github_fixtures import LANDING_BRANCH, MERGE_COMMIT_SHA
 from github_pages import (
     api_head,
@@ -78,7 +79,7 @@ def test_github_adapter_fails_loud_on_a_malformed_board_issue(
 def test_github_adapter_fails_loud_when_a_board_issue_is_not_an_object() -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=listing_runner(lambda arguments, input_data=None: '"not an object"'),
+        run=listing_runner(FixedAnswer('"not an object"')),
     )
 
     with pytest.raises(ClaimError, match="malformed board issue"):
@@ -104,7 +105,7 @@ def test_github_adapter_accepts_pretty_and_ansi_colored_json() -> None:
     )
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=listing_runner(lambda arguments, input_data=None: f"\x1b[32m{pretty}\x1b[0m"),
+        run=listing_runner(FixedAnswer(f"\x1b[32m{pretty}\x1b[0m")),
     )
 
     assert [issue.number for issue in client.list_open_board_issues()] == [1, 2]
@@ -116,9 +117,7 @@ def test_github_adapter_accepts_concatenated_pretty_json_objects() -> None:
     raw = json.dumps(raw_board_issue(number=1), indent=2) + json.dumps(
         raw_board_issue(number=2), indent=2
     )
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=listing_runner(lambda arguments, input_data=None: raw)
-    )
+    client = GitHubForge(github.repository_id(REPOSITORY), run=listing_runner(FixedAnswer(raw)))
 
     assert [issue.number for issue in client.list_open_board_issues()] == [1, 2]
 
@@ -155,7 +154,7 @@ def test_github_adapter_retypes_an_issue_by_its_type_name() -> None:
 
 def test_github_adapter_fails_loud_when_github_drops_the_new_type() -> None:
     """ITEM-46: a type GitHub dropped (read-back still Task) raises by name."""
-    client = GitHubForge(github.repository_id(REPOSITORY), run=lambda *_a, **_k: "Task\n")
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer("Task\n"))
     sentence = "GitHub did not set #484's type Container; set that type on the forge by hand"
 
     with pytest.raises(ClaimError, match=sentence):
@@ -205,7 +204,7 @@ def test_github_adapter_creates_a_child_and_links_it_as_a_sub_issue() -> None:
     ],
 )
 def test_github_adapter_fails_loud_on_a_malformed_created_child(payload: str) -> None:
-    client = GitHubForge(github.repository_id(REPOSITORY), run=lambda *_a, **_k: payload)
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer(payload))
 
     with pytest.raises(ClaimError, match=r"created.issue"):
         client.create_child(parent=79, title="Scheibe 4", body="", kind=ItemKind.TASK)
@@ -275,7 +274,7 @@ def test_github_adapter_names_the_created_issue_github_left_without_its_type(
     still to set, never a plain success -- nor a generic malformed-response
     error once the response has named the created issue."""
     payload = json.dumps(created)
-    client = GitHubForge(github.repository_id(REPOSITORY), run=lambda *_a, **_k: payload)
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer(payload))
 
     with pytest.raises(forge.ForgeIssueTypeNotSetError) as excinfo:
         client.create_issue(title="Scheibe 4", body="", kind=ItemKind.CONTAINER)
@@ -350,7 +349,7 @@ def test_github_adapter_lists_only_issues_closed_since_the_cutoff() -> None:
 def test_github_adapter_fails_loud_on_a_malformed_closed_issue(row: object) -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=listing_runner(lambda *_arguments, **_options: json.dumps(row)),
+        run=listing_runner(FixedAnswer(json.dumps(row))),
     )
     since = datetime(2026, 8, 27, tzinfo=UTC)
 
@@ -390,7 +389,7 @@ def test_github_adapter_links_an_existing_child_by_reading_its_internal_id() -> 
     ],
 )
 def test_github_adapter_fails_loud_on_a_malformed_child_identifier(payload: str) -> None:
-    client = GitHubForge(github.repository_id(REPOSITORY), run=lambda *_a, **_k: payload)
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer(payload))
 
     with pytest.raises(ClaimError, match="malformed issue id"):
         client.link_child(79, 101)
@@ -526,7 +525,7 @@ def test_github_adapter_finds_a_landing_comment_past_the_first_page() -> None:
 def test_github_adapter_fails_loud_on_a_malformed_issue_comment() -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=listing_runner(lambda arguments, input_data=None: json.dumps({"body": 5})),
+        run=listing_runner(FixedAnswer(json.dumps({"body": 5}))),
     )
 
     with pytest.raises(ClaimError, match="malformed issue comment"):
@@ -549,7 +548,7 @@ def _pull_request(**fields: object) -> dict[str, object]:
 
 def _readiness_client(
     *,
-    check_run_pages: dict[int, list[dict[str, object]]],
+    check_run_pages: Mapping[int, Sequence[object]],
     statuses: list[dict[str, object]],
     mergeable_state: str = "clean",
 ) -> tuple[GitHubForge, list[list[str]]]:
@@ -811,7 +810,7 @@ def test_github_adapter_accepts_a_mergeable_state_it_has_never_seen_before() -> 
 def test_github_adapter_fails_loud_on_an_empty_mergeable_state() -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps(_pull_request(mergeableState="")),
+        run=FixedAnswer(json.dumps(_pull_request(mergeableState=""))),
     )
 
     with pytest.raises(ClaimError, match="malformed pull request"):
@@ -980,7 +979,7 @@ def test_github_adapter_fails_loud_on_malformed_merge_answers(
     adapter cannot read as merge methods fails loud rather than guessing."""
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=listing_runner(lambda arguments, input_data=None: answer),
+        run=listing_runner(FixedAnswer(answer)),
     )
 
     with pytest.raises(ClaimError, match=refusal):
@@ -993,10 +992,10 @@ _RULESETS_UPGRADE_MESSAGE = (
 
 
 def _branch_rules_refused_with(message: str, status: int = 403) -> GitHubForge:
-    def refuse(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        raise forge.ForgePermissionDeniedError(f"gh: {message} (HTTP {status})")
-
-    return GitHubForge(github.repository_id(REPOSITORY), run=refuse)
+    return GitHubForge(
+        github.repository_id(REPOSITORY),
+        run=FixedError(forge.ForgePermissionDeniedError(f"gh: {message} (HTTP {status})")),
+    )
 
 
 def test_github_adapter_reads_no_merge_rules_on_a_plan_without_rulesets() -> None:
@@ -1190,29 +1189,32 @@ def test_github_adapter_delete_branch_reraises_an_unrelated_422() -> None:
     still surface, not silently treat as already gone."""
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: (_ for _ in ()).throw(
-            forge.ForgeError("HTTP 422 Validation Failed: branch is protected")
-        ),
+        run=FixedError(forge.ForgeError("HTTP 422 Validation Failed: branch is protected")),
     )
 
     with pytest.raises(forge.ForgeError, match="branch is protected"):
         client.delete_branch(LANDING_BRANCH)
 
 
+def _delete_landing_branch(client: GitHubForge) -> None:
+    client.delete_branch(LANDING_BRANCH)
+
+
+def _merge_the_landing(client: GitHubForge) -> object:
+    return client.merge_landing(
+        57,
+        head_sha=MERGE_COMMIT_SHA,
+        method=board_config.MergeMethod.MERGE,
+        title="t",
+        body="Work-Item: #42\n",
+    )
+
+
 @pytest.mark.parametrize(
     "action",
     [
-        pytest.param(lambda client: client.delete_branch(LANDING_BRANCH), id="delete-branch"),
-        pytest.param(
-            lambda client: client.merge_landing(
-                57,
-                head_sha=MERGE_COMMIT_SHA,
-                method=board_config.MergeMethod.MERGE,
-                title="t",
-                body="Work-Item: #42\n",
-            ),
-            id="merge-landing",
-        ),
+        pytest.param(_delete_landing_branch, id="delete-branch"),
+        pytest.param(_merge_the_landing, id="merge-landing"),
     ],
 )
 def test_github_adapter_reraises_a_failure_unrelated_to_its_own_classification(
@@ -1224,7 +1226,7 @@ def test_github_adapter_reraises_a_failure_unrelated_to_its_own_classification(
     through unchanged."""
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: (_ for _ in ()).throw(forge.ForgeError("HTTP 403")),
+        run=FixedError(forge.ForgeError("HTTP 403")),
     )
 
     with pytest.raises(forge.ForgeError, match="403") as raised:
@@ -1243,12 +1245,10 @@ def test_github_adapter_reraises_a_failure_unrelated_to_its_own_classification(
     ],
 )
 def test_github_adapter_fails_loud_on_a_malformed_check_run(value: object) -> None:
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: ""
-    )
+    client, _ = _readiness_client(check_run_pages={1: [value]}, statuses=[])
 
     with pytest.raises(ClaimError, match="malformed check run"):
-        client._check_run(value)
+        client.commit_checks(MERGE_COMMIT_SHA)
 
 
 def test_github_adapter_fails_loud_on_a_malformed_readiness_response() -> None:
@@ -1256,9 +1256,7 @@ def test_github_adapter_fails_loud_on_a_malformed_readiness_response() -> None:
     exactly one JSON value; more than one -- `gh`'s own paginated-array
     shape, say -- is a malformed pull request, not a valid readiness."""
     two_values = json.dumps({"state": "open"}) + json.dumps({"state": "closed"})
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: two_values
-    )
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer(two_values))
 
     with pytest.raises(ClaimError, match="malformed pull request"):
         client.landing_readiness(57)
@@ -1275,7 +1273,7 @@ def test_github_adapter_fails_loud_on_a_malformed_readiness_response() -> None:
 def test_github_adapter_fails_loud_on_a_malformed_merge_result(result: dict[str, object]) -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps(result),
+        run=FixedAnswer(json.dumps(result)),
     )
 
     with pytest.raises(ClaimError, match="malformed merge result"):
@@ -1290,9 +1288,7 @@ def test_github_adapter_fails_loud_on_a_malformed_merge_result(result: dict[str,
 
 def test_github_adapter_fails_loud_on_a_merge_result_with_more_than_one_value() -> None:
     two_values = json.dumps({"merged": True}) + json.dumps({"merged": True})
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: two_values
-    )
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer(two_values))
 
     with pytest.raises(ClaimError, match="malformed merge result"):
         client.merge_landing(
@@ -1337,7 +1333,7 @@ def test_github_adapter_runs_gh_when_no_fake_run_is_given(monkeypatch: pytest.Mo
 def test_github_adapter_item_reference_reads_state_title_and_body() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(filtered_issue_row(body="Do it.")),
+        run=FixedAnswer(json.dumps(filtered_issue_row(body="Do it."))),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.OPEN, "Work", "Do it.")
@@ -1348,8 +1344,8 @@ def test_github_adapter_item_reference_reports_a_pull_request_as_a_landing() -> 
     at the issues endpoint too, and only this flag tells the two apart."""
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(
-            filtered_issue_row(title="Land it", body="Work-Item: #7", is_landing=True)
+        run=FixedAnswer(
+            json.dumps(filtered_issue_row(title="Land it", body="Work-Item: #7", is_landing=True))
         ),
     )
 
@@ -1361,7 +1357,7 @@ def test_github_adapter_item_reference_reports_a_pull_request_as_a_landing() -> 
 def test_github_adapter_item_reference_reads_a_closed_issue_with_no_body() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: json.dumps(filtered_issue_row(state="closed", body=None)),
+        run=FixedAnswer(json.dumps(filtered_issue_row(state="closed", body=None))),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.CLOSED, "Work", "")
@@ -1370,9 +1366,7 @@ def test_github_adapter_item_reference_reads_a_closed_issue_with_no_body() -> No
 def test_github_adapter_item_reference_is_missing_after_a_404() -> None:
     client = GitHubForge(
         github.repository_id("example/agent-coordination"),
-        run=lambda _arguments: (_ for _ in ()).throw(
-            forge.ForgeNotFoundError("GitHub API failed: HTTP 404")
-        ),
+        run=FixedError(forge.ForgeNotFoundError("GitHub API failed: HTTP 404")),
     )
 
     assert client.item_reference(10) == forge.ItemReference(forge.ItemState.MISSING)
@@ -1406,9 +1400,7 @@ def test_github_adapter_item_reference_is_missing_after_a_404() -> None:
 def test_github_adapter_item_reference_fails_loud_on_a_malformed_response(
     raw: str, match: str
 ) -> None:
-    client = GitHubForge(
-        github.repository_id("example/agent-coordination"), run=lambda _arguments: raw
-    )
+    client = GitHubForge(github.repository_id("example/agent-coordination"), run=FixedAnswer(raw))
 
     with pytest.raises(ClaimError, match=match):
         client.item_reference(10)
@@ -1483,10 +1475,7 @@ def test_repository_resolution_asks_gh_about_the_named_directory(
 def test_missing_gh_repository_resolution_is_a_controlled_error(
     monkeypatch: pytest.MonkeyPatch, non_github_remote_url: str
 ) -> None:
-    def missing(*args, **kwargs):
-        raise FileNotFoundError
-
-    monkeypatch.setattr(subprocess, "run", missing)
+    monkeypatch.setattr(subprocess, "run", FixedError(FileNotFoundError()))
 
     with pytest.raises(ClaimError, match="gh is required"):
         github.discover_repository(remote_url=non_github_remote_url)
@@ -1495,10 +1484,11 @@ def test_missing_gh_repository_resolution_is_a_controlled_error(
 def test_repository_resolution_times_out(
     monkeypatch: pytest.MonkeyPatch, non_github_remote_url: str
 ) -> None:
-    def timed_out(*args, **kwargs):
-        raise subprocess.TimeoutExpired(["gh"], process.DEFAULT_TIMEOUT_SECONDS)
-
-    monkeypatch.setattr(subprocess, "run", timed_out)
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        FixedError(subprocess.TimeoutExpired(["gh"], process.DEFAULT_TIMEOUT_SECONDS)),
+    )
 
     with pytest.raises(ClaimError, match="gh timed out while resolving the repository"):
         github.discover_repository(remote_url=non_github_remote_url)
@@ -1507,8 +1497,8 @@ def test_repository_resolution_times_out(
 def test_repository_resolution_refuses_when_no_remote_matches(
     monkeypatch: pytest.MonkeyPatch, non_github_remote_url: str
 ) -> None:
-    def failed_gh(*arguments, **kwargs):
-        return subprocess.CompletedProcess(arguments[0], 1, b"", b"not a gh repo")
+    def failed_gh(command: list[str], **_options: object) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(command, 1, b"", b"not a gh repo")
 
     monkeypatch.setattr(subprocess, "run", failed_gh)
 
@@ -1530,7 +1520,7 @@ def test_repository_resolves_from_a_standard_github_remote_without_asking_gh(
     remote that already names a GitHub repository resolves from it alone,
     with `gh` never invoked at all."""
 
-    def unused(*args, **kwargs):
+    def unused(*_arguments: object, **_options: object) -> NoReturn:
         pytest.fail("a matching GitHub remote must resolve without ever asking gh")
 
     monkeypatch.setattr(subprocess, "run", unused)
@@ -1578,10 +1568,7 @@ def test_bounded_command_streams_stdin_without_putting_it_in_argv() -> None:
 def test_bounded_command_wraps_process_argument_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def cannot_start(*args, **kwargs):
-        raise OSError(7, "Argument list too long")
-
-    monkeypatch.setattr(subprocess, "Popen", cannot_start)
+    monkeypatch.setattr(subprocess, "Popen", FixedError(OSError(7, "Argument list too long")))
 
     with pytest.raises(ClaimError, match="cannot start test command"):
         github.bounded_command(["gh", "issue"], purpose="test command")
@@ -1590,10 +1577,7 @@ def test_bounded_command_wraps_process_argument_errors(
 def test_bounded_command_wraps_stdin_write_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def cannot_write(*args, **kwargs):
-        raise OSError(5, "Input/output error")
-
-    monkeypatch.setattr(github.os, "write", cannot_write)
+    monkeypatch.setattr(github.os, "write", FixedError(OSError(5, "Input/output error")))
 
     with pytest.raises(ClaimError, match="failed while sending bounded input"):
         github.bounded_command(
@@ -1626,10 +1610,9 @@ def _assert_child_reaped_with_its_output_closed(child: subprocess.Popen[Any]) ->
 def test_bounded_command_reaps_child_when_selector_setup_fails(
     monkeypatch: pytest.MonkeyPatch, launched_children: list[subprocess.Popen[Any]]
 ) -> None:
-    def cannot_select():
-        raise OSError(5, "selector failed")
-
-    monkeypatch.setattr(process.selectors, "DefaultSelector", cannot_select)
+    monkeypatch.setattr(
+        process.selectors, "DefaultSelector", FixedError(OSError(5, "selector failed"))
+    )
 
     with pytest.raises(ClaimError, match="failed while coordinating I/O"):
         github.bounded_command(
@@ -1650,13 +1633,13 @@ def test_bounded_command_reaps_child_when_select_fails(
             self.closed = False
             FailingSelector.instance = self
 
-        def register(self, fileobj, events, data) -> None:
+        def register(self, fileobj: object, events: int, data: object) -> None:
             pass
 
-        def get_map(self):
+        def get_map(self) -> dict[str, object]:
             return {"stdout": object()}
 
-        def select(self, timeout):
+        def select(self, timeout: float | None) -> NoReturn:
             raise OSError(5, "select failed")
 
         def close(self) -> None:
@@ -1704,13 +1687,13 @@ def test_bounded_command_reaps_child_on_cancellation(
         pass
 
     class CancellingSelector:
-        def register(self, fileobj, events, data) -> None:
+        def register(self, fileobj: object, events: int, data: object) -> None:
             pass
 
-        def get_map(self):
+        def get_map(self) -> dict[str, object]:
             return {"stdout": object()}
 
-        def select(self, timeout):
+        def select(self, timeout: float | None) -> NoReturn:
             raise CancellationSentinel
 
         def close(self) -> None:
@@ -1955,7 +1938,7 @@ def test_bounded_command_classifies_every_forge_failure_signal(
     """Driven through `GitHubForge.allowed_merge_methods` with `process.run_bounded`
     faked: every failure signal becomes the exact typed error and message."""
 
-    def fake_run_bounded(*args, **kwargs):
+    def fake_run_bounded(*_arguments: object, **_options: object) -> process.CapturedResult:
         if isinstance(outcome, process.ProcessError):
             raise outcome
         return outcome
@@ -1979,10 +1962,7 @@ def test_bounded_command_refuses_a_process_error_type_it_does_not_classify(
     class _UnknownProcessError(process.ProcessError):
         pass
 
-    def fake_run_bounded(*args, **kwargs):
-        raise _UnknownProcessError
-
-    monkeypatch.setattr(process, "run_bounded", fake_run_bounded)
+    monkeypatch.setattr(process, "run_bounded", FixedError(_UnknownProcessError()))
     client = GitHubForge(github.repository_id("example/agent-coordination"))
 
     with pytest.raises(AssertionError, match="unhandled process failure type"):
@@ -1995,7 +1975,7 @@ def test_github_adapter_reads_a_pull_request() -> None:
 
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps(pull_request),
+        run=FixedAnswer(json.dumps(pull_request)),
     )
     expected = forge.Landing(
         12,
@@ -2017,7 +1997,7 @@ def test_github_adapter_reads_a_pull_request() -> None:
 def test_github_adapter_fails_loud_when_github_answers_for_another_pull_request() -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps(api_pull_request(number=13)),
+        run=FixedAnswer(json.dumps(api_pull_request(number=13))),
     )
 
     with pytest.raises(ClaimError, match="answered for pull request #13, not #12"):
@@ -2027,7 +2007,7 @@ def test_github_adapter_fails_loud_when_github_answers_for_another_pull_request(
 def test_github_adapter_fails_loud_when_the_pull_request_payload_is_not_a_dict() -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps("not a pull request"),
+        run=FixedAnswer(json.dumps("not a pull request")),
     )
 
     with pytest.raises(ClaimError) as excinfo:
@@ -2039,9 +2019,7 @@ def test_github_adapter_fails_loud_when_the_pull_request_payload_is_not_a_dict()
 def test_github_adapter_fails_loud_when_github_answers_with_more_than_one_pull_request() -> None:
     client = GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: (
-            f"{json.dumps(api_pull_request())}\n{json.dumps(api_pull_request())}"
-        ),
+        run=FixedAnswer(f"{json.dumps(api_pull_request())}\n{json.dumps(api_pull_request())}"),
     )
 
     with pytest.raises(ClaimError) as excinfo:
@@ -2051,9 +2029,7 @@ def test_github_adapter_fails_loud_when_github_answers_with_more_than_one_pull_r
 
 
 def test_github_adapter_fails_loud_when_github_answers_with_no_pull_request() -> None:
-    client = GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments, input_data=None: ""
-    )
+    client = GitHubForge(github.repository_id(REPOSITORY), run=FixedAnswer(""))
 
     with pytest.raises(ClaimError) as excinfo:
         client.landing(12)
