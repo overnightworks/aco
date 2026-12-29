@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import pytest
 from cli_fixtures import real_git, set_git_identity
+from fixed_answers import FixedAnswer
 from store_fixtures import fail_git_subprocesses_carrying, push_custom_tree
 
 from aco import process, protocol, state_export, store
@@ -424,7 +425,7 @@ def _arrange_a_failed_bundle_create_with_both_cleanup_steps_failing(
             destination_bytes_after=None,
             verify_bundle=True,
             temp_leftover_expected=True,
-            postcheck=lambda worktree: None,
+            postcheck=FixedAnswer(None),
         ),
         _CleanupFailureCase(
             id="bundle-create-fails-and-ref-cleanup-exits-nonzero",
@@ -464,7 +465,7 @@ def _arrange_a_failed_bundle_create_with_both_cleanup_steps_failing(
             destination_bytes_after=b"an earlier export",
             verify_bundle=False,
             temp_leftover_expected=True,
-            postcheck=lambda worktree: None,
+            postcheck=FixedAnswer(None),
         ),
         _CleanupFailureCase(
             id="bundle-create-fails-and-both-cleanup-steps-fail",

@@ -208,13 +208,17 @@ def test_a_stored_recording_is_reported_present(tmp_path: Path) -> None:
     assert recordings.is_stored(state, digest) is True
 
 
+def _damaged(damage: Callable[[Path], object], *, id: str):
+    return pytest.param(damage, id=id)
+
+
 @pytest.mark.parametrize(
     "damage",
     [
-        pytest.param(lambda stored: stored.unlink(), id="missing"),
-        pytest.param(lambda stored: stored.write_bytes(WEBM + b"changed"), id="damaged"),
-        pytest.param(lambda stored: stored.write_bytes(b""), id="emptied"),
-        pytest.param(lambda stored: stored.chmod(0), id="unreadable"),
+        _damaged(lambda stored: stored.unlink(), id="missing"),
+        _damaged(lambda stored: stored.write_bytes(WEBM + b"changed"), id="damaged"),
+        _damaged(lambda stored: stored.write_bytes(b""), id="emptied"),
+        _damaged(lambda stored: stored.chmod(0), id="unreadable"),
     ],
 )
 def test_a_missing_or_damaged_file_is_reported_absent(

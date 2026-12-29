@@ -8,11 +8,13 @@ wrapper over that boundary (`github.bounded_command`) is covered in
 translations of a failed git launch are covered in their own test modules."""
 
 import os
+import selectors
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from fixed_answers import FixedAnswer
 
 from aco import process
 
@@ -147,7 +149,7 @@ def test_bounded_run_times_out_even_when_the_child_already_exited(
         calls["n"] += 1
         return 0.0 if calls["n"] == 1 else 1_000_000.0
 
-    monkeypatch.setattr(subprocess, "Popen", lambda *args, **kwargs: fake_process)
+    monkeypatch.setattr(subprocess, "Popen", FixedAnswer(fake_process))
     monkeypatch.setattr(process.time, "monotonic", already_past_deadline)
 
     with pytest.raises(process.ProcessTimedOutError):
@@ -166,7 +168,7 @@ def test_bounded_run_kills_a_child_that_ignores_termination(
     `poll`/`terminate`/`kill`/`wait`, not a real child ignoring a real SIGTERM."""
     fake_process = _FakeBoundedProcess(ignores_terminate=True)
 
-    monkeypatch.setattr(subprocess, "Popen", lambda *args, **kwargs: fake_process)
+    monkeypatch.setattr(subprocess, "Popen", FixedAnswer(fake_process))
     monkeypatch.setattr(process.time, "monotonic", lambda: 0.0)
 
     with pytest.raises(process.ProcessTimedOutError):
@@ -184,7 +186,7 @@ def test_bounded_run_reports_a_child_that_survives_being_killed_as_not_exiting(
     `ProcessDidNotExitError`, never the raw `subprocess.TimeoutExpired`."""
     fake_process = _FakeBoundedProcess(ignores_terminate=True, survives_kill=True)
 
-    monkeypatch.setattr(subprocess, "Popen", lambda *args, **kwargs: fake_process)
+    monkeypatch.setattr(subprocess, "Popen", FixedAnswer(fake_process))
     monkeypatch.setattr(process.time, "monotonic", lambda: 0.0)
 
     with pytest.raises(process.ProcessDidNotExitError):
@@ -238,24 +240,8 @@ def test_run_bounded_reaps_the_child_when_the_selector_fails_to_close(
 ) -> None:
     """A selector that cannot close itself on the way out must not mask the
     command's own result -- reaping swallows that failure."""
-    real_selector_class = process.selectors.DefaultSelector
 
-    class CloseFailingSelector:
-        def __init__(self) -> None:
-            self._inner = real_selector_class()
-
-        def register(self, fileobj, events, data=None):
-            return self._inner.register(fileobj, events, data)
-
-        def unregister(self, fileobj):
-            return self._inner.unregister(fileobj)
-
-        def get_map(self):
-            return self._inner.get_map()
-
-        def select(self, timeout=None):
-            return self._inner.select(timeout)
-
+    class CloseFailingSelector(selectors.DefaultSelector):
         def close(self) -> None:
             raise OSError(5, "close failed")
 

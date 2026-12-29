@@ -7,6 +7,7 @@ from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 from option_cards import ask_card, card, open_option_entry
 
 from aco import body, expectations
+from aco.untyped_data import is_records
 
 ASKED_ON = date(2026, 11, 8)
 
@@ -69,7 +70,7 @@ def test_a_value_of_the_wrong_type_refuses_with_the_grammars_sentence(
 
 def test_a_same_as_today_that_is_not_true_refuses() -> None:
     options = open_option_entry()["option"]
-    assert isinstance(options, list)
+    assert is_records(options)
     wrong = [{**options[0], "same_as_today": "yes"}, options[1]]
     before = item_with(card())
     asked = ask_card(options=wrong)

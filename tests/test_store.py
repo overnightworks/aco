@@ -27,6 +27,7 @@ from cli_fixtures import (
     set_git_identity,
     stub_board_config_tracked,
 )
+from fixed_answers import FixedAnswer
 from github_fixtures import FakeForge
 from process_fixtures import UnstoppableProcess, reap
 from store_fixtures import (
@@ -1123,7 +1124,7 @@ def _fail_the_lineage_stamp(monkeypatch: pytest.MonkeyPatch) -> None:
             _fail_every_read_after_the_first,
             id="rejection-reread",
         ),
-        pytest.param(_TimedOutPushTransport, lambda _monkeypatch: None, id="push-timeout"),
+        pytest.param(_TimedOutPushTransport, FixedAnswer(None), id="push-timeout"),
         pytest.param(store.GitPushTransport, _fail_the_lineage_stamp, id="lineage-stamp"),
     ],
 )
@@ -1378,12 +1379,9 @@ def test_cli_bootstrap_creates_the_empty_state_ref_without_a_ledger(
 ) -> None:
     """Without `--ledger`, bootstrap only creates `refs/aco/state`."""
     client = FakeForge()
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(
-        git_checkout,
-        "remote_url",
-        lambda remote: "git@github.com:example/agent-coordination.git",
-    )
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
+    remote_url = FixedAnswer("git@github.com:example/agent-coordination.git")
+    monkeypatch.setattr(git_checkout, "remote_url", remote_url)
     real_git(worktree, "remote", "add", "origin", str(bare_remote))
     monkeypatch.chdir(worktree)
 
@@ -1400,12 +1398,9 @@ def test_cli_bootstrap_is_idempotent_on_a_second_run(
     worktree: Path,
 ) -> None:
     client = FakeForge()
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(
-        git_checkout,
-        "remote_url",
-        lambda remote: "git@github.com:example/agent-coordination.git",
-    )
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
+    remote_url = FixedAnswer("git@github.com:example/agent-coordination.git")
+    monkeypatch.setattr(git_checkout, "remote_url", remote_url)
     real_git(worktree, "remote", "add", "origin", str(bare_remote))
     monkeypatch.chdir(worktree)
     issue_claim.main(["--repo", "example/agent-coordination", "bootstrap"])

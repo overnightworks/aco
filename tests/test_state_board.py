@@ -49,6 +49,7 @@ from cli_fixtures import (
     terminal_on_stdin,
     worktrees_and_branches,
 )
+from fixed_answers import FixedAnswer
 from github_fixtures import FakeForge, landing_pull_request
 from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
@@ -99,6 +100,7 @@ from aco.cmd_board import board_payload
 from aco.forge_records import BlockerState, IssueDependency, IssueReference
 from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
 from aco.state_board import ItemWriter, StateRefBoard
+from aco.untyped_data import is_array
 
 pytestmark = pytest.mark.integration
 
@@ -635,7 +637,9 @@ def _fetch_state_ref_board(
     remote: Path, worktree_path: Path, *, writer: ItemWriter | None = None
 ) -> StateRefBoard:
     state = store.fetch_state(worktree=worktree_path, remote=str(remote))
-    item_files = {} if state.tip is None else store.read_item_files(worktree_path, state.tip)
+    item_files: Mapping[str, bytes] = (
+        {} if state.tip is None else store.read_item_files(worktree_path, state.tip)
+    )
     return StateRefBoard(
         repository=REPOSITORY,
         item_files=item_files,
@@ -738,6 +742,10 @@ _MALFORMED_CONTENTS = (
         ),
     ],
 )
+
+
+def _whole_store_read(read: Callable[[StateRefBoard], object], *, id: str):
+    return pytest.param(read, id=id)
 
 
 class TestMalformedItem:
@@ -892,16 +900,16 @@ class TestMalformedItem:
     @pytest.mark.parametrize(
         "whole_store_read",
         [
-            pytest.param(StateRefBoard.list_open_board_issues, id="open-board-issues"),
-            pytest.param(StateRefBoard.open_item_titles, id="open-item-titles"),
-            pytest.param(
+            _whole_store_read(StateRefBoard.list_open_board_issues, id="open-board-issues"),
+            _whole_store_read(StateRefBoard.open_item_titles, id="open-item-titles"),
+            _whole_store_read(
                 lambda adapter: adapter.list_recently_closed_issues(datetime.now(UTC)),
                 id="recently-closed-issues",
             ),
-            pytest.param(
+            _whole_store_read(
                 lambda adapter: adapter.prepare_landing(CHILD_B_NUMBER), id="prepare-landing"
             ),
-            pytest.param(
+            _whole_store_read(
                 lambda adapter: adapter.compose_item(
                     title="Fresh", body="", kind=ItemKind.TASK, parent=None
                 ),
@@ -920,6 +928,10 @@ class TestMalformedItem:
             whole_store_read(adapter)
 
         assert str(refused.value) == "items/NOTANID is not a valid item file name"
+
+
+def _unsupported(call: Callable[[StateRefBoard], object], sentence: str, *, id: str):
+    return pytest.param(call, sentence, id=id)
 
 
 class TestStateRefBoardMethods:
@@ -950,15 +962,15 @@ class TestStateRefBoardMethods:
     @pytest.mark.parametrize(
         ("unsupported_call", "sentence"),
         [
-            pytest.param(
+            _unsupported(
                 lambda adapter: adapter.landing(CHILD_A_NUMBER), "request landings", id="landing"
             ),
-            pytest.param(
+            _unsupported(
                 lambda adapter: adapter.pull_request_changes(landing_pull_request(body="")),
                 "no pull request file listings",
                 id="pull_request_changes",
             ),
-            pytest.param(
+            _unsupported(
                 lambda adapter: adapter.create_issue(title="T", body="", kind=ItemKind.TASK),
                 "created by aco item new",
                 id="create_issue",
@@ -1845,6 +1857,15 @@ def _childless_container(slice_titles: tuple[str, ...] = ()) -> dict[str, bytes]
     its slice table holding one row per title."""
     rows = tuple(enumerate(slice_titles, start=1))
     return {f"{CONTAINER_ID}.md": _container_body_with_slices(rows).encode()}
+
+
+def _retype_row(
+    script: Callable[[_CompetingRun, _CompetingRun], _PushScript],
+    child_lands: bool,
+    *,
+    id: str,
+):
+    return pytest.param(script, child_lands, id=id)
 
 
 class TestCliStateRefForge:
@@ -3383,7 +3404,7 @@ class TestCliStateRefForge:
         diagnostic naming the cause, and nothing reaches the remote."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
         if patch_minting_collision:
-            monkeypatch.setattr(items.secrets, "token_hex", lambda _size: "000001")
+            monkeypatch.setattr(items.secrets, "token_hex", FixedAnswer("000001"))
         remote_url = f"file://{bare_remote}"
         before = store.fetch_state(worktree=worktree, remote=remote_url)
 
@@ -5443,7 +5464,7 @@ class TestCliStateRefForge:
         assert set(stored) == {CONTAINER_ID}
         assert parent_record.kind == "task"
         rows = locate_block(parent_text).data["slice"]
-        assert isinstance(rows, list)
+        assert is_array(rows)
         assert len(rows) == rows_left
         assert self._written_since_read_error(CONTAINER_ID).search(capsys.readouterr().err)
         assert status == 2
@@ -5536,16 +5557,16 @@ class TestCliStateRefForge:
     @pytest.mark.parametrize(
         ("script", "child_lands"),
         [
-            pytest.param(lambda _edit_q, _edit_p: _PushScript(), True, id="clean"),
-            pytest.param(
+            _retype_row(lambda _edit_q, _edit_p: _PushScript(), True, id="clean"),
+            _retype_row(
                 lambda edit_q, _edit_p: _PushScript(before={1: edit_q}), True, id="unrelated-wins"
             ),
-            pytest.param(
+            _retype_row(
                 lambda _edit_q, edit_p: _PushScript(before={2: edit_p}),
                 False,
                 id="parent-changes-after-the-retype",
             ),
-            pytest.param(
+            _retype_row(
                 lambda _edit_q, edit_p: _PushScript(
                     after={1: edit_p}, lost_responses=frozenset({1})
                 ),

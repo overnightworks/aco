@@ -336,7 +336,7 @@ def test_an_ask_call_hands_the_card_without_its_envelope_to_the_writer_and_answe
 ):
     result = serve(tool_call(card_arguments(), name="ask"))["result"]
 
-    expected = {
+    expected: dict[str, object] = {
         "repository": "owner/repo",
         "item": 7,
         "written": True,

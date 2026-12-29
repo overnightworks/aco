@@ -107,7 +107,7 @@ def test_an_item_whose_listing_lacks_the_association_is_not_listed() -> None:
 def test_a_rest_issue_is_listed_by_its_author_association(
     rest_association: str | None, listed: bool
 ) -> None:
-    rest_issue = {
+    rest_issue: dict[str, object] = {
         "number": 5,
         "title": "Title",
         "labels": [],
@@ -299,7 +299,7 @@ def test_a_members_item_with_an_operator_wait_is_a_step_without_the_label() -> N
 def test_a_labelled_item_without_an_operator_wait_is_no_step() -> None:
     """MCP-71."""
     labelled = (workboard.NEEDS_OPERATOR_LABEL,)
-    trigger = {"trigger": "A second machine.", "since": date(2026, 11, 1)}
+    trigger: dict[str, object] = {"trigger": "A second machine.", "since": date(2026, 11, 1)}
     issues = (
         _step_issue(5, labels=labelled, body_text=complete_contract("Work.")),
         _step_issue(6, labels=labelled, wait=trigger),

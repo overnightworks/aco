@@ -32,6 +32,7 @@ from cli_fixtures import (
     store_must_not_be_read,
     stub_one_git_call,
 )
+from fixed_answers import FixedAnswer, FixedError
 
 from aco import (
     agent_identity,
@@ -278,7 +279,7 @@ def test_scope_directories_refuses_a_tree_line_that_is_no_tree_entry(
 ) -> None:
     """An `ls-tree` answer other than `<mode> <type> <oid>\\t<path>` is
     refused with git's own output, never read as an entry of some kind."""
-    monkeypatch.setattr(checkout, "git_output", lambda _arguments, **_kwargs: tree_line)
+    monkeypatch.setattr(checkout, "git_output", FixedAnswer(tree_line))
 
     with pytest.raises(ClaimError) as refusal:
         checkout.scope_directories(("docs",), directory=None, toplevel=lambda: Path("/unused"))
@@ -791,7 +792,7 @@ def test_versioned_paths_reads_nul_terminated_ls_files_without_stripping(
 ) -> None:
     observed: list[list[str]] = []
 
-    def run(arguments, **kwargs):
+    def run(arguments: list[str], **_kwargs: object) -> subprocess.CompletedProcess[bytes]:
         observed.append(arguments)
         return subprocess.CompletedProcess(
             arguments, 0, stdout=b" foo.py\0bar.py\0 foo.py\0", stderr=b""
@@ -841,10 +842,7 @@ def test_checkout_git_calls_fail_loud_when_git_is_missing_or_times_out(
     a timeout names the git step that ran, never a purpose."""
     expected = refusal.format(subcommand=subcommand)
 
-    def fails(*_arguments, **_kwargs):
-        raise raised
-
-    monkeypatch.setattr(subprocess, "run", fails)
+    monkeypatch.setattr(subprocess, "run", FixedError(raised))
     with pytest.raises(ClaimError, match=f"^{expected}$"):
         git_call()
 
@@ -868,7 +866,7 @@ def test_checkout_git_calls_fail_loud_on_a_nonzero_git_exit(
     "not tracked" reading is proven separately by
     `test_path_is_tracked_reads_the_git_ls_files_exit_status`."""
 
-    def failed(arguments, **_kwargs):
+    def failed(arguments: list[str], **_kwargs: object) -> subprocess.CompletedProcess[bytes]:
         return subprocess.CompletedProcess(
             arguments, 128, stdout=b"", stderr=b"fatal: not a git repository\n"
         )
@@ -894,7 +892,7 @@ def test_path_is_tracked_reads_the_git_ls_files_exit_status(
     board_config_path = board_config.CONFIG_PATH.as_posix()
     observed: list[list[str]] = []
 
-    def run(arguments, **_kwargs):
+    def run(arguments: list[str], **_kwargs: object) -> subprocess.CompletedProcess[bytes]:
         observed.append(arguments)
         return subprocess.CompletedProcess(arguments, exit_status, stdout=b"", stderr=b"")
 
@@ -935,7 +933,7 @@ def _tracked_but_ignored_board_config(repository: Path) -> None:
 @pytest.mark.parametrize(
     ("setup", "expected"),
     [
-        pytest.param(lambda _repository: None, False, id="absent"),
+        pytest.param(FixedAnswer(None), False, id="absent"),
         pytest.param(_untracked_board_config, False, id="untracked"),
         pytest.param(_ignored_board_config, False, id="ignored-via-gitignore"),
         pytest.param(_tracked_board_config, True, id="tracked"),
@@ -989,7 +987,7 @@ def _lose_the_committed_readme_blob(repository: Path) -> None:
 @pytest.mark.parametrize(
     ("revision", "break_repository"),
     [
-        pytest.param("HEAD~1", lambda _repository: None, id="revision-does-not-resolve"),
+        pytest.param("HEAD~1", FixedAnswer(None), id="revision-does-not-resolve"),
         pytest.param("main", _lose_the_committed_readme_blob, id="tree-lists-an-unreadable-blob"),
     ],
 )
@@ -1165,7 +1163,7 @@ def test_resolve_checkout_reads_an_unborn_branch_as_no_commit(tmp_path: Path) ->
 def test_trunk_landings_is_empty_when_trunk_has_no_first_parent_landings(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(trunk_history, "git_output", lambda _arguments, **_kwargs: "")
+    monkeypatch.setattr(trunk_history, "git_output", FixedAnswer(""))
     assert _LIVE_TRUNK_LANDINGS("refs/remotes/origin/main", 20, directory=tmp_path) == ()
 
 
@@ -1186,7 +1184,7 @@ def test_trunk_landings_fails_loud_on_a_malformed_commit_timestamp(
     monkeypatch.setattr(
         trunk_history,
         "git_output",
-        lambda _arguments, **_kwargs: _fake_trunk_log_record("sha1", raw_commit_time, "", "", ""),
+        FixedAnswer(_fake_trunk_log_record("sha1", raw_commit_time, "", "", "")),
     )
     with pytest.raises(ClaimError, match="git returned a malformed trunk landing timestamp"):
         _LIVE_TRUNK_LANDINGS("refs/remotes/origin/main", 20, directory=tmp_path)
@@ -1200,9 +1198,7 @@ def test_trunk_landings_fails_loud_on_a_log_stream_that_is_not_nul_framed_record
     -- here, a caller that fed back plain newline-joined text -- is git (or
     the fake) misbehaving, not a shape this reads silently."""
 
-    monkeypatch.setattr(
-        trunk_history, "git_output", lambda _arguments, **_kwargs: "sha1\x00not-nul-terminated"
-    )
+    monkeypatch.setattr(trunk_history, "git_output", FixedAnswer("sha1\x00not-nul-terminated"))
     with pytest.raises(ClaimError, match="git returned a malformed trunk landing log"):
         _LIVE_TRUNK_LANDINGS("refs/remotes/origin/main", 20, directory=tmp_path)
 
@@ -1840,17 +1836,21 @@ def test_remove_linked_worktree_reports_the_worktree_removed_and_the_branch_kept
     assert "not fully merged" in outcome.branch.reason
 
 
+def _merge_base_read(git_arguments: list[str], read: Callable[[Path], object], *, id: str):
+    return pytest.param(git_arguments, read, id=id)
+
+
 @pytest.mark.parametrize(
     ("git_arguments", "read"),
     [
-        pytest.param(
+        _merge_base_read(
             ["merge-base", "--is-ancestor", "no-such-branch", "refs/remotes/origin/main"],
             lambda repo: checkout.branch_merged_into_default(
                 "no-such-branch", trunk="refs/remotes/origin/main", directory=repo
             ),
             id="is-ancestor",
         ),
-        pytest.param(
+        _merge_base_read(
             ["merge-base", "no-such-branch", "refs/remotes/origin/main"],
             lambda repo: checkout.merge_base(
                 "no-such-branch", "refs/remotes/origin/main", directory=repo
