@@ -3,7 +3,7 @@
 import argparse
 import os
 import uuid
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -239,7 +239,7 @@ def _rescoped_item_body(fresh: decide.FreshItem) -> _RescopedItemBody:
 
 
 @contextmanager
-def _item_turn(context: session.RunContext, number: int) -> Iterator[_RescopedItemBody]:
+def _item_turn(context: session.RunContext, number: int) -> Generator[_RescopedItemBody]:
     """The claimed item's turn (RESC-33), read before any write so an item whose
     body cannot take the new scope refuses with nothing changed. Its target and
     forge-read refusals are `precondition_failed`; a lock that cannot be taken stays

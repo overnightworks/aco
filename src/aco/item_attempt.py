@@ -13,6 +13,7 @@ from typing import cast
 from .card_rules import is_non_blank_text, is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, is_board_ruled_line, one_of
 from .toml_text import toml_string, toml_string_array
+from .untyped_data import is_array, is_table
 
 ATTEMPT_KEY = "attempt"
 ATTEMPT_LABEL = "attempt"
@@ -39,7 +40,7 @@ _OUTCOME_NAMES = one_of(OUTCOMES)
 
 
 def _is_evidence(value: object) -> bool:
-    return isinstance(value, list) and bool(value) and all(map(is_one_line_text, value))
+    return is_array(value) and bool(value) and all(map(is_one_line_text, value))
 
 
 def _is_outcome(value: object) -> bool:
@@ -90,9 +91,12 @@ def _as_table(value: object) -> dict[str, object]:
 
 def _shown_line(shown: object) -> int | None:
     """The line of a `shown` that is a table whose one key is a positive integer `line`."""
-    if not isinstance(shown, dict) or set(shown) != {SHOWN_LINE_KEY}:
+    if not isinstance(shown, dict):
         return None
-    line = shown[SHOWN_LINE_KEY]
+    table = cast(dict[str, object], shown)
+    if set(table) != {SHOWN_LINE_KEY}:
+        return None
+    line = table[SHOWN_LINE_KEY]
     return line if type(line) is int and line >= 1 else None
 
 
@@ -122,10 +126,9 @@ def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `attempt`, none when it is absent."""
     if ATTEMPT_KEY not in data:
         return []
-    value = data[ATTEMPT_KEY]
-    if not isinstance(value, dict):
+    table = data[ATTEMPT_KEY]
+    if not is_table(table):
         return [(ATTEMPT_KEY, f"{ATTEMPT_KEY} must be a table")]
-    table = _as_table(value)
     defects = [
         (f"{ATTEMPT_KEY}.{key}", reason)
         for key, is_valid, reason in _VALUE_RULES
@@ -141,14 +144,14 @@ def attempt_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
 
 
 def _rendered_value(value: object) -> str:
-    if isinstance(value, dict):
+    if is_table(value):
         entries = ", ".join(f"{key} = {_rendered_value(entry)}" for key, entry in value.items())
         return "{ " + entries + " }"
     if isinstance(value, int):
         return str(value)
     if isinstance(value, date):
         return value.isoformat()
-    if isinstance(value, list):
+    if is_array(value):
         return toml_string_array(value)
     return toml_string(value)
 

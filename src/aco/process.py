@@ -12,7 +12,7 @@ import selectors
 import signal
 import subprocess
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from enum import StrEnum
@@ -114,7 +114,7 @@ def _close_process_streams(process_handle: subprocess.Popen[bytes]) -> None:
 
 
 @contextmanager
-def _spawn_failures(command: list[str]) -> Iterator[None]:
+def _spawn_failures(command: list[str]) -> Generator[None]:
     """Reads a failure to start `command` as a typed error."""
     try:
         yield

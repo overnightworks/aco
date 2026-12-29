@@ -4,11 +4,11 @@ single-item read, which share the one rule for who counts as a member."""
 import json
 import re
 from collections.abc import Iterable
-from typing import TypeIs, cast
+from typing import TypeIs
 
 from . import forge, forge_records, protocol
 from .body import ItemKind
-from .untyped_data import is_array, is_table
+from .untyped_data import is_array, is_strings, is_table
 
 # The organization's native issue types: casefolded so an org's own casing of
 # the type name never matters. An unrecognized type name maps to no kind at
@@ -83,13 +83,6 @@ def _children_progress(closed: object, total: object) -> tuple[int | None, int |
     return closed, total
 
 
-def _is_labels(value: object) -> TypeIs[list[str]]:
-    # SonarCloud does not follow `TypeIs`, so the iteration needs an `isinstance` it can see.
-    return isinstance(value, list) and all(
-        isinstance(label, str) for label in cast("list[object]", value)
-    )
-
-
 # The fields `board_issue` reads. No `select` for pull requests: a page must
 # report its true raw item count so a short page still signals "no more
 # pages" even when some of its items are pull requests, which `board_issues`
@@ -140,7 +133,7 @@ def board_issue(value: object) -> forge_records.Issue:
         not _is_count(number, minimum=1)
         or not isinstance(is_open, bool)
         or not isinstance(title, str)
-        or not _is_labels(labels)
+        or not is_strings(labels)
         or not isinstance(body, str)
         or not _is_timestamp(created_at)
         or not _is_timestamp(updated_at)
@@ -185,7 +178,7 @@ def item_reference(value: dict[str, object]) -> forge.ItemReference:
     kind = value.get("kind")
     if (
         state not in {"open", "closed"}
-        or not _is_labels(labels)
+        or not is_strings(labels)
         or not isinstance(title, str)
         or (body is not None and not isinstance(body, str))
         or not isinstance(is_landing, bool)

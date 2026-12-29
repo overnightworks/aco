@@ -8,6 +8,7 @@ from typing import cast
 
 from .expectation_grammar import one_of
 from .toml_text import toml_string
+from .untyped_data import is_table
 
 CALLER_KEY = "caller"
 KIND_KEY = "kind"
@@ -28,10 +29,9 @@ def caller_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `caller`, none when it is absent."""
     if CALLER_KEY not in data:
         return []
-    value = data[CALLER_KEY]
-    if not isinstance(value, dict):
+    table = data[CALLER_KEY]
+    if not is_table(table):
         return [(CALLER_KEY, f"{CALLER_KEY} must be a table")]
-    table = cast("dict[str, object]", value)
     defects: list[tuple[str, str]] = []
     if table.get(KIND_KEY) not in tuple(CallerKind):
         defects.append((KIND_PATH, f"{KIND_PATH} must be {one_of(tuple(CallerKind))}"))

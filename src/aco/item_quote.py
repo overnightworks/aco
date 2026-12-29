@@ -8,6 +8,7 @@ from typing import cast
 from .card_rules import is_non_blank_text, is_one_line, is_one_line_text
 from .expectation_grammar import canonical_hash, content_hash_defect
 from .toml_text import toml_multiline_string, toml_string
+from .untyped_data import is_table
 
 TEXT_KEY = "text"
 SOURCE_KEY = "source"
@@ -25,10 +26,9 @@ _VALUE_RULES = (
 def quote_defects(parent: Mapping[str, object], key: str, path: str) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the words table `parent[key]` found at `path`:
     a missing or non-table value, then `text`, `source`, `hash` and the other keys sorted."""
-    value = parent.get(key)
-    if not isinstance(value, dict):
+    table = parent.get(key)
+    if not is_table(table):
         return [(path, f"{path} must be a table")]
-    table = cast("dict[str, object]", value)
     defects = [
         (f"{path}.{name}", f"{path}.{name} {reason}")
         for name, is_valid, reason in _VALUE_RULES

@@ -497,7 +497,7 @@ def _closing_defect(
     parent_defect = _parent_closing_defect(closing, requirement)
     if parent_defect is not None:
         return parent_defect
-    permitted_parent = (
+    permitted_parent: set[forge_records.IssueReference] = (
         {requirement.reference} if requirement is not None and requirement.last_child else set()
     )
     besides = tuple(sorted(closing - {item} - permitted_parent, key=str))

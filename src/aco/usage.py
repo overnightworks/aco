@@ -51,7 +51,7 @@ class _ArgumentOptions(TypedDict, total=False):
     nargs: int | str | None
     const: object
     default: object
-    type: Callable[[str], object] | argparse.FileType | str
+    type: Callable[[str], object] | str
     choices: Iterable[object] | None
     required: bool
     help: str | None

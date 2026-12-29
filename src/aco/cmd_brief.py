@@ -27,6 +27,7 @@ from .session import (
     RunContext,
     trunk_lane_shared_reading,
 )
+from .untyped_data import is_strings, is_table
 
 # The repository-owned rules a lane step's dispatch brief prints:
 # a repository would otherwise carry these ~25 lines by hand in every
@@ -90,9 +91,7 @@ def _validated_brief_string_list(
     values = raw.get(key)
     if values is None:
         return ()
-    if not isinstance(values, list) or not all(
-        isinstance(value, str) and value.strip() == value and value for value in values
-    ):
+    if not is_strings(values) or not all(value.strip() == value and value for value in values):
         raise protocol.ClaimError(
             f"brief configuration {path} [{section}] {key} must be a list of non-empty strings"
         )
@@ -106,7 +105,7 @@ def _validated_brief_step_rules(
     section_raw = raw.get(section)
     if section_raw is None:
         return BriefStepRules()
-    if not isinstance(section_raw, dict):
+    if not is_table(section_raw):
         raise protocol.ClaimError(f"brief configuration {path} [{section}] must be a table")
     unknown = sorted(set(section_raw) - BRIEF_STEP_KEYS)
     if unknown:

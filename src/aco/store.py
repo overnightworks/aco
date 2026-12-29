@@ -22,7 +22,7 @@ transition's already-committed parent tree still carries unchanged
 import os
 import tarfile
 import uuid
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Generator, Iterable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -1199,7 +1199,7 @@ class Observation:
 
 
 @contextmanager
-def _uncertain_once_sent() -> Iterator[None]:
+def _uncertain_once_sent() -> Generator[None]:
     """Once a push is sent, only the remote knows whether it landed: a
     failure before the store has either re-read the ref after a rejection or
     finished its own bookkeeping after a landing leaves the write's outcome

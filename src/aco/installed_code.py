@@ -26,8 +26,8 @@ class Reading:
     and the digest of the files asked for."""
 
     recorded: Mapping[Path, str | None] | None
-    stamps: Mapping[Path, FileStamp] = field(default_factory=dict)
-    digests: Mapping[Path, str] = field(default_factory=dict)
+    stamps: Mapping[Path, FileStamp] = field(default_factory=dict[Path, FileStamp])
+    digests: Mapping[Path, str] = field(default_factory=dict[Path, str])
 
 
 def installed_purelib() -> Path:

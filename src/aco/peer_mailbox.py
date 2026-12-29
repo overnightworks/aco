@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import protocol, whole_file
+from .untyped_data import is_table
 
 AGENT_NAME_RULE = (
     "letters, digits, '.', '_' and '-', starting with a letter or a digit, at most 64 characters"
@@ -142,7 +143,7 @@ def _message_of(path: Path) -> Message:
         record = json.loads(path.read_text(encoding="utf-8"))
     except OSError as error:
         raise ValueError(error.strerror or str(error)) from error
-    if not isinstance(record, dict) or record.get("version") != _RECORD_VERSION:
+    if not is_table(record) or record.get("version") != _RECORD_VERSION:
         raise ValueError(f"it is no version {_RECORD_VERSION} record")
     fields = {name: record.get(name) for name in _TEXT_FIELDS}
     if not all(isinstance(value, str) for value in fields.values()):

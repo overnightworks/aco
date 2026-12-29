@@ -6,7 +6,7 @@ Every read-modify-write of the stamp happens under `locked`, an exclusive
 callers pass the stamp directory and an ancestry predicate.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
@@ -39,7 +39,7 @@ def lock_path(stamp_directory: Path) -> Path:
 
 
 @contextmanager
-def locked(stamp_directory: Path) -> Iterator[None]:
+def locked(stamp_directory: Path) -> Generator[None]:
     """Hold this worktree's exclusive stamp lock. Not re-entrant."""
     with file_lock.held(lock_path(stamp_directory)):
         yield

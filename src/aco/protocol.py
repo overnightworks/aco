@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
-from typing import Protocol
+from typing import Protocol, cast
 
 # Named refusal when a write-path command would otherwise create
 # `refs/aco/state` as a side effect. One owner so
@@ -107,7 +107,7 @@ class IssueIdentity:
     issue: int
 
     def __post_init__(self) -> None:
-        if isinstance(self.issue, bool) or not isinstance(self.issue, int) or self.issue < 1:
+        if isinstance(self.issue, bool) or self.issue < 1:
             raise ClaimError("issue identity must be a positive integer")
 
 
@@ -352,7 +352,7 @@ def _scope_list_entries(scope: object, *, allow_glob_characters: bool) -> list[s
     if not isinstance(scope, list) or not scope:
         raise InvalidClaimMarkerError("claim marker scope must be a non-empty list")
     entries: list[str] = []
-    for raw_path in scope:
+    for raw_path in cast("list[object]", scope):
         if not isinstance(raw_path, str):
             raise InvalidClaimMarkerError("claim scope entries must be text")
         if raw_path.strip() != raw_path or not raw_path:
@@ -798,7 +798,7 @@ class ClaimState:
 
     tip: ObjectId | None
     claims: Mapping[str, ActiveClaim] = field(default_factory=lambda: MappingProxyType({}))
-    consumed_ids: frozenset[ClaimId] = field(default_factory=frozenset)
+    consumed_ids: frozenset[ClaimId] = field(default_factory=frozenset[ClaimId])
     items: Mapping[str, ObjectId] = field(default_factory=lambda: MappingProxyType({}))
     runs: Mapping[str, ObjectId] = field(default_factory=lambda: MappingProxyType({}))
 

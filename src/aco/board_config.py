@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import protocol, recurring_audit
 from .body import Storage
+from .untyped_data import is_strings
 
 DEFAULT_CANONICAL_REMOTE = "origin"
 CONFIG_PATH = Path(".aco/board.toml")
@@ -136,11 +137,7 @@ def _validated_repository_paths(raw: dict[str, object], path: Path, key: str) ->
     entries = raw.get(key)
     if entries is None:
         return ()
-    if (
-        not isinstance(entries, list)
-        or not all(isinstance(entry, str) for entry in entries)
-        or len(set(entries)) != len(entries)
-    ):
+    if not is_strings(entries) or len(set(entries)) != len(entries):
         raise protocol.ClaimError(
             f"board configuration {path} {key} must be a list of unique repository paths"
         )

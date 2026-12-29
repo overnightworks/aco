@@ -24,6 +24,7 @@ from .routing_stage import (
     RoutingStage,
     stage_choice_fits,
 )
+from .untyped_data import is_array, is_table
 
 
 @dataclass(frozen=True)
@@ -131,9 +132,9 @@ def _record_file(raw: object) -> LaneRecordFile:
 def _require_known_version(raw: object) -> None:
     """A record that states `version` is judged by it before any other key, so a record of a
     version this aco does not read is refused for that, not for keys it may have renamed."""
-    if not isinstance(raw, dict) or "version" not in raw:
+    if not is_table(raw) or "version" not in raw:
         return
-    version = cast(dict[str, object], raw)["version"]
+    version = raw["version"]
     if type(version) is not int:
         raise RecordFileError(f"version must be the whole number {RECORD_FILE_VERSION}")
     if version != RECORD_FILE_VERSION:
@@ -188,12 +189,9 @@ def _misses(fields: Mapping[str, object]) -> dict[FindingStage, int] | None:
 
 
 def _verdicts(value: object) -> tuple[JudgedVerdict, ...]:
-    if not isinstance(value, list):
+    if not is_array(value):
         raise RecordFileError("verdicts must be a list")
-    return tuple(
-        _verdict(item, f"verdicts[{position}]")
-        for position, item in enumerate(cast(list[object], value))
-    )
+    return tuple(_verdict(item, f"verdicts[{position}]") for position, item in enumerate(value))
 
 
 def _verdict(value: object, where: str) -> JudgedVerdict:

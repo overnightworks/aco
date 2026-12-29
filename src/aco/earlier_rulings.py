@@ -197,7 +197,7 @@ def _scores(terms: Sequence[str], documents: Sequence[Sequence[str]]) -> list[fl
     """Okapi BM25 of `terms` over each of `documents`, counted over them all."""
     counts = [Counter(document) for document in documents]
     average = sum(len(document) for document in documents) / len(documents)
-    weights = {}
+    weights: dict[str, float] = {}
     for term in terms:
         holding = sum(1 for count in counts if term in count)
         weights[term] = math.log(1 + (len(documents) - holding + 0.5) / (holding + 0.5))
