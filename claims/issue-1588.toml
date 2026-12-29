@@ -1,8 +1,0 @@
-claim_id = "c238911c831f4b1d9d54877820a7cd61"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "16d022bbed831f4c2c53f4bc1d22c3fa53ff9161"
-branch = "claude/issue-1588-github-tests-strict"
-scope = ["pyproject.toml", "tests/support/fixed_answers.py", "tests/test_github.py", "tests/test_github_calls.py", "tests/test_github_graphql.py", "tests/test_github_issue_payload.py", "tests/test_github_landing_reads.py", "tests/test_github_merge_landing.py", "tests/test_github_pull_requests.py", "tests/test_github_relations.py", "tests/test_github_responses.py", "tests/test_github_responses_board.py", "tests/test_github_tokened_address.py"]
-opened_commit = "94c355db1d2e2c1340bcae6c8b2dd3f020c90005"
-whole_reason = "One name pattern becomes strict at once, so a new module of it is covered without an entry of its own."
