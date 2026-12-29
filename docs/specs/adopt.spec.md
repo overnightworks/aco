@@ -130,7 +130,7 @@ Ruled by the operator.
 - ADOPT-33: A failed re-read before the write prints `pull request #<n> body could not be read before writing (<error>); the claim stands; run start again`, exit `2`.
 - ADOPT-34: A re-push of an adopted branch ends no claim; `aco land --head` demands the new head (LANDCMD-31), releases the lane (REL-57) and removes its clean worktree on `base` (REL-61).
 - ADOPT-35: `aco release --branch <branch> --abandoned` frees an adopted lane and keeps worktree, branch and `No-Item:` line (REL-33); then `aco land` refuses (LAND-16) and `aco start --pr` refuses (ADOPT-05).
-- ADOPT-36: A write kept over an unread change prints `pull request #<n> body written over a change by <editor> at <time> adopt had not read; the claim stands; that change is only in the edit history`, exit `2`.
+- ADOPT-36: A write kept over an unread change prints `pull request #<n> body written over a change by <editor> at <time> start had not read; the claim stands; that change is only in the edit history`, exit `2`.
 - ADOPT-37: An adopted lane's claim records as `base` the head adopt built (ADOPT-10); a rerun (ADOPT-26) writes no claim and a rescope keeps it (CLAIM-49).
 
 ## A head branch that is the default branch
@@ -249,7 +249,7 @@ worktree: /work/agent-coordination-worktrees/pr-45
 branch: dependabot/uv/x
 CLAIMED lane dependabot/uv/x: <claim-id>
 2 of 6 versioned files (33%); overlaps no other open claims
-2> ERROR: pull request #45 body written over a change by ghost at 2026-11-08T10:00:00Z adopt had not read; the claim stands; that change is only in the edit history
+2> ERROR: pull request #45 body written over a change by ghost at 2026-11-08T10:00:00Z start had not read; the claim stands; that change is only in the edit history
 exit 2
 ```
 

@@ -948,7 +948,7 @@ _the_write_times_out_after_it_landed = partial(
         pytest.param(
             _the_check_finds(None, kept=True),
             refusal_line(
-                "body written over a change by an unknown editor at 2026-11-08T10:05:00Z adopt had "
+                "body written over a change by an unknown editor at 2026-11-08T10:05:00Z start had "
                 "not read; the claim stands; that change is only in the edit history"
             ),
             [ADOPTED_BODY],

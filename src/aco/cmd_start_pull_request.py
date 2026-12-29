@@ -44,7 +44,7 @@ _BODY_OVERWRITTEN = (
     + _CLAIM_STANDS
 )
 _BODY_WRITTEN_OVER_CHANGE = (
-    "pull request #{number} body written over a change by {foreign} at {time} adopt had not read; "
+    "pull request #{number} body written over a change by {foreign} at {time} start had not read; "
     "the claim stands; that change is only in the edit history"
 )
 _BODY_NOT_VERIFIED = (
