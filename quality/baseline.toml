@@ -20,7 +20,6 @@
 [function_lines."tests/test_cli.py"]
 "_board_fixture_environment" = 105
 "test_landing_intent_survives_an_unrelated_ref_move_with_no_half_state" = 60
-"test_next_close_names_every_zero_cost_action_regardless_of_rank" = 61
 "test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_container" = 61
 "test_start_keeps_its_worktree_once_the_claims_push_was_sent_and_a_rerun_resumes_it" = 66
 "test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item" = 60

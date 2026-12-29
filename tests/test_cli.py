@@ -82,6 +82,7 @@ from cli_fixtures import (
     trunk_git_calls,
     worktrees_and_branches,
 )
+from fixed_answers import FixedAnswer, FixedError
 from github_fixtures import (
     LANDING_BRANCH,
     MERGE_COMMIT_SHA,
@@ -142,6 +143,7 @@ from aco.protocol import (
     ClaimUnavailableError,
 )
 from aco.session import RunContext
+from aco.untyped_data import is_records, is_table
 
 pytestmark = pytest.mark.integration
 
@@ -176,11 +178,13 @@ class _MinimalForgeReader:
     `board_read.build_board`'s wiring: the open issues, children and merged-PR floor it reads."""
 
     open_issues: tuple[Issue, ...] = ()
-    children_by_number: dict[int, tuple[ChildItem, ...]] = field(default_factory=dict)
+    children_by_number: dict[int, tuple[ChildItem, ...]] = field(
+        default_factory=dict[int, tuple[ChildItem, ...]]
+    )
     repository: forge.RepositoryId = field(default_factory=lambda: github.repository_id(REPOSITORY))
     requests: int = 0
-    observed_relation_lookups: list[int] = field(default_factory=list)
-    observed_merged_pull_request_floors: list[datetime] = field(default_factory=list)
+    observed_relation_lookups: list[int] = field(default_factory=list[int])
+    observed_merged_pull_request_floors: list[datetime] = field(default_factory=list[datetime])
     lists_pull_requests: bool = True
 
     def item_reference(self, number: int) -> forge.ItemReference:
@@ -234,9 +238,9 @@ def test_read_only_commands_never_write_through_a_reader_only_forge(
     client = ReaderOnlyForge()
     client.board_issues = (board_issue(72, "Work", complete_contract("Ship it.")),)
     client.landings[12] = landing_pull_request(body="Work-Item: #72\n\nCloses #72")
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(checkout, "git_output", lambda _arguments, **_kwargs: "")
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
+    monkeypatch.setattr(checkout, "git_output", FixedAnswer(""))
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     for argv in (
         ["status"],
@@ -351,7 +355,7 @@ def _board_fixture_environment(monkeypatch: pytest.MonkeyPatch) -> list[list[str
         return listing_answer(arguments, "\n".join(json.dumps(row) for row in rows))
 
     client = GitHubForge(repository, run=run)
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _patch_store_write(monkeypatch, store_claim_from_request(active))
     return observed
 
@@ -480,9 +484,9 @@ def test_board_reports_requests_equal_to_the_adapters_own_invocation_count(
 def _single_item_board_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeForge:
     client = FakeForge()
     client.board_issues = (board_issue(10, "Plain item", complete_contract("Ship #10.")),)
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
     _patch_store_write(monkeypatch)
     return client
 
@@ -499,13 +503,15 @@ def test_board_marks_an_item_landed_by_a_trailer_carrying_trunk_commit_without_a
     monkeypatch.setattr(
         trunk_history,
         "trunk_landings",
-        lambda *_args, **_kwargs: (
-            trunk_history.TrunkLanding(
-                "trailersha",
-                datetime(2026, 8, 29, tzinfo=UTC),
-                TrunkWorkItemClassification((10,)),
-                ("#10",),
-            ),
+        FixedAnswer(
+            (
+                trunk_history.TrunkLanding(
+                    "trailersha",
+                    datetime(2026, 8, 29, tzinfo=UTC),
+                    TrunkWorkItemClassification((10,)),
+                    ("#10",),
+                ),
+            )
         ),
     )
 
@@ -551,15 +557,15 @@ def test_board_dedupes_a_landing_between_the_trunk_trailer_and_a_squash_pull_req
         TrunkWorkItemClassification((10,)),
         ("#10",),
     )
-    monkeypatch.setattr(
-        trunk_history, "trunk_landings", lambda *_args, **_kwargs: (trailer_landing,)
-    )
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer((trailer_landing,)))
     board_command = ["--repo", REPOSITORY, "board"]
 
     assert issue_claim.main([*board_command, "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     fields = ("sha", "committed_at", "pull_request")
-    assert {row["item"]: tuple(map(row.get, fields)) for row in payload["landings"]} == {
+    landings = payload["landings"]
+    assert is_records(landings)
+    assert {row["item"]: tuple(map(row.get, fields)) for row in landings} == {
         10: ("a" * 40, "2026-08-29T00:00:00+00:00", None),
         11: (None, "2026-08-18T00:00:00+00:00", 90),
     }
@@ -614,9 +620,9 @@ def test_board_asks_for_the_relations_only_of_items_whose_listing_counts_one(
         return original_board_relations(asked_numbers)
 
     monkeypatch.setattr(client, "board_relations", spy_board_relations)
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
     _patch_store_write(monkeypatch)
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
@@ -652,10 +658,10 @@ def test_board_shows_open_and_total_instead_of_proposed(
     client = FakeForge()
     monkeypatch.setattr(client, "list_open_board_issues", lambda: issues)
     monkeypatch.setattr(client, "list_open_board_pull_requests", lambda: ())
-    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer(()))
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
     items = {item["number"]: item for item in json.loads(capsys.readouterr().out)["items"]}
@@ -679,11 +685,11 @@ def _configured_board_client(
     monkeypatch.setattr(client, "list_open_board_pull_requests", lambda: open_pull_requests)
     client.board_open_pull_requests = open_pull_requests
     client.board_dependencies = dict(dependencies)
-    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer(()))
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     if lane_worktree:
         _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
     _patch_store_write(monkeypatch)
     return client
 
@@ -713,11 +719,11 @@ def _configured_start_board_client(
 def _fake_every_git_read_as_tmp_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Every git read answers `tmp_path`, except the width gate's `ls-tree`
     read of a scope entry, which finds no entry."""
-    monkeypatch.setattr(
-        checkout,
-        "git_output",
-        lambda arguments, **_kwargs: "" if arguments[0] == "ls-tree" else str(tmp_path),
-    )
+
+    def git_output(arguments: list[str], **_kwargs: object) -> str:
+        return "" if arguments[0] == "ls-tree" else str(tmp_path)
+
+    monkeypatch.setattr(checkout, "git_output", git_output)
 
 
 def _fake_lane_worktree_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -726,36 +732,13 @@ def _fake_lane_worktree_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
     branch's checkout is driven against real git in
     `test_next_advises_a_pull_that_runs_as_printed_where_it_stands`."""
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(
-        checkout,
-        "resolve_path_checkout",
-        lambda directory: checkout.PathCheckout(
+
+    def lane_checkout(directory: Path) -> checkout.PathCheckout:
+        return checkout.PathCheckout(
             directory, "lane", checkout.CheckoutKind.LINKED_WORKTREE, tmp_path, True
-        ),
-    )
+        )
 
-
-def _fake_lane_worktree_git_on_the_branch(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, branch: str
-) -> None:
-    """`_fake_lane_worktree_git` where the checkout also answers the reads `claim`
-    makes of the lane worktree it stands in: HEAD is the commit `request` bases
-    its claims on, the branch is `branch`, the
-    git directory is a linked worktree's own, and the status is clean."""
-    _fake_lane_worktree_git(monkeypatch, tmp_path)
-    other_reads = checkout.git_output
-    answers = {
-        ("rev-parse", "HEAD"): BASE,
-        ("branch", "--show-current"): branch,
-        ("rev-parse", "--git-dir"): str(tmp_path / ".git" / "worktrees" / "lane"),
-        ("rev-parse", "--git-common-dir"): str(tmp_path / ".git"),
-        ("status", "--porcelain"): "",
-    }
-    monkeypatch.setattr(
-        checkout,
-        "git_output",
-        lambda arguments, **kwargs: answers.get(tuple(arguments), other_reads(arguments, **kwargs)),
-    )
+    monkeypatch.setattr(checkout, "resolve_path_checkout", lane_checkout)
 
 
 def _stub_issue_reference(
@@ -1114,10 +1097,10 @@ def test_next_reports_expectation_state(
     client = FakeForge()
     monkeypatch.setattr(client, "list_open_board_issues", lambda: (issue,))
     monkeypatch.setattr(client, "list_open_board_pull_requests", lambda: ())
-    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer(()))
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out == expected_output
@@ -1146,10 +1129,10 @@ def test_next_pulls_an_unruled_item_and_names_only_unworkable_ones_as_skipped(
     client.board_dependencies = dict(blocked_dependencies)
     monkeypatch.setattr(client, "list_open_board_issues", lambda: (unruled, blocked, claimed))
     monkeypatch.setattr(client, "list_open_board_pull_requests", lambda: ())
-    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer(()))
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
@@ -1223,7 +1206,7 @@ def _serve_start_board(monkeypatch: pytest.MonkeyPatch, *issues: Issue) -> FakeF
     client.issue_references[target.number] = forge.ItemReference(
         forge.ItemState.OPEN, target.title, target.body
     )
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     return client
 
 
@@ -1509,7 +1492,7 @@ def _hold_a_claim_on_the_item(
             id="out-of-order",
         ),
         pytest.param(
-            lambda _monkeypatch: None,
+            FixedAnswer(None),
             ["--scope", "a.py", "--scope", "b.py", "--scope", "c.py", "--scope", "d.py"],
             "scope is wide: ",
             id="wide-scope",
@@ -1559,7 +1542,7 @@ def _hold_a_claim_on_the_item(
             )
         ),
         pytest.param(
-            lambda _monkeypatch: None,
+            FixedAnswer(None),
             ["--whole", "a\nb"],
             "ERROR: whole reason must be one bounded non-empty line\n",
             id="whole-cell15",
@@ -2090,7 +2073,7 @@ def test_start_resumes_a_wide_claim_without_repeating_whole(
     client.issue_references[314] = forge.ItemReference(
         forge.ItemState.OPEN, issue.title, issue.body
     )
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _patch_store_write(monkeypatch)
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
@@ -2200,7 +2183,7 @@ def test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item(
     issue = board_issue(72, "Cleanup", complete_contract("Build it.", scope=["src"]))
     client = FakeForge(board_issues=(issue,))
     client.issue_references[72] = forge.ItemReference(forge.ItemState.OPEN, issue.title, issue.body)
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _patch_store_write(monkeypatch)
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     _stand_in_with_the_live_trunk(monkeypatch, repo)
@@ -2269,7 +2252,7 @@ def test_start_refuses_a_closed_or_missing_item(
         client.closed_issues.add(314)
     else:
         client.issue_references[314] = forge.ItemReference(forge.ItemState.MISSING, None, None)
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
 
     assert issue_claim.main(["--repo", REPOSITORY, "start", "314"]) == 2
 
@@ -2293,7 +2276,7 @@ def test_start_refuses_a_malformed_body_before_no_scope(
     client.issue_references[314] = forge.ItemReference(
         forge.ItemState.OPEN, issue.title, issue.body
     )
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
 
     status = issue_claim.main(["--repo", REPOSITORY, "start", "314"])
 
@@ -3295,10 +3278,14 @@ def test_start_ignores_body_size_and_closed_next_references(
         complete_contract("#9 follow up.") + "\n\n" + "x" * 50_000,
     )
     _configured_start_board_client(monkeypatch, tmp_path, open_issues=(issue,))
+
+    def refuse_reference_read(*_args: object) -> NoReturn:
+        pytest.fail("start must not inspect Next references")
+
     monkeypatch.setattr(
         board_read,
         "fetch_issue_reference",
-        lambda _client, _number: pytest.fail("start must not inspect Next references"),
+        refuse_reference_read,
     )
 
     assert (
@@ -3330,10 +3317,12 @@ def test_release_ignores_body_contract_defects(
             complete_contract("Claim #10.") + "\n\n**Done when:** Duplicate.",
         ),
     )
-    monkeypatch.setattr(
-        client, "list_open_board_issues", lambda: pytest.fail("release checks no body")
-    )
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+
+    def refuse_body_check() -> NoReturn:
+        pytest.fail("release checks no body")
+
+    monkeypatch.setattr(client, "list_open_board_issues", refuse_body_check)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     standing = request("held", issue=10, scope=("src/work.py",))
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
@@ -3358,9 +3347,10 @@ def test_release_ignores_body_contract_defects(
 def _every_parser(parser: argparse.ArgumentParser) -> Iterator[argparse.ArgumentParser]:
     yield parser
     for action in parser._actions:
-        if isinstance(action, argparse._SubParsersAction):
+        if is_table(action.choices):
             for sub_parser in action.choices.values():
-                yield from _every_parser(sub_parser)
+                if isinstance(sub_parser, argparse.ArgumentParser):
+                    yield from _every_parser(sub_parser)
 
 
 def _all_parser_help_texts(parser: argparse.ArgumentParser) -> tuple[str, ...]:
@@ -3909,10 +3899,10 @@ def test_next_skips_a_frozen_item_and_names_it_as_such(
     client = FakeForge()
     monkeypatch.setattr(client, "list_open_board_issues", lambda: (frozen, lower))
     monkeypatch.setattr(client, "list_open_board_pull_requests", lambda: ())
-    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", lambda _since: ())
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer(()))
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _fake_lane_worktree_git(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out == (
@@ -3961,7 +3951,7 @@ def test_board_reads_the_idea_label_from_the_checkout_root(
         )
     )
     monkeypatch.setattr(checkout, "git_output", git_output)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     projected = board_read.build_board(run_context_over(client), ())
 
@@ -5224,15 +5214,10 @@ def test_next_lists_a_labelled_idea_with_a_merged_pull_request_only_under_ideas(
         else board_issue(90, "Landed idea", idea_body_text, labels=("idea",))
     )
     client = _configured_board_client(monkeypatch, tmp_path, open_issues=(idea,))
-    monkeypatch.setattr(
-        client,
-        "list_recent_merged_board_pull_requests",
-        lambda _since: (
-            forge_records.PullRequest(
-                150, "Lands it", "Work-Item: #90\n\nCloses #90", "branch", "2026-08-20T00:00:00Z"
-            ),
-        ),
+    merged = forge_records.PullRequest(
+        150, "Lands it", "Work-Item: #90\n\nCloses #90", "branch", "2026-08-20T00:00:00Z"
     )
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer((merged,)))
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 3
     assert (
@@ -5278,15 +5263,10 @@ def test_next_close_names_every_zero_cost_action_regardless_of_rank(
     client = _configured_board_client(
         monkeypatch, tmp_path, open_issues=(top_ranked, closable_container, landed_but_open)
     )
-    monkeypatch.setattr(
-        client,
-        "list_recent_merged_board_pull_requests",
-        lambda _since: (
-            forge_records.PullRequest(
-                150, "Lands it", "Work-Item: #72\n\nCloses #72", "branch", "2026-08-20T00:00:00Z"
-            ),
-        ),
+    merged = forge_records.PullRequest(
+        150, "Lands it", "Work-Item: #72\n\nCloses #72", "branch", "2026-08-20T00:00:00Z"
     )
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer((merged,)))
 
     exit_code = issue_claim.main(["--repo", REPOSITORY, "next"])
 
@@ -5332,15 +5312,10 @@ def test_next_parallel_set_never_lets_a_recovery_item_occupy_or_candidate(
     client = _configured_board_client(
         monkeypatch, tmp_path, open_issues=(top_ranked, landed_but_open, free_item)
     )
-    monkeypatch.setattr(
-        client,
-        "list_recent_merged_board_pull_requests",
-        lambda _since: (
-            forge_records.PullRequest(
-                150, "Lands it", "Work-Item: #71\n\nCloses #71", "branch", "2026-08-20T00:00:00Z"
-            ),
-        ),
+    merged = forge_records.PullRequest(
+        150, "Lands it", "Work-Item: #71\n\nCloses #71", "branch", "2026-08-20T00:00:00Z"
     )
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer((merged,)))
 
     exit_code = issue_claim.main(["--repo", REPOSITORY, "next"])
 
@@ -5373,7 +5348,7 @@ def test_board_queries_merged_pull_requests_back_to_the_oldest_open_issue(
     recent_issue = board_issue(71, "Recently filed work", complete_contract("Ship it."))
     client = _MinimalForgeReader(open_issues=(old_epic, recent_issue))
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     board_read.build_board(run_context_over(client), ())
 
@@ -5403,7 +5378,7 @@ def test_board_fetches_children_only_for_container_kinded_issues(
         children_by_number={90: (ChildItem(92, ChildState.OPEN, "Child"),)},
     )
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
 
     projected = board_read.build_board(run_context_over(client), ())
 
@@ -5746,11 +5721,13 @@ def test_status_scope_index_never_rescans_scope_pairs(
         )
         for claim_index in range(50)
     )
-    monkeypatch.setattr(
-        protocol, "claims_conflict", lambda *_a, **_k: pytest.fail("status must use its index")
-    )
+
+    def refuse_pairwise_conflicts(*_args: object) -> NoReturn:
+        pytest.fail("status must use its index")
+
+    monkeypatch.setattr(protocol, "claims_conflict", refuse_pairwise_conflicts)
     _configured_board_client(monkeypatch, tmp_path)
-    monkeypatch.setattr(checkout, "resolved_commit", lambda _ref, **_kwargs: None)
+    monkeypatch.setattr(checkout, "resolved_commit", FixedAnswer(None))
     _patch_status_store(monkeypatch, *claims)
 
     every_claim_status = issue_claim.main(["--repo", REPOSITORY, "status"])
@@ -5848,7 +5825,7 @@ def test_cli_board_family_reports_unavailable_for_a_forge_adapter_failure(
     monkeypatch.setattr(
         github,
         "GitHubForge",
-        lambda repository: (_ for _ in ()).throw(ClaimError("adapter failed")),
+        FixedError(ClaimError("adapter failed")),
     )
 
     status = issue_claim.main(["--repo", REPOSITORY, *command])
@@ -6011,7 +5988,7 @@ def _landing_scenario(
         item_oids=item_oids,
         writer=_RefusingItemWriter(),
     )
-    monkeypatch.setattr(session, "build_forge", lambda _context: client)
+    monkeypatch.setattr(session, "build_forge", FixedAnswer(client))
     claims = tuple(
         standing_active_claim(
             "Codex Sol",
@@ -6925,7 +6902,7 @@ def _patch_release_session(
     forbid_git: bool = False,
 ) -> None:
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: agent})
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     _patch_store_write(monkeypatch, *(store_claim_from_request(claimed) for claimed in standing))
     trunk_head = RECORDED_ORIGIN_HEAD_READ
     if forbid_git:
@@ -6944,9 +6921,11 @@ def _patch_release_session(
         ("rev-parse", "--show-toplevel"): "/repo",
         trunk_head: "refs/remotes/origin/main",
     }
-    monkeypatch.setattr(
-        checkout, "git_output", lambda arguments, **_kwargs: git_values[tuple(arguments)]
-    )
+
+    def recorded_git_value(arguments: list[str], **_kwargs: object) -> str:
+        return git_values[tuple(arguments)]
+
+    monkeypatch.setattr(checkout, "git_output", recorded_git_value)
 
 
 def test_selected_store_claim_refuses_a_lane_identity_without_a_branch() -> None:
@@ -7126,7 +7105,7 @@ def test_cli_dispatch_adapter_error_denies_with_exit_code_two(
     monkeypatch.setattr(
         github,
         "GitHubForge",
-        lambda repository: (_ for _ in ()).throw(ClaimError("adapter failed")),
+        FixedError(ClaimError("adapter failed")),
     )
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 2
     assert "ERROR: adapter failed" in capsys.readouterr().err
@@ -7137,11 +7116,13 @@ def _stub_versioned_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         checkout,
         "versioned_paths",
-        lambda **_kwargs: (
-            "LICENSE",
-            "README.md",
-            "pyproject.toml",
-            "src/aco/__init__.py",
+        FixedAnswer(
+            (
+                "LICENSE",
+                "README.md",
+                "pyproject.toml",
+                "src/aco/__init__.py",
+            )
         ),
     )
 
@@ -7162,9 +7143,7 @@ def _stub_canonical_remote(monkeypatch: pytest.MonkeyPatch) -> None:
     against a fake; this stub is the matching remote URL so they are not
     refused before the behaviour under test.
     """
-    monkeypatch.setattr(
-        checkout, "remote_url", lambda remote, **_kwargs: f"git@github.com:{REPOSITORY}.git"
-    )
+    monkeypatch.setattr(checkout, "remote_url", FixedAnswer(f"git@github.com:{REPOSITORY}.git"))
 
 
 @pytest.fixture(autouse=True)
@@ -7179,7 +7158,7 @@ def _default_open_issue_reference(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         board_read,
         "fetch_issue_reference",
-        lambda client, number: forge.ItemReference(forge.ItemState.OPEN, "", ""),
+        FixedAnswer(forge.ItemReference(forge.ItemState.OPEN, "", "")),
     )
 
 
@@ -7190,14 +7169,18 @@ def _default_open_issue_reference(monkeypatch: pytest.MonkeyPatch) -> None:
 # a test of the lane-shared lines restores the live read.
 @pytest.fixture(autouse=True)
 def _stub_trunk(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
-    monkeypatch.setattr(checkout, "file_at_revision", lambda _path, **_kwargs: None)
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
+    monkeypatch.setattr(checkout, "file_at_revision", FixedAnswer(None))
+
+    def remote_main_ref(remote: str, _recorded_head: object, **_kwargs: object) -> str:
+        return f"refs/remotes/{remote}/main"
+
     monkeypatch.setattr(
         checkout,
         "trunk_ref_after",
-        lambda remote, _recorded_head, **_kwargs: f"refs/remotes/{remote}/main",
+        remote_main_ref,
     )
-    monkeypatch.setattr(checkout, "fetch_remote", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(checkout, "fetch_remote", FixedAnswer(None))
 
 
 def _stand_in_with_the_live_trunk(monkeypatch: pytest.MonkeyPatch, directory: Path) -> None:
@@ -7212,15 +7195,17 @@ def _freeze_cli_now(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _patch_status_cli(monkeypatch: pytest.MonkeyPatch, client: FakeForge) -> None:
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     monkeypatch.setattr(
         checkout,
         "versioned_paths",
-        lambda **_kwargs: (
-            "LICENSE",
-            "README.md",
-            "pyproject.toml",
-            "src/aco/__init__.py",
+        FixedAnswer(
+            (
+                "LICENSE",
+                "README.md",
+                "pyproject.toml",
+                "src/aco/__init__.py",
+            )
         ),
     )
     monkeypatch.setattr(cmd_status, "datetime", FixedDateTime)
@@ -7319,9 +7304,7 @@ def _patch_store_write(
     monkeypatch.setattr(store, "peek_state", fake.peek_state)
     monkeypatch.setattr(store, "commit_transition", fake.commit_transition)
     monkeypatch.setattr(board_read.state_history, "claim_ages", fake.claim_ages)
-    monkeypatch.setattr(
-        checkout, "remote_url", lambda remote, **_kwargs: f"git@github.com:{REPOSITORY}.git"
-    )
+    monkeypatch.setattr(checkout, "remote_url", FixedAnswer(f"git@github.com:{REPOSITORY}.git"))
     stub_every_remote_configured(monkeypatch)
     return fake
 
@@ -7347,13 +7330,11 @@ def _patch_status_store(
     wires them in here instead of posting through a ledger-comment
     `FakeForge`.
     """
-    monkeypatch.setattr(
-        checkout, "remote_url", lambda remote, **_kwargs: f"git@github.com:{REPOSITORY}.git"
-    )
+    monkeypatch.setattr(checkout, "remote_url", FixedAnswer(f"git@github.com:{REPOSITORY}.git"))
     stub_every_remote_configured(monkeypatch)
     keyed = {protocol.claim_key(claim.identity, claim.branch): claim for claim in claims}
     state = protocol.ClaimState(tip=protocol.ObjectId(BASE), claims=keyed)
-    monkeypatch.setattr(store, "fetch_state", lambda *, worktree, remote: state)
+    monkeypatch.setattr(store, "fetch_state", FixedAnswer(state))
     resolved_ages: dict[str, datetime] = {claim.claim_id: _STATUS_NOW for claim in claims}
     if ages is not None:
         resolved_ages.update(ages)
@@ -7422,9 +7403,7 @@ def test_cli_release_refuses_a_non_conventional_branch(
     set_agent_identity_env(monkeypatch, {"ACO_AGENT": "Codex Sol"})
     client = FakeForge()
     _patch_status_cli(monkeypatch, client)
-    monkeypatch.setattr(
-        checkout, "git_output", lambda arguments, **_kwargs: "codex/issue-38-issueless-claims"
-    )
+    monkeypatch.setattr(checkout, "git_output", FixedAnswer("codex/issue-38-issueless-claims"))
 
     assert issue_claim.main(["--repo", REPOSITORY, "release", "--abandoned", "stopped"]) == 2
     captured = capsys.readouterr()
@@ -7442,7 +7421,7 @@ def test_cli_release_requires_a_non_empty_current_branch_without_an_issue(
     set_agent_identity_env(monkeypatch, {"ACO_AGENT": "Codex Sol"})
     client = FakeForge()
     _patch_status_cli(monkeypatch, client)
-    monkeypatch.setattr(checkout, "git_output", lambda arguments, **_kwargs: "")
+    monkeypatch.setattr(checkout, "git_output", FixedAnswer(""))
 
     status = issue_claim.main(["--repo", REPOSITORY, "release", "--abandoned", "stopped"])
 
@@ -7535,7 +7514,7 @@ def test_board_shows_a_claims_age_and_marks_it_old_after_sixty_minutes(
     client.board_issues = (board_issue(72, "Work", complete_contract("Claim #72.")),)
     _patch_status_cli(monkeypatch, client)
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: ())
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer(()))
     _patch_store_write(monkeypatch, store_claim_from_request(claimed), ages={"mine": opened_at})
 
     assert issue_claim.main(["--repo", REPOSITORY, "board", "--json"]) == 0
@@ -7667,7 +7646,7 @@ def _prepare_identity_or_release_branch_refusal(
 
         monkeypatch.setattr(checkout, "git_output", unused)
         return
-    monkeypatch.setattr(checkout, "git_output", lambda _arguments, **_kwargs: branch)
+    monkeypatch.setattr(checkout, "git_output", FixedAnswer(branch))
 
 
 @pytest.mark.parametrize(
@@ -7755,7 +7734,7 @@ def test_cli_repository_refusals_preserve_pin_and_handler_error_order(
     def refuse_handler(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimError(sentence)
 
-    command = cast(issue_claim.RepositoryCommand, issue_claim.COMMANDS["release"])
+    command = issue_claim.COMMANDS["release"]
     monkeypatch.setitem(issue_claim.COMMANDS, "release", replace(command, run=refuse_handler))
 
     status = issue_claim.main(["release", item, "--abandoned", "stopped", "--json"])
@@ -7841,7 +7820,7 @@ def merged_release_client(monkeypatch: pytest.MonkeyPatch, *, body: str) -> Fake
     )
     _patch_release_session(monkeypatch, client, standing, branch=LANDING_BRANCH)
     landing = _trunk_landing(MERGE_COMMIT_SHA, TrunkWorkItemClassification((WORK_ITEM_ISSUE,)))
-    monkeypatch.setattr(trunk_history, "trunk_landings", lambda *_args, **_kwargs: (landing,))
+    monkeypatch.setattr(trunk_history, "trunk_landings", FixedAnswer((landing,)))
     return client
 
 
@@ -8287,9 +8266,11 @@ def test_release_merged_refuses_a_non_numeric_pull_request_under_github(
     store.bootstrap(worktree=worktree, remote=str(bare_remote))
     claim = _land_real_claim(worktree, bare_remote, issue=72, claim_id="claim-72")
     tip_before = _state_ref_tip(worktree, bare_remote)
-    monkeypatch.setattr(
-        github, "GitHubForge", lambda _repository: pytest.fail("the refusal reached the forge")
-    )
+
+    def refuse_forge(_repository: forge.RepositoryId) -> NoReturn:
+        pytest.fail("the refusal reached the forge")
+
+    monkeypatch.setattr(github, "GitHubForge", refuse_forge)
     arguments = ["release", "72"]
     json_flag = ["--json"] if as_json else []
 
@@ -8542,7 +8523,7 @@ def _release_cleanup_scenario(
         merge_commit=merge_commit,
     )
     client.closed_issues.add(WORK_ITEM_ISSUE)
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
     # This module's own worktree/branch cleanup mechanics, not
     # the merge-commit trailer authority: every scenario below
@@ -8554,8 +8535,8 @@ def _release_cleanup_scenario(
         "trunk_landings",
         _LIVE_TRUNK_LANDINGS
         if landed_elsewhere
-        else lambda *_args, **_kwargs: (
-            _trunk_landing(MERGE_COMMIT_SHA, TrunkWorkItemClassification((WORK_ITEM_ISSUE,))),
+        else FixedAnswer(
+            (_trunk_landing(MERGE_COMMIT_SHA, TrunkWorkItemClassification((WORK_ITEM_ISSUE,))),)
         ),
     )
     _patch_store_write(monkeypatch, store_claim_from_request(standing))
@@ -8631,7 +8612,7 @@ def _route_a_land_rerun_by_a_merge_the_remote_alone_holds(
         pytest.param(_release_a_merge_the_remote_alone_holds, (0, False), id="release-merged"),
         pytest.param(
             _route_a_land_rerun_by_a_merge_the_remote_alone_holds,
-            (0, {}),
+            (0, dict[str, protocol.ActiveClaim]()),
             id="land-rerun-routing",
         ),
     ],
@@ -8948,6 +8929,10 @@ def _push_nothing(_repo: Path, _remote: Path) -> None:
     """A fresh remote: it has no branch at all yet."""
 
 
+def _name_unconfigured_hub(repo: Path, _remote: Path) -> None:
+    _name_hub_as_the_canonical_remote(repo)
+
+
 _UNRECORDED_TRUNK = (
     "ERROR: cannot determine the trunk: no origin/HEAD, origin/main or origin/master "
     "resolves; run git remote set-head origin -a\n"
@@ -8959,14 +8944,14 @@ _UNRECORDED_TRUNK = (
     ("arrange_remote", "expected_status", "expected_out", "expected_err"),
     [
         pytest.param(
-            lambda repo, remote: _rename_master_to_trunk(repo, remote, keep_recorded_head=True),
+            partial(_rename_master_to_trunk, keep_recorded_head=True),
             2,
             "",
             _UNRECORDED_TRUNK,
             id="renamed-head-dangling",
         ),
         pytest.param(
-            lambda repo, remote: _rename_master_to_trunk(repo, remote, keep_recorded_head=False),
+            partial(_rename_master_to_trunk, keep_recorded_head=False),
             2,
             "",
             _UNRECORDED_TRUNK,
@@ -8974,7 +8959,7 @@ _UNRECORDED_TRUNK = (
         ),
         pytest.param(_push_nothing, 0, "{sha} declares No-Item: docs\n", "", id="fresh-remote"),
         pytest.param(
-            lambda repo, _remote: _name_hub_as_the_canonical_remote(repo),
+            _name_unconfigured_hub,
             2,
             "",
             _UNCONFIGURED_HUB,
@@ -9073,7 +9058,7 @@ def _land_scenario(
     )
     client.readiness_by_number[12] = landing_readiness()
     client.merge_remote = tmp_path / "remote.git"
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     monkeypatch.setattr(trunk_history, "trunk_landings", _LIVE_TRUNK_LANDINGS)
     claim = store_claim_from_request(standing)
     stored_run = store.hash_blob(repo, approving_runs_file(MERGE_COMMIT_SHA))
@@ -9186,9 +9171,7 @@ def test_release_branch_selects_a_lane_claim_without_checking_out_that_branch(
         monkeypatch.setattr(
             trunk_history,
             "trunk_landings",
-            lambda *_args, **_kwargs: (
-                _trunk_landing(MERGE_COMMIT_SHA, NoItemClassification(NoItemKind.DOCS)),
-            ),
+            FixedAnswer((_trunk_landing(MERGE_COMMIT_SHA, NoItemClassification(NoItemKind.DOCS)),)),
         )
     _patch_release_session(
         monkeypatch, client, standing, agent=agent, branch=branch, forbid_git=explicit
@@ -9470,19 +9453,10 @@ def test_next_names_a_recovery_item_before_the_item_it_recommends(
     landed = board_issue(90, "Landed but open", complete_contract("Close it."))
     ready = board_issue(91, "Waiting work", complete_contract("Claim #91."))
     client = _configured_board_client(monkeypatch, tmp_path, open_issues=(landed, ready))
-    monkeypatch.setattr(
-        client,
-        "list_recent_merged_board_pull_requests",
-        lambda _since: (
-            forge_records.PullRequest(
-                140,
-                "Lands it",
-                "Work-Item: #90\n\nCloses #90",
-                "branch",
-                "2026-08-20T00:00:00Z",
-            ),
-        ),
+    merged = forge_records.PullRequest(
+        140, "Lands it", "Work-Item: #90\n\nCloses #90", "branch", "2026-08-20T00:00:00Z"
     )
+    monkeypatch.setattr(client, "list_recent_merged_board_pull_requests", FixedAnswer((merged,)))
 
     assert issue_claim.main(["--repo", REPOSITORY, "next"]) == 0
     assert capsys.readouterr().out.startswith(f"RECOVERY\n#90: {workboard.RECOVERY_STEP}\n\n")
@@ -9572,7 +9546,7 @@ def test_cli_board_refuses_a_non_github_canonical_remote_by_host(
     command like `status` takes for the same remote, and never GitHub's own
     "does not name a GitHub repository" text."""
     monkeypatch.setattr(
-        checkout, "remote_url", lambda remote, **_kwargs: "file:///srv/git/agent-coordination.git"
+        checkout, "remote_url", FixedAnswer("file:///srv/git/agent-coordination.git")
     )
 
     def unused(*_args: object, **_kwargs: object) -> forge.RepositoryId:
@@ -9641,7 +9615,7 @@ def test_an_untrusted_board_config_refuses_every_store_command_by_name(
         _write_untracked_board_config(repository)
     _stand_in_with_the_live_trunk(monkeypatch, repository)
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Ada"})
-    monkeypatch.setattr(checkout, "path_is_tracked", lambda _path, **_kwargs: False)
+    monkeypatch.setattr(checkout, "path_is_tracked", FixedAnswer(False))
 
     status = issue_claim.main(arguments)
 
@@ -9800,7 +9774,7 @@ def test_untracked_board_config_refuses_item_show_in_its_own_json_envelope(
     PIN-31's guard reads no pin it cannot trust, so it never takes the
     refusal from the command."""
     _write_untracked_board_config(empty_checkout)
-    monkeypatch.setattr(checkout, "path_is_tracked", lambda _path, **_kwargs: False)
+    monkeypatch.setattr(checkout, "path_is_tracked", FixedAnswer(False))
 
     status = issue_claim.main(["item", "show", item, "--json"])
 
@@ -10380,10 +10354,10 @@ def test_item_new_json_reports_ok_reason_created(
     _write_state_ref_pin(empty_checkout)
     client = FakeForge(repository=forge.RepositoryId("file", (), str(empty_checkout)))
     item_id = items.format_item_id(42)
-    monkeypatch.setattr(client, "compose_item", lambda **_kwargs: None, raising=False)
-    monkeypatch.setattr(client, "create_item", lambda _write: item_id, raising=False)
+    monkeypatch.setattr(client, "compose_item", FixedAnswer(None), raising=False)
+    monkeypatch.setattr(client, "create_item", FixedAnswer(item_id), raising=False)
     monkeypatch.setattr(client, "open_item_titles", tuple, raising=False)
-    monkeypatch.setattr(session, "build_forge", lambda _context: client)
+    monkeypatch.setattr(session, "build_forge", FixedAnswer(client))
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
 
     status = issue_claim.main(["item", "new", "--title", "Fresh Item", "--json"])
@@ -10521,9 +10495,9 @@ def test_item_close_prints_json_under_the_state_ref_pin(
     client.issue_references[42] = forge.ItemReference(
         forge.ItemState.OPEN, "Title", "Body text.\n", False
     )
-    monkeypatch.setattr(client, "close_item", lambda _number: "2026-09-16T12:00:00Z", raising=False)
-    monkeypatch.setattr(client, "unplaced_child_numbers", lambda _number: (), raising=False)
-    monkeypatch.setattr(session, "build_forge", lambda _context: client)
+    monkeypatch.setattr(client, "close_item", FixedAnswer("2026-09-16T12:00:00Z"), raising=False)
+    monkeypatch.setattr(client, "unplaced_child_numbers", FixedAnswer(()), raising=False)
+    monkeypatch.setattr(session, "build_forge", FixedAnswer(client))
 
     status = issue_claim.main(["item", "close", "42", "--json"])
 
@@ -10558,7 +10532,7 @@ def test_item_show_reads_the_fake_forge_body_under_github_storage(
         False,
         parent=forge_records.IssueReference(REPOSITORY, 7),
     )
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
 
     status = issue_claim.main(["--repo", REPOSITORY, "item", "show", str(number)])
 
@@ -10583,7 +10557,7 @@ def test_item_show_as_json_reads_the_fake_forge_body_under_github_storage(
         False,
         parent=forge_records.IssueReference(REPOSITORY, 7),
     )
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
 
     status = issue_claim.main(["--repo", REPOSITORY, "item", "show", "42", "--json"])
 
@@ -10623,7 +10597,7 @@ def test_item_show_refuses_when_the_item_read_fails(
             raise forge.ForgeMalformedResponseError(sentence)
 
         monkeypatch.setattr(client, "item_reference", failing_read)
-        monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+        monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
         return client
 
     prepare()
@@ -10655,7 +10629,7 @@ def _item_close_github_storage_refusal(
 def _item_show_unknown_id_refusal(monkeypatch: pytest.MonkeyPatch, _tmp_path: Path) -> list[str]:
     client = FakeForge()
     client.issue_references[42] = forge.ItemReference(forge.ItemState.MISSING)
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: client)
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
     return ["--repo", REPOSITORY, "item", "show", "42", "--json"]
 
 
@@ -10707,10 +10681,8 @@ def _state_ref_item_new(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, pipe: Callable[[str], None]
 ) -> tuple[FakeForge, list[str]]:
     client = _state_ref_item_client(tmp_path)
-    monkeypatch.setattr(client, "compose_item", lambda **_kwargs: None, raising=False)
-    monkeypatch.setattr(
-        client, "create_item", lambda _write: items.format_item_id(43), raising=False
-    )
+    monkeypatch.setattr(client, "compose_item", FixedAnswer(None), raising=False)
+    monkeypatch.setattr(client, "create_item", FixedAnswer(items.format_item_id(43)), raising=False)
     monkeypatch.setattr(client, "open_item_titles", tuple, raising=False)
     return client, ["item", "new", "--title", "Fresh Item"]
 
@@ -10719,10 +10691,10 @@ def _state_ref_item_edit(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, pipe: Callable[[str], None]
 ) -> tuple[FakeForge, list[str]]:
     client = _state_ref_item_client(tmp_path)
-    monkeypatch.setattr(client, "holds", lambda _number: True, raising=False)
-    monkeypatch.setattr(client, "item_oid", lambda _number: "a" * 40, raising=False)
+    monkeypatch.setattr(client, "holds", FixedAnswer(True), raising=False)
+    monkeypatch.setattr(client, "item_oid", FixedAnswer("a" * 40), raising=False)
     stored_hash = "sha256:" + "a" * 64
-    monkeypatch.setattr(client, "stored_body_hash", lambda _number: stored_hash, raising=False)
+    monkeypatch.setattr(client, "stored_body_hash", FixedAnswer(stored_hash), raising=False)
     pipe(_state_ref_item_body("Edited Title"))
     return client, ["item", "edit", "42", "--base", stored_hash]
 
@@ -10731,8 +10703,8 @@ def _state_ref_item_close(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, pipe: Callable[[str], None]
 ) -> tuple[FakeForge, list[str]]:
     client = _state_ref_item_client(tmp_path)
-    monkeypatch.setattr(client, "close_item", lambda _number: "2026-09-16T12:00:00Z", raising=False)
-    monkeypatch.setattr(client, "unplaced_child_numbers", lambda _number: (), raising=False)
+    monkeypatch.setattr(client, "close_item", FixedAnswer("2026-09-16T12:00:00Z"), raising=False)
+    monkeypatch.setattr(client, "unplaced_child_numbers", FixedAnswer(()), raising=False)
     return client, ["item", "close", "42"]
 
 
