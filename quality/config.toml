@@ -2,6 +2,12 @@
 mandatory_jobs = ["check (3.14)", "Package smoke (wheel, sdist, tool install without Node)", "Frontend (svelte-check, lint, knip, vitest, assets fresh)", "E2E (Playwright, desktop)"]
 legacy = "fail"
 
+[[gate.loosened]]
+what = 'import contract "Layers" changes layers'
+item = "#1563"
+date = 2026-12-29
+reason = "the two start modules are no commands of their own any more, so they sit below the command row and both ignore_imports end"
+
 [[size.generated]]
 path = "src/aco/board/static/assets/index.js"
 job = "Frontend (svelte-check, lint, knip, vitest, assets fresh)"
