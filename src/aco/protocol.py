@@ -8,9 +8,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
-from typing import Protocol
-
-from .untyped_data import is_array
+from typing import Protocol, cast
 
 # Named refusal when a write-path command would otherwise create
 # `refs/aco/state` as a side effect. One owner so
@@ -351,10 +349,10 @@ SCOPE_ENTRIES_MUST_BE_CANONICAL = "claim scope entries must be canonical bounded
 def _scope_list_entries(scope: object, *, allow_glob_characters: bool) -> list[str]:
     """Validate a stored or CLI scope list: one list entry, one path, taken verbatim -- a comma
     stays in its path, and a caller with more paths repeats the flag."""
-    if not is_array(scope) or not scope:
+    if not isinstance(scope, list) or not scope:
         raise InvalidClaimMarkerError("claim marker scope must be a non-empty list")
     entries: list[str] = []
-    for raw_path in scope:
+    for raw_path in cast("list[object]", scope):
         if not isinstance(raw_path, str):
             raise InvalidClaimMarkerError("claim scope entries must be text")
         if raw_path.strip() != raw_path or not raw_path:
