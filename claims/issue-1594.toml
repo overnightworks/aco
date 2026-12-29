@@ -1,8 +1,0 @@
-claim_id = "e31a060ac0be47ef83970798eb1b45ff"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "58cb577f0aeade3b6fc9bb0157e6bf2f3c045a52"
-branch = "claude/issue-1594-strict-mode-without-list"
-scope = ["pyproject.toml", "tests/board/test_board_core.py", "tests/test_board.py", "tests/test_board_priority.py", "tests/test_board_read_graphql_exhausted.py", "tests/test_board_wait.py", "tests/test_body_tables.py", "tests/test_checkout.py", "tests/test_expectation_grammar_asked_by.py", "tests/test_expectations_ask.py", "tests/test_inbox.py", "tests/test_installed_code.py", "tests/test_item_handover.py", "tests/test_item_said_twice.py", "tests/test_lane_runs.py", "tests/test_mcp_server.py", "tests/test_process.py", "tests/test_process_attached.py", "tests/test_protocol.py", "tests/test_recordings.py", "tests/test_session.py", "tests/test_state_board.py", "tests/test_state_board_tokened_address.py", "tests/test_state_export.py", "tests/test_store.py", "tests/test_terminal.py"]
-opened_commit = "bbd368db87f34089241eb2f618ff3b7e77c7fe4e"
-whole_reason = "The mode can only turn strict once every remaining module is clean, so the modules and the switch land together."
