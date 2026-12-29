@@ -4,6 +4,7 @@ import json
 import tomllib
 from dataclasses import replace
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
@@ -341,13 +342,13 @@ def test_context_refusal(
         track_board_config(directory, pin)
         assert real_git(directory, "show", "HEAD:.aco/board.toml").stdout == pin
     if explicit_directory:
-        monkeypatch.setattr(
-            session,
-            "run_context",
-            lambda repo: searchless(repo, build_forge=session.build_forge, directory=directory),
-        )
 
-    def forbidden(*args, **kwargs):
+        def run_context(repo: forge.RepositoryId | None) -> session.RunContext:
+            return searchless(repo, build_forge=session.build_forge, directory=directory)
+
+        monkeypatch.setattr(session, "run_context", run_context)
+
+    def forbidden(*_args: object, **_kwargs: object) -> NoReturn:
         pytest.fail("context refusal must precede this boundary")
 
     for owner, name in boundaries:
@@ -418,7 +419,7 @@ def test_parser_refusal(
     """Spec: Never 1 — parser requires exactly one of --option, --other, --unclear, refuses
     the yes/no flags and a known --via before command entry."""
 
-    def forbidden(*args, **kwargs):
+    def forbidden(*_args: object, **_kwargs: object) -> NoReturn:
         pytest.fail("invalid outcomes reached the rule command entry")
 
     monkeypatch.setitem(cli.COMMANDS, "rule", replace(cli.COMMANDS["rule"], run=forbidden))

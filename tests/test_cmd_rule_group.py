@@ -2,10 +2,12 @@
 all are written in one body write with one date, or none is (RULE-29..36, E-RULE-13/14)."""
 
 import json
+from collections.abc import Callable
 from datetime import date, timedelta
 
 import pytest
 from cli_fixtures import FROZEN_CLI_NOW, CliRun, freeze_cli_now, run_cli
+from fixed_answers import FixedAnswer
 from github_fixtures import FakeForge
 from option_card_world import assert_refusal_writes_nothing, returned_today, serve_item
 from option_cards import (
@@ -20,7 +22,7 @@ from option_cards import (
 )
 from run_contexts import searchless
 
-from aco import body, session
+from aco import body, forge, session
 
 pytestmark = pytest.mark.integration
 
@@ -32,7 +34,7 @@ HASH_2 = shown_hash(group_body(), 2)
 HASH_3 = shown_hash(group_body(), 3)
 
 # Each outcome kind: the flags one named line carries and the flags given once.
-KINDS = {
+KINDS: dict[str, tuple[Callable[[str, str], list[str]], Callable[[str], list[str]]]] = {
     "option": (
         lambda letter, shown: ["--option", letter, "--card-hash", shown],
         lambda via: ["--via", via],
@@ -248,11 +250,11 @@ class TestSeveralLinesInOneWrite:
             return reads[-1]
 
         client = serve_item(monkeypatch, group_body())
-        monkeypatch.setattr(
-            session,
-            "run_context",
-            lambda repo: searchless(repo, build_forge=lambda _: client, today=stepping_today),
-        )
+
+        def run_context(repo: forge.RepositoryId | None) -> session.RunContext:
+            return searchless(repo, build_forge=FixedAnswer(client), today=stepping_today)
+
+        monkeypatch.setattr(session, "run_context", run_context)
         arguments = lines_of("option", (2, "A", HASH_2), (3, "B", HASH_3))
         result = run_cli(["rule", "7", *arguments, "--json"], capsys)
         first_day = FROZEN_CLI_NOW.date().isoformat()

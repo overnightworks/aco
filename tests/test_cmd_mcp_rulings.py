@@ -10,6 +10,7 @@ import board_forge
 import pytest
 from cli_fixtures import real_git
 from discovery_fixtures import non_members_item, repository_with_card, untracked_repository
+from fixed_answers import FixedAnswer
 from mcp_lines import call_line, serve_mcp
 from option_cards import (
     RECORDING_DIGEST,
@@ -323,11 +324,15 @@ def test_a_line_that_is_not_ruled_or_not_found_in_a_tracked_member_item_is_left_
     assert (structured["rulings"], structured["more"]) == ([], 0)
 
 
+def _fail_the_forge(index: board_forge.SearchIndex) -> None:
+    index.fail("the forge is down")
+
+
 @pytest.mark.parametrize(
     ("arrange", "question", "sentence"),
     [
         pytest.param(
-            lambda index: index.fail("the forge is down"),
+            _fail_the_forge,
             _QUESTION,
             "the forge is down",
             id="forge-error",
@@ -335,9 +340,9 @@ def test_a_line_that_is_not_ruled_or_not_found_in_a_tracked_member_item_is_left_
         pytest.param(
             board_forge.SearchIndex.mark_incomplete, _QUESTION, "incomplete", id="incomplete"
         ),
-        pytest.param(lambda index: None, "Is it ok?", "no word of 4 characters", id="no-long-word"),
+        pytest.param(FixedAnswer(None), "Is it ok?", "no word of 4 characters", id="no-long-word"),
         pytest.param(
-            lambda index: None, _LONG_QUESTION, "runs past 256 characters", id="query-too-long"
+            FixedAnswer(None), _LONG_QUESTION, "runs past 256 characters", id="query-too-long"
         ),
     ],
 )
