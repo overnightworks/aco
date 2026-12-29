@@ -41,7 +41,9 @@ from aco import (
     store,
 )
 from aco.board_config import MergeMethod
+from aco.forge import RepositoryId
 from aco.forge_records import IssueDependency
+from aco.session import RunContext
 
 WORK_ITEM_ISSUE = 72
 LANDING_BRANCH = f"codex/issue-{WORK_ITEM_ISSUE}-claims"
@@ -100,7 +102,11 @@ def serve_forge[ServedForge: "FakeForge | github.GitHubForge"](
     monkeypatch: pytest.MonkeyPatch, forge: ServedForge
 ) -> ServedForge:
     """Installs one arranged forge, a fake or an adapter over a fake transport, as GitHub's."""
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: forge)
+
+    def arranged(repository: RepositoryId) -> ServedForge:
+        return forge
+
+    monkeypatch.setattr(github, "GitHubForge", arranged)
     return forge
 
 
@@ -110,57 +116,81 @@ class FakeForge:
     board_open_pull_requests: tuple[forge_records.PullRequest, ...] = ()
     board_merged_pull_requests: tuple[forge_records.PullRequest, ...] = ()
     board_builds: int = 0
-    board_dependencies: dict[int, tuple[IssueDependency, ...]] = field(default_factory=dict)
-    board_reopened: dict[int, datetime] = field(default_factory=dict)
+    board_dependencies: dict[int, tuple[IssueDependency, ...]] = field(
+        default_factory=dict[int, tuple[IssueDependency, ...]]
+    )
+    board_reopened: dict[int, datetime] = field(default_factory=dict[int, datetime])
     repository: forge.RepositoryId = field(default_factory=lambda: github.repository_id(REPOSITORY))
     default_branch_name: str = "main"
-    landings: dict[int, forge.Landing] = field(default_factory=dict)
-    landing_reads: list[int] = field(default_factory=list)
+    landings: dict[int, forge.Landing] = field(default_factory=dict[int, forge.Landing])
+    landing_reads: list[int] = field(default_factory=list[int])
     changes_by_number: dict[int, forge.PullRequestChanges | forge.ForgeError] = field(
-        default_factory=dict
+        default_factory=dict[int, forge.PullRequestChanges | forge.ForgeError]
     )
-    changes_reads: list[int] = field(default_factory=list)
-    parents: dict[int, forge_records.ParentIssue] = field(default_factory=dict)
-    children: dict[int, forge_records.ChildList] = field(default_factory=dict)
-    closed_issues: set[int] = field(default_factory=set)
+    changes_reads: list[int] = field(default_factory=list[int])
+    parents: dict[int, forge_records.ParentIssue] = field(
+        default_factory=dict[int, forge_records.ParentIssue]
+    )
+    children: dict[int, forge_records.ChildList] = field(
+        default_factory=dict[int, forge_records.ChildList]
+    )
+    closed_issues: set[int] = field(default_factory=set[int])
     recently_closed_issues: tuple[forge.ClosedIssue, ...] = ()
-    closed_issue_cutoffs: list[datetime] = field(default_factory=list)
-    labelled_issues: dict[str, tuple[forge_records.Issue, ...]] = field(default_factory=dict)
+    closed_issue_cutoffs: list[datetime] = field(default_factory=list[datetime])
+    labelled_issues: dict[str, tuple[forge_records.Issue, ...]] = field(
+        default_factory=dict[str, tuple[forge_records.Issue, ...]]
+    )
     labelled_listing_error: protocol.ClaimError | None = None
-    labelled_listings: list[str] = field(default_factory=list)
-    landing_comments: dict[int, str] = field(default_factory=dict)
-    issue_references: dict[int, forge.ItemReference] = field(default_factory=dict)
-    issue_reference_lookups: list[int] = field(default_factory=list)
-    created_children: list[tuple[int, str, str, body.ItemKind]] = field(default_factory=list)
-    created_issues: list[tuple[str, str, body.ItemKind]] = field(default_factory=list)
-    linked_children: list[tuple[int, int]] = field(default_factory=list)
-    retyped_items: list[tuple[int, body.ItemKind]] = field(default_factory=list)
-    added_labels: list[tuple[int, str]] = field(default_factory=list)
+    labelled_listings: list[str] = field(default_factory=list[str])
+    landing_comments: dict[int, str] = field(default_factory=dict[int, str])
+    issue_references: dict[int, forge.ItemReference] = field(
+        default_factory=dict[int, forge.ItemReference]
+    )
+    issue_reference_lookups: list[int] = field(default_factory=list[int])
+    created_children: list[tuple[int, str, str, body.ItemKind]] = field(
+        default_factory=list[tuple[int, str, str, body.ItemKind]]
+    )
+    created_issues: list[tuple[str, str, body.ItemKind]] = field(
+        default_factory=list[tuple[str, str, body.ItemKind]]
+    )
+    linked_children: list[tuple[int, int]] = field(default_factory=list[tuple[int, int]])
+    retyped_items: list[tuple[int, body.ItemKind]] = field(
+        default_factory=list[tuple[int, body.ItemKind]]
+    )
+    added_labels: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
     add_label_error: protocol.ClaimError | None = None
-    removed_labels: list[tuple[int, str]] = field(default_factory=list)
+    removed_labels: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
     next_created_child_number: int = 900
-    item_bodies: dict[int, str] = field(default_factory=dict)
+    item_bodies: dict[int, str] = field(default_factory=dict[int, str])
     fail_update_item_body: bool = False
     update_item_body_error: protocol.ClaimError | None = None
     update_item_body_lands_before_error: bool = False
-    body_writes: list[tuple[int, str]] = field(default_factory=list)
-    body_replacings: list[str] = field(default_factory=list)
+    body_writes: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
+    body_replacings: list[str] = field(default_factory=list[str])
     scripted_item_reads: list[str | forge.ItemReference | forge.ForgeError | None] = field(
-        default_factory=list
+        default_factory=list[str | forge.ItemReference | forge.ForgeError | None]
     )
     fail_create_child_relation: bool = False
     fail_set_item_kind: bool = False
     lists_pull_requests: bool = True
     drop_created_issue_type: bool = False
-    readiness_by_number: dict[int, forge.LandingReadiness] = field(default_factory=dict)
+    readiness_by_number: dict[int, forge.LandingReadiness] = field(
+        default_factory=dict[int, forge.LandingReadiness]
+    )
     # Each read after the first answers, the last state repeating: `mergeable_state` settling.
     later_readiness_by_number: dict[int, tuple[forge.LandingReadiness, ...]] = field(
-        default_factory=dict
+        default_factory=dict[int, tuple[forge.LandingReadiness, ...]]
     )
-    readiness_reads: dict[int, int] = field(default_factory=dict)
-    commit_checks_by_sha: dict[str, Checks | Callable[[bool], Checks]] = field(default_factory=dict)
-    merge_calls: list[tuple[int, str, MergeMethod, str, str]] = field(default_factory=list)
-    merge_requests: list[tuple[str, MergeMethod]] = field(default_factory=list)
+    readiness_reads: dict[int, int] = field(default_factory=dict[int, int])
+    commit_checks_by_sha: dict[str, Checks | Callable[[bool], Checks]] = field(
+        default_factory=dict[str, Checks | Callable[[bool], Checks]]
+    )
+    merge_calls: list[tuple[int, str, MergeMethod, str, str]] = field(
+        default_factory=list[tuple[int, str, MergeMethod, str, str]]
+    )
+    merge_requests: list[tuple[str, MergeMethod]] = field(
+        default_factory=list[tuple[str, MergeMethod]]
+    )
     merge_error: forge.ForgeError | None = None
     delete_error: forge.ForgeError | None = None
     close_error: forge.ForgeError | None = None
@@ -168,16 +198,18 @@ class FakeForge:
     merge_remote: Path | None = None
     closes_on_merge: bool = False
     allowed_methods: frozenset[MergeMethod] | None = None
-    branch_rules: dict[str, tuple[frozenset[MergeMethod], ...]] = field(default_factory=dict)
-    merge_rules_reads: list[str] = field(default_factory=list)
-    deleted_branches: list[str] = field(default_factory=list)
+    branch_rules: dict[str, tuple[frozenset[MergeMethod], ...]] = field(
+        default_factory=dict[str, tuple[frozenset[MergeMethod], ...]]
+    )
+    merge_rules_reads: list[str] = field(default_factory=list[str])
+    deleted_branches: list[str] = field(default_factory=list[str])
     head_board_config: str | None = ""
     head_list: str | None = None
-    file_reads: list[tuple[Path, str]] = field(default_factory=list)
+    file_reads: list[tuple[Path, str]] = field(default_factory=list[tuple[Path, str]])
     quality_config: str | None = None
     quality_config_at_other_refs: str | None = None
     quality_config_error: forge.ForgeError | None = None
-    quality_config_reads: list[str] = field(default_factory=list)
+    quality_config_reads: list[str] = field(default_factory=list[str])
     requests: int = field(default=0, init=False)
     _requests_lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False, compare=False
@@ -516,11 +548,11 @@ def github_world(github_clone: Path, bare_remote: Path) -> Path:
 @pytest.fixture
 def frozen_today(monkeypatch: pytest.MonkeyPatch) -> None:
     """The run's clock, `RunContext.today`, reads the frozen day; nothing else is patched."""
-    monkeypatch.setattr(
-        session,
-        "run_context",
-        lambda repo: searchless(repo, build_forge=session.build_forge, today=FROZEN_CLI_NOW.date),
-    )
+
+    def frozen(repo: RepositoryId | None) -> RunContext:
+        return searchless(repo, build_forge=session.build_forge, today=FROZEN_CLI_NOW.date)
+
+    monkeypatch.setattr(session, "run_context", frozen)
 
 
 LANDING_DEFAULT_BRANCH = "main"
@@ -687,7 +719,7 @@ def landing_world(
     """Snapshot the fully arranged checkout before invoking land."""
     worktrees, branches = worktrees_and_branches(clone)
     world = LandingWorld(clone, remote, forge, {}, default_branch=default_branch)
-    unchanged = {
+    unchanged: dict[str, object] = {
         "merge": [],
         "delete": [],
         "close": set(forge.closed_issues),

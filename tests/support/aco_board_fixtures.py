@@ -16,7 +16,7 @@ import select
 import socket
 import struct
 import threading
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from email.message import Message
@@ -189,7 +189,7 @@ def decision_port(repository: BoardForge) -> RecordedPort:
 @contextmanager
 def serving(
     decisions: DecisionPort, *, label: str = DEFAULT_LABEL, **board_options: float
-) -> Iterator[BoardClient]:
+) -> Generator[BoardClient]:
     """The real board server for one repository labelled `label`, stopped on exit."""
     with serving_many({label: decisions}, **board_options) as client:
         yield client
@@ -198,7 +198,7 @@ def serving(
 @contextmanager
 def serving_many(
     decisions_by_label: Mapping[str, DecisionPort], **board_options: float
-) -> Iterator[BoardClient]:
+) -> Generator[BoardClient]:
     """The real board server for every labelled repository, stopped on exit."""
     boards = Boards(
         fixed_boards({label: Board(decisions) for label, decisions in decisions_by_label.items()})
@@ -264,7 +264,7 @@ _PEER_ALREADY_CLOSED = frozenset({errno.ENOTCONN, errno.EPIPE, errno.ECONNRESET}
 
 
 @contextmanager
-def _unless_the_peer_already_closed() -> Iterator[None]:
+def _unless_the_peer_already_closed() -> Generator[None]:
     try:
         yield
     except OSError as error:
@@ -332,14 +332,14 @@ class BoardClient:
             return _received_until_closed(connection)
 
     @contextmanager
-    def holding_unfinished(self, request: bytes) -> Iterator[None]:
+    def holding_unfinished(self, request: bytes) -> Generator[None]:
         """Keep a connection open on the start of a request while inside."""
         with self._connection() as connection:
             connection.sendall(request)
             yield
 
     @contextmanager
-    def holding_unread(self, request: bytes) -> Iterator[None]:
+    def holding_unread(self, request: bytes) -> Generator[None]:
         """Send a whole request, then read none of the answer while inside."""
         with socket.socket() as connection:
             # A small receive window set before connecting, so the board's

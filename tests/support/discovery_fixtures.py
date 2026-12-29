@@ -192,7 +192,7 @@ class Fleet:
 
     root: Path
     bare_parent: Path
-    forges: dict[str, FakeForge] = field(default_factory=dict)
+    forges: dict[str, FakeForge] = field(default_factory=dict[str, FakeForge])
 
     def add(self, name: str, fake: FakeForge, board_config: str = "") -> Path:
         self.forges[f"example/{name}"] = fake

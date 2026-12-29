@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 
@@ -59,10 +59,10 @@ class FakeBoardProbe:
     """A board probe whose targets stand for the tokens in `tokens` (the first one a
     target is asked about is `"first"`); a `failure` set answers every question."""
 
-    tokens: dict[forge.ProbeTarget, str] = field(default_factory=dict)
+    tokens: dict[forge.ProbeTarget, str] = field(default_factory=dict[forge.ProbeTarget, str])
     failure: forge.ForgeError | None = None
-    asked: list[forge.ProbeTarget] = field(default_factory=list)
-    closed: set[forge.ProbeTarget] = field(default_factory=set)
+    asked: list[forge.ProbeTarget] = field(default_factory=list[forge.ProbeTarget])
+    closed: set[forge.ProbeTarget] = field(default_factory=set[forge.ProbeTarget])
     billed: int = 0
 
     def changed_since(self, target: forge.ProbeTarget, token: str | None) -> forge.ProbeAnswer:
@@ -88,7 +88,11 @@ class FakeBoardProbe:
 
 def serve_board_probe(monkeypatch: pytest.MonkeyPatch, probe: FakeBoardProbe) -> FakeBoardProbe:
     """Installs one arranged probe as GitHub's board probe."""
-    monkeypatch.setattr(github_probe, "GitHubBoardProbe", lambda _run: probe)
+
+    def arranged(_run: github_probe.ResponseRunner) -> FakeBoardProbe:
+        return probe
+
+    monkeypatch.setattr(github_probe, "GitHubBoardProbe", arranged)
     return probe
 
 
@@ -409,7 +413,14 @@ WAIT_TRIGGER = "eine zweite Maschine bekommt einen Grund"
 TRIGGER_WAIT = {"trigger": WAIT_TRIGGER, "since": date(2026, 8, 31)}
 OPERATOR_WAIT = {"operator": "Decide.", "since": date(2026, 8, 31)}
 OPERATOR_STEP = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
-HELD_FOR_THE_OPERATOR = {"wait": OPERATOR_WAIT, "step": OPERATOR_STEP}
+
+
+class _HeldForTheOperator(TypedDict):
+    wait: dict[str, str | date]
+    step: dict[str, str]
+
+
+HELD_FOR_THE_OPERATOR: _HeldForTheOperator = {"wait": OPERATOR_WAIT, "step": OPERATOR_STEP}
 
 
 def with_hand_written_step(raw_body: str, step: Mapping[str, object]) -> str:

@@ -5,7 +5,7 @@ import os
 import select
 import shutil
 import subprocess
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import IO, Any, cast
@@ -67,7 +67,7 @@ class Relay:
 
 
 @contextmanager
-def started(command: Sequence[str], environment: dict[str, str]) -> Iterator[Relay]:
+def started(command: Sequence[str], environment: dict[str, str]) -> Generator[Relay]:
     process = subprocess.Popen(
         command,
         stdin=subprocess.PIPE,

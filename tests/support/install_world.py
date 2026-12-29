@@ -16,7 +16,7 @@ def record_row(relative: str, content: bytes) -> str:
 def install(purelib: Path, files: dict[str, bytes]) -> list[Path]:
     """Writes `files` (names under `aco/`) and a RECORD listing them; the files' paths."""
     purelib.mkdir(parents=True, exist_ok=True)
-    paths = []
+    paths: list[Path] = []
     for name, content in files.items():
         path = purelib / "aco" / name
         path.parent.mkdir(parents=True, exist_ok=True)

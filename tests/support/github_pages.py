@@ -44,7 +44,7 @@ def listing_pages(arguments: list[str], pages: Sequence[Sequence[object]]) -> st
     location = urlsplit(arguments[1])
     query = parse_qs(location.query)
     page = int(query.get("page", [1])[0])
-    rows = pages[page - 1] if page <= len(pages) else []
+    rows: Sequence[object] = pages[page - 1] if page <= len(pages) else []
     following = location._replace(query=urlencode({**query, "page": page + 1}, doseq=True))
     return listing_answer(
         arguments,
@@ -74,10 +74,11 @@ def listing_runner(
 
 
 def board_issue_page_client(*rows: dict[str, object]) -> github.GitHubForge:
-    return github.GitHubForge(
-        github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: paged_listing(arguments, rows),
-    )
+
+    def answer(arguments: list[str], input_data: bytes | None = None) -> str:
+        return paged_listing(arguments, rows)
+
+    return github.GitHubForge(github.repository_id(REPOSITORY), run=answer)
 
 
 def gh_api_prints(arguments: list[str], answer: object) -> str:
@@ -97,12 +98,11 @@ def gh_api_prints(arguments: list[str], answer: object) -> str:
 def rest_board_issue_page_client(*rest_rows: dict[str, object]) -> github.GitHubForge:
     """A forge whose `gh api` answers each request by running the request's own `--jq`
     filter over the given REST issue rows, as `gh` does."""
-    return github.GitHubForge(
-        github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: listing_answer(
-            arguments, gh_api_prints(arguments, list(rest_rows))
-        ),
-    )
+
+    def answer(arguments: list[str], input_data: bytes | None = None) -> str:
+        return listing_answer(arguments, gh_api_prints(arguments, list(rest_rows)))
+
+    return github.GitHubForge(github.repository_id(REPOSITORY), run=answer)
 
 
 def raw_board_issue(**overrides: object) -> dict[str, object]:
@@ -153,20 +153,21 @@ def api_pull_request(**overrides: object) -> dict[str, object]:
 
 def api_issue(**overrides: object) -> dict[str, object]:
     """One issue as REST's single-issue answer carries it: open, of no kind, with no parent."""
-    return {
+    row: dict[str, object] = {
         "state": "open",
         "title": "Work item",
         "body": "",
         "author_association": "MEMBER",
         "labels": [],
         "type": None,
-    } | overrides
+    }
+    return row | overrides
 
 
 def filtered_issue_row(**overrides: object) -> dict[str, object]:
     """One issue as the adapter's `--jq` filter selects it from the single-issue read: open, of
     no kind, from a stranger, with no parent, and no pull request."""
-    return {
+    row: dict[str, object] = {
         "state": "open",
         "title": "Work",
         "body": "",
@@ -175,7 +176,8 @@ def filtered_issue_row(**overrides: object) -> dict[str, object]:
         "kind": None,
         "parent": None,
         "is_landing": False,
-    } | overrides
+    }
+    return row | overrides
 
 
 def api_issue_url(repository: str, number: int) -> str:
@@ -185,7 +187,7 @@ def api_issue_url(repository: str, number: int) -> str:
 
 def open_issues(numbers: range) -> str:
     """One page of the open-issue listing: a row per number."""
-    rows = [
+    rows: list[dict[str, object]] = [
         {
             "number": number,
             "title": "T",

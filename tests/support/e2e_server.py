@@ -61,6 +61,7 @@ from aco.board.cli import discovered_boards
 from aco.board.server import start_board
 from aco.lane_record import LaneOutcome, LaneRecord
 from aco.routing_stage import RoutingFigures
+from aco.untyped_data import is_array, is_records, is_table
 
 _DATE_KEYS = (
     expectation_grammar.ASKED_ON,
@@ -81,6 +82,21 @@ class ArrangementRefusedError(Exception):
         self.defects = defects
 
 
+def _text(value: object) -> str:
+    assert isinstance(value, str)
+    return value
+
+
+def _whole_number(value: object) -> int:
+    assert isinstance(value, int | float | str)
+    return int(value)
+
+
+def _whole_numbers(value: object) -> list[int]:
+    assert is_array(value)
+    return [_whole_number(number) for number in value]
+
+
 def _dated(entry: Mapping[str, object]) -> dict[str, object]:
     """`entry` with its ISO date strings as the TOML local dates aco reads."""
     return {
@@ -94,14 +110,14 @@ def _held(raw_body: str, arranged: Mapping[str, object]) -> str:
     since = arranged.get("since")
     return holding_for_the_operator(
         raw_body,
-        step if isinstance(step, dict) else None,
+        {key: _text(value) for key, value in step.items()} if is_table(step) else None,
         date.fromisoformat(since) if isinstance(since, str) else None,
     )
 
 
 def _stored_item(arranged: Mapping[str, object]) -> StoredItem:
     entries = arranged["entries"]
-    assert isinstance(entries, list)
+    assert is_records(entries)
     raw_body = board_forge.item_body(*(_dated(entry) for entry in entries))
     parsed = body.parse_body(raw_body)
     if parsed.read_state is body.BodyReadState.MALFORMED:
@@ -113,8 +129,10 @@ def _stored_item(arranged: Mapping[str, object]) -> StoredItem:
         )
     container = arranged.get("container")
     children = (
-        child_list(closed=container["closed"], open=container["open"])
-        if isinstance(container, dict)
+        child_list(
+            closed=_whole_numbers(container["closed"]), open=_whole_numbers(container["open"])
+        )
+        if is_table(container)
         else None
     )
     parent = arranged.get("parent")
@@ -137,13 +155,13 @@ def _routing_of(entry: Mapping[str, object]) -> RoutingFigures | None:
 def _released_items(arranged: object) -> list[ReleasedItem]:
     """The finished items an arrangement names, each `{"issue", "wall_seconds"}` and optionally
     `"fix_rounds"`, as release commits dated one second apart."""
-    assert isinstance(arranged, list)
+    assert is_records(arranged)
     return [
         ReleasedItem(
-            int(entry["issue"]),
+            _whole_number(entry["issue"]),
             LaneRecord(
                 LaneOutcome.LANDED,
-                wall_seconds=int(entry["wall_seconds"]),
+                wall_seconds=_whole_number(entry["wall_seconds"]),
                 routing=_routing_of(entry),
             ),
             _FIRST_RELEASE + position,
@@ -156,13 +174,15 @@ def arrange_board(repository: BoardForge, arrangement: Mapping[str, object]) -> 
     """The forge holds exactly the arranged items, checked whole before any
     is stored, and fails its listing when the arrangement says so."""
     arranged_items = arrangement["items"]
-    assert isinstance(arranged_items, list)
-    items = {int(arranged["number"]): _stored_item(arranged) for arranged in arranged_items}
+    assert is_records(arranged_items)
+    items = {
+        _whole_number(arranged["number"]): _stored_item(arranged) for arranged in arranged_items
+    }
     repository.replace_items(items)
     landed = arrangement.get("landed", [])
-    assert isinstance(landed, list)
+    assert is_array(landed)
     for number in landed:
-        land_item(repository, int(number))
+        land_item(repository, _whole_number(number))
     seed_lane_records(repository, _released_items(arrangement.get("lane_records", [])))
     listing_failure = arrangement.get("listing_failure")
     if listing_failure is not None:

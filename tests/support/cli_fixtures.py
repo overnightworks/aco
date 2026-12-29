@@ -7,13 +7,13 @@ import socket
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from enum import Enum
 from functools import cache
 from pathlib import Path
-from typing import TextIO
+from typing import NoReturn, Self, TextIO
 
 import pytest
 from board_fixtures import REPOSITORY, complete_contract, write_repository_config
@@ -47,7 +47,7 @@ FROZEN_CLI_NOW = datetime(2026, 8, 21, tzinfo=UTC)
 
 class FixedDateTime(datetime):
     @classmethod
-    def now(cls, tz=None):
+    def now(cls, tz: tzinfo | None = None) -> Self:
         return cls.fromtimestamp(FROZEN_CLI_NOW.timestamp(), tz=UTC)
 
 
@@ -548,7 +548,11 @@ def stub_every_remote_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     its board names, the way its faked URL stands for that remote, and its
     releases carry no lane record. A test proving a remote with no URL configured
     restores `checkout.unconfigured_remote_refusal`, so real git answers it."""
-    monkeypatch.setattr(checkout, "unconfigured_remote_refusal", lambda _remote, **_kwargs: None)
+
+    def nothing_refused(_remote: str, **_kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr(checkout, "unconfigured_remote_refusal", nothing_refused)
     stub_lane_record(monkeypatch)
 
 
@@ -577,7 +581,7 @@ def set_agent_identity_env(monkeypatch: pytest.MonkeyPatch, environ: dict[str, s
 
 
 def forbid_github_construction(monkeypatch: pytest.MonkeyPatch) -> None:
-    def unused(*args, **kwargs):
+    def unused(*args: object, **kwargs: object) -> NoReturn:
         pytest.fail("the command must answer before GitHub is reached")
 
     monkeypatch.setattr(github, "GitHubForge", unused)
@@ -731,9 +735,9 @@ class ContextReads:
     `refs/aco/state`, a transition's own included, keyed by the worktree it
     was fetched into."""
 
-    toplevels: Counter[Path | None] = field(default_factory=Counter)
-    configs: Counter[Path | None] = field(default_factory=Counter)
-    observations: Counter[Path] = field(default_factory=Counter)
+    toplevels: Counter[Path | None] = field(default_factory=Counter[Path | None])
+    configs: Counter[Path | None] = field(default_factory=Counter[Path | None])
+    observations: Counter[Path] = field(default_factory=Counter[Path])
 
     def drain(self) -> CountedReads:
         """The reads counted since the last drain, forgotten after: one step
@@ -815,13 +819,13 @@ def arguments_bash_hands_aco(advice: str, tmp_path: Path) -> tuple[int, list[str
 
 
 @contextlib.contextmanager
-def devnull_on_stdin(_tmp_path: Path) -> Iterator[TextIO]:
+def devnull_on_stdin(_tmp_path: Path) -> Generator[TextIO]:
     with Path(os.devnull).open() as stdin:
         yield stdin
 
 
 @contextlib.contextmanager
-def body_file_on_stdin(tmp_path: Path) -> Iterator[TextIO]:
+def body_file_on_stdin(tmp_path: Path) -> Generator[TextIO]:
     body_file = tmp_path / "body.md"
     body_file.write_text(ITEM_NEW_BODY)
     with body_file.open() as stdin:
@@ -843,7 +847,7 @@ def piping(text: str) -> Callable[[Path], contextlib.AbstractContextManager[Text
     own stdin."""
 
     @contextlib.contextmanager
-    def piped(_tmp_path: Path) -> Iterator[TextIO]:
+    def piped(_tmp_path: Path) -> Generator[TextIO]:
         with read_end_of_a_pipe_carrying(text) as stdin:
             yield stdin
 
@@ -854,7 +858,7 @@ piped_body_on_stdin = piping(ITEM_NEW_BODY)
 
 
 @contextlib.contextmanager
-def terminal_on_stdin(_tmp_path: Path) -> Iterator[TextIO]:
+def terminal_on_stdin(_tmp_path: Path) -> Generator[TextIO]:
     """A stdin a person types into, holding a line nobody piped."""
     controller, terminal = os.openpty()
     with os.fdopen(controller, "w") as typist, os.fdopen(terminal) as stdin:
@@ -864,13 +868,13 @@ def terminal_on_stdin(_tmp_path: Path) -> Iterator[TextIO]:
 
 
 @contextlib.contextmanager
-def closed_stdin(_tmp_path: Path) -> Iterator[None]:
+def closed_stdin(_tmp_path: Path) -> Generator[None]:
     """`aco ... <&-`: Python leaves `sys.stdin` as `None`."""
     yield None
 
 
 @contextlib.contextmanager
-def empty_harness_socket_on_stdin(_tmp_path: Path) -> Iterator[TextIO]:
+def empty_harness_socket_on_stdin(_tmp_path: Path) -> Generator[TextIO]:
     """The stdin an agent harness such as Claude Code's Bash tool hands a
     command: one end of a socket that never delivers a body."""
     harness_end, other_end = socket.socketpair()

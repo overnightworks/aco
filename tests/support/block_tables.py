@@ -7,6 +7,7 @@ from datetime import date
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
 
 from aco import body
+from aco.untyped_data import is_table
 
 
 def _toml_value(value: object) -> str:
@@ -14,8 +15,8 @@ def _toml_value(value: object) -> str:
 
 
 def _table_lines(header: str, table: dict[str, object]) -> list[str]:
-    scalars = [(key, value) for key, value in table.items() if not isinstance(value, dict)]
-    tables = [(key, value) for key, value in table.items() if isinstance(value, dict)]
+    scalars = [(key, value) for key, value in table.items() if not is_table(value)]
+    tables = [(key, value) for key, value in table.items() if is_table(value)]
     lines = [f"[{header}]", *(f"{key} = {_toml_value(value)}" for key, value in scalars)]
     for key, value in tables:
         lines.extend(["", *_table_lines(f"{header}.{key}", value)])

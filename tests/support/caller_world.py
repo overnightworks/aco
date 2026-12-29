@@ -15,6 +15,7 @@ from github_fixtures import FakeForge, serve_forge
 from store_fixtures import SeedItem, state_ref_body
 
 from aco import body, forge, store
+from aco.untyped_data import is_table
 
 GITHUB_ITEM = 72
 STATE_REF_ITEM = "aco-000001"
@@ -114,4 +115,4 @@ def caller_world(
 def updated_at(stored: str) -> object:
     """The `record.updated_at` a stored body holds, none for a body without a `[record]`."""
     record = body.locate_block(stored).data.get("record")
-    return record["updated_at"] if isinstance(record, dict) else None
+    return record["updated_at"] if is_table(record) else None
