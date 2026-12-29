@@ -1679,10 +1679,11 @@ def _the_store_cannot_be_reached(monkeypatch: pytest.MonkeyPatch, _repo: Path) -
     """The ledger write fails before anything is written, with a refusal
     that is no claim conflict."""
 
-    def unreachable(**_arguments: object) -> protocol.ClaimState:
-        raise protocol.ClaimUnavailableError("remote origin hung up")
-
-    monkeypatch.setattr(store, "commit_transition", unreachable)
+    monkeypatch.setattr(
+        store,
+        "commit_transition",
+        FixedError(protocol.ClaimUnavailableError("remote origin hung up")),
+    )
 
 
 def _trunk_moves_after_the_fetch(monkeypatch: pytest.MonkeyPatch, repo: Path) -> None:
@@ -1849,10 +1850,7 @@ def test_start_keeps_its_worktree_when_the_report_fails_after_the_claim(
     repo = _start_scenario(monkeypatch, tmp_path)
     monkeypatch.chdir(repo)
 
-    def closed_pipe(*_arguments: object) -> str:
-        raise BrokenPipeError
-
-    monkeypatch.setattr(claim_overlap, "claim_cost_line", closed_pipe)
+    monkeypatch.setattr(claim_overlap, "claim_cost_line", FixedError(BrokenPipeError()))
 
     with pytest.raises(BrokenPipeError):
         issue_claim.main(["--repo", REPOSITORY, "start", "314"])
@@ -2843,17 +2841,11 @@ def _a_rival_claim_lands_under_the_push(
 def _the_store_rejects_every_push(
     monkeypatch: pytest.MonkeyPatch, _repo: Path, _bare_remote: Path
 ) -> None:
-    def rejected(
-        _transport: store.GitPushTransport,
-        *,
-        worktree: Path,
-        remote: str,
-        ref: str,
-        new_oid: protocol.ObjectId,
-    ) -> None:
-        raise protocol.PushRejectedError("! [remote rejected] (failed to lock)")
-
-    monkeypatch.setattr(store.GitPushTransport, "push", rejected)
+    monkeypatch.setattr(
+        store.GitPushTransport,
+        "push",
+        FixedError(protocol.PushRejectedError("! [remote rejected] (failed to lock)")),
+    )
 
 
 @pytest.mark.parametrize(
@@ -4023,7 +4015,7 @@ def _uncut_row_case(
         container_number,
         complete_contract(next_line, slice=_cuttable_slice_entries(row_title)),
         row_title,
-        lambda _child: {container_number: cut_body},
+        FixedAnswer({container_number: cut_body}),
         lambda child: f"CUT #{container_number} row 1 -> #{child}\n",
     )
 
@@ -7731,11 +7723,12 @@ def test_cli_repository_refusals_preserve_pin_and_handler_error_order(
         monkeypatch, {} if agent is None else {agent_identity.ACO_AGENT_ENV: agent}
     )
 
-    def refuse_handler(parsed: argparse.Namespace, context: RunContext) -> int:
-        raise protocol.ClaimError(sentence)
-
     command = issue_claim.COMMANDS["release"]
-    monkeypatch.setitem(issue_claim.COMMANDS, "release", replace(command, run=refuse_handler))
+    monkeypatch.setitem(
+        issue_claim.COMMANDS,
+        "release",
+        replace(command, run=FixedError(protocol.ClaimError(sentence))),
+    )
 
     status = issue_claim.main(["release", item, "--abandoned", "stopped", "--json"])
 
@@ -8324,10 +8317,11 @@ def test_release_merged_close_failure_preserves_the_claim_and_prints_a_sentence(
     still-open, uncommented issue."""
     client = merged_release_client(monkeypatch, body="Work-Item: #72\n\nCloses #72")
 
-    def failing_close(number: int, *, pull_request: int) -> None:
-        raise forge.ForgeTransientError("gh: connection reset")
-
-    monkeypatch.setattr(client, "close_landed_item", failing_close)
+    monkeypatch.setattr(
+        client,
+        "close_landed_item",
+        FixedError(forge.ForgeTransientError("gh: connection reset")),
+    )
 
     status = issue_claim.main(["--repo", REPOSITORY, "release", "72", "--merged", "12"])
 
@@ -9077,10 +9071,11 @@ def _land_with_its_release_failing_once(
     repo, client = _land_scenario(monkeypatch, tmp_path)
     real_close = client.close_landed_item
 
-    def failing_close(number: int, *, pull_request: int) -> None:
-        raise ClaimError("forge unreachable (simulated)")
-
-    monkeypatch.setattr(client, "close_landed_item", failing_close)
+    monkeypatch.setattr(
+        client,
+        "close_landed_item",
+        FixedError(ClaimError("forge unreachable (simulated)")),
+    )
     status = issue_claim.main(_land_argv())
     monkeypatch.setattr(client, "close_landed_item", real_close)
     return repo, client, status
@@ -10593,10 +10588,9 @@ def test_item_show_refuses_when_the_item_read_fails(
             forge.ItemState.OPEN, "Title", "Body text.\n", False
         )
 
-        def failing_read(_number: int) -> forge.ItemReference:
-            raise forge.ForgeMalformedResponseError(sentence)
-
-        monkeypatch.setattr(client, "item_reference", failing_read)
+        monkeypatch.setattr(
+            client, "item_reference", FixedError(forge.ForgeMalformedResponseError(sentence))
+        )
         monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
         return client
 
