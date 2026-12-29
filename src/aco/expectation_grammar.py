@@ -259,9 +259,7 @@ def is_board_ruled_line(data: Mapping[str, object], line: int) -> bool:
     rulings` prints, carries `via = "board"`: he ruled it on the board. Only a ruled option
     line carries `via`, so every other line and an index past the end answer no."""
     entries = data.get("expectation", [])
-    if not isinstance(entries, list):
-        return False
-    listed = cast(list[object], entries)
+    listed = cast(list[object], entries) if isinstance(entries, list) else []
     if not 1 <= line <= len(listed):
         return False
     entry = listed[line - 1]
