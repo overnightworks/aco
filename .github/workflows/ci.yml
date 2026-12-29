@@ -50,6 +50,8 @@ jobs:
         run: uv run --locked ruff format --check .
       - name: Check types
         run: uv run --locked pyright
+      - name: Check public types
+        run: uv run --locked pyright --verifytypes aco --ignoreexternal
       - run: >-
           uv run --locked pytest -n auto --cov=aco --cov=scripts --cov-branch
           --cov-report=xml:coverage.xml --cov-report=term-missing:skip-covered
