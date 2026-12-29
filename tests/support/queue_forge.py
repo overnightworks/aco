@@ -32,14 +32,16 @@ class QueueForge(FakeForge):
     pull request has now: `enqueue_pull_request` queues it only when the head is the
     one pinned."""
 
-    queue_branches: set[str] = field(default_factory=set)
-    queue_states: dict[int, forge.MergeQueueState] = field(default_factory=dict)
-    queue_reads: dict[int, list[QueueRead]] = field(default_factory=dict)
-    heads: dict[int, str] = field(default_factory=dict)
+    queue_branches: set[str] = field(default_factory=set[str])
+    queue_states: dict[int, forge.MergeQueueState] = field(
+        default_factory=dict[int, forge.MergeQueueState]
+    )
+    queue_reads: dict[int, list[QueueRead]] = field(default_factory=dict[int, list[QueueRead]])
+    heads: dict[int, str] = field(default_factory=dict[int, str])
     rules_error: forge.ForgeError | None = None
     enqueue_error: forge.ForgeError | None = None
-    enqueue_attempts: list[tuple[int, str]] = field(default_factory=list)
-    enqueued: list[tuple[int, str]] = field(default_factory=list)
+    enqueue_attempts: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
+    enqueued: list[tuple[int, str]] = field(default_factory=list[tuple[int, str]])
 
     def merge_rules(self, branch: str) -> forge.BranchMergeRules:
         """This fake's mirror of `GitHubForge.merge_rules`: the rules of `FakeForge`, the

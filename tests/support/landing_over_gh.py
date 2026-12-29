@@ -136,7 +136,7 @@ def serve_checked_body_write(
 def serve_board_with_a_foreign_blocker(gh: FakeGh) -> None:
     """The open board a release reports from: one item blocked by an issue of another
     repository, so an answer names a repository the run has to judge."""
-    blocked = {
+    blocked: dict[str, object] = {
         "number": _BLOCKED_ISSUE,
         "title": "Blocked",
         "labels": [],

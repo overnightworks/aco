@@ -20,7 +20,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, NoReturn, cast
+from typing import Any, NoReturn
 
 from board_fixtures import MINIMAL_BLOCK_TOML, NoBoardProbe, block_body, board_issue
 from cli_fixtures import real_git, sealed_git_environment
@@ -147,15 +147,11 @@ class _ForgeState:
         )
 
 
-def _stored_item(stored: dict[str, object]) -> StoredItem:
+def _stored_item(stored: dict[str, Any]) -> StoredItem:
     children = stored["children"]
-    return StoredItem(
-        **{
-            **stored,
-            "children": None
-            if children is None
-            else [StoredChild(**child) for child in cast(list[dict[str, Any]], children)],
-        }
+    return replace(
+        StoredItem(**stored),
+        children=None if children is None else [StoredChild(**child) for child in children],
     )
 
 

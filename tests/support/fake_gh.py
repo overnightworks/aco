@@ -102,7 +102,7 @@ class Resource:
     exit_status: int = 0
     flood_bytes: int = 0
     sleep_seconds: float = 0
-    then: Mapping[str, Resource] = field(default_factory=dict)
+    then: Mapping[str, Resource] = field(default_factory=dict[str, "Resource"])
 
 
 def _file_name(path: str) -> str:

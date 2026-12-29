@@ -26,10 +26,10 @@ class Ticks:
     `reads_seen` is how many forge reads had been made when each pause began."""
 
     reads: Callable[[], int]
-    afterwards: dict[int, Callable[[], None]] = field(default_factory=dict)
+    afterwards: dict[int, Callable[[], None]] = field(default_factory=dict[int, Callable[[], None]])
     now: float = 0.0
-    pauses: list[float] = field(default_factory=list)
-    reads_seen: list[int] = field(default_factory=list)
+    pauses: list[float] = field(default_factory=list[float])
+    reads_seen: list[int] = field(default_factory=list[int])
 
     def pause(self, seconds: float) -> None:
         assert len(self.pauses) < MAXIMUM_PAUSES, "the command never ended"
@@ -48,7 +48,7 @@ class SnapshotForge(FakeForge):
     way a state ref read once per command does; a body written to it lands in
     `shared`, where the next forge built finds it."""
 
-    shared: dict[int, forge.ItemReference] = field(default_factory=dict)
+    shared: dict[int, forge.ItemReference] = field(default_factory=dict[int, forge.ItemReference])
 
     def update_item_body(self, number: int, body: str, *, replacing: str) -> None:
         super().update_item_body(number, body, replacing=replacing)
@@ -60,7 +60,7 @@ class SnapshotWorld:
     """Item 7 as the store holds it, and every forge a command built over it."""
 
     references: dict[int, forge.ItemReference]
-    built: list[SnapshotForge] = field(default_factory=list)
+    built: list[SnapshotForge] = field(default_factory=list[SnapshotForge])
 
     def reads(self) -> int:
         return sum(len(client.issue_reference_lookups) for client in self.built)
