@@ -8163,10 +8163,7 @@ def test_release_merged_prints_a_hint_instead_of_failing_when_the_board_is_unrea
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
 
-    def unreachable() -> tuple[Issue, ...]:
-        raise board_error
-
-    monkeypatch.setattr(client, "list_open_board_issues", unreachable)
+    monkeypatch.setattr(client, "list_open_board_issues", FixedError(board_error))
 
     exit_code = issue_claim.main(
         ["--repo", REPOSITORY, "release", str(WORK_ITEM_ISSUE), "--merged", "12"]
@@ -8189,10 +8186,11 @@ def test_release_merged_json_omits_freed_and_next_when_the_board_is_unreachable(
     client.closed_issues.add(WORK_ITEM_ISSUE)
     monkeypatch.setattr(board_read, "fetch_issue_reference", _LIVE_FETCH_ISSUE_REFERENCE)
 
-    def unreachable() -> tuple[Issue, ...]:
-        raise forge.ForgeTransientError("gh: connection reset")
-
-    monkeypatch.setattr(client, "list_open_board_issues", unreachable)
+    monkeypatch.setattr(
+        client,
+        "list_open_board_issues",
+        FixedError(forge.ForgeTransientError("gh: connection reset")),
+    )
 
     exit_code = issue_claim.main(
         ["--repo", REPOSITORY, "release", str(WORK_ITEM_ISSUE), "--merged", "12", "--json"]
