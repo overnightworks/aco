@@ -11,6 +11,7 @@ import pytest
 from check_pull_request_fixtures import serve_json
 from cli_fixtures import run_cli
 from fake_gh import FakeGh, Resource
+from fixed_answers import FixedAnswer
 from landing_over_gh import (
     PULL_PATH,
     REPOSITORY_PATH,
@@ -44,8 +45,8 @@ def _queue_state(state: str, merge_commit: str | None) -> Resource:
         "state": state,
         "mergeCommit": None if merge_commit is None else {"oid": merge_commit},
         "mergeQueueEntry": None,
-        "removals": {"nodes": []},
-        "additions": {"nodes": []},
+        "removals": {"nodes": list[object]()},
+        "additions": {"nodes": list[object]()},
     }
     return Resource(json.dumps({"data": {"repository": {"pullRequest": pull_request}}}))
 
@@ -102,7 +103,7 @@ def test_a_landing_reads_its_repository_only_for_the_merge_settings(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", lambda seconds: None)
+    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", FixedAnswer(None))
     case.serve(gh_server, lane_with_board)
 
     result = run_cli(["land", "12", "--head", lane_with_board.head], capsys)

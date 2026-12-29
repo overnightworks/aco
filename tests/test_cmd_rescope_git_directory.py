@@ -13,6 +13,7 @@ from cli_fixtures import (
     real_git,
     set_agent_identity_env,
 )
+from fixed_answers import FixedAnswer
 from rescope_fixtures import rescope_json_refusal, rescope_refusal
 
 from aco import agent_identity
@@ -170,6 +171,17 @@ def _write_commondir_naming_a_symlink_loop(directory: Path) -> None:
 
 _NON_UTF8_NAME = b"c\xff"
 
+
+def _layout_row(
+    arrange_layout: Callable[[Path], object],
+    environment: dict[str, str],
+    recognized: bool,
+    *,
+    id: str,
+):
+    return pytest.param(arrange_layout, environment, recognized, id=id)
+
+
 # Each row's answer is what git 2.43 itself measured for the layout
 # (`git --git-dir=D rev-parse --git-dir`); a `commondir` git dies reading
 # counts as recognized, so rescope refuses it as a git directory (RESC-31).
@@ -178,131 +190,129 @@ _NON_UTF8_NAME = b"c\xff"
 # kept from before the port of git's recognition) recognizes it whatever git
 # says.
 _GIT_DIRECTORY_RECOGNITION_ROWS = [
-    pytest.param(lambda directory: None, {}, True, id="head-names-a-ref"),
-    pytest.param(
+    _layout_row(FixedAnswer(None), {}, True, id="head-names-a-ref"),
+    _layout_row(
         lambda directory: _link_head_to(directory, "refs/heads/unborn"),
         {},
         True,
         id="head-symlink-to-a-dangling-ref",
     ),
-    pytest.param(
+    _layout_row(
         _link_head_to_existing_file, {}, True, id="head-symlink-to-a-non-ref-file-mains-rule"
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head(directory, b"ref:   \trefs/x"),
         {},
         True,
         id="head-ref-after-whitespace",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head(directory, b"ref: other/x"),
         {},
         True,
         id="head-ref-outside-refs-mains-rule",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head(directory, b"0123456789abcdef0123456789abcdef01234567\n"),
         {},
         True,
         id="head-sha1-object-id",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head(directory, b"0123456789abcdef" * 4),
         {},
         True,
         id="head-sha256-object-id",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head(directory, b"garbage"),
         {},
         True,
         id="head-garbage-mains-rule",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head(directory, b""), {}, True, id="head-empty-mains-rule"
     ),
-    pytest.param(lambda directory: (directory / "HEAD").unlink(), {}, False, id="head-missing"),
-    pytest.param(_make_objects_an_executable_file, {}, True, id="objects-an-executable-file"),
-    pytest.param(lambda directory: (directory / "objects").rmdir(), {}, False, id="no-objects"),
-    pytest.param(lambda directory: (directory / "refs").rmdir(), {}, False, id="no-refs"),
-    pytest.param(
-        lambda directory: None, {"GIT_OBJECT_DIRECTORY": ""}, True, id="empty-objects-mains-rule"
+    _layout_row(lambda directory: (directory / "HEAD").unlink(), {}, False, id="head-missing"),
+    _layout_row(_make_objects_an_executable_file, {}, True, id="objects-an-executable-file"),
+    _layout_row(lambda directory: (directory / "objects").rmdir(), {}, False, id="no-objects"),
+    _layout_row(lambda directory: (directory / "refs").rmdir(), {}, False, id="no-refs"),
+    _layout_row(
+        FixedAnswer(None), {"GIT_OBJECT_DIRECTORY": ""}, True, id="empty-objects-mains-rule"
     ),
-    pytest.param(
+    _layout_row(
         _provide_executable_file,
         {"GIT_OBJECT_DIRECTORY": "{directory}/executable"},
         True,
         id="object-directory-an-executable-file",
     ),
-    pytest.param(
-        lambda directory: None, {"GIT_COMMON_DIR": ""}, True, id="empty-common-dir-mains-rule"
-    ),
-    pytest.param(_move_common_files_away, {"GIT_COMMON_DIR": ""}, False, id="empty-common-dir"),
-    pytest.param(_move_common_files_away, {"GIT_OBJECT_DIRECTORY": ""}, False, id="empty-objects"),
-    pytest.param(
+    _layout_row(FixedAnswer(None), {"GIT_COMMON_DIR": ""}, True, id="empty-common-dir-mains-rule"),
+    _layout_row(_move_common_files_away, {"GIT_COMMON_DIR": ""}, False, id="empty-common-dir"),
+    _layout_row(_move_common_files_away, {"GIT_OBJECT_DIRECTORY": ""}, False, id="empty-objects"),
+    _layout_row(
         lambda directory: _write_commondir(directory, b"c ", moved_into=b"c "),
         {},
         True,
         id="commondir-name-with-trailing-space",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"c\r\n", moved_into=b"c"),
         {},
         True,
         id="commondir-with-crlf",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, _NON_UTF8_NAME, moved_into=_NON_UTF8_NAME),
         {},
         True,
         id="commondir-non-utf8-name",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"\n"), {}, True, id="commondir-line-break"
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"nowhere"),
         {},
         True,
         id="commondir-to-a-missing-directory-mains-rule",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"nowhere", moved_into=b"c"),
         {},
         False,
         id="commondir-to-a-missing-directory",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"", moved_into=b"c"),
         {},
         True,
         id="commondir-empty-fails-closed",
     ),
-    pytest.param(
+    _layout_row(
         _make_commondir_unreadable,
         {},
         True,
         id="commondir-unreadable-fails-closed",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"nowhere/below", moved_into=b"c"),
         {},
         True,
         id="commondir-below-a-missing-directory-fails-closed",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"missing/"),
         {},
         True,
         id="commondir-naming-a-missing-directory-with-a-slash-mains-rule",
     ),
-    pytest.param(
+    _layout_row(
         _write_commondir_naming_a_symlink_loop,
         {},
         True,
         id="commondir-naming-a-symlink-loop-mains-rule",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head_beside_commondir_without_local_objects(
             directory, b"ref:\vrefs/heads/main"
         ),
@@ -310,7 +320,7 @@ _GIT_DIRECTORY_RECOGNITION_ROWS = [
         False,
         id="head-ref-after-a-vertical-tab",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head_beside_commondir_without_local_objects(
             directory, b"ref:\frefs/heads/main"
         ),
@@ -318,13 +328,13 @@ _GIT_DIRECTORY_RECOGNITION_ROWS = [
         False,
         id="head-ref-after-a-form-feed",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_head_beside_commondir_without_local_objects(directory, b"garbage"),
         {},
         False,
         id="head-garbage-without-local-objects",
     ),
-    pytest.param(
+    _layout_row(
         lambda directory: _write_commondir(directory, b"missing\0ignored", moved_into=b"c"),
         {},
         False,

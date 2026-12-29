@@ -53,7 +53,7 @@ class LandingCase:
 @dataclass
 class LandingScenario(LandingWorld):
     case: LandingCase
-    pauses: list[float] = field(default_factory=list)
+    pauses: list[float] = field(default_factory=list[float])
 
 
 @pytest.fixture

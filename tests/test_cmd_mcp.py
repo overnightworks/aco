@@ -7,7 +7,7 @@ import os
 import select
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -25,7 +25,7 @@ from option_card_world import stored_recording
 from option_cards import RECORDING_DIGEST, ROLLBACK_TEXT, ask_card, open_option_entry
 from run_contexts import searchless
 
-from aco import cli, session
+from aco import cli, forge, session
 
 _WAIT_SECONDS = 30
 _CARD = {"purpose": "Why.", "paste": "make rotate", "expected": "See that."}
@@ -72,7 +72,7 @@ class _Child:
 
 
 @contextmanager
-def _started() -> Iterator[_Child]:
+def _started() -> Generator[_Child]:
     process = subprocess.Popen(
         [sys.executable, "-c", CHILD_PROGRAM],
         stdin=subprocess.PIPE,
@@ -275,13 +275,10 @@ def test_a_step_shows_in_the_inbox_read_and_each_repository_is_listed_once(
     def build_forge(context: session.RunContext) -> board_forge.BoardForge:
         return board_forge.BoardForge(context.toplevel)
 
-    monkeypatch.setattr(
-        session,
-        "run_context",
-        lambda repo: searchless(
-            repo, build_forge=build_forge, today=lambda: board_forge.RULING_DAY
-        ),
-    )
+    def run_context(repo: forge.RepositoryId | None) -> session.RunContext:
+        return searchless(repo, build_forge=build_forge, today=lambda: board_forge.RULING_DAY)
+
+    monkeypatch.setattr(session, "run_context", run_context)
     monkeypatch.setattr(sys, "stdin", Script(call_line(1)))
     replies = io.StringIO()
     monkeypatch.setattr(sys, "stdout", replies)

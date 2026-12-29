@@ -65,11 +65,15 @@ def primary_on_a_feature_branch(clone: Path) -> Path:
     return clone
 
 
+def _primary_checkout(clone: Path) -> Path:
+    return clone
+
+
 @pytest.mark.usefixtures("served_item")
 @pytest.mark.parametrize(
     ("arrange", "expected"),
     [
-        pytest.param(lambda clone: clone, RUN_FROM_THE_PRIMARY, id="primary-on-the-trunk"),
+        pytest.param(_primary_checkout, RUN_FROM_THE_PRIMARY, id="primary-on-the-trunk"),
         pytest.param(lane_worktree, RUN_FROM_THE_PRIMARY, id="linked-worktree-on-a-lane-branch"),
         pytest.param(
             primary_on_a_feature_branch, RUN_FROM_THE_PRIMARY, id="primary-on-a-feature-branch"

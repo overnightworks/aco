@@ -52,6 +52,10 @@ def serve_container_with_open_card_and_free_item(monkeypatch: pytest.MonkeyPatch
     )
 
 
+def _container_case(body: str, expected: tuple[list[int], list[int]], *, id: str):
+    return pytest.param(body, expected, id=id)
+
+
 @pytest.mark.usefixtures("github_world")
 class TestNextWithOpenCards:
     def test_an_item_with_only_open_unreturned_lines_stands_under_waiting_on_operator(
@@ -117,15 +121,15 @@ class TestNextWithAHeldContainer:
     @pytest.mark.parametrize(
         ("body", "expected"),
         [
-            pytest.param(
+            _container_case(
                 complete_contract("keiner", expectation=[open_option_entry()]),
                 ([], [7]),
                 id="open-card",
             ),
-            pytest.param(
+            _container_case(
                 complete_contract("keiner", **HELD_FOR_THE_OPERATOR), ([], [7]), id="operator-wait"
             ),
-            pytest.param(
+            _container_case(
                 complete_contract("keiner", expectation=[ruled_expectation("Alt")]),
                 ([7], []),
                 id="ruled-line",

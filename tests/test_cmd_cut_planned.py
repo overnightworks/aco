@@ -15,6 +15,7 @@ from github_fixtures import FakeForge, serve_forge
 from store_fixtures import item_record, path_without_gh, push_item_tree
 
 from aco import body, forge, forge_records, items, store, workboard
+from aco.untyped_data import is_array
 
 pytestmark = pytest.mark.integration
 
@@ -70,7 +71,7 @@ def _written_block(fake: FakeForge) -> dict[str, object]:
 
 def _slice_length(block: dict[str, object]) -> int:
     rows = block["slice"]
-    assert isinstance(rows, list)
+    assert is_array(rows)
     return len(rows)
 
 

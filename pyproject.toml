@@ -409,7 +409,7 @@ forbidden_modules = [
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
-strict = ["src", "scripts", "tests/support", "tests/test_cli*.py", "tests/test_github*.py"]
+strict = ["src", "scripts", "tests/support", "tests/test_cli*.py", "tests/test_cmd_*.py", "tests/test_github*.py"]
 extraPaths = ["src", "scripts", "tests/support"]
 venvPath = "."
 venv = ".venv"

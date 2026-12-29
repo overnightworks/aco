@@ -85,7 +85,7 @@ def test_a_rerun_of_a_queued_pull_request_needs_no_stored_run(
     lane: LaneLandingWorld, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-101, LANDCMD-78 -- the queue merges the pull request, the rerun waits."""
-    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", [].append)
+    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", list[float]().append)
     queue = forge_over(QueueForge, lane.forge)
     queue.closes_on_merge = True
     queue.queue_branches = {"main"}

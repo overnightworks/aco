@@ -136,7 +136,7 @@ def arranged(
         lane.unchanged = landing_effects(lane)
     if path not in QUEUE_READS:
         return Arranged(lane, None)
-    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", [].append)
+    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", list[float]().append)
     queue = forge_over(QueueForge, lane.forge)
     queue.closes_on_merge = True
     queue.queue_branches = {"main"}

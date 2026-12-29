@@ -7,7 +7,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import cast
 
 import pytest
 from claim_worktrees import assert_json_refusal_object
@@ -37,6 +36,7 @@ from lane_record_runs_world import (
 
 from aco import items, lane_runs, protocol, store
 from aco.routing_stage import RoutingStage
+from aco.untyped_data import is_records, is_table
 
 pytestmark = pytest.mark.integration
 
@@ -61,7 +61,7 @@ class Step:
     run: str
     start: Start = Start.NOWHERE
     ran: tuple[RoutingStage, ...] | None = STAGES_RAN
-    changes: dict[str, object] = field(default_factory=dict)
+    changes: dict[str, object] = field(default_factory=dict[str, object])
 
 
 def head_of(lane_record_runs_world: World) -> str:
@@ -117,12 +117,15 @@ def pick(shown: Mapping[str, object], path: str) -> object:
     """The value at the dotted `path` of the shown object."""
     value: object = shown
     for key in path.split("."):
-        value = cast(Mapping[str, object], value)[key]
+        assert is_table(value)
+        value = value[key]
     return value
 
 
 def shown_runs(shown: Mapping[str, object]) -> list[dict[str, object]]:
-    return cast(list[dict[str, object]], shown["runs"])
+    runs = shown["runs"]
+    assert is_records(runs)
+    return runs
 
 
 def test_a_claim_without_runs_shows_none_and_a_null_lane(
@@ -203,7 +206,8 @@ def test_a_run_that_states_a_sample_shows_it_in_its_record_and_in_the_lane_with_
     shown = shown_json(lane_record_runs_world, capsys)
     printed = show(lane_record_runs_world, capsys)[1]
 
-    stated = cast(dict[str, object], shown_runs(shown)[0]["record"])
+    stated = shown_runs(shown)[0]["record"]
+    assert is_table(stated)
     assert (stated["sample"], "recut" in stated) == ("taken", False)
     assert (pick(shown, "lane.sample"), pick(shown, "lane.recut")) == ("taken", None)
     assert printed.splitlines()[-1].endswith('"sample":"taken","recut":null}')
