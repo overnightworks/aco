@@ -1,0 +1,8 @@
+claim_id = "6e6fb09572294a47bff3823ca1502b9b"
+agent = "Claude 5cb0863a-91d5-48a5-b3a9-c1f78e3bf4c3"
+role = "builder"
+base = "671465290a4f70a9e871dccfa2d33aafd6481b75"
+branch = "claude/issue-1604-wrapper-twins-become-tables"
+scope = ["quality/baseline.toml", "tests/test_cmd_check_pull_request.py", "tests/test_cmd_cut.py", "tests/test_cmd_release_cleanup.py", "tests/test_cmd_status.py"]
+opened_commit = "62db1a8f7c36f1ce7af016ed6ab3fe7e507383e0"
+whole_reason = "One change of one shape in four test modules; each alone would be a lane of a few dozen lines."
