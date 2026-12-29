@@ -1,0 +1,8 @@
+claim_id = "636dbcb6aa08409f9ba749c4cdaa29c9"
+agent = "Claude 5cb0863a-91d5-48a5-b3a9-c1f78e3bf4c3"
+role = "builder"
+base = "671465290a4f70a9e871dccfa2d33aafd6481b75"
+branch = "claude/issue-1605-wrong-type-in-a-body-is-refused"
+scope = ["src/aco/body.py", "src/aco/expectation_grammar.py", "tests/test_cmd_check_option_lines.py", "tests/test_items.py", "tests/test_state_board.py"]
+opened_commit = "d515b5b94ae8661dd48fb4c7c4f2f9cc81637f53"
+whole_reason = "Three lines of one defect in two modules, and the tests beside the cases that pin the same sentences."
