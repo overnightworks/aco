@@ -314,7 +314,7 @@ other command logs.
 ### Terminal output
 
 One module, `terminal`, writes the program's standard output and standard error,
-and it sits in the bottom layer so every module may use it. It also owns the
+and it sits below every module that prints, so each of them may use it. It also owns the
 `--json` stream choice (a note goes to stderr, so stdout stays one document) and
 the flush before an attached child process writes to the same terminal. `aco mcp`'s
 stdout is JSON-RPC, a transport apart from it. Three alternatives are not chosen,
