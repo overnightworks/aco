@@ -102,10 +102,10 @@ def test_claim_scope_is_recorded_and_serialized_in_canonical_order() -> None:
     """`valid_scope` is the one place a claim's scope order is decided --
     `cmd_start_claim.claim_request` calls it at creation, `combined_scope` calls it again at
     rescope -- so a claim recorded from paths given in caller order still
-    lands in `claims/<key>.toml` sorted: the body-scope
-    projection `workboard._canonical_scope` reuses this exact function, never a
-    second sort, so a body's own `scope` and a live claim's `scope` stay
-    comparable as tuples no matter which order either was typed in."""
+    lands in `claims/<key>.toml` sorted: a work item body's `scope` is put in
+    order by this same function, never a second sort, so a body's own `scope`
+    and a live claim's `scope` stay comparable as tuples no matter which order
+    either was typed in."""
     scope = protocol.valid_scope(["scripts/issue_claim.py", "docs/COORDINATION.md"])
 
     assert scope == ("docs/COORDINATION.md", "scripts/issue_claim.py")

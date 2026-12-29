@@ -31,7 +31,7 @@ def test_adopt_refuses_as_moved_when_the_remote_deletes_the_head_branch_during_t
 
     result = adopt(capsys)
 
-    sentence = f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again"
+    sentence = f"pull request #{ADOPTED_PULL_REQUEST} moved while start read it; run start again"
     assert (result.status, result.stdout, result.stderr) == (2, "", f"ERROR: {sentence}\n")
     assert world.effects() == before
 
