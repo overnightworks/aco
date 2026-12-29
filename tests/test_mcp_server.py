@@ -3,10 +3,10 @@ message in, the answer line out, the inbox read a function the test passes."""
 
 import json
 import re
-from collections.abc import Callable
-from typing import Any, NoReturn, cast
+from typing import Any, cast
 
 import pytest
+from fixed_answers import FixedAnswer, FixedError
 from mcp_echoes import (
     ATTEMPTS,
     INBOX,
@@ -400,13 +400,6 @@ def test_a_step_call_with_a_title_hands_the_stripped_title_to_the_writer() -> No
     assert result["structuredContent"]["target"] == "Key rotation"
 
 
-def _raising(error: Exception) -> Callable[..., NoReturn]:
-    def write(*_: object) -> NoReturn:
-        raise error
-
-    return write
-
-
 _ARGUMENT_DEFECTS = {
     "ask": [
         pytest.param(card_arguments(extra=1), "unknown argument: extra", id="unknown-key"),
@@ -573,7 +566,7 @@ _WRITING_CALLS = [
 def test_a_refused_tool_call_is_a_tool_error_carrying_its_reason(
     tool: str, arguments: object, reason: str
 ) -> None:
-    writers: dict[str, Any] = {tool: _raising(protocol.ClaimError(reason))}
+    writers: dict[str, Any] = {tool: FixedError(protocol.ClaimError(reason))}
 
     result = serve(tool_call(arguments, name=tool), **writers)["result"]
 
@@ -594,7 +587,7 @@ def test_a_refused_tool_call_is_a_tool_error_carrying_its_reason(
 def test_an_unexpected_writer_exception_is_a_tool_error_naming_its_type_and_message(
     tool: str, arguments: object
 ) -> None:
-    writers: dict[str, Any] = {tool: _raising(RuntimeError("boom"))}
+    writers: dict[str, Any] = {tool: FixedError(RuntimeError("boom"))}
 
     result = serve(tool_call(arguments, name=tool), **writers)["result"]
 
@@ -709,7 +702,7 @@ def test_any_other_method_is_not_found(method: str) -> None:
 def test_a_notification_is_never_answered(message: dict[str, object]) -> None:
     """MCP-05."""
     tools = mcp_server.Tools(
-        lambda _repository: INBOX,
+        FixedAnswer(INBOX),
         echoing_ask,
         echoing_record,
         echoing_step,

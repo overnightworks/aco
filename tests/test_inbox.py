@@ -22,6 +22,7 @@ from board_forge import (
     seed_lane_records,
 )
 from cli_fixtures import real_git
+from fixed_answers import FixedAnswer
 from github_pages import (
     board_issue_page_client,
     raw_board_issue,
@@ -253,7 +254,7 @@ def test_the_read_of_a_root_holding_only_unreadable_directories_lists_no_reposit
     unscanned = repositories.UnavailableCheckout(tmp_path / "locked", "Permission denied")
     discovery = repositories.Discovery(tmp_path, (), (unscanned,))
 
-    answer = inbox.inbox_json(inbox.read(discovery, lambda _repository: inbox.Reading((), ())))
+    answer = inbox.inbox_json(inbox.read(discovery, FixedAnswer(inbox.Reading((), ()))))
 
     assert answer["repositories"] == []
 

@@ -27,7 +27,7 @@ from cli_fixtures import (
     set_git_identity,
     stub_board_config_tracked,
 )
-from fixed_answers import FixedAnswer
+from fixed_answers import FixedAnswer, FixedError
 from github_fixtures import FakeForge
 from process_fixtures import UnstoppableProcess, reap
 from store_fixtures import (
@@ -1107,10 +1107,7 @@ def _fail_every_read_after_the_first(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _fail_the_lineage_stamp(monkeypatch: pytest.MonkeyPatch) -> None:
-    def failing_stamp(*_args: object, **_kwargs: object) -> None:
-        raise OSError("disk full")
-
-    monkeypatch.setattr(lineage_stamp, "advance", failing_stamp)
+    monkeypatch.setattr(lineage_stamp, "advance", FixedError(OSError("disk full")))
 
 
 @pytest.mark.parametrize(
@@ -2300,10 +2297,7 @@ def _the_answer_and_its_re_read_are_lost(
 def _the_landed_push_cannot_stamp_its_lineage(
     monkeypatch: pytest.MonkeyPatch, _bare_remote: Path, _worktree: Path
 ) -> None:
-    def disk_full(*_arguments: object, **_keywords: object) -> None:
-        raise OSError(28, "No space left on device")
-
-    monkeypatch.setattr(store.os, "replace", disk_full)
+    monkeypatch.setattr(store.os, "replace", FixedError(OSError(28, "No space left on device")))
 
 
 def _every_push_is_rejected(
