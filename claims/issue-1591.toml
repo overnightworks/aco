@@ -1,7 +1,0 @@
-claim_id = "9008d48e657d47c9ae457d122a089004"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "8019be5e73efda58d922d25d1140e42c4ca8b979"
-branch = "claude/issue-1591-command-line-tests-strict"
-scope = ["pyproject.toml", "tests/test_cli.py"]
-opened_commit = "f41c1690a94771ba8227feb2d9a786a45b06fa18"
