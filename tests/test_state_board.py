@@ -49,7 +49,7 @@ from cli_fixtures import (
     terminal_on_stdin,
     worktrees_and_branches,
 )
-from fixed_answers import FixedAnswer
+from fixed_answers import FixedAnswer, FixedError
 from github_fixtures import FakeForge, landing_pull_request
 from item_base import CURRENT_BASE, edit_item, edit_with_base, shown_body_hash, with_current_base
 from option_cards import decide, open_option_entry, returned_option_entry
@@ -653,10 +653,8 @@ def _store_item_writer(remote: Path, worktree_path: Path) -> ItemWriter:
     over `remote` -- configured there as its canonical remote -- through a
     run context that stands for that checkout."""
 
-    def no_forge(_context: session.RunContext) -> forge.ForgeReader:
-        raise AssertionError("an item write never builds a forge")
-
     real_git(worktree_path, "config", "remote.canonical.url", str(remote))
+    no_forge = FixedError(AssertionError("an item write never builds a forge"))
     context = searchless(None, build_forge=no_forge).for_directory(worktree_path, is_toplevel=True)
     context.config = board_config.BoardConfig(
         canonical_remote="canonical", storage=Storage.STATE_REF

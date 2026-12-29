@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from fixed_answers import FixedAnswer
+from fixed_answers import FixedAnswer, FixedError
 
 from aco import process
 
@@ -203,10 +203,7 @@ def test_run_bounded_treats_a_broken_input_pipe_as_fully_sent(
     end without consuming the input -- must not fail the whole exchange: the
     write is treated as fully sent and output collection continues."""
 
-    def broken_write(_file_descriptor: int, data: bytes) -> int:
-        raise BrokenPipeError(32, "Broken pipe")
-
-    monkeypatch.setattr(process.os, "write", broken_write)
+    monkeypatch.setattr(process.os, "write", FixedError(BrokenPipeError(32, "Broken pipe")))
 
     observed = process.run_bounded(
         [sys.executable, "-c", "print('done')"],

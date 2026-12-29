@@ -1324,10 +1324,7 @@ def test_git_push_transport_names_the_cause_of_a_subclass_of_a_known_process_err
     class ProcessTimedOutLater(process.ProcessTimedOutError):
         pass
 
-    def timing_out(command: list[str]) -> process.CapturedResult:
-        raise ProcessTimedOutLater
-
-    monkeypatch.setattr(process, "run_bounded", timing_out)
+    monkeypatch.setattr(process, "run_bounded", FixedError(ProcessTimedOutLater()))
 
     transport = store.GitPushTransport()
 
@@ -2287,10 +2284,11 @@ def _the_push_times_out(
 def _the_answer_and_its_re_read_are_lost(
     monkeypatch: pytest.MonkeyPatch, _bare_remote: Path, _worktree: Path
 ) -> store.PushTransport:
-    def unreachable(*, worktree: Path, remote: str) -> protocol.ClaimState:
-        raise protocol.ClaimError("fatal: the remote end hung up unexpectedly")
-
-    monkeypatch.setattr(store, "fetch_state", unreachable)
+    monkeypatch.setattr(
+        store,
+        "fetch_state",
+        FixedError(protocol.ClaimError("fatal: the remote end hung up unexpectedly")),
+    )
     return _AcceptThenRaiseTransport()
 
 

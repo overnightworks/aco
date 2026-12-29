@@ -320,8 +320,7 @@ def test_scope_directories_refuses_a_toplevel_read_that_failed(tmp_path: Path) -
     pinned in `test_session`."""
     repository = _scope_repository(tmp_path)
 
-    def toplevel() -> Path:
-        raise ClaimError("fatal: this operation must be run in a work tree")
+    toplevel = FixedError(ClaimError("fatal: this operation must be run in a work tree"))
 
     with pytest.raises(ClaimError, match="must be run in a work tree"):
         checkout.scope_directories(("missing",), directory=repository, toplevel=toplevel)
@@ -616,10 +615,7 @@ def test_git_output_denies_loud_on_a_non_standard_os_error_launching_git(
     must fail closed with `ClaimError` too, never an uncaught traceback out
     of the command."""
 
-    def raises_os_error(command: list[str], **_kwargs: object) -> object:
-        raise PermissionError("denied")
-
-    monkeypatch.setattr(process, "run_captured", raises_os_error)
+    monkeypatch.setattr(process, "run_captured", FixedError(PermissionError("denied")))
 
     with pytest.raises(ClaimError, match="git failed to launch: denied"):
         checkout.git_output(["rev-parse", "--verify", "HEAD"])
