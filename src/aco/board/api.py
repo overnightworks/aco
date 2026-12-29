@@ -21,7 +21,7 @@ from .. import (
     progress,
     rulings,
 )
-from ..untyped_data import is_array, is_table
+from ..untyped_data import is_table
 from .board import BoardReading, RepoReading, RepoUnavailable, step_fingerprint, wire_fingerprint
 from .ports import (
     NOTE_MAX_LENGTH,
@@ -265,9 +265,9 @@ def _card_request(fields: dict[str, object]) -> CardRequest | None:
 
 def _posted_lines(entries: object) -> tuple[PostedLine, ...] | None:
     """Each entry's line named once; a letter on every entry or on none."""
-    if not is_array(entries) or not entries:
+    if not isinstance(entries, list) or not entries:
         return None
-    lines = [_posted_line(entry) for entry in entries]
+    lines = [_posted_line(entry) for entry in cast(list[object], entries)]
     if any(line is None for line in lines):
         return None
     posted = cast(list[PostedLine], lines)
