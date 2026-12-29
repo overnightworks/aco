@@ -77,7 +77,8 @@ def _children_progress(closed: object, total: object) -> tuple[int | None, int |
     state, never a stand-in for "the forge said nothing"."""
     if closed is None and total is None:
         return None, None
-    if not _is_count(closed) or not _is_count(total) or closed > total:
+    # SonarCloud does not follow `TypeIs`, so the comparison converts to a type it knows.
+    if not _is_count(closed) or not _is_count(total) or int(closed) > int(total):
         raise forge.ForgeMalformedResponseError(_MALFORMED_BOARD_ISSUE)
     return closed, total
 
