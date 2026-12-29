@@ -4,7 +4,7 @@ single-item read, which share the one rule for who counts as a member."""
 import json
 import re
 from collections.abc import Iterable
-from typing import TypeIs
+from typing import TypeIs, cast
 
 from . import forge, forge_records, protocol
 from .body import ItemKind
@@ -84,7 +84,10 @@ def _children_progress(closed: object, total: object) -> tuple[int | None, int |
 
 
 def _is_labels(value: object) -> TypeIs[list[str]]:
-    return is_array(value) and all(isinstance(label, str) for label in value)
+    # SonarCloud does not follow `TypeIs`, so the iteration needs an `isinstance` it can see.
+    return isinstance(value, list) and all(
+        isinstance(label, str) for label in cast("list[object]", value)
+    )
 
 
 # The fields `board_issue` reads. No `select` for pull requests: a page must
