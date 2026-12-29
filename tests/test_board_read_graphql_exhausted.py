@@ -28,7 +28,7 @@ DECLARING_MERGE = {
     "body": f"Work-Item: #{ITEM}\n\nCloses #{ITEM}",
     "pull_request": {"merged_at": "2026-08-20T12:00:00Z"},
 }
-OPEN_ITEM = {
+OPEN_ITEM: dict[str, object] = {
     "number": ITEM,
     "title": "Landed but open",
     "body": complete_contract("Close it."),
@@ -96,7 +96,7 @@ def test_a_pull_request_check_succeeds_while_graphql_is_refused(
     bare_remote: Path,
 ) -> None:
     publish_claims_from_a_second_clone(github_clone, bare_remote, (LANE_CLAIM,))
-    landing_issue = {
+    landing_issue: dict[str, object] = {
         "state": "open",
         "title": "Tidy",
         "body": LANE_BODY,

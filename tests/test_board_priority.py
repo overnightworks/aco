@@ -29,8 +29,8 @@ class _Board:
     blockers, and the items whose body does not read."""
 
     items: tuple[_Item, ...]
-    container_of: Mapping[int, int] = field(default_factory=dict)
-    blockers_of: Mapping[int, tuple[int, ...]] = field(default_factory=dict)
+    container_of: Mapping[int, int] = field(default_factory=dict[int, int])
+    blockers_of: Mapping[int, tuple[int, ...]] = field(default_factory=dict[int, tuple[int, ...]])
     malformed: frozenset[int] = frozenset()
 
     def levels(self) -> dict[int, Level]:

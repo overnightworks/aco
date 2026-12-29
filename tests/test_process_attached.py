@@ -6,7 +6,7 @@ received."""
 import os
 import signal
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -22,7 +22,7 @@ NEVER = 120.0
 INTERRUPT_AFTER = 0.8
 KILL_AFTER = 0.4
 KILLED = -signal.SIGKILL
-HANGING = {"hang": True, "on_interrupt": OnInterrupt.IGNORE}
+HANGING = Door(hang=True, on_interrupt=OnInterrupt.IGNORE)
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class AttachedCase:
         ),
         pytest.param(
             AttachedCase(
-                Door(**HANGING, signal_parent=(signal.SIGINT, signal.SIGTERM)),
+                replace(HANGING, signal_parent=(signal.SIGINT, signal.SIGTERM)),
                 process.AttachedResult(KILLED, True, True),
                 1,
                 INTERRUPT_AFTER,
@@ -55,7 +55,7 @@ class AttachedCase:
         ),
         pytest.param(
             AttachedCase(
-                Door(**HANGING),
+                HANGING,
                 process.AttachedResult(KILLED, False, True),
                 1,
                 INTERRUPT_AFTER,

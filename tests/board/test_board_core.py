@@ -10,6 +10,7 @@ end-to-end (test_board_server, test_board_cli).
 """
 
 import threading
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
@@ -17,6 +18,7 @@ import pytest
 from aco_board_fixtures import CallPhase, PortCall, decision_port, fixed_boards
 from board_fixtures import OPERATOR_WAIT, complete_contract
 from board_forge import BoardForge, item_body
+from fixed_answers import FixedAnswer
 from option_cards import open_option_entry
 
 from aco import expectations, inbox, item_step, rulings
@@ -112,15 +114,15 @@ def _card_waiting_for_its_turn(item: int) -> PostedCard:
     return PostedCard(item, (PostedLine(1, "shown", "A"),), None)
 
 
-def _signal_when_a_decision_waits_for_its_turn(
-    boards: Boards, monkeypatch: pytest.MonkeyPatch
-) -> threading.Event:
-    """An event set once a caller is inside the boards' turn wait.
+def _boards_signalling_a_waiting_turn(
+    discovered: Mapping[str, Board], monkeypatch: pytest.MonkeyPatch
+) -> tuple[Boards, threading.Event]:
+    """Boards over `discovered`, and an event set once a caller is inside their turn wait.
 
     The event is set while that caller still holds the turn lock, so whoever
     takes the lock next, `close_writes` included, finds it already waiting.
     """
-    turn = boards._turn
+    turn = threading.Condition()
     entered = threading.Event()
     wait = turn.wait
 
@@ -129,7 +131,10 @@ def _signal_when_a_decision_waits_for_its_turn(
         return wait(timeout)
 
     monkeypatch.setattr(turn, "wait", signalling_wait)
-    return entered
+    with monkeypatch.context() as patched:
+        patched.setattr(threading, "Condition", FixedAnswer(turn))
+        boards = Boards(fixed_boards(discovered))
+    return boards, entered
 
 
 def _each_call_completes_before_the_next_enters(calls: tuple[PortCall, ...]) -> bool:
@@ -151,8 +156,7 @@ def test_card_posts_on_two_items_at_once_are_both_stored_one_at_a_time(
     port = decision_port(repository)
     rows = Board(port).snapshot().rows
     first, second = _posted(rows, _LABEL, 42), _posted(rows, _LABEL, 7)
-    boards = Boards(fixed_boards({_LABEL: Board(port)}))
-    waiting_for_turn = _signal_when_a_decision_waits_for_its_turn(boards, monkeypatch)
+    boards, waiting_for_turn = _boards_signalling_a_waiting_turn({_LABEL: Board(port)}, monkeypatch)
     held = port.hold_next_rule_card(_WAIT_SECONDS)
 
     with ThreadPoolExecutor(max_workers=2) as threads:
@@ -178,8 +182,9 @@ def test_a_decision_waiting_for_its_turn_is_refused_once_stopping_begins(
     event-driven drain refuses a still-waiting decision the moment stopping
     begins, without waiting for the decision already being written."""
     decisions, running = _card_held_in(repository, _LABEL)
-    boards = Boards(fixed_boards({_LABEL: Board(decisions)}))
-    waiting_for_turn = _signal_when_a_decision_waits_for_its_turn(boards, monkeypatch)
+    boards, waiting_for_turn = _boards_signalling_a_waiting_turn(
+        {_LABEL: Board(decisions)}, monkeypatch
+    )
     waiting = _card_waiting_for_its_turn(8)
 
     with ThreadPoolExecutor(max_workers=3) as threads:
@@ -218,8 +223,9 @@ def test_one_repos_write_blocks_a_second_repos_decision_until_its_turn(
     repos never touch the same state."""
     decisions_a, card_in_a = _card_held_in(repository, "a")
     decisions_b, card_in_b = _card_held_in(repository, "b")
-    boards = Boards(fixed_boards({"a": Board(decisions_a), "b": Board(decisions_b)}))
-    waiting_for_turn = _signal_when_a_decision_waits_for_its_turn(boards, monkeypatch)
+    boards, waiting_for_turn = _boards_signalling_a_waiting_turn(
+        {"a": Board(decisions_a), "b": Board(decisions_b)}, monkeypatch
+    )
 
     with ThreadPoolExecutor(max_workers=2) as threads:
         running_in_a = threads.submit(boards.decide_card, "a", card_in_a)
@@ -250,8 +256,7 @@ def test_a_step_answer_waits_for_the_turn_of_a_card_being_written_and_is_then_st
     [step] = reading.steps
     card = _posted(reading.rows, _LABEL, 42)
     answer = StepPost(7, step_fingerprint(_LABEL, 7, step), StepSucceeded())
-    boards = Boards(fixed_boards({_LABEL: Board(port)}))
-    waiting_for_turn = _signal_when_a_decision_waits_for_its_turn(boards, monkeypatch)
+    boards, waiting_for_turn = _boards_signalling_a_waiting_turn({_LABEL: Board(port)}, monkeypatch)
     held = port.hold_next_rule_card(_WAIT_SECONDS)
 
     with ThreadPoolExecutor(max_workers=2) as threads:

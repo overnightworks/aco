@@ -132,7 +132,7 @@ def test_a_said_twice_that_is_no_table_is_refused() -> None:
 
 def test_the_defects_come_in_the_order_of_the_table_then_the_unknown_keys_sorted() -> None:
     """Spec: BODY-148"""
-    table = {
+    table: dict[str, object] = {
         "zebra": 1,
         "apple": 1,
         "recorded_by": " ",

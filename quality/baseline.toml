@@ -76,7 +76,6 @@ tests = 36
 "tests/test_body_outside_tables.py" = { twins = 1 }
 "tests/test_card_picture.py" = { twins = 2 }
 "tests/test_cli.py" = { twins = 1, helpers = 2 }
-"tests/test_cmd_bootstrap.py" = { helpers = 1 }
 "tests/test_cmd_check.py" = { twins = 3 }
 "tests/test_cmd_check_option_lines.py" = { helpers = 1 }
 "tests/test_cmd_check_pull_request.py" = { twins = 11 }
@@ -143,6 +142,6 @@ tests = 36
 "tests/test_state_files.py" = { twins = 1 }
 "tests/test_state_history.py" = { helpers = 1 }
 "tests/test_state_runs.py" = { helpers = 1 }
-"tests/test_store.py" = { helpers = 3 }
+"tests/test_store.py" = { helpers = 2 }
 "tests/test_store_lineage_race.py" = { helpers = 1 }
 "tests/test_store_runs.py" = { helpers = 1 }

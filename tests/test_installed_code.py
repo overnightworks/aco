@@ -8,6 +8,7 @@ from pathlib import Path
 
 import install_world
 import pytest
+from fixed_answers import FixedAnswer
 
 from aco import installed_code
 
@@ -26,42 +27,57 @@ def _install_finishes(purelib: Path, paths: list[Path]) -> None:
     _rewrite(paths[1], _NEW["cli.py"])
 
 
+def _change_row(change: Callable[[Path, list[Path]], object], refused: str | None, *, id: str):
+    return pytest.param(change, refused, id=id)
+
+
 @pytest.mark.parametrize(
     ("change", "refused"),
     [
-        (lambda purelib, paths: None, None),
-        (lambda purelib, paths: _rewrite(paths[1], b"OTHER = 3\n"), "cli.py"),
-        (lambda purelib, paths: paths[1].write_bytes(b"NEW = 2\n"), "cli.py"),
-        (
+        _change_row(FixedAnswer(None), None, id="an install nothing touched"),
+        _change_row(
+            lambda purelib, paths: _rewrite(paths[1], b"OTHER = 3\n"),
+            "cli.py",
+            id="a module replaced with other bytes",
+        ),
+        _change_row(
+            lambda purelib, paths: paths[1].write_bytes(b"NEW = 2\n"),
+            "cli.py",
+            id="a module rewritten in place",
+        ),
+        _change_row(
             lambda purelib, paths: install_world.write_record(purelib, {"cli.py": b"OLD = 1\n"}),
             "RECORD",
+            id="a module the record no longer lists",
         ),
-        (lambda purelib, paths: install_world.write_record(purelib, _NEW), "RECORD"),
-        (_install_finishes, "RECORD"),
-        (
+        _change_row(
+            lambda purelib, paths: install_world.write_record(purelib, _NEW),
+            "RECORD",
+            id="a record replaced by another install's",
+        ),
+        _change_row(
+            _install_finishes, "RECORD", id="a record written first and a module replaced after it"
+        ),
+        _change_row(
             lambda purelib, paths: (
                 purelib / install_world.DISTRIBUTION_DIRECTORY / "RECORD"
             ).unlink(),
             "RECORD",
+            id="a record that went missing",
         ),
-        (lambda purelib, paths: paths[1].unlink(), "RECORD"),
-        (lambda purelib, paths: _rewrite(paths[1], _OLD["cli.py"]), "cli.py"),
-    ],
-    ids=[
-        "an install nothing touched",
-        "a module replaced with other bytes",
-        "a module rewritten in place",
-        "a module the record no longer lists",
-        "a record replaced by another install's",
-        "a record written first and a module replaced after it",
-        "a record that went missing",
-        "a module that was deleted",
-        "a module replaced with the same bytes",
+        _change_row(
+            lambda purelib, paths: paths[1].unlink(), "RECORD", id="a module that was deleted"
+        ),
+        _change_row(
+            lambda purelib, paths: _rewrite(paths[1], _OLD["cli.py"]),
+            "cli.py",
+            id="a module replaced with the same bytes",
+        ),
     ],
 )
 def test_the_loaded_aco_is_refused_unless_it_is_one_complete_install(
     tmp_path: Path,
-    change: Callable[[Path, list[Path]], None],
+    change: Callable[[Path, list[Path]], object],
     refused: str | None,
 ) -> None:
     """MCP-83, MCP-88."""

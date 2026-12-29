@@ -32,14 +32,15 @@ ROLE_LINES = {
     "returned": returned_card(RETURNED_ON + RETURNED_NOTE, with_role()),
     "ruled": ruled_card(with_role()),
 }
+ACCEPTED: tuple[int, list[str]] = (0, [])
 
 
 @pytest.mark.usefixtures("github_clone")
 @pytest.mark.parametrize(
     ("line", "verdict"),
     [
-        *(pytest.param(line, (0, []), id=form) for form, line in ROLE_LINES.items()),
-        pytest.param(ruled_card(with_role('"Chef de Projet"')), (0, []), id="ruled-with-spaces"),
+        *(pytest.param(line, ACCEPTED, id=form) for form, line in ROLE_LINES.items()),
+        pytest.param(ruled_card(with_role('"Chef de Projet"')), ACCEPTED, id="ruled-with-spaces"),
         pytest.param(card(card_head(with_role('""'))), (2, NOT_A_ROLE), id="empty"),
         pytest.param(card(card_head(with_role('"  "'))), (2, NOT_A_ROLE), id="blank"),
         pytest.param(card(card_head(with_role("3"))), (2, NOT_A_ROLE), id="integer"),
@@ -50,7 +51,7 @@ ROLE_LINES = {
         pytest.param(card(card_head(with_role('" chief"'))), (2, NOT_A_ROLE), id="leading-space"),
         pytest.param(card(card_head(with_role('"chief "'))), (2, NOT_A_ROLE), id="trailing-space"),
         pytest.param(
-            card(card_head(with_role(f'"{"x" * 512}"'))), (0, []), id="longest-allowed-role"
+            card(card_head(with_role(f'"{"x" * 512}"'))), ACCEPTED, id="longest-allowed-role"
         ),
         pytest.param(
             card(card_head(with_role(f'"{"x" * 513}"'))), (2, NOT_A_ROLE), id="over-512-characters"

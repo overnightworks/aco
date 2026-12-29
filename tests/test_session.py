@@ -21,6 +21,7 @@ from cli_fixtures import (
     stub_board_config_tracked,
     trunk_git_calls,
 )
+from fixed_answers import FixedAnswer
 from run_contexts import forge_never_built, searchless
 
 from aco import (
@@ -127,7 +128,7 @@ def test_repository_id_checks_erwartung_6_against_a_github_remote(
     monkeypatch.setattr(
         github,
         "discover_repository",
-        lambda **_kwargs: forge.RepositoryId(github.GITHUB_HOST, ("owner",), "repo"),
+        FixedAnswer(forge.RepositoryId(github.GITHUB_HOST, ("owner",), "repo")),
     )
 
     target = _context().repository_id
@@ -140,9 +141,7 @@ def test_repository_id_discovers_the_repository_of_the_context_directory(
 ) -> None:
     """A context for another directory asks about that
     directory's repository, never the calling process's own cwd."""
-    monkeypatch.setattr(
-        checkout, "remote_url", lambda remote, **_kwargs: "git@github.com:owner/repo.git"
-    )
+    monkeypatch.setattr(checkout, "remote_url", FixedAnswer("git@github.com:owner/repo.git"))
     discovered_for: list[Path | None] = []
 
     def discover_repository(*, directory: Path | None, **_kwargs: object) -> forge.RepositoryId:
@@ -495,18 +494,22 @@ _UNCONFIGURED_HUBS = (
 )
 
 
+def _context_read(read: Callable[[RunContext], object], *, id: str):
+    return pytest.param(read, id=id)
+
+
 @pytest.mark.usefixtures("isolated_global_git_config")
 @pytest.mark.parametrize("unconfigure_hub", _UNCONFIGURED_HUBS)
 @pytest.mark.parametrize(
     "read",
     [
-        pytest.param(lambda context: context.trunk_ref, id="trunk"),
-        pytest.param(lambda context: context.fetched_trunk_ref(), id="fetched-trunk"),
-        pytest.param(lambda context: context.observation, id="observation"),
-        pytest.param(
+        _context_read(lambda context: context.trunk_ref, id="trunk"),
+        _context_read(lambda context: context.fetched_trunk_ref(), id="fetched-trunk"),
+        _context_read(lambda context: context.observation, id="observation"),
+        _context_read(
             lambda context: context.refuse_unrecorded_default_branch(), id="default-branch"
         ),
-        pytest.param(lambda context: context.repository_id, id="repository"),
+        _context_read(lambda context: context.repository_id, id="repository"),
     ],
 )
 def test_every_read_of_a_canonical_remote_the_checkout_does_not_configure_refuses_naming_it(
