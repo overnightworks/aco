@@ -152,7 +152,7 @@ class SpecFile:
 
 
 def _extract_criteria(name: str, lines: list[str]) -> list[Criterion]:
-    criteria = []
+    criteria: list[Criterion] = []
     for lineno, line in enumerate(lines, 1):
         match = CRITERION_PATTERN.match(line)
         if match is not None:

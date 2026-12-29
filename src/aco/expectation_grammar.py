@@ -23,6 +23,7 @@ from .agent_identity import asked_by_defect
 from .card_picture import picture_defect
 from .card_rules import ASKED_BY, card_rule_defects
 from .toml_text import toml_multiline_string, toml_string, toml_string_array
+from .untyped_data import is_array, is_table
 
 
 class FieldDefect(NamedTuple):
@@ -155,7 +156,7 @@ def _yes_no_ruling_defects(prefix: str, entry: dict[str, object]) -> list[FieldD
     `ruled_on` is an open line no writer adds."""
     if "ruling" not in entry and "ruled_on" not in entry:
         return [FieldDefect(prefix, f"{prefix} is an open yes/no line; write an option card")]
-    defects = []
+    defects: list[FieldDefect] = []
     if entry.get("ruling") not in BLOCK_EXPECTATION_RULINGS:
         defects.append(
             FieldDefect(f"{prefix}.ruling", f"{prefix}.ruling must be yes, no, or later")
@@ -259,10 +260,10 @@ def is_board_ruled_line(data: Mapping[str, object], line: int) -> bool:
     rulings` prints, carries `via = "board"`: he ruled it on the board. Only a ruled option
     line carries `via`, so every other line and an index past the end answer no."""
     entries = data.get("expectation", [])
-    if not isinstance(entries, list) or not 1 <= line <= len(entries):
+    if not is_array(entries) or not 1 <= line <= len(entries):
         return False
     entry = entries[line - 1]
-    return isinstance(entry, Mapping) and entry.get("via") == RulingVia.BOARD
+    return is_table(entry) and entry.get("via") == RulingVia.BOARD
 
 
 def _field_defect(path: str, reason: str | None) -> list[FieldDefect]:
@@ -275,20 +276,20 @@ def _unknown_key_defects(prefix: str, keys: list[str]) -> list[FieldDefect]:
 
 def _option_tables(options: object) -> list[tuple[str, dict[str, object]]]:
     """Each option of `options` that is a table, with its own index suffix."""
-    if not isinstance(options, list):
+    if not is_array(options):
         return []
     return [
-        (f"option[{position}]", cast(dict[str, object], option))
-        for position, option in enumerate(cast(list[object], options))
-        if isinstance(option, dict)
+        (f"option[{position}]", option)
+        for position, option in enumerate(options)
+        if is_table(option)
     ]
 
 
 def _present_letters(options: object) -> tuple[str, ...]:
     """The option letters, by position, of a line whose option count is valid."""
-    if not isinstance(options, list):
+    if not is_array(options):
         return ()
-    count = len(cast(list[object], options))
+    count = len(options)
     valid = OPTION_COUNT_MINIMUM <= count <= len(OPTION_LETTERS)
     return tuple(OPTION_LETTERS[:count]) if valid else ()
 
@@ -319,13 +320,12 @@ def content_hash_defect(value: object) -> str | None:
 def _attachments_defect(value: object) -> str | None:
     """Why `value` is no list of different content hashes, the first cause alone; only the
     form of each is checked."""
-    if not isinstance(value, list) or not value:
+    if not is_array(value) or not value:
         return "must be a non-empty array of content hashes"
-    entries = cast("list[object]", value)
     # Form first: an entry that is no string may be unhashable.
-    if any(content_hash_defect(entry) is not None for entry in entries):
+    if any(content_hash_defect(entry) is not None for entry in value):
         return f"entries {_NOT_A_CONTENT_HASH}"
-    if len(set(entries)) != len(entries):
+    if len(set(value)) != len(value):
         return "must not name a content hash twice"
     return None
 
@@ -479,7 +479,7 @@ def _option_defects(path: str, option: dict[str, object]) -> list[FieldDefect]:
 
 def _options_defects(prefix: str, options: object) -> list[FieldDefect]:
     path = f"{prefix}.{_OPTION_TABLES}"
-    if not isinstance(options, list):
+    if not is_array(options):
         return [FieldDefect(path, f"{path} must be an array of tables")]
     defects: list[FieldDefect] = []
     if not _present_letters(options):
@@ -487,10 +487,10 @@ def _options_defects(prefix: str, options: object) -> list[FieldDefect]:
         defects.append(
             FieldDefect(path, f"{prefix} must carry {OPTION_COUNT_MINIMUM} to {maximum} options")
         )
-    for position, option in enumerate(cast(list[object], options)):
+    for position, option in enumerate(options):
         option_path = f"{path}[{position}]"
-        if isinstance(option, dict):
-            defects.extend(_option_defects(option_path, cast(dict[str, object], option)))
+        if is_table(option):
+            defects.extend(_option_defects(option_path, option))
         else:
             defects.append(FieldDefect(option_path, f"{option_path} must be a table"))
     return defects
@@ -655,17 +655,16 @@ def line_text_defects(prefix: str, entry: Mapping[str, object]) -> list[FieldDef
 
 def _block_expectation_entry_defects(index: int, entry: object) -> list[FieldDefect]:
     prefix = f"expectation[{index}]"
-    if not isinstance(entry, dict):
+    if not is_table(entry):
         return [FieldDefect(prefix, f"{prefix} must be a table")]
-    table = cast(dict[str, object], entry)
-    form_defects = _entry_form_defects(table)
+    form_defects = _entry_form_defects(entry)
     defects = [
-        *line_text_defects(prefix, table),
-        *form_defects(prefix, table),
+        *line_text_defects(prefix, entry),
+        *form_defects(prefix, entry),
     ]
-    if defects or not is_option_line(table):
+    if defects or not is_option_line(entry):
         return defects
-    return _edited_ruled_card_defects(prefix, table)
+    return _edited_ruled_card_defects(prefix, entry)
 
 
 def block_expectation_defects(entries: list[object]) -> list[FieldDefect]:
@@ -736,7 +735,7 @@ def _rendered_value(key: str, value: object) -> str:
         return f"{key} = {toml_multiline_string(cast(str, value))}"
     if isinstance(value, date):
         return f"{key} = {value.isoformat()}"
-    if isinstance(value, list):
+    if is_array(value):
         return f"{key} = {toml_string_array(value)}"
     if value is True:
         return f"{key} = true"

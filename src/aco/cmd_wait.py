@@ -272,7 +272,7 @@ def _emit_board_end_json(
 
 
 def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json: bool) -> None:
-    changed = [
+    changed: list[dict[str, object]] = [
         {
             "item": items.item_json_reference(line.item, storage),
             "index": line.index,

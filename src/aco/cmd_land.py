@@ -32,6 +32,7 @@ from . import (
     trunk_history,
 )
 from .session import RunContext
+from .untyped_data import is_table
 
 _LAND_GITHUB_ONLY_REFUSAL = (
     "aco land is a github command; storage = state-ref has no pull requests to land"
@@ -533,7 +534,7 @@ def _land_is_own_repository(toplevel: Path) -> bool:
     except OSError, tomllib.TOMLDecodeError:
         return False
     project = data.get("project")
-    return isinstance(project, dict) and project.get("name") == _LAND_SELF_PACKAGE_NAME
+    return is_table(project) and project.get("name") == _LAND_SELF_PACKAGE_NAME
 
 
 def _land_peek_claims(context: RunContext) -> protocol.ClaimState:

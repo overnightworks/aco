@@ -2,13 +2,13 @@
 
 import argparse
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import cast
+from typing import TypedDict, Unpack, cast
 
 from . import (
     body,
@@ -40,15 +40,33 @@ class _GivenFlag:
     value: str | int
 
 
+class _FlagOptions(TypedDict, total=False):
+    """The `add_argument` options the recorded flags declare, as `argparse.Action` takes them."""
+
+    type: Callable[[str], object]
+    choices: Iterable[object]
+    required: bool
+    help: str
+    metavar: str
+
+
 class _RecordGivenFlag(argparse.Action):
     """Records each flag it parses, with its value, in the order written, in
     one tuple on the namespace: `--option` and `--card-hash` belong to the
     `--line` written before them, which separate attributes cannot say."""
 
-    def __init__(self, option_strings, dest, **kwargs):
-        super().__init__(option_strings, _GIVEN_FLAGS, default=argparse.SUPPRESS, **kwargs)
+    def __init__(
+        self, option_strings: Sequence[str], dest: str, **options: Unpack[_FlagOptions]
+    ) -> None:
+        super().__init__(option_strings, _GIVEN_FLAGS, default=argparse.SUPPRESS, **options)
 
-    def __call__(self, parser, namespace, values, option_string=None):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[object] | None,
+        option_string: str | None = None,
+    ) -> None:
         given = getattr(namespace, _GIVEN_FLAGS, ())
         flag = _GivenFlag(cast(str, option_string), cast(str | int, values))
         setattr(namespace, _GIVEN_FLAGS, (*given, flag))

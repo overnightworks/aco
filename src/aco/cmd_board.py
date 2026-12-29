@@ -1,12 +1,14 @@
 """The `board` command (`docs/specs/board.spec.md`)."""
 
 import argparse
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import cast
 
 from . import board_address, board_link, board_read, items, protocol, report, terminal, workboard
 from .session import RepoMeaninglessUnderStateRefError, RunContext
+from .untyped_data import is_array, is_table
 
 
 class _BoardReason(StrEnum):
@@ -116,10 +118,10 @@ def _tuples_to_lists(value: object) -> object:
     list -- the one place this module guarantees its own return is
     genuinely JSON-shaped, the same way every other command's hand-built
     `--json` payload in the `cmd_*` modules already is."""
-    if isinstance(value, dict):
+    if is_table(value):
         return {key: _tuples_to_lists(item) for key, item in value.items()}
-    if isinstance(value, tuple | list):
-        return [_tuples_to_lists(item) for item in value]
+    if isinstance(value, tuple) or is_array(value):
+        return [_tuples_to_lists(item) for item in cast("Iterable[object]", value)]
     return value
 
 

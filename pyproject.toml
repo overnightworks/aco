@@ -404,7 +404,7 @@ forbidden_modules = [
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
-strict = ["src/aco/github*.py", "src/aco/untyped_data.py"]
+strict = ["src", "scripts"]
 extraPaths = ["src", "scripts", "tests/support"]
 venvPath = "."
 venv = ".venv"

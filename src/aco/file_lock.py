@@ -4,13 +4,13 @@ never deleted, because unlinking a held flock file breaks the lock."""
 
 import fcntl
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
 
 @contextmanager
-def held(path: Path, on_wait: Callable[[], None] | None = None) -> Iterator[None]:
+def held(path: Path, on_wait: Callable[[], None] | None = None) -> Generator[None]:
     """Hold the exclusive lock on `path`, creating it and its directories first
     and waiting for another holder; `on_wait` is called once, before the wait,
     when another holder has it. Not re-entrant. Raises `OSError` when the

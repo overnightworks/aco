@@ -17,6 +17,7 @@ from typing import cast
 from . import items, lane_record, lane_record_file, protocol, state_runs
 from .body import Storage
 from .routing_stage import NO_STAGE, RoutingStage
+from .untyped_data import is_array, is_table
 
 RUNS_FILE_VERSION = 1
 RUN_ID_PATTERN = protocol.CLAIM_ID_PATTERN
@@ -104,12 +105,9 @@ def parse_runs(content: bytes) -> RunsFile:
     if type(version) is not int or version != RUNS_FILE_VERSION:
         raise RunsFileError(f"version must be the whole number {RUNS_FILE_VERSION}")
     listed = fields["runs"]
-    if not isinstance(listed, list):
+    if not is_array(listed):
         raise RunsFileError("runs must be a list")
-    entries = tuple(
-        _entry(item, f"runs[{position}]")
-        for position, item in enumerate(cast(list[object], listed))
-    )
+    entries = tuple(_entry(item, f"runs[{position}]") for position, item in enumerate(listed))
     if len({entry.run for entry in entries}) != len(entries):
         raise RunsFileError("a run is stored twice")
     return RunsFile(entries)
@@ -146,9 +144,9 @@ def stored_runs(toplevel: Path, stored: protocol.ObjectId | None, label: str) ->
 def _members(
     value: object, where: str, required: Collection[str], optional: Collection[str] = ()
 ) -> dict[str, object]:
-    if not isinstance(value, dict):
+    if not is_table(value):
         raise RunsFileError(f"{where} must be an object")
-    members = cast(dict[str, object], value)
+    members = value
     unknown = members.keys() - set(required) - set(optional)
     if unknown:
         raise RunsFileError(f"{where} has an unknown key {min(unknown)!r}")
@@ -186,7 +184,7 @@ def _entry(value: object, where: str) -> RunEntry:
 
 def _added(members: Mapping[str, object], where: str) -> RunAdded:
     ran = members["ran"]
-    stages = tuple(cast(list[object], ran)) if isinstance(ran, list) else ()
+    stages = tuple(ran) if is_array(ran) else ()
     if (
         not stages
         or not all(isinstance(stage, str) and stage in RAN_STAGES for stage in stages)
@@ -479,7 +477,7 @@ def add(
     if existing.added is None:
         stored_existing = RunEntry(existing.run, existing.start_tip, existing.follows, added)
         later = _entry_after(runs, run)
-        stored = []
+        stored: list[RunEntry] = []
         for entry in runs.runs:
             if entry is existing:
                 stored.append(stored_existing)

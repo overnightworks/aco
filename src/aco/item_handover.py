@@ -12,6 +12,7 @@ from . import protocol
 from .card_rules import is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE
 from .toml_text import toml_string
+from .untyped_data import is_table
 
 HANDOVER_KEY = "handover"
 FROM_KEY = "from"
@@ -36,10 +37,9 @@ def handover_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `handover`, none when it is absent."""
     if HANDOVER_KEY not in data:
         return []
-    value = data[HANDOVER_KEY]
-    if not isinstance(value, dict):
+    table = data[HANDOVER_KEY]
+    if not is_table(table):
         return [(HANDOVER_KEY, f"{HANDOVER_KEY} must be a table")]
-    table = cast("dict[str, object]", value)
     defects = [
         (f"{HANDOVER_KEY}.{key}", f"{HANDOVER_KEY}.{key} must be a non-empty one-line string")
         for key in _TEXT_KEYS

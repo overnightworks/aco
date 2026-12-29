@@ -7,6 +7,7 @@ from enum import StrEnum
 from pathlib import PurePosixPath
 
 from . import body, forge, item_target, items, protocol
+from .untyped_data import is_records
 
 LIST_PATH = ".aco/ahead-of-caller.toml"
 
@@ -113,7 +114,7 @@ def parse(text: str) -> tuple[Entry, ...] | Unavailable:
     if unknown:
         return Unavailable(f"{LIST_PATH} has the unknown top-level key '{unknown[0]}'")
     tables = document.get("code", [])
-    if not isinstance(tables, list) or not all(isinstance(table, dict) for table in tables):
+    if not is_records(tables):
         return Unavailable(f"{LIST_PATH}: 'code' must be an array of tables")
     entries: list[Entry] = []
     seen: set[tuple[str, item_target.ItemTarget]] = set()

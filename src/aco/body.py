@@ -27,6 +27,7 @@ from .expectation_grammar import block_expectation_defects, render_expectations
 from .item_handover import handover_defects, render_handover
 from .item_wait import ItemWait, parse_wait, render_wait, wait_defects
 from .toml_text import toml_string, toml_string_array
+from .untyped_data import is_array, is_strings, is_table
 
 # A fresh container carries no automatic parent-provenance the way `cut`
 # gives a fresh child one, so `item new` with nothing piped states the prose
@@ -321,7 +322,7 @@ def _scope_value_defect(field_name: str, value: object) -> ContractDefect | None
     entry must pass `protocol.valid_scope` -- the one path grammar `claim`
     already owns, whose own refusal becomes the defect sentence verbatim
     rather than a second grammar invented here."""
-    if not isinstance(value, list) or not value:
+    if not is_array(value) or not value:
         return ContractDefect(field_name, f"{field_name} {SCOPE_MUST_NAME_A_PATH}")
     try:
         protocol.valid_scope(value)
@@ -401,10 +402,10 @@ def _record_identity_defects(value: dict[str, object]) -> list[ContractDefect]:
     if value.get("kind") not in {None, *ItemKind}:
         defects.append(ContractDefect("record.kind", "record.kind must be a known item kind"))
     labels = value.get("labels", [])
-    if not isinstance(labels, list) or not all(isinstance(label, str) for label in labels):
+    if not is_strings(labels):
         defects.append(ContractDefect("record.labels", "record.labels must be an array of strings"))
     blocked_by = value.get("blocked_by", [])
-    if not isinstance(blocked_by, list) or not all(isinstance(item, str) for item in blocked_by):
+    if not is_strings(blocked_by):
         defects.append(
             ContractDefect("record.blocked_by", "record.blocked_by must be an array of item ids")
         )
@@ -447,7 +448,7 @@ def _block_record_defects(data: dict[str, object]) -> list[ContractDefect]:
     if RECORD_KEY not in data:
         return []
     value = data[RECORD_KEY]
-    if not isinstance(value, dict):
+    if not is_table(value):
         return [ContractDefect(RECORD_KEY, f"{RECORD_KEY} must be a table")]
     closed = item_attempt.closed_attempt_defects(
         data, closed=value.get("state") == RecordState.CLOSED
@@ -463,7 +464,7 @@ def _block_slice_entry_defects(
     index: int, entry: object, seen_indices: dict[int, int]
 ) -> list[ContractDefect]:
     prefix = f"slice[{index}]"
-    if not isinstance(entry, dict):
+    if not is_table(entry):
         return [ContractDefect(prefix, f"{prefix} must be a table")]
     defects: list[ContractDefect] = []
     slice_index = entry.get("index")
@@ -518,7 +519,7 @@ def _block_array_or_defect(
     data: dict[str, object], key: str
 ) -> tuple[list[object], ContractDefect | None]:
     value = data.get(key, [])
-    if not isinstance(value, list):
+    if not is_array(value):
         return [], ContractDefect(key, f"{key} must be an array of tables")
     return value, None
 
@@ -577,11 +578,11 @@ _NO_BLOCK_PARSED_BODY = malformed_parsed_body(
 
 def _block_array(data: dict[str, object], key: str) -> list[object]:
     value = data.get(key)
-    return value if isinstance(value, list) else []
+    return value if is_array(value) else []
 
 
 def block_expectation_dicts(data: dict[str, object]) -> list[dict[str, object]]:
-    return [entry for entry in _block_array(data, "expectation") if isinstance(entry, dict)]
+    return [entry for entry in _block_array(data, "expectation") if is_table(entry)]
 
 
 def _block_expectation_state(expectations: list[dict[str, object]]) -> ExpectationState:
@@ -633,7 +634,7 @@ def _block_slices(data: dict[str, object]) -> tuple[SliceRow, ...]:
     return tuple(
         slice_row(entry)
         for entry in _block_array(data, "slice")
-        if isinstance(entry, dict)
+        if is_table(entry)
         and isinstance(entry.get("index"), int)
         and isinstance(entry.get("title"), str)
     )
@@ -767,8 +768,8 @@ def _readable_record(body: str) -> Mapping[str, object] | None:
     """`body`'s `[record]` table as far as its block still decodes as TOML,
     `None` when it does not."""
     data = _block_data(body)
-    record = data.get(RECORD_KEY) if isinstance(data, dict) else None
-    return record if isinstance(record, dict) else None
+    record = data.get(RECORD_KEY) if is_table(data) else None
+    return record if is_table(record) else None
 
 
 @dataclass(frozen=True)
@@ -994,7 +995,7 @@ def body_with_block_fields(body: str, fields: Mapping[str, object]) -> str:
 
 def _block_field_text(key: str, value: object) -> str:
     """One block field's value as `render_block` writes it, scope canonical, a table inline."""
-    if isinstance(value, dict):
+    if is_table(value):
         entries = ", ".join(f"{name} = {toml_string(item)}" for name, item in value.items())
         return f"{{ {entries} }}"
     return _render_scope_array(value) if key == "scope" else toml_string(value)

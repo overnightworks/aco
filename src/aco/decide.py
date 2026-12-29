@@ -9,7 +9,7 @@ machine; `turn` is that lock plus the fresh read, and a writer that judges from
 another read (`aco cut`) holds `item_lock` alone."""
 
 import hashlib
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, fields
 from datetime import date
@@ -175,7 +175,7 @@ def item_signal_path(context: RunContext, number: int, state: Path) -> Path:
 @contextmanager
 def item_lock(
     context: RunContext, number: int, *, environment: Mapping[str, str], home: Path
-) -> Iterator[None]:
+) -> Generator[None]:
     """The item's lock, the one every item-body write holds (RULE-40): a holder
     already running makes this say so once on stderr (RULE-42) and wait. Not
     re-entrant. An unwritable lock directory refuses with `ItemLockUnavailableError`
@@ -206,7 +206,7 @@ def turn(
     command: str,
     environment: Mapping[str, str],
     home: Path,
-) -> Iterator[HeldItem]:
+) -> Generator[HeldItem]:
     """The per-item turn: holds the item's lock, reads it fresh through the target
     gate and yields that read with the state directory of the lock; the caller
     writes at most once before the turn ends. Not re-entrant."""

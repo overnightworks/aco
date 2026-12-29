@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
 from typing import Protocol
 
+from .untyped_data import is_array
+
 # Named refusal when a write-path command would otherwise create
 # `refs/aco/state` as a side effect. One owner so
 # `apply` and `store.commit_transition` cannot drift.
@@ -107,7 +109,7 @@ class IssueIdentity:
     issue: int
 
     def __post_init__(self) -> None:
-        if isinstance(self.issue, bool) or not isinstance(self.issue, int) or self.issue < 1:
+        if isinstance(self.issue, bool) or self.issue < 1:
             raise ClaimError("issue identity must be a positive integer")
 
 
@@ -349,7 +351,7 @@ SCOPE_ENTRIES_MUST_BE_CANONICAL = "claim scope entries must be canonical bounded
 def _scope_list_entries(scope: object, *, allow_glob_characters: bool) -> list[str]:
     """Validate a stored or CLI scope list: one list entry, one path, taken verbatim -- a comma
     stays in its path, and a caller with more paths repeats the flag."""
-    if not isinstance(scope, list) or not scope:
+    if not is_array(scope) or not scope:
         raise InvalidClaimMarkerError("claim marker scope must be a non-empty list")
     entries: list[str] = []
     for raw_path in scope:
@@ -798,7 +800,7 @@ class ClaimState:
 
     tip: ObjectId | None
     claims: Mapping[str, ActiveClaim] = field(default_factory=lambda: MappingProxyType({}))
-    consumed_ids: frozenset[ClaimId] = field(default_factory=frozenset)
+    consumed_ids: frozenset[ClaimId] = field(default_factory=frozenset[ClaimId])
     items: Mapping[str, ObjectId] = field(default_factory=lambda: MappingProxyType({}))
     runs: Mapping[str, ObjectId] = field(default_factory=lambda: MappingProxyType({}))
 

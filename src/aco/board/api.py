@@ -21,6 +21,7 @@ from .. import (
     progress,
     rulings,
 )
+from ..untyped_data import is_array, is_table
 from .board import BoardReading, RepoReading, RepoUnavailable, step_fingerprint, wire_fingerprint
 from .ports import (
     NOTE_MAX_LENGTH,
@@ -264,7 +265,7 @@ def _card_request(fields: dict[str, object]) -> CardRequest | None:
 
 def _posted_lines(entries: object) -> tuple[PostedLine, ...] | None:
     """Each entry's line named once; a letter on every entry or on none."""
-    if not isinstance(entries, list) or not entries:
+    if not is_array(entries) or not entries:
         return None
     lines = [_posted_line(entry) for entry in entries]
     if any(line is None for line in lines):
@@ -276,7 +277,7 @@ def _posted_lines(entries: object) -> tuple[PostedLine, ...] | None:
 
 
 def _posted_line(entry: object) -> PostedLine | None:
-    if not isinstance(entry, dict) or not set(entry) <= _CARD_ENTRY_KEYS:
+    if not is_table(entry) or not set(entry) <= _CARD_ENTRY_KEYS:
         return None
     index, fingerprint = entry.get("line"), entry.get("fingerprint")
     if not _is_position(index) or not isinstance(fingerprint, str):
@@ -332,9 +333,9 @@ def _json_object(raw: bytes) -> dict[str, object] | None:
     # Python's digit limit; RecursionError a body nested deeper than the stack.
     except ValueError, RecursionError:
         return None
-    if not isinstance(fields, dict):
+    if not is_table(fields):
         return None
-    return cast(dict[str, object], fields)
+    return fields
 
 
 def _is_note_text(note: object) -> TypeGuard[str]:

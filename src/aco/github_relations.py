@@ -7,10 +7,9 @@ a connection that says otherwise, or whose count differs from the nodes it holds
 
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
-from typing import TypeIs, cast
 
 from . import forge, forge_records, github_graphql, protocol
-from .untyped_data import is_table
+from .untyped_data import is_records, is_table
 
 SUBJECT = "relations read"
 PAGE_SIZE = 100
@@ -32,11 +31,6 @@ def _malformed() -> forge.ForgeMalformedResponseError:
     return github_graphql.malformed_response(SUBJECT)
 
 
-def _is_records(value: object) -> TypeIs[list[dict[str, object]]]:
-    # SonarCloud does not follow `TypeIs`, so the iteration needs an `isinstance` it can see.
-    return isinstance(value, list) and all(is_table(item) for item in cast("list[object]", value))
-
-
 def _nodes(connection: object) -> list[dict[str, object]]:
     """The one complete page of `connection`, each node a record."""
     if not is_table(connection):
@@ -44,7 +38,7 @@ def _nodes(connection: object) -> list[dict[str, object]]:
     nodes, total = connection.get("nodes"), connection.get("totalCount")
     page = connection.get("pageInfo")
     if (
-        not _is_records(nodes)
+        not is_records(nodes)
         or isinstance(total, bool)
         or total != len(nodes)
         or not is_table(page)

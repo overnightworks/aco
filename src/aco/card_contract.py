@@ -20,6 +20,7 @@ from .card_rules import (
     DAY_PATTERN,
     written_day,
 )
+from .untyped_data import is_array
 
 _CARD = "card"
 MINIMUM_ITEM = 1
@@ -152,7 +153,7 @@ def card_nul_defects(card: Mapping[str, object]) -> tuple[str, ...]:
     options = card.get(grammar.OPTIONS)
     tables = (
         [(f"option[{position}]", option) for position, option in enumerate(options)]
-        if isinstance(options, list)
+        if is_array(options)
         else []
     )
     fields = [
@@ -162,9 +163,10 @@ def card_nul_defects(card: Mapping[str, object]) -> tuple[str, ...]:
     ]
     for table, option in tables:
         if isinstance(option, Mapping):
+            keyed = cast(Mapping[str, object], option)
             fields.extend(
                 (f"{_CARD}.{table}.{key}", value)
-                for key, value in option.items()
+                for key, value in keyed.items()
                 if key not in _ENUM_KEYS
             )
     return tuple(defect for path, value in fields for defect in _nul_defects(path, value))
@@ -184,7 +186,7 @@ def _reasoned(key: str, reason: str | None) -> tuple[str, ...]:
 
 
 def _nul_defects(key: str, value: object) -> tuple[str, ...]:
-    strings = value if isinstance(value, list) else [value]
+    strings = value if is_array(value) else [value]
     return (
         (f"{key} must not contain a NUL character",)
         if any(isinstance(string, str) and _NUL in string for string in strings)

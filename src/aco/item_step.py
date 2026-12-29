@@ -20,6 +20,7 @@ from .card_rules import (
     word_count,
 )
 from .toml_text import toml_multiline_string, toml_string
+from .untyped_data import is_table
 
 STEP_KEY = "step"
 PURPOSE_KEY = "purpose"
@@ -56,10 +57,9 @@ def step_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     The shape only: a stored paste is not judged by the tool's rules."""
     if STEP_KEY not in data:
         return []
-    value = data[STEP_KEY]
-    if not isinstance(value, dict):
+    table = data[STEP_KEY]
+    if not is_table(table):
         return [(STEP_KEY, f"{STEP_KEY} must be a table")]
-    table = cast("dict[str, object]", value)
     defects = [
         (f"{STEP_KEY}.{key}", f"{STEP_KEY}.{key} must be a non-empty string")
         for key in REQUIRED_KEYS

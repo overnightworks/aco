@@ -3,6 +3,7 @@ keys its calls may carry, its input schema and its `tools/list` entry. The repli
 the judging of a call's arguments are `mcp_server`'s.
 """
 
+from collections.abc import Mapping
 from typing import Final, cast
 
 from . import card_contract, expectation_grammar, item_quote, item_said_twice, item_step
@@ -162,7 +163,7 @@ def _record_said_twice_schema() -> dict[str, object]:
     }
 
 
-TOOLS: Final = (
+TOOLS: Final[tuple[Mapping[str, object], ...]] = (
     {
         "name": READ_INBOX,
         "title": "Read the operator's inbox",

@@ -13,6 +13,7 @@ from .card_rules import is_one_line_text
 from .expectation_grammar import NOT_A_LOCAL_DATE, one_of
 from .item_quote import HASH_KEY, quote_defects, quote_table, render_quote
 from .toml_text import toml_string
+from .untyped_data import is_table
 
 SAID_TWICE_LABEL = "said-twice"
 SAID_TWICE_KEY = "said_twice"
@@ -109,10 +110,9 @@ def said_twice_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `said_twice`, none when it is absent."""
     if SAID_TWICE_KEY not in data:
         return []
-    value = data[SAID_TWICE_KEY]
-    if not isinstance(value, dict):
+    table = data[SAID_TWICE_KEY]
+    if not is_table(table):
         return [(SAID_TWICE_KEY, f"{SAID_TWICE_KEY} must be a table")]
-    table = _as_table(value)
     defects = [
         (f"{SAID_TWICE_KEY}.{key}", f"{SAID_TWICE_KEY}.{key} {reason}")
         for key, is_valid, reason in _REQUIRED_RULES
