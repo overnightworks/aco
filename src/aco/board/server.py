@@ -209,6 +209,8 @@ def _content_length(header: str) -> int | None:
 class BoardRequestHandler(BaseHTTPRequestHandler):
     _request_scope: ExitStack
     _line: RequestLine | None = None
+    close_connection: bool
+    request_version: str
 
     def _server(self) -> BoardServer:
         # `BoardServer.__init__` is this handler's only constructor.

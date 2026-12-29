@@ -201,8 +201,8 @@ class ForgeBodyChangedError(ForgeBodyNotWrittenError):
     def __init__(
         self, number: int, edited_at: str | None, editor: str | None, *, recorded: bool
     ) -> None:
-        self.edited_at = edited_at if edited_at is not None else _UNKNOWN_TIME
-        self.editor = editor if editor is not None else _UNKNOWN_EDITOR
+        self.edited_at: str = edited_at if edited_at is not None else _UNKNOWN_TIME
+        self.editor: str = editor if editor is not None else _UNKNOWN_EDITOR
         self.recorded = recorded
         foreign = f"{_shown(self.editor)} at {_shown(self.edited_at)}"
         if recorded:
@@ -232,7 +232,7 @@ class ForgeBodyOverwrittenError(ForgeBodyWrittenError):
     def __init__(self, number: int, edited_at: str, editor: str | None, *, kept: bool) -> None:
         self.number = number
         self.edited_at = edited_at
-        self.editor = editor if editor is not None else _UNKNOWN_EDITOR
+        self.editor: str = editor if editor is not None else _UNKNOWN_EDITOR
         self.kept = kept
         foreign = f"{_shown(self.editor)} at {_shown(edited_at)}"
         if kept:

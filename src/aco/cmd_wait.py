@@ -36,8 +36,8 @@ SIGNAL_POLL_SECONDS = 2.0
 ITEM_READ_SECONDS = 600.0
 
 # The pause and the clock `run` hands to the wait; a test replaces them.
-pause_between_checks = time.sleep
-clock = time.monotonic
+pause_between_checks: Callable[[float], None] = time.sleep
+clock: Callable[[], float] = time.monotonic
 
 
 def add_parser(commands: usage.Subcommands, name: str) -> None:

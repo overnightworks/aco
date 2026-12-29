@@ -237,7 +237,7 @@ class GitHubForge:
         self.repository = repository
         self._perform = run if run is not None else self._gh
         self._merge_queue = github_merge_queue.MergeQueue(repository, self._graphql)
-        self.requests = 0
+        self.requests: int = 0
         self._requests_lock = threading.Lock()
         self._current_name: str | None = None
 

@@ -52,7 +52,7 @@ _LAND_REINSTALL_LINE = (
 UNKNOWN_STATE_PAUSE_SECONDS = 3.0
 UNKNOWN_STATE_MAXIMUM_PAUSES = 10
 # Looked up at each call, so a test replaces it and never really waits.
-pause_between_reads = time.sleep
+pause_between_reads: Callable[[float], None] = time.sleep
 
 
 def settled_readiness(

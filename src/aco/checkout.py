@@ -42,7 +42,7 @@ class GitExitError(ClaimError):
 
     def __init__(self, result: process.CapturedResult) -> None:
         super().__init__(process.git_failure_detail(result))
-        self.exit_status = result.exit_status
+        self.exit_status: int = result.exit_status
 
 
 def _git_run(
