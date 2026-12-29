@@ -1,5 +1,5 @@
 claim_id = "4d0f7dfe48114e58b088742b6871ad76"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
+agent = "Claude 5cb0863a-91d5-48a5-b3a9-c1f78e3bf4c3"
 role = "builder"
 base = "407c831316b06c532ca6974e1eb1b133782c3952"
 branch = "claude/issue-1563-lane-claim-below-the-command-row"
