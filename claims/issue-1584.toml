@@ -1,0 +1,8 @@
+claim_id = "adcddccf525549b8a3e10d7ef2e3678d"
+agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
+role = "builder"
+base = "19be32983a07f7be17596f03c188c7acd0d6dbcd"
+branch = "claude/issue-1584-test-support-strict"
+scope = ["pyproject.toml", "tests/support/aco_board_fixtures.py", "tests/support/block_tables.py", "tests/support/board_fixtures.py", "tests/support/board_forge.py", "tests/support/caller_world.py", "tests/support/cli_fixtures.py", "tests/support/discovery_fixtures.py", "tests/support/e2e_server.py", "tests/support/fake_gh.py", "tests/support/github_fixtures.py", "tests/support/github_pages.py", "tests/support/install_world.py", "tests/support/landing_over_gh.py", "tests/support/queue_forge.py", "tests/support/relay_world.py", "tests/support/release_cleanup_world.py", "tests/support/wait_fixtures.py"]
+opened_commit = "3615f935473323f0137b7b94dd648e3f82d8e863"
+whole_reason = "One folder becomes strict at once, so a new helper is covered without an entry of its own."
