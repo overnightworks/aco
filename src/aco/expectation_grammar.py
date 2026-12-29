@@ -259,9 +259,12 @@ def is_board_ruled_line(data: Mapping[str, object], line: int) -> bool:
     rulings` prints, carries `via = "board"`: he ruled it on the board. Only a ruled option
     line carries `via`, so every other line and an index past the end answer no."""
     entries = data.get("expectation", [])
-    if not isinstance(entries, list) or not 1 <= line <= len(cast("list[object]", entries)):
+    if not isinstance(entries, list):
         return False
-    entry = cast("list[object]", entries)[line - 1]
+    listed = cast(list[object], entries)
+    if not 1 <= line <= len(listed):
+        return False
+    entry = listed[line - 1]
     return (
         isinstance(entry, Mapping)
         and cast("Mapping[str, object]", entry).get("via") == RulingVia.BOARD
@@ -741,7 +744,7 @@ def _rendered_value(key: str, value: object) -> str:
     if isinstance(value, date):
         return f"{key} = {value.isoformat()}"
     if isinstance(value, list):
-        return f"{key} = {toml_string_array(cast('list[object]', value))}"
+        return f"{key} = {toml_string_array(cast(list[object], value))}"
     if value is True:
         return f"{key} = true"
     return f"{key} = {toml_string(value)}"
