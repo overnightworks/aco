@@ -191,14 +191,14 @@ def _list_files_named(count: int) -> Callable[[AdoptionWorld], None]:
             lambda world: world.serve(lambda landing: replace(landing, body="Work-Item: #5")),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} already carries Work-Item: #5; "
-            "adopt never changes a classification line",
+            "start never changes a classification line",
             id="cell-6-classification-line",
         ),
         _world_case(
             lambda world: world.serve(lambda landing: replace(landing, body=ADOPTED_BODY)),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} already carries No-Item: deps; "
-            "adopt never changes a classification line",
+            "start never changes a classification line",
             id="cell-6-own-line-without-a-claim",
         ),
         _world_case(
@@ -256,13 +256,13 @@ def _list_files_named(count: int) -> Callable[[AdoptionWorld], None]:
         _world_case(
             lambda world: publish_branch_tip(world.clone, "moved"),
             "deps",
-            f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again",
+            f"pull request #{ADOPTED_PULL_REQUEST} moved while start read it; run start again",
             id="cell-13-tip-moved",
         ),
         _world_case(
             lambda world: real_git(world.clone, "push", "-q", "origin", f":{ADOPTED_BRANCH}"),
             "deps",
-            f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again",
+            f"pull request #{ADOPTED_PULL_REQUEST} moved while start read it; run start again",
             id="cell-23-head-branch-gone-from-the-remote",
         ),
         _world_case(
@@ -343,7 +343,7 @@ def test_adopt_refuses_a_head_branch_that_moved_around_its_fetch(
 
     result = adopt(capsys, kind="deps")
 
-    assert result.stderr == refusal_line("moved while adopt read it; run start again")
+    assert result.stderr == refusal_line("moved while start read it; run start again")
 
 
 def test_adopt_refuses_in_a_linked_worktree_whose_git_directory_names_no_checkout(
@@ -760,7 +760,7 @@ def _a_claim_lands_between_the_observation_and_the_push(
     [
         pytest.param(
             _move_the_remote_tracking_ref_before_the_build,
-            refusal_line("moved while adopt read it; run start again"),
+            refusal_line("moved while start read it; run start again"),
             [],
             id="cell-23-built-head-differs",
         ),
@@ -907,7 +907,7 @@ _the_write_times_out_after_it_landed = partial(
         pytest.param(
             partial(_the_re_read_serves, "Bump x\n\nWork-Item: #5"),
             refusal_line(
-                "already carries Work-Item: #5; adopt never changes a classification line"
+                "already carries Work-Item: #5; start never changes a classification line"
             ),
             [],
             id="cell-30-line-appears-before-the-re-read",
@@ -1047,7 +1047,7 @@ def _a_repush_adds_a_path_outside_the_dependency_paths(world: AdoptionWorld) -> 
             _two_classification_lines,
             refusal_line(
                 "carries 2 classification lines; exactly one is required; "
-                "adopt never changes a classification line"
+                "start never changes a classification line"
             ),
             id="cell-37-two-classification-lines",
         ),
@@ -1233,7 +1233,7 @@ def _adopt_the_abandoned_pull_request(
         pytest.param(
             _adopt_the_abandoned_pull_request,
             refusal_line(
-                "already carries No-Item: deps; adopt never changes a classification line"
+                "already carries No-Item: deps; start never changes a classification line"
             ),
             id="adopt-refuses-the-line-that-stayed",
         ),

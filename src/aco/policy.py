@@ -688,7 +688,7 @@ def adoption_holder(
 def _line_defect(
     body_text: str, state: landing_grammar.ClassificationLineState, *, resumed: bool
 ) -> landing_grammar.ClassificationDefect | None:
-    """ADOPT-05, ADOPT-30: adopt never changes a classification line; only a
+    """ADOPT-05, ADOPT-30: start never changes a classification line; only a
     resumed rerun keeps its own."""
     if state is landing_grammar.ClassificationLine.ABSENT or (
         resumed and state is landing_grammar.ClassificationLine.PRESENT
@@ -696,7 +696,7 @@ def _line_defect(
         return None
     if resumed and isinstance(state, landing_grammar.MalformedClassificationLines):
         return landing_grammar.ClassificationDefect(
-            f"{state.defect.message}; adopt never changes a classification line"
+            f"{state.defect.message}; start never changes a classification line"
         )
     live_line = (
         state.line
@@ -704,7 +704,7 @@ def _line_defect(
         else landing_grammar.live_classification_line(body_text)
     )
     return landing_grammar.ClassificationDefect(
-        f"already carries {live_line}; adopt never changes a classification line"
+        f"already carries {live_line}; start never changes a classification line"
     )
 
 

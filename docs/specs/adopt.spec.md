@@ -99,12 +99,12 @@ Ruled by the operator.
 - ADOPT-02: A pull request that is not open, closed or merged alike, refuses `pull request #<n> is not open; it cannot be adopted`, exit `2`.
 - ADOPT-03: A head branch of another repository refuses `pull request #<n> proposes a branch of <repo>; cross-repository pull requests are not classified` (LAND-12), exit `2`.
 - ADOPT-04: A pull request not targeting the default branch refuses `pull request #<n> targets '<branch>', not the default branch '<default>'` (LAND-13), exit `2`.
-- ADOPT-05: A live classification line, valid or malformed, refuses `pull request #<n> already carries <line>; adopt never changes a classification line`, exit `2`, unless it is the line ADOPT-26 keeps.
+- ADOPT-05: A live classification line, valid or malformed, refuses `pull request #<n> already carries <line>; start never changes a classification line`, exit `2`, unless it is the line ADOPT-26 keeps.
 - ADOPT-06: A live claim on the head branch, issue or lane, refuses `lane '<branch>' is claimed by <agent> (<role>) on <subject> branch <branch>`, exit `2`, unless ADOPT-26 resumes.
 - ADOPT-07: LAND-17 and LAND-73..76 apply to every kind, LAND-70..71 to `deps`, on the body adopt would write and at the head its first read named: a defect refuses `pull request #<n> <sentence>`, exit `2`.
 - ADOPT-08 (retired).
 - ADOPT-09: With no claim on the branch, a path at `<repo>-worktrees/pr-<n>` refuses `<path> already exists; remove it, then run start again`, exit `2`.
-- ADOPT-10: A fetched or built head other than the pull request's head, or a head branch the remote no longer has, refuses `pull request #<n> moved while adopt read it; run start again`, exit `2`.
+- ADOPT-10: A fetched or built head other than the pull request's head, or a head branch the remote no longer has, refuses `pull request #<n> moved while start read it; run start again`, exit `2`.
 - ADOPT-11: A body that would not read `No-Item: <kind>` once the line is added refuses `pull request #<n> body would not read No-Item: <kind> with the line added: <defect>`, exit `2`.
 - ADOPT-12: The written body is the body last read, byte for byte, then a newline or blank line as needed, then `No-Item: <kind>`; title, labels, base, branch and commits never change.
 - ADOPT-13: With no claim on the branch, a local branch `<branch>` refuses `branch '<branch>' already exists here; remove it, then run start again`, exit `2`.
@@ -124,7 +124,7 @@ Ruled by the operator.
 - ADOPT-27: A write the edit history shows overwritten prints `pull request #<n> body written, but overwritten in the meantime by <editor> at <time>; the claim stands; run start again`, exit `2`.
 - ADOPT-28: A write the edit history cannot confirm prints `pull request #<n> body written, not verified (<cause>); the claim stands; run start again`, exit `2`.
 - ADOPT-29: ADOPT-06 holds at the claim write itself (CLAIM-71): a claim landing on the branch after adopt's checks refuses it there, then ADOPT-21 drops the build; the body stays unwritten.
-- ADOPT-30: On ADOPT-26's rerun a body with more than one live classification line refuses `pull request #<n> <the parser's defect>; adopt never changes a classification line`, exit `2`.
+- ADOPT-30: On ADOPT-26's rerun a body with more than one live classification line refuses `pull request #<n> <the parser's defect>; start never changes a classification line`, exit `2`.
 - ADOPT-31: ADOPT-26's rerun judges ADOPT-02..07 and ADOPT-16 again on the body it would leave, at the head it read; it never builds, fetches, rescopes or checks ADOPT-09, 10, 13, 17 or 38.
 - ADOPT-32: A same-agent lane claim under another role, or any claim beside the holder's on the branch, is no such rerun: ADOPT-06 refuses, naming that claim, and nothing is written.
 - ADOPT-33: A failed re-read before the write prints `pull request #<n> body could not be read before writing (<error>); the claim stands; run start again`, exit `2`.
@@ -169,7 +169,7 @@ Setup: bare-remote, bootstrapped, fake `gh`, pull request `#45` open from `depen
 
 ```console
 $ aco start --pr 45 --no-item deps
-2> ERROR: pull request #45 already carries Work-Item: #5; adopt never changes a classification line
+2> ERROR: pull request #45 already carries Work-Item: #5; start never changes a classification line
 exit 2
 ```
 

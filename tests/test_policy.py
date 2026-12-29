@@ -289,7 +289,7 @@ _ADA_LANE_CLAIM = standing_active_claim("Ada", lane=True, branch=ADOPTED_BRANCH)
         pytest.param(
             PreflightRow(
                 _pull_request_refusal(
-                    "already carries No-Item: fix; adopt never changes a classification line"
+                    "already carries No-Item: fix; start never changes a classification line"
                 ),
                 kind=landing_grammar.NoItemKind.DEPS,
                 pull_request=lambda landing: replace(landing, body="No-Item: fix"),
