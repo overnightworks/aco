@@ -1,8 +1,0 @@
-claim_id = "29a5b5c441154a5c80f9dae17dd4d83d"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "dae0b6eed98f6cbb758b2aeaedf490de55709764"
-branch = "claude/issue-1596-the-board-takes-design-0-57-0"
-scope = ["frontend/house-fonts.ts", "frontend/package.json", "frontend/pnpm-lock.yaml", "src/aco/board/static"]
-opened_commit = "d6856c96b1def9dfd3e64f18319dce63e68439be"
-whole_reason = "The committed board is built from the pinned package, so pin, lock, plugin and rebuilt output move together."
