@@ -1,0 +1,8 @@
+claim_id = "9e4f995511fc4925bcfbbc483d44011a"
+agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
+role = "builder"
+base = "19be32983a07f7be17596f03c188c7acd0d6dbcd"
+branch = "claude/issue-1581-no-silencing-comments"
+scope = ["pyproject.toml", "quality/config.toml", "scripts/spec_lint.py", "src/aco/board/server.py", "src/aco/board_address.py", "src/aco/cmd_serve.py", "src/aco/process.py", "src/aco/protocol.py", "src/aco/store.py", "src/aco/terminal.py", "tests/board/test_board_cli.py", "tests/support/e2e_server.py", "tests/test_cmd_peer.py"]
+opened_commit = "642d2e00b64ed3fbd3c9346ab1a6eec2ab38a3d4"
+whole_reason = "Nineteen one-line removals with one owner entry; cut by row they would touch the same configuration four times."
