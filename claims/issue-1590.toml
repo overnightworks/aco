@@ -1,8 +1,0 @@
-claim_id = "edd9fe1c69704c30a825ae8e67097cca"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "8019be5e73efda58d922d25d1140e42c4ca8b979"
-branch = "claude/issue-1590-command-tests-strict"
-scope = ["pyproject.toml", "tests/test_cmd_adopt.py", "tests/test_cmd_check_stdin.py", "tests/test_cmd_cut.py", "tests/test_cmd_cut_planned.py", "tests/test_cmd_fleet_plans.py", "tests/test_cmd_item_audit.py", "tests/test_cmd_item_base.py", "tests/test_cmd_land_after_merge.py", "tests/test_cmd_land_after_merge_rerun.py", "tests/test_cmd_land_after_merge_rerun_trailer.py", "tests/test_cmd_land_lane_record.py", "tests/test_cmd_land_merge.py", "tests/test_cmd_land_newest_check.py", "tests/test_cmd_land_preflight.py", "tests/test_cmd_land_repository_reads.py", "tests/test_cmd_land_runs.py", "tests/test_cmd_lane_record_show.py", "tests/test_cmd_mcp.py", "tests/test_cmd_mcp_earlier.py", "tests/test_cmd_mcp_rulings.py", "tests/test_cmd_next_ahead_of_caller.py", "tests/test_cmd_next_attempt.py", "tests/test_cmd_next_open_cards.py", "tests/test_cmd_next_pull_advice.py", "tests/test_cmd_peer.py", "tests/test_cmd_rescope_checkout.py", "tests/test_cmd_rescope_git_directory.py", "tests/test_cmd_reset.py", "tests/test_cmd_reset_live_claims.py", "tests/test_cmd_rule.py", "tests/test_cmd_rule_asked_on_order.py", "tests/test_cmd_rule_group.py", "tests/test_cmd_start.py", "tests/test_cmd_start_held.py", "tests/test_cmd_stats.py", "tests/test_cmd_status.py", "tests/test_cmd_wait_peer.py", "tests/test_cmd_wait_rate_limit.py", "tests/test_cmd_withdraw_step.py"]
-opened_commit = "4d189f68ee0567452a01b675f3a233e700441779"
-whole_reason = "One name pattern becomes strict at once, so a new module of it is covered without an entry of its own."
