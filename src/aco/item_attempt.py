@@ -91,9 +91,12 @@ def _as_table(value: object) -> dict[str, object]:
 
 def _shown_line(shown: object) -> int | None:
     """The line of a `shown` that is a table whose one key is a positive integer `line`."""
-    if not is_table(shown) or set(shown) != {SHOWN_LINE_KEY}:
+    if not isinstance(shown, dict):
         return None
-    line = shown[SHOWN_LINE_KEY]
+    table = cast(dict[str, object], shown)
+    if set(table) != {SHOWN_LINE_KEY}:
+        return None
+    line = table[SHOWN_LINE_KEY]
     return line if type(line) is int and line >= 1 else None
 
 
