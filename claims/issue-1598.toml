@@ -1,8 +1,0 @@
-claim_id = "9662d478cab442f0a09c403bdc791200"
-agent = "Claude 5cb0863a-91d5-48a5-b3a9-c1f78e3bf4c3"
-role = "builder"
-base = "122753da4be535c8da6b152de040f70b2cf8b8d5"
-branch = "claude/issue-1598-three-sentences-that-name-what-is-gone"
-scope = ["docs/ARCHITECTURE.md", "docs/specs/adopt.spec.md", "src/aco/cmd_start_pull_request.py", "src/aco/policy.py", "tests/test_cmd_start_pull_request.py", "tests/test_cmd_start_pull_request_fetch.py", "tests/test_policy.py", "tests/test_protocol.py"]
-opened_commit = "e156d3a05b3f7775846b12231c7563f286a1fe91"
-whole_reason = "Three wording corrections of one kind, a few lines each; the paths are the sentences' owners and the tests that pin them."
