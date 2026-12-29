@@ -1,11 +1,12 @@
 """Reset against real state refs, bundles, leases, and worktree lineage."""
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from cli_fixtures import (
@@ -439,7 +440,7 @@ def test_reset_ignores_repo_without_resolving_a_forge(
 ) -> None:
     """Spec: RESET-11 -- repo does not affect a forge-free reset."""
 
-    def forbidden(*args, **kwargs):
+    def forbidden(*_args: object, **_kwargs: object) -> NoReturn:
         pytest.fail("reset must not resolve a forge")
 
     monkeypatch.setattr(session, "build_forge", forbidden)
@@ -483,16 +484,22 @@ def _reject_delete(
     ]
     probe = ["git", "-C", str(clone), "ls-remote", "--exit-code", "origin", store.STATE_REF]
 
-    def captured(command: list[str], **kwargs) -> process.CapturedResult:
+    def captured(
+        command: list[str],
+        *,
+        env: dict[str, str] | None = None,
+        timeout: float = process.DEFAULT_TIMEOUT_SECONDS,
+        cwd: Path | None = None,
+    ) -> process.CapturedResult:
         nonlocal deleted
         if command == delete:
             deleted = True
             if perform_delete:
-                launch(command, **kwargs)
+                launch(command, env=env, timeout=timeout, cwd=cwd)
             return process.CapturedResult(1, b"", b"simulated rejected delete")
         if deleted and command == probe and fail_probe:
             return process.CapturedResult(1, b"", b"simulated network failure")
-        return launch(command, **kwargs)
+        return launch(command, env=env, timeout=timeout, cwd=cwd)
 
     monkeypatch.setattr(process, "run_captured", captured)
 
@@ -515,7 +522,7 @@ class ResetFailure:
 @contextmanager
 def _denied_export(
     monkeypatch: pytest.MonkeyPatch, clone: Path, bare_remote: Path, tip: str, bundle: Path
-) -> Iterator[ResetFailure]:
+) -> Generator[ResetFailure]:
     assert not store.local_state_ref_exists(clone)
     lineage = lineage_observation(clone)
     bundle.parent.chmod(0o500)
@@ -536,7 +543,7 @@ def _denied_export(
 @contextmanager
 def _moved_remote(
     monkeypatch: pytest.MonkeyPatch, clone: Path, bare_remote: Path, tip: str, bundle: Path
-) -> Iterator[ResetFailure]:
+) -> Generator[ResetFailure]:
     assert not store.local_state_ref_exists(clone)
     tree = real_git(clone, "rev-parse", f"{tip}^{{tree}}").stdout.strip()
     moved_tip = real_git(clone, "commit-tree", tree, "-p", tip, "-m", "moved").stdout.strip()
@@ -577,7 +584,7 @@ def _retain_local_ref(clone: Path, tip: str) -> None:
 @contextmanager
 def _unchanged_lease(
     monkeypatch: pytest.MonkeyPatch, clone: Path, bare_remote: Path, tip: str, bundle: Path
-) -> Iterator[ResetFailure]:
+) -> Generator[ResetFailure]:
     _retain_local_ref(clone, tip)
     _reject_delete(monkeypatch, clone, tip)
     yield ResetFailure(
@@ -598,7 +605,7 @@ def _unchanged_lease(
 @contextmanager
 def _unknown_lease(
     monkeypatch: pytest.MonkeyPatch, clone: Path, bare_remote: Path, tip: str, bundle: Path
-) -> Iterator[ResetFailure]:
+) -> Generator[ResetFailure]:
     _retain_local_ref(clone, tip)
     _reject_delete(monkeypatch, clone, tip, fail_probe=True)
     yield ResetFailure(
@@ -619,7 +626,7 @@ def _unknown_lease(
 @contextmanager
 def _lost_response(
     monkeypatch: pytest.MonkeyPatch, clone: Path, bare_remote: Path, tip: str, bundle: Path
-) -> Iterator[ResetFailure]:
+) -> Generator[ResetFailure]:
     assert not store.local_state_ref_exists(clone)
     _reject_delete(monkeypatch, clone, tip, perform_delete=True)
     yield ResetFailure(
@@ -634,7 +641,7 @@ def _lost_response(
 @contextmanager
 def _locked_local_ref(
     monkeypatch: pytest.MonkeyPatch, clone: Path, bare_remote: Path, tip: str, bundle: Path
-) -> Iterator[ResetFailure]:
+) -> Generator[ResetFailure]:
     _retain_local_ref(clone, tip)
     lock = clone / ".git" / f"{store.STATE_REF}.lock"
     lock.write_text("")

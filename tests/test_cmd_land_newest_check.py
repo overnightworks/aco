@@ -38,7 +38,7 @@ class RunsCase:
     status: int
     stdout: str
     stderr: str = ""
-    workflow_runs: list[dict[str, object]] = field(default_factory=list)
+    workflow_runs: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
 
 
 SUPERSEDED_SUITE = 61

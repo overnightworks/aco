@@ -25,6 +25,7 @@ from cli_fixtures import (
     store_must_not_be_read,
     stub_one_git_call,
 )
+from fixed_answers import FixedAnswer
 from github_fixtures import FakeForge
 from rescope_fixtures import rescope_json_refusal, rescope_refusal
 
@@ -160,10 +161,8 @@ def _serve_item_72_body(monkeypatch: pytest.MonkeyPatch) -> FakeForge:
     client.issue_references[72] = forge.ItemReference(
         forge.ItemState.OPEN, "Widget", complete_contract("Build it.")
     )
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(
-        checkout, "remote_url", lambda remote, **_kwargs: f"https://github.com/{REPOSITORY}.git"
-    )
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
+    monkeypatch.setattr(checkout, "remote_url", FixedAnswer(f"https://github.com/{REPOSITORY}.git"))
     return client
 
 
@@ -177,12 +176,17 @@ def _serve_the_claim_on_the_widget_branch(monkeypatch: pytest.MonkeyPatch) -> pr
         tip=protocol.ObjectId(claimed.base),
         claims={protocol.claim_key(claimed.identity, claimed.branch): claimed},
     )
-    monkeypatch.setattr(store, "fetch_state", lambda *, worktree, remote: state)
-    monkeypatch.setattr(
-        store,
-        "commit_transition",
-        lambda *, observed, subject, intent: protocol.apply(observed.state, intent),
-    )
+    monkeypatch.setattr(store, "fetch_state", FixedAnswer(state))
+
+    def commit_in_memory(
+        *,
+        observed: store.Observation,
+        subject: store.TransitionSubject,
+        intent: protocol.ClaimTransitionIntent,
+    ) -> protocol.ClaimState:
+        return protocol.apply(observed.state, intent)
+
+    monkeypatch.setattr(store, "commit_transition", commit_in_memory)
     return claimed
 
 
@@ -450,9 +454,16 @@ def test_rescope_refuses_a_path_no_claim_can_cover_with_one_sentence_and_its_jso
         assert rescope_json_refusal(capsys, path) == (2, reason, sentence, f"ERROR: {sentence}\n")
 
 
+_ROOT_FORMS: list[Callable[[Path], Path]] = [
+    lambda root: root,
+    lambda root: root / ".." / root.name,
+    lambda root: root / ".",
+]
+
+
 @pytest.mark.parametrize(
     "root_form",
-    [lambda root: root, lambda root: root / ".." / root.name, lambda root: root / "."],
+    _ROOT_FORMS,
     ids=["exact", "dot-dot", "dot"],
 )
 def test_rescope_judges_a_nested_checkouts_root_by_that_checkout(

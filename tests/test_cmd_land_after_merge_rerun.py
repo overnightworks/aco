@@ -47,7 +47,7 @@ class SeparateCase:
     release_stderr: str = ""
     merge_calls: int = 1
     closed_items: frozenset[int] = frozenset()
-    comments: dict[int, str] = field(default_factory=dict)
+    comments: dict[int, str] = field(default_factory=dict[int, str])
     issue_reads: tuple[int, ...] = ()
     claims: tuple[tuple[protocol.ClaimIdentity, str, str], ...] = ()
     lane_exists: bool = False
@@ -246,8 +246,8 @@ def prepare_separate_rerun(
         "state.tip": state_ref_tip(world.landing.remote),
     }
     expected = {
-        "closed.items": frozenset(),
-        "landing.comments": {},
+        "closed.items": frozenset[int](),
+        "landing.comments": dict[int, str](),
         "issue.reads": (),
         "claims": before_claims,
         "state.tip": tip,

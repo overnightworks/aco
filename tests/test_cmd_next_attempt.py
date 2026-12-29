@@ -24,6 +24,7 @@ from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import board_config, forge_records, protocol
 from aco.body import ItemKind
+from aco.untyped_data import is_records
 
 RUNNING_PHRASE = (
     "an attempt without its outcome: record it with aco outcome once it ended; "
@@ -60,9 +61,9 @@ def serve(
     serve_forge(monkeypatch, FakeForge(board_issues=issues, children=children or {}))
 
 
-def skipped_reasons(payload: dict[str, object]) -> list[tuple[int, str]]:
+def skipped_reasons(payload: dict[str, object]) -> list[tuple[object, object]]:
     skipped = payload["skipped"]
-    assert isinstance(skipped, list)
+    assert is_records(skipped)
     return [(entry["number"], entry["reason"]) for entry in skipped]
 
 
@@ -106,35 +107,45 @@ def test_a_running_task_ranked_above_a_free_one_is_never_first(
     )
 
 
+def _item_row(
+    block_entries: dict[str, object],
+    claimed: bool,
+    expected: tuple[list[int], list[int], list[tuple[int, str]]],
+    *,
+    id: str,
+):
+    return pytest.param(block_entries, claimed, expected, id=id)
+
+
 @pytest.mark.parametrize(
     ("block_entries", "claimed", "expected"),
     [
-        pytest.param({"attempt": ENDED_TABLE}, True, ([], [], [(73, "claimed")]), id="claimed"),
-        pytest.param(
+        _item_row({"attempt": ENDED_TABLE}, True, ([], [], [(73, "claimed")]), id="claimed"),
+        _item_row(
             {"attempt": ENDED_TABLE, **HELD_FOR_THE_OPERATOR},
             False,
             ([], [73], []),
             id="waiting-on-the-operator",
         ),
-        pytest.param(
+        _item_row(
             {"attempt": ENDED_TABLE, "wait": TRIGGER_WAIT},
             False,
             ([73], [], []),
             id="waiting-on-a-trigger-is-still-closed",
         ),
-        pytest.param(
+        _item_row(
             {"attempt": OPEN_TABLE},
             True,
             ([], [], [(73, "claimed")]),
             id="a-claimed-running-attempt-reads-its-claim",
         ),
-        pytest.param(
+        _item_row(
             {"attempt": OPEN_TABLE, "wait": TRIGGER_WAIT},
             False,
             ([], [], [(73, RUNNING_PHRASE)]),
             id="a-running-attempt-reads-its-phrase-before-a-trigger-wait",
         ),
-        pytest.param(
+        _item_row(
             {"attempt": OPEN_TABLE, **HELD_FOR_THE_OPERATOR},
             False,
             ([], [73], []),
@@ -206,15 +217,24 @@ def test_a_malformed_attempt_names_its_body_defect_not_an_attempt_reason(
     )
 
 
+def _container_row(
+    block_entries: dict[str, object],
+    expected: tuple[str, list[int], list[tuple[int, str]]],
+    *,
+    id: str,
+):
+    return pytest.param(block_entries, expected, id=id)
+
+
 @pytest.mark.parametrize(
     ("block_entries", "expected"),
     [
-        pytest.param(
+        _container_row(
             {"attempt": OPEN_TABLE},
             ("nothing_actionable", [], [(7, RUNNING_PHRASE)]),
             id="a-running-container-is-not-closable",
         ),
-        pytest.param(
+        _container_row(
             {"attempt": OPEN_TABLE, "expectation": [returned_option_entry()]},
             (
                 "nothing_actionable",
@@ -223,22 +243,22 @@ def test_a_malformed_attempt_names_its_body_defect_not_an_attempt_reason(
             ),
             id="a-returned-line-reads-before-the-running-attempt",
         ),
-        pytest.param(
+        _container_row(
             {"attempt": OPEN_TABLE, "wait": TRIGGER_WAIT},
             ("nothing_actionable", [], [(7, f"waiting: {WAIT_TRIGGER}")]),
             id="a-trigger-wait-reads-before-the-running-attempt",
         ),
-        pytest.param(
+        _container_row(
             {"attempt": ENDED_TABLE},
             ("close_container", [7], []),
             id="an-ended-container-is-closable",
         ),
-        pytest.param(
+        _container_row(
             {"attempt": OPEN_TABLE, "slice": slice_entries("Scheibe 1")},
             ("cut_slice", [], []),
             id="an-uncut-row-is-cut-beside-the-running-attempt",
         ),
-        pytest.param(
+        _container_row(
             {"attempt": ENDED_TABLE, "slice": slice_entries("Scheibe 1")},
             ("cut_slice", [], []),
             id="an-uncut-row-is-cut-beside-the-ended-attempt",

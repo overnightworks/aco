@@ -64,9 +64,9 @@ def _claim_every_holder(clone: Path) -> None:
 
 def _run_the_printed_advice(
     printed: list[str], clone: Path, capsys: pytest.CaptureFixture[str]
-) -> list[tuple[int, list[str], int | None]]:
+) -> list[tuple[int, list[str], int | str | None]]:
     """Each printed command's shell status, argv head and exit status, `&&` step by step."""
-    results = []
+    results: list[tuple[int, list[str], int | str | None]] = []
     for command in printed:
         for step in command.split(" && "):
             filled = step.replace("<reason>", shlex.quote("a stuck state ref")).replace(

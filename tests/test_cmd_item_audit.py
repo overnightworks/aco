@@ -14,6 +14,7 @@ from github_fixtures import FakeForge, serve_forge
 from store_fixtures import SeedItem, state_ref_body, state_ref_tip
 
 from aco import board_config, body, item_attempt, protocol
+from aco.untyped_data import is_table
 
 pytestmark = pytest.mark.integration
 
@@ -26,7 +27,7 @@ PARENT = 90
 
 def _labels_of(stored_body: str) -> object:
     record = body.locate_block(stored_body).data["record"]
-    assert isinstance(record, dict)
+    assert is_table(record)
     return record["labels"]
 
 

@@ -50,11 +50,11 @@ class World:
 
     def serve(self) -> None:
         adapter = github.GitHubForge
-        self.monkeypatch.setattr(
-            github,
-            "GitHubForge",
-            lambda repository: self.own if repository.path == REPOSITORY else adapter(repository),
-        )
+
+        def build_adapter(repository: forge.RepositoryId) -> FakeForge | github.GitHubForge:
+            return self.own if repository.path == REPOSITORY else adapter(repository)
+
+        self.monkeypatch.setattr(github, "GitHubForge", build_adapter)
 
 
 @pytest.fixture

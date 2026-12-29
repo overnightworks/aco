@@ -4,7 +4,7 @@ the pause and clock the command takes."""
 
 import json
 import stat
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +27,7 @@ from discovery_fixtures import (
     peer_message,
     write_config,
 )
+from fixed_answers import FixedAnswer
 from github_fixtures import FakeForge, serve_forge
 from option_cards import group_body
 from wait_fixtures import ITEM, OTHER_ITEM, Ticks, free_item, install, open_reference, reads_of
@@ -88,7 +89,7 @@ def snapshot(directory: Path) -> dict[str, tuple[bytes, int]]:
 
 
 @contextmanager
-def unreadable(directory: Path) -> Iterator[None]:
+def unreadable(directory: Path) -> Generator[None]:
     directory.chmod(0)
     try:
         yield
@@ -114,12 +115,16 @@ def assert_said_once(result: CliRun, sentence: str) -> None:
     assert sentence in warnings[0]
 
 
+def _flags_and_end(flags: list[str], end: Callable[[peer_mailbox.Message], str], *, id: str):
+    return pytest.param(flags, end, id=id)
+
+
 class TestTheBareWait:
     @pytest.mark.parametrize(
         ("flags", "end"),
         [
-            pytest.param([], peer_line, id="text"),
-            pytest.param(["--json"], lambda message: peer_json(message, audits=[]), id="json"),
+            _flags_and_end([], peer_line, id="text"),
+            _flags_and_end(["--json"], lambda message: peer_json(message, audits=[]), id="json"),
         ],
     )
     def test_a_message_that_arrives_ends_it_at_the_next_check(
@@ -183,8 +188,8 @@ class TestTheBareWait:
     @pytest.mark.parametrize(
         ("flags", "end"),
         [
-            pytest.param([], lambda message: peer_line(message) + ACTIONABLE, id="text"),
-            pytest.param(
+            _flags_and_end([], lambda message: peer_line(message) + ACTIONABLE, id="text"),
+            _flags_and_end(
                 ["--json"],
                 lambda message: (
                     json.dumps(
@@ -228,7 +233,7 @@ class TestTheBareWait:
     @pytest.mark.parametrize(
         ("claude", "drop_config"),
         [
-            pytest.param(False, lambda _path: None, id="no-identity"),
+            pytest.param(False, FixedAnswer(None), id="no-identity"),
             pytest.param(True, Path.unlink, id="no-config-file"),
         ],
     )
@@ -416,8 +421,8 @@ class TestWaitingOnTheMailboxAlone:
     @pytest.mark.parametrize(
         ("flags", "end"),
         [
-            pytest.param([], peer_line, id="text"),
-            pytest.param(["--json"], peer_json, id="json"),
+            _flags_and_end([], peer_line, id="text"),
+            _flags_and_end(["--json"], peer_json, id="json"),
         ],
     )
     def test_a_shell_at_the_root_is_woken_by_a_message_without_reading_the_forge(

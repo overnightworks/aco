@@ -16,6 +16,7 @@ from cli_fixtures import (
     run_cli,
     track_board_config,
 )
+from fixed_answers import FixedAnswer
 from github_fixtures import (
     LANDING_BRANCH,
     FakeForge,
@@ -150,7 +151,7 @@ def world(
     monkeypatch: pytest.MonkeyPatch,
 ) -> MergeWorld:
     case: MergeCase = request.param
-    monkeypatch.setattr(cmd_land, "pause_between_reads", lambda _seconds: None)
+    monkeypatch.setattr(cmd_land, "pause_between_reads", FixedAnswer(None))
     monkeypatch.setenv("LC_ALL", "C")
     monkeypatch.setenv("GIT_DISCOVERY_ACROSS_FILESYSTEM", "1")
     assert_github_world(github_clone, bare_remote)
