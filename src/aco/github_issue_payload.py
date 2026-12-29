@@ -4,10 +4,11 @@ single-item read, which share the one rule for who counts as a member."""
 import json
 import re
 from collections.abc import Iterable
-from typing import TypeIs
+from typing import TypeIs, cast
 
 from . import forge, forge_records, protocol
 from .body import ItemKind
+from .untyped_data import is_array, is_table
 
 # The organization's native issue types: casefolded so an org's own casing of
 # the type name never matters. An unrecognized type name maps to no kind at
@@ -22,6 +23,7 @@ ISSUE_TYPE_KINDS: dict[str, ItemKind] = {
 _MEMBER_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")  # tuple: unhashable input is no member
 DEPENDENCY_BOT_LOGIN = "app/dependabot"
 _MALFORMED_ITEM_REFERENCE = "GitHub returned a malformed issue reference"
+_MALFORMED_BOARD_ISSUE = "GitHub returned a malformed board issue"
 
 
 _PARENT_ISSUE_URL = re.compile(
@@ -66,7 +68,7 @@ def _is_timestamp(value: object) -> TypeIs[str]:
     )
 
 
-def _valid_children_progress(closed: object, total: object) -> bool:
+def _children_progress(closed: object, total: object) -> tuple[int | None, int | None]:
     """`childrenClosed`/`childrenTotal` (`sub_issues_summary`) must arrive
     both present or both absent -- `ContainerProgress` has no
     representation for "closed known, total unknown", and inventing one
@@ -74,14 +76,18 @@ def _valid_children_progress(closed: object, total: object) -> bool:
     `None` for both is preserved as `None`: `0/0` is a real container
     state, never a stand-in for "the forge said nothing"."""
     if closed is None and total is None:
-        return True
-    if closed is None or total is None:
-        return False
-    return _is_count(closed) and _is_count(total) and int(closed) <= int(total)
+        return None, None
+    # SonarCloud does not follow `TypeIs`, so the comparison converts to a type it knows.
+    if not _is_count(closed) or not _is_count(total) or int(closed) > int(total):
+        raise forge.ForgeMalformedResponseError(_MALFORMED_BOARD_ISSUE)
+    return closed, total
 
 
 def _is_labels(value: object) -> TypeIs[list[str]]:
-    return isinstance(value, list) and all(isinstance(label, str) for label in value)
+    # SonarCloud does not follow `TypeIs`, so the iteration needs an `isinstance` it can see.
+    return isinstance(value, list) and all(
+        isinstance(label, str) for label in cast("list[object]", value)
+    )
 
 
 # The fields `board_issue` reads. No `select` for pull requests: a page must
@@ -111,13 +117,13 @@ def board_issues(values: Iterable[object]) -> tuple[forge_records.Issue, ...]:
     return tuple(
         board_issue(value)
         for value in values
-        if not (isinstance(value, dict) and value.get("isPullRequest"))
+        if not (is_table(value) and value.get("isPullRequest"))
     )
 
 
 def board_issue(value: object) -> forge_records.Issue:
-    if not isinstance(value, dict):
-        raise forge.ForgeMalformedResponseError("GitHub returned a malformed board issue")
+    if not is_table(value):
+        raise forge.ForgeMalformedResponseError(_MALFORMED_BOARD_ISSUE)
     number = value.get("number")
     title = value.get("title")
     labels = value.get("labels")
@@ -139,11 +145,11 @@ def board_issue(value: object) -> forge_records.Issue:
         or not _is_timestamp(created_at)
         or not _is_timestamp(updated_at)
         or (kind_raw is not None and not isinstance(kind_raw, str))
-        or not _valid_children_progress(children_closed, children_total)
         or not _is_count(blocked_by_count)
         or not _is_count(open_dependents)
     ):
-        raise forge.ForgeMalformedResponseError("GitHub returned a malformed board issue")
+        raise forge.ForgeMalformedResponseError(_MALFORMED_BOARD_ISSUE)
+    closed, total = _children_progress(children_closed, children_total)
     return forge_records.Issue(
         number,
         title,
@@ -152,8 +158,8 @@ def board_issue(value: object) -> forge_records.Issue:
         created_at,
         updated_at,
         issue_kind(kind_raw),
-        children_closed,
-        children_total,
+        closed,
+        total,
         blocked_by_count,
         open_dependents,
         author_is_member=is_member(value.get("authorAssociation")),
@@ -164,7 +170,7 @@ def board_issue(value: object) -> forge_records.Issue:
 
 def issue_row(values: tuple[object, ...]) -> dict[str, object]:
     """The one row `--jq` selected from the single-item read of an issue or pull request."""
-    if len(values) != 1 or not isinstance(values[0], dict):
+    if len(values) != 1 or not is_table(values[0]):
         raise forge.ForgeMalformedResponseError(_MALFORMED_ITEM_REFERENCE)
     return values[0]
 
@@ -179,8 +185,7 @@ def item_reference(value: dict[str, object]) -> forge.ItemReference:
     kind = value.get("kind")
     if (
         state not in {"open", "closed"}
-        or not isinstance(labels, list)
-        or not all(isinstance(label, str) for label in labels)
+        or not _is_labels(labels)
         or not isinstance(title, str)
         or (body is not None and not isinstance(body, str))
         or not isinstance(is_landing, bool)
@@ -211,11 +216,11 @@ def created_issue_number(raw: str, kind: ItemKind, type_name: str) -> int:
         raise forge.ForgeMalformedResponseError(
             "GitHub returned invalid created-issue JSON"
         ) from error
-    number = created.get("number") if isinstance(created, dict) else None
+    number = created.get("number") if is_table(created) else None
     if not _is_count(number, minimum=1):
         raise forge.ForgeMalformedResponseError("GitHub did not return a created issue")
     issue_type = created.get("type")
-    if not isinstance(issue_type, dict) or issue_kind(issue_type.get("name")) is not kind:
+    if not is_table(issue_type) or issue_kind(issue_type.get("name")) is not kind:
         raise forge.ForgeIssueTypeNotSetError(created=number, type_name=type_name)
     return number
 
@@ -227,7 +232,7 @@ def require_label(raw: str, label: str) -> None:
         listed = json.loads(raw)
     except json.JSONDecodeError as error:
         raise forge.ForgeMalformedResponseError("GitHub returned invalid label JSON") from error
-    entries = listed if isinstance(listed, list) else []
-    names = [entry.get("name") for entry in entries if isinstance(entry, dict)]
+    entries = listed if is_array(listed) else []
+    names = [entry.get("name") for entry in entries if is_table(entry)]
     if not forge_records.has_label(tuple(name for name in names if isinstance(name, str)), label):
         raise forge.ForgeMalformedResponseError(f"GitHub did not set the label {label}")

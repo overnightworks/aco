@@ -31,6 +31,7 @@ from . import (
 from .body import ItemKind
 from .github_body_check import BodyEdit, read_newest_revision, write_body_checked
 from .protocol import REPOSITORY_PATTERN, ClaimError
+from .untyped_data import is_table
 
 # The candidate items' reopen reads are independent fetches. This bounds how many `gh` subprocesses
 # run at once, comfortably under GitHub's secondary rate limit for concurrent requests.
@@ -386,7 +387,7 @@ class GitHubForge:
         return self._landing_of(raw, number)
 
     def _changed_file(self, value: object) -> forge.ChangedFile:
-        if not isinstance(value, dict):
+        if not is_table(value):
             raise forge.ForgeMalformedResponseError("GitHub returned a malformed changed file")
         path = value.get("filename")
         previous = value.get("previous_filename")
@@ -414,7 +415,7 @@ class GitHubForge:
         return forge.PullRequestChanges(detail.listing_reading, after, files)
 
     def _check_run(self, value: object) -> tuple[int, forge.CheckRun, object]:
-        if not isinstance(value, dict):
+        if not is_table(value):
             raise forge.ForgeMalformedResponseError(github_actions.MALFORMED_CHECK_RUN)
         run_id, name, conclusion = (value.get(key) for key in ("id", "name", "conclusion"))
         suite = value.get("suite")
@@ -453,7 +454,7 @@ class GitHubForge:
             ]
         )
         values = github_paging.json_values(raw, "commit status summary")
-        value = values[0] if len(values) == 1 and isinstance(values[0], dict) else {}
+        value = values[0] if len(values) == 1 and is_table(values[0]) else {}
         state = value.get("state")
         total = value.get("total")
         if (
@@ -482,7 +483,7 @@ class GitHubForge:
         )
         names: list[str] = []
         for value in values:
-            name = value.get("name") if isinstance(value, dict) else None
+            name = value.get("name") if is_table(value) else None
             if not isinstance(name, str) or not name:
                 raise forge.ForgeMalformedResponseError("GitHub returned a malformed commit status")
             names.append(name)
@@ -525,7 +526,7 @@ class GitHubForge:
         a merge is safe only once they all agree."""
         raw = self._run(["api", f"repos/{self.repository}/pulls/{number}", "--jq", _READINESS_JQ])
         values = github_paging.json_values(raw, "pull request readiness")
-        if len(values) != 1 or not isinstance(values[0], dict):
+        if len(values) != 1 or not is_table(values[0]):
             raise forge.ForgeMalformedResponseError(MALFORMED_PULL_REQUEST)
         value = values[0]
         state = value.get("state")
@@ -560,7 +561,7 @@ class GitHubForge:
             ]
         )
         values = github_paging.json_values(raw, "repository merge settings")
-        if len(values) != 1 or not isinstance(values[0], dict):
+        if len(values) != 1 or not is_table(values[0]):
             raise forge.ForgeMalformedResponseError(MALFORMED_MERGE_SETTINGS)
         settings = {method: values[0].get(method.value) for method in board_config.MergeMethod}
         if all(allowed is None for allowed in settings.values()):
@@ -657,7 +658,7 @@ class GitHubForge:
                 raise forge.ForgeMergeUnansweredError(text) from error
             raise
         values = github_paging.json_values(raw, "merge result")
-        result = values[0] if len(values) == 1 and isinstance(values[0], dict) else {}
+        result = values[0] if len(values) == 1 and is_table(values[0]) else {}
         sha = result.get("sha")
         if (
             result.get("merged") is not True
@@ -686,7 +687,7 @@ class GitHubForge:
         except forge.ForgeNotFoundError:
             return None
         values = github_paging.json_values(raw, "file contents")
-        value = values[0] if len(values) == 1 and isinstance(values[0], dict) else {}
+        value = values[0] if len(values) == 1 and is_table(values[0]) else {}
         content = value.get("content")
         if value.get("encoding") != "base64" or not isinstance(content, str):
             raise forge.ForgeMalformedResponseError(MALFORMED_FILE_CONTENTS)
@@ -937,7 +938,7 @@ class GitHubForge:
             "issue comment",
         )
         for value in values:
-            if not isinstance(value, dict) or not isinstance(value.get("body"), str):
+            if not is_table(value) or not isinstance(value.get("body"), str):
                 raise forge.ForgeMalformedResponseError("GitHub returned a malformed issue comment")
             if value["body"] == comment:
                 return True

@@ -9,7 +9,7 @@ import json
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from http import HTTPStatus
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from . import forge, github_failure, github_head, github_paging, terminal, whole_file
+from .untyped_data import is_table
 
 STORE_DIRECTORY = "github"
 PRUNE_MARKER = ".pruned"
@@ -107,7 +108,7 @@ def _parsed_entry(raw: bytes, key: str) -> _Entry | None:
         fields = json.loads(raw)
     except ValueError:
         return None
-    if not isinstance(fields, dict):
+    if not is_table(fields):
         return None
     etag, output = fields.get("etag"), fields.get("output")
     if (
@@ -217,7 +218,7 @@ class _Store:
 
 
 @contextmanager
-def keeping(directory: Path) -> Iterator[None]:
+def keeping(directory: Path) -> Generator[None]:
     """Keeps the answers of the plain REST reads made inside the block in `directory`, which is
     created on the first read."""
     _Store.active = _Store(directory / STORE_DIRECTORY)
