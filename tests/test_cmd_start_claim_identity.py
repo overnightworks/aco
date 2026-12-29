@@ -2,14 +2,11 @@
 records, the agent filled from the documented environment chain, and who may
 release it. The forge is the only fake."""
 
-from pathlib import Path
-
 import pytest
 from claim_worktrees import (
     ISSUE,
     StandIn,
     claimed_here,
-    make_stand_in,
     release,
     serve_item,
     standing_claims,
@@ -19,16 +16,6 @@ from claim_worktrees import (
 from cli_fixtures import AGENT_IDENTITY_ENV_NAMES, set_agent_identity_env
 
 pytestmark = pytest.mark.integration
-
-
-TRUNK_FILES = ("src/widget.py",)
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def identity_from(monkeypatch: pytest.MonkeyPatch, environ: dict[str, str]) -> None:

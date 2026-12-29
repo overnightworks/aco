@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
-from cli_fixtures import fresh_observation, run_cli, set_git_identity
+from cli_fixtures import fresh_observation, run_cli
 from item_base import edit_item, edit_with_base, shown_body_hash
 from store_fixtures import (
     SeedItem,
@@ -20,7 +20,7 @@ from store_fixtures import (
 from aco import body, protocol, store
 from aco.state_board import StateRefBoard
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 ITEM_ID = "aco-000001"
@@ -31,11 +31,6 @@ NO_BLOCK = b"prose, no block\n"
 def _item_body(prose: str) -> str:
     """A valid state-ref item body whose prose line is `prose`."""
     return state_ref_body(prose)
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 @pytest.mark.parametrize("as_json", [False, True], ids=["text", "json"])

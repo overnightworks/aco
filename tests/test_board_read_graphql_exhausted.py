@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 from board_fixtures import REPOSITORY, complete_contract
 from check_pull_request_fixtures import LANE_BRANCH, LANE_CLAIM
-from cli_fixtures import freeze_cli_now, run_cli
+from cli_fixtures import run_cli
 from fake_gh import FakeGh, Resource
 from github_pages import api_head, api_pull_request
 from rate_limit_fixtures import GRAPHQL_REFUSAL
 from store_fixtures import publish_claims_from_a_second_clone
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 ITEM = 90
@@ -58,11 +58,6 @@ def serve_rest(gh: FakeGh, rest: dict[str, object]) -> None:
 
 def refused_calls(gh: FakeGh) -> list[list[str]]:
     return [call for call in gh.calls() if call[0] == "pr" or "graphql" in call]
-
-
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
 
 
 def test_a_board_read_with_a_recovery_candidate_succeeds_while_graphql_is_refused(

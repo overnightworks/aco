@@ -6,22 +6,17 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import block_body
-from cli_fixtures import real_git, run_cli, set_git_identity, track_board_config
+from cli_fixtures import real_git, run_cli, track_board_config
 from store_fixtures import item_record, path_without_gh, push_item_tree
 
 from aco import items
 from aco.body import render_block
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 OPEN_ID = items.format_item_id(10)
 CLOSED_ID = items.format_item_id(12)
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def item_file(item_id: str, *, state: str) -> tuple[str, bytes]:

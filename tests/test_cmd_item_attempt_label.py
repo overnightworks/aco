@@ -9,7 +9,7 @@ import pytest
 from attempt_tables import ENDED_TABLE, OPEN_TABLE, hand_written
 from attempt_world import state_ref_attempt_file
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body
-from cli_fixtures import CliRun, run_cli, set_git_identity
+from cli_fixtures import CliRun, run_cli
 from github_fixtures import FakeForge, serve_forge
 from item_base import edit_item
 from store_fixtures import SeedItem
@@ -149,13 +149,10 @@ class TestGitHub:
         )
 
 
+@pytest.mark.usefixtures("git_identity")
 class TestStateRef:
     @pytest.fixture(autouse=True)
-    def commit_identity(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        set_git_identity(monkeypatch)
-
-    @pytest.fixture(autouse=True)
-    def seeded(self, seed_item: SeedItem) -> None:
+    def seeded(self, git_identity: None, seed_item: SeedItem) -> None:
         """A state-ref checkout whose item `STATE_REF_ITEM` is no attempt."""
         seed_item(state_ref_attempt_file(None))
 

@@ -39,10 +39,8 @@ UNMATCHED_COMMA_REFUSAL = (
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
+def trunk_files() -> tuple[str, ...]:
+    return TRUNK_FILES
 
 
 @pytest.mark.parametrize(

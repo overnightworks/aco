@@ -16,7 +16,6 @@ from cli_fixtures import (
     real_git,
     real_repository_with_bare_remote,
     run_cli,
-    set_git_identity,
     track_board_config,
 )
 from github_fixtures import FakeForge
@@ -45,7 +44,7 @@ from aco.lane_record import (
 )
 from aco.routing_stage import RoutingFigures, RoutingStage
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 ROUTING_TRAILERS = (
@@ -266,11 +265,6 @@ class LaneHistory:
         (self.path / "tests" / "t.py").write_text("t\nt\n")
         (self.path / "src" / "img.bin").write_bytes(b"\x00\x01\x02")
         return self.commit(message, moment)
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 @pytest.fixture

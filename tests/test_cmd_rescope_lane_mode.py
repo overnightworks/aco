@@ -10,7 +10,6 @@ from claim_worktrees import (
     StandIn,
     issueless_lane_refusal,
     lane_held_by_ada,
-    make_stand_in,
     standing_claims,
 )
 from cli_fixtures import run_cli
@@ -19,16 +18,8 @@ from store_fixtures import state_ref_tip
 pytestmark = pytest.mark.integration
 
 
-TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 NEW_FILE = "src/new.py"
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def lane_rescope_arguments(directory: Path) -> list[str]:

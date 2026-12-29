@@ -19,7 +19,6 @@ from claim_worktrees import (
     claimed_here,
     held_by_ada,
     lane_held_by_ada,
-    make_stand_in,
     rescope_arguments,
     serve_body,
 )
@@ -38,16 +37,8 @@ from aco import agent_identity, protocol, store
 pytestmark = pytest.mark.integration
 
 
-TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 NEW_FILE = "src/new.py"
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def test_a_rescope_adds_a_path_whatever_the_head_and_the_working_tree_stand_at(

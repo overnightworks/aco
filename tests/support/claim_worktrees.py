@@ -107,6 +107,24 @@ def make_stand_in(
     return place
 
 
+@pytest.fixture
+def trunk_files() -> tuple[str, ...]:
+    """The files the trunk of `stand_in`'s checkout carries; a module whose
+    scenarios need others overrides this."""
+    return ("src/widget.py",)
+
+
+@pytest.fixture
+def stand_in(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    github_clone: Path,
+    bare_remote: Path,
+    trunk_files: tuple[str, ...],
+) -> StandIn:
+    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, trunk_files)
+
+
 def serve_body(monkeypatch: pytest.MonkeyPatch, body: str) -> FakeForge:
     """The forge serving item `ISSUE` open with `body`, in the board listing
     and as an item reference."""

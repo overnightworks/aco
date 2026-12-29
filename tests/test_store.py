@@ -24,7 +24,6 @@ from cli_fixtures import (
     fresh_observation,
     init_bare_repository,
     real_git,
-    set_git_identity,
     stub_board_config_tracked,
 )
 from fixed_answers import FixedAnswer, FixedError
@@ -63,23 +62,13 @@ from aco import (
     store,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 # `schema.toml`'s content one version below `SUPPORTED_STATE_SCHEMA_VERSION`
 # (2, which added the `items/` directory): unsupported for the same reason
 # version 3 is, and reused verbatim wherever a test needs any syntactically
 # valid `schema.toml` body that is not the currently supported one.
 _SCHEMA_TOML_VERSION_ONE = b"version = 1\n"
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A commit identity for every git subprocess this test file spawns,
-    including the ones `store` itself runs (it inherits the process
-    environment, never overriding it) -- this machine may carry no git
-    `user.name`/`user.email` at all.
-    """
-    set_git_identity(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

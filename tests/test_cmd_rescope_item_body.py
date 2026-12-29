@@ -17,7 +17,6 @@ from claim_worktrees import (
     claimed_here,
     held_by_ada,
     lane_held_by_ada,
-    make_stand_in,
     replace_item_body,
     rescope_arguments,
     serve_body,
@@ -33,19 +32,11 @@ from aco.protocol import ClaimError
 pytestmark = pytest.mark.integration
 
 
-TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 FOUR_FILE_REASON = "the four files share one lock"
 BOUND_SENTENCE = "whole reason must be one bounded non-empty line"
 NEW_FILE = "src/new.py"
 OTHER_NEW_FILE = "src/other.py"
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def written_scope_and_whole(served: FakeForge) -> tuple[tuple[str, ...] | None, str | None]:

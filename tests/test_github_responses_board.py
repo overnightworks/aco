@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import complete_contract
-from cli_fixtures import freeze_cli_now, run_cli
+from cli_fixtures import run_cli
 from fake_gh import FakeGh, Resource
 from github_pages import head_block
 from rate_limit_fixtures import GRAPHQL_REFUSAL
 
 from aco import github_calls, github_failure
 
-pytestmark = pytest.mark.imports_adapter
+pytestmark = [pytest.mark.imports_adapter, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 OPEN_ITEM: dict[str, object] = {
@@ -25,11 +25,6 @@ OPEN_ITEM: dict[str, object] = {
     "updated_at": "2026-08-20T00:00:00Z",
     "author_association": "MEMBER",
 }
-
-
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
 
 
 def serve_board(gh: FakeGh) -> None:

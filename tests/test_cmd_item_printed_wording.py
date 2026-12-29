@@ -21,7 +21,6 @@ from board_fixtures import (
 from cli_fixtures import (
     devnull_on_stdin,
     run_cli,
-    set_git_identity,
 )
 from github_fixtures import FakeForge, serve_forge
 from item_base import CURRENT_BASE, with_current_base
@@ -29,7 +28,7 @@ from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import body, forge, store
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 type Written = Callable[[], object]
@@ -285,11 +284,6 @@ ROWS = {
 def row(request: pytest.FixtureRequest) -> Row:
     """The table row this case runs; the fixtures that arrange its checkout read it."""
     return request.param
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 @pytest.fixture

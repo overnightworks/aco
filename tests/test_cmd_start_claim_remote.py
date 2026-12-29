@@ -28,10 +28,8 @@ TRUNK_FILES = ("src/widget.py", "docs/guide.md", "README.md")
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
+def trunk_files() -> tuple[str, ...]:
+    return TRUNK_FILES
 
 
 def test_start_refuses_a_missing_state_ref_and_creates_none(

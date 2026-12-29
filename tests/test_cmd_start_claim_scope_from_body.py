@@ -5,7 +5,6 @@ a malformed body, a missing target and a forge outage. The forge is the only
 fake."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
@@ -13,7 +12,6 @@ from claim_worktrees import (
     ISSUE,
     StandIn,
     claimed_here,
-    make_stand_in,
     serve_body,
     standing_claims,
     start,
@@ -30,10 +28,8 @@ WIDE_REFUSAL = "scope is wide: 4 paths exceeds three; pass --whole REASON or set
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
+def trunk_files() -> tuple[str, ...]:
+    return TRUNK_FILES
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,6 @@ a wide scope. The forge is the only fake."""
 import json
 from dataclasses import dataclass
 from enum import Enum
-from pathlib import Path
 
 import pytest
 from board_fixtures import REPOSITORY, complete_contract
@@ -17,7 +16,6 @@ from claim_worktrees import (
     StandIn,
     Standing,
     Standpoint,
-    make_stand_in,
     rescope_arguments,
     serve_body,
     standing_claims,
@@ -246,10 +244,8 @@ ACCEPTANCES = [
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ())
+def trunk_files() -> tuple[str, ...]:
+    return ()
 
 
 def arrange(stand_in: StandIn, monkeypatch: pytest.MonkeyPatch, case: WidthCase) -> Standpoint:

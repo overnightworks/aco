@@ -14,7 +14,7 @@ from typing import Any, cast
 import pytest
 from aco_board_fixtures import BoardClient, Lister
 from board_fixtures import OPERATOR_WAIT, write_repository_config
-from cli_fixtures import real_git, run_cli, set_git_identity, stub_board_config_tracked
+from cli_fixtures import real_git, run_cli, stub_board_config_tracked
 from item_base import edit_item
 from option_card_world import stored_recording
 from option_cards import RECORDING_DIGEST, ROLLBACK_TEXT, open_option_entry
@@ -24,7 +24,7 @@ from aco import body, cli, decide, expectation_grammar, items, protocol, session
 from aco.board.aco_source import RECORDING_LACKING
 from aco.board.board import LINE_CHANGED
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 _FIRST_ID, _SECOND_ID = "aco-000001", "aco-000002"
@@ -62,11 +62,6 @@ class _StateRefCheckout:
 
     def entries(self, item_id: str) -> list[dict[str, object]]:
         return body.block_expectation_dicts(self.block(item_id))
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 @pytest.fixture

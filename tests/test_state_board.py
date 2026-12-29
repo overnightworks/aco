@@ -44,7 +44,6 @@ from cli_fixtures import (
     real_git,
     run_cli,
     set_agent_identity_env,
-    set_git_identity,
     stub_board_config_tracked,
     terminal_on_stdin,
     worktrees_and_branches,
@@ -102,7 +101,7 @@ from aco.protocol import ClaimUnavailableError, MalformedStateTreeError
 from aco.state_board import ItemWriter, StateRefBoard
 from aco.untyped_data import is_array
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 REPOSITORY_PATH = "acme/items"
 REPOSITORY = forge.RepositoryId("file", ("acme",), "items")
@@ -126,11 +125,6 @@ def _nothing_piped(monkeypatch: pytest.MonkeyPatch) -> None:
     """Every command reads an empty stdin, a shell that redirected nothing,
     unless its scenario pipes a body of its own."""
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 @dataclass(frozen=True)

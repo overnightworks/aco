@@ -8,7 +8,6 @@ from cli_fixtures import (
     freeze_cli_now,
     real_git,
     run_cli,
-    set_git_identity,
     track_board_config,
 )
 from github_fixtures import FakeForge, serve_forge
@@ -17,7 +16,7 @@ from store_fixtures import item_record, path_without_gh, push_item_tree
 from aco import body, forge, forge_records, items, store, workboard
 from aco.untyped_data import is_array
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 CONTAINER = 79
@@ -42,11 +41,6 @@ def _forge(
             OLD_CHILD: forge.ItemReference(forge.ItemState.CLOSED, "Done earlier", "", False)
         },
     )
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 @pytest.fixture

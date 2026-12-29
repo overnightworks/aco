@@ -17,7 +17,6 @@ from claim_worktrees import (
     assert_no_item_body_written,
     claimed_here,
     held_by_ada,
-    make_stand_in,
     replace_item_body,
     rescope_arguments,
     serve_body,
@@ -39,19 +38,11 @@ from aco.protocol import ClaimError
 pytestmark = pytest.mark.integration
 
 
-TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 PREDECESSOR = "Claude af547fd1"
 SUCCESSOR = "Ada"
 REASON = "the operator restarted every head"
 NEW_FILE = "src/new.py"
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def held_by_the_predecessor() -> tuple[Standing, ...]:

@@ -15,17 +15,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from cli_fixtures import fresh_observation, real_git, set_git_identity
+from cli_fixtures import fresh_observation, real_git
 from store_fixtures import blob, commit_tree, state_ref_tip
 
 from aco import lineage_stamp, protocol, store
 
-pytestmark = pytest.mark.integration
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 class _AfterPushTransport:

@@ -13,7 +13,6 @@ from claim_worktrees import (
     assert_json_refusal_object,
     issueless_lane_refusal,
     lane_held_by_ada,
-    make_stand_in,
     standing_claims,
 )
 from cli_fixtures import count_context_reads, forbid_forge_resolution, real_git, run_cli
@@ -26,17 +25,9 @@ from aco import protocol
 pytestmark = pytest.mark.integration
 
 
-TRUNK_FILES = ("src/widget.py",)
 HELD_SCOPE = ("src/widget.py",)
 DOCS_BRANCH = "docs/x"
 ISSUE_CLAIM_OF_BOB = Standing(HELD_SCOPE, issue=42, branch=OUTSIDE_LANE_BRANCH, agent="Bob")
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def lane_release_arguments(*flags: str) -> list[str]:

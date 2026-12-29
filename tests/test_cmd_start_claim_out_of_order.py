@@ -2,8 +2,6 @@
 the real state ref: the out-of-order refusal and its downgrade, the items that do not rank, and
 the resume that skips the check. The forge is the only fake."""
 
-from pathlib import Path
-
 import pytest
 from board_fixtures import (
     HELD_FOR_THE_OPERATOR,
@@ -14,7 +12,7 @@ from board_fixtures import (
     complete_contract,
     container_with_children,
 )
-from claim_worktrees import StandIn, Standpoint, make_stand_in, standing_claims, start
+from claim_worktrees import StandIn, Standpoint, standing_claims, start
 from github_fixtures import FakeForge, serve_forge
 from option_cards import returned_option_entry
 
@@ -38,10 +36,8 @@ def needless_hint(issue: int) -> str:
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
+def trunk_files() -> tuple[str, ...]:
+    return TRUNK_FILES
 
 
 def lane_branch(issue: int) -> str:

@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from cli_fixtures import fresh_observation, real_git, set_git_identity
+from cli_fixtures import fresh_observation, real_git
 from store_fixtures import (
     UNRESOLVABLE_OBJECT_ID,
     bootstrap_shaped_tree,
@@ -19,14 +19,7 @@ from store_fixtures import (
 
 from aco import process, protocol, state_history, store
 
-pytestmark = pytest.mark.integration
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A commit identity for every git subprocess this test file spawns -- this
-    machine may carry no git `user.name`/`user.email` at all."""
-    set_git_identity(monkeypatch)
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 def _committed_claim(bare_remote: Path, worktree: Path, *, issue: int) -> protocol.ActiveClaim:

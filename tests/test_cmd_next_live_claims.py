@@ -6,18 +6,13 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import board_issue, complete_contract
-from cli_fixtures import freeze_cli_now, run_cli
+from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import claim_intent, publish_claims_from_a_second_clone
 
 from aco import forge_records, protocol
 
-pytestmark = pytest.mark.integration
-
-
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 def claim_of(issue: int, scope: tuple[str, ...]) -> protocol.ClaimIntent:

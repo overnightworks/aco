@@ -94,20 +94,6 @@ class Arranged:
 
 
 @pytest.fixture
-def landing(
-    github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
-) -> LaneLandingWorld:
-    return landed_world(github_clone, bare_remote, monkeypatch).landing
-
-
-@pytest.fixture
-def landing_without_runs(
-    github_clone: Path, bare_remote: Path, monkeypatch: pytest.MonkeyPatch
-) -> LaneLandingWorld:
-    return landed_world(github_clone, bare_remote, monkeypatch, stored_run=False).landing
-
-
-@pytest.fixture
 def lane(landing: LaneLandingWorld) -> LaneLandingWorld:
     store_runs(landing, two_chained_runs([stated_verdict("approve", landing.head)]))
     return landing

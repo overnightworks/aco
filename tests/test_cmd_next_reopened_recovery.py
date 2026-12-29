@@ -3,26 +3,20 @@ the last merge that declared it (LAND-81). The forge is the only fake."""
 
 import json
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 from board_fixtures import board_issue, complete_contract
-from cli_fixtures import freeze_cli_now, run_cli
+from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 
 from aco import forge_records
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("frozen_wait_world")]
 
 
 ITEM = 90
 MERGED_AT = datetime(2026, 8, 20, tzinfo=UTC)
 ONE_HOUR = timedelta(hours=1)
-
-
-@pytest.fixture(autouse=True)
-def _freeze_clock(monkeypatch: pytest.MonkeyPatch, github_world: Path) -> None:
-    freeze_cli_now(monkeypatch)
 
 
 def declaring_merge(number: int, merged_at: datetime) -> forge_records.PullRequest:

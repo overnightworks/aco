@@ -4,7 +4,6 @@ rendering itself, then each command that rewrites a block -- `rule`,
 old-only, new-only and mixed items, LF and CRLF, `github` and `state-ref`."""
 
 import dataclasses
-from pathlib import Path
 
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, container_issue
@@ -12,7 +11,6 @@ from claim_worktrees import (
     ISSUE,
     StandIn,
     held_by_ada,
-    make_stand_in,
     rescope_arguments,
     serve_body,
 )
@@ -177,13 +175,6 @@ def test_item_edit_write_keeps_option_lines(item: str, newline: str) -> None:
     fresh = FreshItem(7, "", raw, body.Storage.GITHUB, forge.ItemState.OPEN, located, True)
     cmd_item_edit.write_block_data(client, fresh, {**located.data, "next": "Weiter."})
     assert_rewritten_alike(raw, client.item_bodies[7], body.Storage.GITHUB)
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ("src/widget.py",))
 
 
 @pytest.mark.parametrize("newline", NEWLINES)
