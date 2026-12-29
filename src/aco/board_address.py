@@ -20,7 +20,7 @@ from . import protocol
 SCHEME = "http"
 LOOPBACK_HOST = "127.0.0.1"
 PAGE_PATH = "/"
-TOKEN_FIELD = "t"  # noqa: S105 - names the fragment field that carries the token and holds no secret
+TOKEN_FIELD = "t"
 CARD_FIELD = "c"
 STEP_FIELD = "s"
 # What `secrets.token_urlsafe(32)` writes, or longer.

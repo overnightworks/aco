@@ -9,6 +9,12 @@ item = "#1058"
 date = 2026-11-23
 reason = "the built board bundle, rebuilt by pnpm --dir frontend build and proven by the step Assets fresh"
 
+[[program.owner]]
+program = "aco"
+output = "src/aco/terminal.py"
+process = "src/aco/process.py"
+reason = "terminal writes the program's standard output and error; process starts its child processes from argv lists"
+
 [[dead.library]]
 module = "aco.card_contract"
 reason = "overnightworks/board imports its public names"

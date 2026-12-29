@@ -38,7 +38,7 @@ from . import api, static
 from .board import Boards, RepositoriesUnavailableError, all_repos_unavailable
 from .ports import DecisionResult
 
-TOKEN_HEADER = "X-Board-Token"  # noqa: S105 - names the header that carries the token and holds no secret
+TOKEN_HEADER = "X-Board-Token"
 API_PREFIX = "/api/"
 API_BOARD_PATH = "/api/board"
 API_RULE_PATH = "/api/rule"

@@ -69,8 +69,12 @@ target-version = "py314"
 line-length = 100
 
 [tool.ruff.lint]
-external = ["S", "T20"]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "FURB", "N", "SLF001", "ANN401"]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "FURB", "N", "SLF001", "ANN401", "TID253"]
+
+# Only `serve` needs the board, and loading it for every `aco` call costs
+# startup time, so it is imported inside the command, never at module level.
+[tool.ruff.lint.flake8-tidy-imports]
+banned-module-level-imports = ["aco.board.cli"]
 
 [tool.ruff.lint.per-file-ignores]
 # Test literals are scenario data, not domain magic numbers; a pytest test
@@ -79,8 +83,9 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL", "FURB", "N", "SLF001", "
 # design smell the way a production function's is. This is a standing
 # policy for fixture-shaped signatures, not a per-finding exception, so it
 # stays a file-wide ignore rather than a line marker. Tests also inspect
-# private owners and parser internals (SLF001) to pin what they guard.
-"tests/**" = ["PLR2004", "PLR0913", "PLR0917", "SLF001"]
+# private owners and parser internals (SLF001) to pin what they guard, and
+# load the board directly (TID253).
+"tests/**" = ["PLR2004", "PLR0913", "PLR0917", "SLF001", "TID253"]
 
 [tool.importlinter]
 root_packages = ["aco"]

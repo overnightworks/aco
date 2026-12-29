@@ -4,7 +4,8 @@ import re
 import tomllib
 import unicodedata
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, replace
+from copy import replace
+from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import MappingProxyType
@@ -1108,7 +1109,7 @@ def _apply_claim_intent(state: ClaimState, intent: ClaimIntent) -> ClaimState:
         whole_reason=intent.whole_reason,
     )
     new_claims = {**state.claims, claim_key(intent.identity, intent.branch): new_claim}
-    return replace(  # NOSONAR(S5886) pyright types replace()
+    return replace(
         state,
         claims=MappingProxyType(new_claims),
         consumed_ids=state.consumed_ids | {intent.claim_id},
@@ -1129,7 +1130,7 @@ def _apply_rescope_intent(state: ClaimState, intent: RescopeIntent) -> ClaimStat
     whole_reason = current.whole_reason if intent.whole_reason is None else intent.whole_reason
     new_claim = replace(current, scope=intent.scope, whole_reason=whole_reason)
     claims = MappingProxyType({**state.claims, key: new_claim})
-    return replace(state, claims=claims)  # NOSONAR(S5886) pyright types replace()
+    return replace(state, claims=claims)
 
 
 def _apply_handover_intent(state: ClaimState, intent: HandoverIntent) -> ClaimState:
@@ -1144,7 +1145,7 @@ def _apply_handover_intent(state: ClaimState, intent: HandoverIntent) -> ClaimSt
             f"the claim is held by {current.agent!r}, not by {intent.previous_agent!r}"
         )
     claims = MappingProxyType({**state.claims, key: replace(current, agent=intent.agent)})
-    return replace(state, claims=claims)  # NOSONAR(S5886) pyright types replace()
+    return replace(state, claims=claims)
 
 
 def _authorize_release(current: ActiveClaim, intent: ReleaseIntent | LandingIntent) -> None:
@@ -1185,7 +1186,7 @@ def _apply_release_intent(state: ClaimState, intent: ReleaseIntent | LandingInte
         )
     claims = MappingProxyType({k: claim for k, claim in state.claims.items() if k != key})
     runs = MappingProxyType({k: oid for k, oid in state.runs.items() if k != intent.claim_id})
-    return replace(state, claims=claims, runs=runs)  # NOSONAR(S5886) pyright types replace()
+    return replace(state, claims=claims, runs=runs)
 
 
 ITEMS_WRITTEN_SINCE_CHECKED = "items/ was written since this write checked it; re-read and retry"
@@ -1216,7 +1217,7 @@ def _apply_item_write_intent(state: ClaimState, intent: ItemWriteIntent) -> Clai
     if intent.store_expected is not None and dict(state.items) != dict(intent.store_expected):
         raise ClaimUnavailableError(ITEMS_WRITTEN_SINCE_CHECKED)
     new_items = {**state.items, intent.item_id: intent.new_oid}
-    return replace(  # NOSONAR(S5886) pyright types replace()
+    return replace(
         state,
         items=MappingProxyType(new_items),
     )
@@ -1260,7 +1261,7 @@ def _apply_landing_intent(state: ClaimState, intent: LandingIntent) -> ClaimStat
     released = _apply_release_intent(state, intent)
     _require_item_unwritten(state, intent.item_id, intent.item_expected)
     items = MappingProxyType({**state.items, intent.item_id: intent.item_new_oid})
-    return replace(released, items=items)  # NOSONAR(S5886) pyright types replace()
+    return replace(released, items=items)
 
 
 def _apply_runs_write_intent(state: ClaimState, intent: RunsWriteIntent) -> ClaimState:
@@ -1272,7 +1273,7 @@ def _apply_runs_write_intent(state: ClaimState, intent: RunsWriteIntent) -> Clai
     if state.runs.get(intent.claim_id) != intent.expected:
         raise StoredRunsChangedError(intent.stale_refusal)
     runs = {**state.runs, intent.claim_id: intent.new_oid}
-    return replace(state, runs=MappingProxyType(runs))  # NOSONAR(S5886) pyright types replace()
+    return replace(state, runs=MappingProxyType(runs))
 
 
 def apply(state: ClaimState, intent: ClaimTransitionIntent) -> ClaimState:
