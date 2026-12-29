@@ -1,0 +1,8 @@
+claim_id = "e8c8c51bee2c4b0492b8bfe1bd488ee7"
+agent = "Claude 5cb0863a-91d5-48a5-b3a9-c1f78e3bf4c3"
+role = "builder"
+base = "122753da4be535c8da6b152de040f70b2cf8b8d5"
+branch = "claude/issue-1600-board-tests-leave-the-catch-all"
+scope = ["quality/baseline.toml", "tests/conftest.py", "tests/support/board_cli_world.py", "tests/test_cli.py", "tests/test_cmd_board.py"]
+opened_commit = "f3a51ecbea69a42d6061dfc80ef9efb29970eb6c"
+whole_reason = "One move: the tests leave one module and arrive in another together with what arranges them."
