@@ -7,8 +7,8 @@ only what no spec owns.
 ## Context and Scope
 
 aco coordinates agents working in one repository. Claims live in git, work
-items live on the forge, and the commands join the two. It runs no lease or
-coordination server. An agent
+items live on the forge or, under `storage = "state-ref"`, in git too, and the
+commands join the two. It runs no lease or coordination server. An agent
 host can start `aco mcp` for one session (`docs/specs/mcp.spec.md`).
 
 ```mermaid

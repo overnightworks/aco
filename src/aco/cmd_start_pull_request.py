@@ -44,7 +44,7 @@ _BODY_OVERWRITTEN = (
     + _CLAIM_STANDS
 )
 _BODY_WRITTEN_OVER_CHANGE = (
-    "pull request #{number} body written over a change by {foreign} at {time} adopt had not read; "
+    "pull request #{number} body written over a change by {foreign} at {time} start had not read; "
     "the claim stands; that change is only in the edit history"
 )
 _BODY_NOT_VERIFIED = (
@@ -82,7 +82,7 @@ def _collision_refusal(standing: str) -> protocol.ClaimUnavailableError:
 
 
 def _moved_refusal(number: int) -> str:
-    return f"pull request #{number} moved while adopt read it; run {_COMMAND} again"
+    return f"pull request #{number} moved while start read it; run {_COMMAND} again"
 
 
 def _pull_request_worktree(context: RunContext, number: int) -> Path:
