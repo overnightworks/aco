@@ -163,7 +163,6 @@ def _add_release_parser(commands: usage.Subcommands, name: str) -> None:
         metavar="REASON",
         help="why this claim ends without a landing",
     )
-    cmd_lane_record.add_record_argument(release, writes="record an --abandoned lane")
     release.add_argument(
         cmd_release.KEEP_WORKTREE_FLAG,
         action="store_true",
@@ -191,7 +190,6 @@ def _add_land_parser(commands: usage.Subcommands, name: str) -> None:
             "land refuses before any write when the pull request's head is another commit"
         ),
     )
-    cmd_lane_record.add_record_argument(land, writes="record the landed lane")
     land.add_argument(
         cmd_release.KEEP_WORKTREE_FLAG,
         action="store_true",

@@ -4,7 +4,7 @@ import errno
 import io
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 import pytest
@@ -18,7 +18,7 @@ def full_device_warning() -> str:
 
 
 @contextmanager
-def stdout_on(descriptor: int) -> Iterator[io.TextIOWrapper]:
+def stdout_on(descriptor: int) -> Generator[io.TextIOWrapper]:
     """Standard output writing through `descriptor`, with unflushed text in its buffer."""
     stream = io.TextIOWrapper(io.BufferedWriter(io.FileIO(descriptor, "w", closefd=False)))
     stream.write("unflushed")

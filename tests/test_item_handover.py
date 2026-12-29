@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 from board_fixtures import MINIMAL_BLOCK_TOML, block_body, complete_contract
 from cli_fixtures import run_cli
+from fixed_answers import FixedAnswer
 
 from aco import body, item_handover, protocol
 
@@ -107,18 +108,22 @@ def test_a_written_handover_is_a_valid_block() -> None:
     assert item_handover.parse_handover(body.locate_block(written).data) == RECORD
 
 
+def _issue_label(number: int) -> str:
+    return f"#{number}"
+
+
 @pytest.mark.parametrize(
     ("identity", "label", "route"),
     [
         pytest.param(
             protocol.IssueIdentity(72),
-            lambda number: f"#{number}",
+            _issue_label,
             "aco handover 72 --from 'Claude af54' --reason <text>",
             id="a-github-item-claim-names-its-number",
         ),
         pytest.param(
             protocol.IssueIdentity(72),
-            lambda _number: "aco-abc123",
+            FixedAnswer("aco-abc123"),
             "aco handover aco-abc123 --from 'Claude af54' --reason <text>",
             id="a-state-ref-item-claim-names-its-id",
         ),

@@ -22,9 +22,10 @@ transition's already-committed parent tree still carries unchanged
 import os
 import tarfile
 import uuid
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from copy import replace
+from dataclasses import dataclass
 from enum import StrEnum
 from io import BytesIO
 from pathlib import Path
@@ -246,8 +247,10 @@ class GitPushTransport:
             raise PushRejectedError(git_failure_detail(result))
 
 
-git_failure_detail = process.git_failure_detail
-git_failure_detail_from_stderr = process.git_failure_detail_from_stderr
+git_failure_detail: Callable[[process.CapturedResult], str] = process.git_failure_detail
+git_failure_detail_from_stderr: Callable[[process.CapturedResult], str] = (
+    process.git_failure_detail_from_stderr
+)
 
 
 def run_git(
@@ -1199,7 +1202,7 @@ class Observation:
 
 
 @contextmanager
-def _uncertain_once_sent() -> Iterator[None]:
+def _uncertain_once_sent() -> Generator[None]:
     """Once a push is sent, only the remote knows whether it landed: a
     failure before the store has either re-read the ref after a rejection or
     finished its own bookkeeping after a landing leaves the write's outcome
@@ -1284,7 +1287,7 @@ def commit_transition(
         )
         rejection = _pushed(observed, transport, new_commit, intent.operation_id)
         if rejection is None:
-            return replace(new_state, tip=new_commit)  # NOSONAR(S5886) pyright types replace()
+            return replace(new_state, tip=new_commit)
         if rejection.already_applied:
             return rejection.refreshed
         moves, stationary_since_last_move = _advance_tip_retry(

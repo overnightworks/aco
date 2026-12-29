@@ -6,6 +6,7 @@ from option_card_world import assert_refusal_writes_nothing, serve_item
 from option_cards import card, card_head, decide, item_body, other_arguments
 
 from aco import body
+from aco.untyped_data import is_records
 
 pytestmark = pytest.mark.integration
 
@@ -52,6 +53,6 @@ class TestAskedAfterToday:
         ruled = run_cli(["rule", "7", *decide("A", "chat")], capsys)
         assert (ruled.status, ruled.stdout) == (0, "RULED #7 line 2 A; 0 line(s) still open\n")
         expectations = body.locate_block(client.item_bodies[7]).data["expectation"]
-        assert isinstance(expectations, list)
+        assert is_records(expectations)
         written = expectations[1]
         assert (written["asked_on"], written["ruled_on"]) == (today, today)

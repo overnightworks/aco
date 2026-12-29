@@ -12,14 +12,11 @@ from .lane_record import (
     MAXIMUM_COUNT,
     FindingStage,
     JudgedVerdict,
-    LaneFigures,
     RiskClass,
     Sample,
     StageCounts,
     Verdict,
     VerdictStage,
-    require_landable_risk,
-    require_landable_verdicts,
 )
 from .routing_stage import (
     EXPERIMENT_TAG,
@@ -27,6 +24,7 @@ from .routing_stage import (
     RoutingStage,
     stage_choice_fits,
 )
+from .untyped_data import is_array, is_table
 
 
 @dataclass(frozen=True)
@@ -44,18 +42,6 @@ class LaneRecordFile:
     sample: Sample | None
     recut: bool | None
 
-    def figures(self) -> LaneFigures:
-        """The figures the file states, as those of a lane computed from stored runs are."""
-        return LaneFigures(
-            stages=self.stages,
-            risk=self.risk,
-            experiment=self.experiment,
-            counts=self.stage_counts(),
-            verdicts=self.verdicts,
-            sample=self.sample,
-            recut=self.recut,
-        )
-
     def stage_counts(self) -> Mapping[FindingStage, StageCounts]:
         """The counts the file states for each finding stage; misses only when it states them."""
         return {
@@ -66,17 +52,6 @@ class LaneRecordFile:
             )
             for stage in FindingStage
         }
-
-
-def require_misses_within_blocking(counts: Mapping[FindingStage, StageCounts]) -> None:
-    """Refuse a whole run whose known misses at a stage exceed its known blocking findings."""
-    for stage, stage_counts in counts.items():
-        if (
-            stage_counts.misses is not None
-            and stage_counts.blocking is not None
-            and stage_counts.misses > stage_counts.blocking
-        ):
-            raise RecordFileError(f"misses.{stage} exceeds blocking.{stage}")
 
 
 RECORD_FILE_VERSION = 1
@@ -157,9 +132,9 @@ def _record_file(raw: object) -> LaneRecordFile:
 def _require_known_version(raw: object) -> None:
     """A record that states `version` is judged by it before any other key, so a record of a
     version this aco does not read is refused for that, not for keys it may have renamed."""
-    if not isinstance(raw, dict) or "version" not in raw:
+    if not is_table(raw) or "version" not in raw:
         return
-    version = cast(dict[str, object], raw)["version"]
+    version = raw["version"]
     if type(version) is not int:
         raise RecordFileError(f"version must be the whole number {RECORD_FILE_VERSION}")
     if version != RECORD_FILE_VERSION:
@@ -214,12 +189,9 @@ def _misses(fields: Mapping[str, object]) -> dict[FindingStage, int] | None:
 
 
 def _verdicts(value: object) -> tuple[JudgedVerdict, ...]:
-    if not isinstance(value, list):
+    if not is_array(value):
         raise RecordFileError("verdicts must be a list")
-    return tuple(
-        _verdict(item, f"verdicts[{position}]")
-        for position, item in enumerate(cast(list[object], value))
-    )
+    return tuple(_verdict(item, f"verdicts[{position}]") for position, item in enumerate(value))
 
 
 def _verdict(value: object, where: str) -> JudgedVerdict:
@@ -262,18 +234,3 @@ def _optional_recut(fields: Mapping[str, object]) -> bool | None:
     if not isinstance(recut, bool):
         raise RecordFileError("recut must be true or false")
     return recut
-
-
-def require_abandoned_release(record: LaneRecordFile | None, abandoned: str | None) -> None:
-    """Refuse a `release` given a lane record file for a landing: `aco land` takes it there."""
-    if record is not None and abandoned is None:
-        raise protocol.ClaimUnavailableError("--record applies to --abandoned only")
-
-
-def require_landable_record(record: LaneRecordFile | None, reviewed: str) -> None:
-    """Refuse a landing whose lane record file has no last review or gate verdict approving
-    `reviewed`, or states no risk class: nothing is merged or written for it. A landing without a
-    record file has nothing to compare."""
-    if record is not None:
-        require_landable_verdicts(record.verdicts, reviewed)
-        require_landable_risk(record.risk)

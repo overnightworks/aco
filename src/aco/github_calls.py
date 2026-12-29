@@ -6,7 +6,7 @@ import json
 import os
 import re
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -224,7 +224,7 @@ class _Recorder:
 
 
 @contextmanager
-def recording(directory: Path, command: str) -> Iterator[None]:
+def recording(directory: Path, command: str) -> Generator[None]:
     """Records every `gh` call made inside the block as a line of `command`'s in `directory`.
     One recorder serves the whole process: the board reads from worker threads."""
     _Recorder.active = _Recorder(directory, command)

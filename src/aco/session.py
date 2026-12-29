@@ -133,7 +133,9 @@ def _state_ref_forge(context: RunContext) -> state_board.StateRefBoard:
     repository = context.repository_id
     context.refuse_unrecorded_default_branch()
     state = context.observation
-    item_files = {} if state.tip is None else store.read_item_files(context.toplevel, state.tip)
+    item_files: Mapping[str, bytes] = (
+        {} if state.tip is None else store.read_item_files(context.toplevel, state.tip)
+    )
     return state_board.StateRefBoard(
         repository=repository,
         item_files=item_files,

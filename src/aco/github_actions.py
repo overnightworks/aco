@@ -4,6 +4,7 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 
 from . import forge
+from .untyped_data import is_table
 
 PUSH_EVENT = "push"
 COMPLETED = "completed"
@@ -68,7 +69,7 @@ def workflow_runs(
     rows = read(f"repos/{repository}/actions/runs?head_sha={sha}&per_page=100", WORKFLOW_RUNS_JQ)
     groups: dict[tuple[int, str], list[_Run]] = {}
     for row in rows:
-        fields = row if isinstance(row, dict) else {}
+        fields = row if is_table(row) else {}
         run = _Run(
             _integer(fields.get("id")),
             _text(fields.get("name")),

@@ -20,7 +20,6 @@
 [function_lines."tests/test_cli.py"]
 "_board_fixture_environment" = 105
 "test_landing_intent_survives_an_unrelated_ref_move_with_no_half_state" = 60
-"test_next_close_names_every_zero_cost_action_regardless_of_rank" = 61
 "test_next_prints_a_cut_command_that_cut_accepts_for_every_qualifying_container" = 61
 "test_start_keeps_its_worktree_once_the_claims_push_was_sent_and_a_rerun_resumes_it" = 66
 "test_start_mints_a_fresh_id_after_a_merged_release_reopens_the_item" = 60
@@ -77,7 +76,6 @@ tests = 36
 "tests/test_body_outside_tables.py" = { twins = 1 }
 "tests/test_card_picture.py" = { twins = 2 }
 "tests/test_cli.py" = { twins = 1, helpers = 2 }
-"tests/test_cmd_bootstrap.py" = { helpers = 1 }
 "tests/test_cmd_check.py" = { twins = 3 }
 "tests/test_cmd_check_option_lines.py" = { helpers = 1 }
 "tests/test_cmd_check_pull_request.py" = { twins = 11 }
@@ -97,7 +95,6 @@ tests = 36
 "tests/test_cmd_land_newest_check.py" = { twins = 1 }
 "tests/test_cmd_land_preflight_claim.py" = { twins = 3 }
 "tests/test_cmd_land_read_failure.py" = { helpers = 1 }
-"tests/test_cmd_land_record.py" = { helpers = 1 }
 "tests/test_cmd_land_runs.py" = { helpers = 2 }
 "tests/test_cmd_next_ahead_of_caller_state_ref.py" = { helpers = 1 }
 "tests/test_cmd_next_live_claims.py" = { helpers = 1 }
@@ -137,16 +134,14 @@ tests = 36
 "tests/test_item_attempt.py" = { twins = 1 }
 "tests/test_item_step_rules.py" = { twins = 1 }
 "tests/test_lane_record.py" = { helpers = 1 }
-"tests/test_lane_runs.py" = { helpers = 1 }
 "tests/test_mcp_server.py" = { twins = 1 }
 "tests/test_protocol_scope.py" = { twins = 1 }
-"tests/test_release_record.py" = { helpers = 1 }
 "tests/test_session.py" = { helpers = 1 }
 "tests/test_state_board.py" = { helpers = 1 }
 "tests/test_state_export.py" = { helpers = 1 }
 "tests/test_state_files.py" = { twins = 1 }
 "tests/test_state_history.py" = { helpers = 1 }
 "tests/test_state_runs.py" = { helpers = 1 }
-"tests/test_store.py" = { helpers = 3 }
+"tests/test_store.py" = { helpers = 2 }
 "tests/test_store_lineage_race.py" = { helpers = 1 }
 "tests/test_store_runs.py" = { helpers = 1 }

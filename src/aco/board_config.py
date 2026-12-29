@@ -1,5 +1,6 @@
 """The `.aco/board.toml` configuration: its typed record and its one validator."""
 
+import re
 import tomllib
 from dataclasses import dataclass, fields
 from enum import StrEnum
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from . import protocol, recurring_audit
 from .body import Storage
+from .untyped_data import is_strings
 
 DEFAULT_CANONICAL_REMOTE = "origin"
 CONFIG_PATH = Path(".aco/board.toml")
@@ -49,16 +51,29 @@ class BoardConfig:
     dependency_paths: tuple[str, ...] = ()
     production_paths: tuple[str, ...] = ()
     surface_paths: tuple[str, ...] = ()
+    test_paths: tuple[str, ...] = ()
     audit: tuple[recurring_audit.RecurringAudit, ...] = ()
 
     def covers_dependency_path(self, path: str) -> bool:
         return any(repository_path_entry_covers(entry, path) for entry in self.dependency_paths)
+
+    def is_surface(self, path: str) -> bool:
+        """Whether `path` is one a person can see: covered by `surface_paths` and no test."""
+        return any(
+            repository_path_entry_covers(entry, path) for entry in self.surface_paths
+        ) and not any(
+            path.endswith(entry[1:]) if "*" in entry else repository_path_entry_covers(entry, path)
+            for entry in self.test_paths
+        )
 
 
 # Every key `.aco/board.toml` defines; anything else is a typo, and
 # `protocol.refuse_unknown_top_level_keys` names it rather than reading past it.
 CONFIG_KEYS = frozenset({setting.name for setting in fields(BoardConfig)})
 REPOSITORY_PATH_KEYS = ("lane_shared", "dependency_paths", "production_paths", "surface_paths")
+# The one glob form `test_paths` takes, `*.<word>.<extension>`: a shorter one such as
+# `*.ts` would hide every source file of a language.
+TEST_NAME_PATTERN = re.compile(r"\*(\.[\w-]+){2,}", re.ASCII)
 
 
 def _validated_idea_label(raw: dict[str, object]) -> str:
@@ -122,11 +137,7 @@ def _validated_repository_paths(raw: dict[str, object], path: Path, key: str) ->
     entries = raw.get(key)
     if entries is None:
         return ()
-    if (
-        not isinstance(entries, list)
-        or not all(isinstance(entry, str) for entry in entries)
-        or len(set(entries)) != len(entries)
-    ):
+    if not is_strings(entries) or len(set(entries)) != len(entries):
         raise protocol.ClaimError(
             f"board configuration {path} {key} must be a list of unique repository paths"
         )
@@ -139,6 +150,18 @@ def _validated_repository_paths(raw: dict[str, object], path: Path, key: str) ->
                 "is not a canonical path inside the repository"
             ) from error
     return tuple(entries)
+
+
+def _validated_test_paths(raw: dict[str, object], path: Path) -> tuple[str, ...]:
+    entries = _validated_repository_paths(raw, path, "test_paths")
+    for entry in entries:
+        if "*" in entry and TEST_NAME_PATTERN.fullmatch(entry) is None:
+            raise protocol.ClaimError(
+                f"board configuration {path} test_paths entry "
+                f"'{protocol.terminal_text(entry)}' holds * but is no name pattern "
+                "such as *.test.ts"
+            )
+    return entries
 
 
 def _unreadable_config(path: Path, error: Exception) -> protocol.ClaimError:
@@ -171,5 +194,6 @@ def parse_config(text: str, path: Path) -> BoardConfig:
         storage=_validated_storage(raw, path),
         merge_method=_validated_merge_method(raw, path),
         **{key: _validated_repository_paths(raw, path, key) for key in REPOSITORY_PATH_KEYS},
+        test_paths=_validated_test_paths(raw, path),
         audit=recurring_audit.parse_entries(raw.get("audit"), path),
     )

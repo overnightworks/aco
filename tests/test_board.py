@@ -33,6 +33,7 @@ from board_fixtures import (
     store_claim_from_request,
     unfilled_block_body,
 )
+from fixed_answers import FixedAnswer
 from option_cards import open_option_entry
 
 from aco import (
@@ -356,7 +357,7 @@ def test_render_block_keeps_an_emptied_slice_array_a_top_level_key(
         '[[slice]]\nindex = 1\ntitle = "Only slice"\ndone_when = "It ships."\n'
     )
     located = locate_block(block_body(toml_text))
-    new_data = {**located.data, "slice": []}
+    new_data: dict[str, object] = {**located.data, "slice": []}
 
     rendered = render_block(new_data)
 
@@ -1532,15 +1533,19 @@ def test_a_fenced_closing_keyword_confers_no_stage() -> None:
     assert projected.items[0].stage is workboard.Stage.TEXT_ONLY
 
 
+def _unreadable(write: Callable[[Path], object], *, id: str):
+    return pytest.param(write, id=id)
+
+
 @pytest.mark.parametrize(
     "write_unreadable",
     [
-        pytest.param(lambda path: path.write_text("this is not valid toml =\n"), id="unparsable"),
-        pytest.param(lambda path: path.write_bytes(b"\xff\n"), id="not-utf-8"),
-        pytest.param(
+        _unreadable(lambda path: path.write_text("this is not valid toml =\n"), id="unparsable"),
+        _unreadable(lambda path: path.write_bytes(b"\xff\n"), id="not-utf-8"),
+        _unreadable(
             lambda path: path.write_bytes(b'storage = "github"\r'), id="bare-carriage-return"
         ),
-        pytest.param(lambda path: path.mkdir(), id="a-directory"),
+        _unreadable(lambda path: path.mkdir(), id="a-directory"),
     ],
 )
 def test_board_configuration_fails_loud_on_an_unreadable_file(
@@ -1609,13 +1614,13 @@ def test_board_configuration_refuses_an_unknown_key_by_name(
 
 
 def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> None:
-    """Spec: PIN-63."""
+    """Spec: PIN-63, PIN-67."""
     config_path = tmp_path / "board.toml"
     config_path.write_text(
         'idea_label = "idea"\ncanonical_remote = "upstream"\n'
         'storage = "state-ref"\nlane_shared = ["scripts/whitelist.py", "tests/"]\n'
         'dependency_paths = ["pyproject.toml", "uv.lock", ".github/workflows/"]\n'
-        'surface_paths = ["ui/"]\n'
+        'surface_paths = ["ui/"]\ntest_paths = ["*.svelte.test.ts", "*.a-b_c.ts", "ui/testing/"]\n'
     )
 
     assert board_config.load_config(config_path) == BoardConfig(
@@ -1625,6 +1630,7 @@ def test_board_configuration_accepts_every_key_it_defines(tmp_path: Path) -> Non
         ("scripts/whitelist.py", "tests/"),
         dependency_paths=("pyproject.toml", "uv.lock", ".github/workflows/"),
         surface_paths=("ui/",),
+        test_paths=("*.svelte.test.ts", "*.a-b_c.ts", "ui/testing/"),
     )
 
 
@@ -2686,7 +2692,7 @@ def test_trunk_log_classifies_valid_neighbors_of_a_malformed_work_item(
     records = (
         (malformed_record, valid_record) if malformed_first else (valid_record, malformed_record)
     )
-    monkeypatch.setattr(trunk_history, "git_output", lambda _arguments, **_kwargs: "".join(records))
+    monkeypatch.setattr(trunk_history, "git_output", FixedAnswer("".join(records)))
 
     walked = trunk_history.trunk_landings("refs/remotes/origin/main", 2, directory=tmp_path)
     landings = {landing.sha: landing.classification for landing in walked}
@@ -2822,19 +2828,35 @@ def test_names_parent_requires_an_exact_first_line(raw: str, label: str, expecte
         ],
     ],
 )
-@pytest.mark.parametrize("key", board_config.REPOSITORY_PATH_KEYS)
+@pytest.mark.parametrize("key", [*board_config.REPOSITORY_PATH_KEYS, "test_paths"])
 def test_board_configuration_refuses_invalid_repository_paths(
     key: str, value: str, reason: str
 ) -> None:
-    """Spec: PIN-38, PIN-39, PIN-45, PIN-46, PIN-55, PIN-56, PIN-64, PIN-65."""
+    """Spec: PIN-38, PIN-39, PIN-45, PIN-46, PIN-55, PIN-56, PIN-64, PIN-65, PIN-68, PIN-69."""
     with pytest.raises(ClaimError) as refused:
         board_config.parse_config(f"{key} = {value}\n", board_config.CONFIG_PATH)
     assert str(refused.value) == f"board configuration .aco/board.toml {key} {reason}"
 
 
-@pytest.mark.parametrize("key", board_config.REPOSITORY_PATH_KEYS)
+@pytest.mark.parametrize("key", [*board_config.REPOSITORY_PATH_KEYS, "test_paths"])
 @pytest.mark.parametrize("text", ["", "{key} = []"])
 def test_board_configuration_has_no_repository_paths_unless_named(key: str, text: str) -> None:
     config = board_config.parse_config(text.format(key=key), board_config.CONFIG_PATH)
 
     assert getattr(config, key) == ()
+
+
+@pytest.mark.parametrize(
+    "entry", ["*", "*.ts", "**/*.test.ts", "ui/*.test.ts", "!*.test.ts", "*.test.ts/", "*.é.ts"]
+)
+def test_board_configuration_refuses_a_test_path_star_that_is_no_name_pattern(entry: str) -> None:
+    """Spec: PIN-70."""
+    text = f'test_paths = ["{entry}"]\n'
+
+    with pytest.raises(ClaimError) as refused:
+        board_config.parse_config(text, board_config.CONFIG_PATH)
+
+    assert str(refused.value) == (
+        f"board configuration .aco/board.toml test_paths entry '{entry}' holds * "
+        "but is no name pattern such as *.test.ts"
+    )

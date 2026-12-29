@@ -1,9 +1,7 @@
 """The figures a release states and the runs file it expects (`docs/specs/lane-record.spec.md`,
-"Stored runs"): the stored runs when the claim has any, else the record file, else none,
+"Stored runs"): the stored runs when the claim has any, else none,
 against a real repository that holds the runs blobs."""
 
-import dataclasses
-import json
 from pathlib import Path
 
 import pytest
@@ -12,20 +10,17 @@ from cli_fixtures import FROZEN_CLI_NOW, real_repository_with_bare_remote
 from lane_record_fixtures import (
     ROUTING,
     four,
-    lane_record_object,
     release_written_of,
 )
 from lane_run_entries import added, begun
 
-from aco import board_config, lane_record_file, lane_runs, protocol, release_record, store
+from aco import board_config, lane_runs, protocol, store
 
 pytestmark = pytest.mark.integration
 
 
 OUTCOME = "lane_outcome: abandoned"
 ABANDONED = protocol.AbandonedRelease(ROUTING)
-REVIEWED = "a" * 40
-BOTH_REFUSED = "{label} has stored runs, so aco computes its record from them; drop --record"
 
 
 def two_chained_runs() -> tuple[lane_runs.RunEntry, ...]:
@@ -48,22 +43,16 @@ def runs_blob(repository: Path, entries: tuple[lane_runs.RunEntry, ...]) -> prot
     return blob_of(repository, lane_runs.serialize_runs(lane_runs.RunsFile(entries)))
 
 
-def record_file(**changes: object) -> lane_record_file.LaneRecordFile:
-    return lane_record_file.parse_record_file(json.dumps(lane_record_object(**changes)).encode())
-
-
 def release(
     repository: Path,
     stored: protocol.ObjectId | None,
     *,
-    record: lane_record_file.LaneRecordFile | None = None,
-    lane: bool = False,
     outcome: protocol.ReleaseOutcome = ABANDONED,
 ) -> tuple[tuple[str, ...], protocol.ObjectId | None]:
     """The trailers and the expected runs blob of a release, abandoned with a `Routing:` line in
     its reason unless `outcome` says otherwise, of a claim whose runs file in the observation is
     `stored`."""
-    claim = standing_active_claim(lane=lane)
+    claim = standing_active_claim()
     written = release_written_of(
         toplevel=repository,
         config=board_config.BoardConfig(),
@@ -71,7 +60,6 @@ def release(
         now=FROZEN_CLI_NOW,
         claim=claim,
         outcome=outcome,
-        record_file=record,
         stored_runs={} if stored is None else {claim.claim_id: stored},
     )
     assert isinstance(written.intent, protocol.ReleaseIntent)
@@ -172,17 +160,6 @@ def test_the_per_stage_sums_clamp_at_999_before_the_total_which_does_not(
     assert "lane_blocking: 3996" in trailers
 
 
-def test_the_refusal_of_both_names_an_issue_less_lane_by_its_claim_id(repository: Path) -> None:
-    """Spec: LANREC-91."""
-    blob = runs_blob(repository, two_chained_runs())
-    record = record_file()
-
-    with pytest.raises(protocol.ClaimUnavailableError) as refusal:
-        release(repository, blob, record=record, lane=True)
-
-    assert str(refusal.value) == BOTH_REFUSED.format(label="cli-claim")
-
-
 @pytest.mark.parametrize(
     "unreadable",
     [
@@ -200,21 +177,3 @@ def test_a_runs_file_that_cannot_be_read_leaves_every_routing_figure_unknown_and
 
     assert trailers == (OUTCOME,)
     assert expected_runs == stored
-
-
-NO_LANE_RECORD = (
-    "{label} has no lane record (no stored runs, no --record), "
-    f"so no review is known to have judged {REVIEWED}"
-)
-
-
-def test_a_runs_file_without_an_entry_is_no_lane_record(repository: Path) -> None:
-    """Spec: LANREC-100."""
-    claim = standing_active_claim()
-    stored = runs_blob(repository, ())
-    observed = dataclasses.replace(protocol.EMPTY_STATE, runs={claim.claim_id: stored})
-
-    with pytest.raises(protocol.ClaimUnavailableError) as refusal:
-        release_record.require_lane_record(repository, observed, claim, None, REVIEWED)
-
-    assert str(refusal.value) == NO_LANE_RECORD.format(label="#72")

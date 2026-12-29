@@ -23,7 +23,6 @@ from . import (
     github,
     items,
     landing_grammar,
-    lane_record_file,
     policy,
     protocol,
     release_record,
@@ -33,6 +32,7 @@ from . import (
     trunk_history,
 )
 from .session import RunContext
+from .untyped_data import is_table
 
 _LAND_GITHUB_ONLY_REFUSAL = (
     "aco land is a github command; storage = state-ref has no pull requests to land"
@@ -52,7 +52,7 @@ _LAND_REINSTALL_LINE = (
 UNKNOWN_STATE_PAUSE_SECONDS = 3.0
 UNKNOWN_STATE_MAXIMUM_PAUSES = 10
 # Looked up at each call, so a test replaces it and never really waits.
-pause_between_reads = time.sleep
+pause_between_reads: Callable[[float], None] = time.sleep
 
 
 def settled_readiness(
@@ -258,8 +258,8 @@ def _land_preflight(
     exact claim just proven to exist (`claim_release.authorize_releaser`, `release`'s
     own claimant check): a claim held by another agent refuses here, before the merge,
     rather than only once the delegated `release --merged` step runs after
-    it, and a claim that stores no run, without `--record`, refuses as LANREC-100
-    right after (`release_record.require_lane_record`).
+    it, and a claim that stores no run refuses as LANREC-100 right after
+    (`release_record.require_lane_record`).
     """
     number = parsed.pull_request
     readiness = settled_readiness(lambda: client.landing_readiness(number), pause_between_reads)
@@ -303,9 +303,7 @@ def _land_authorized_claim(
         observed, identity, detail.source_branch, context.storage
     )
     claim_release.authorize_releaser(parsed.agent, selected, items.item_labeller(context.storage))
-    release_record.require_lane_record(
-        context.run.toplevel, observed, selected, parsed.record, parsed.head
-    )
+    release_record.require_lane_record(context.run.toplevel, observed, selected, parsed.head)
 
 
 def _land_merge_body(
@@ -516,7 +514,6 @@ def _land_release(
         issue=issue,
         explicit_branch=branch,
         requested=claim_release.Merged(str(parsed.pull_request)),
-        record=parsed.record,
         keep_worktree=parsed.keep_worktree,
         # `land` has no `--json` mode of its own (docs/specs/land.spec.md): the
         # delegated release path always reports in text, exactly as every
@@ -537,7 +534,7 @@ def _land_is_own_repository(toplevel: Path) -> bool:
     except OSError, tomllib.TOMLDecodeError:
         return False
     project = data.get("project")
-    return isinstance(project, dict) and project.get("name") == _LAND_SELF_PACKAGE_NAME
+    return is_table(project) and project.get("name") == _LAND_SELF_PACKAGE_NAME
 
 
 def _land_peek_claims(context: RunContext) -> protocol.ClaimState:
@@ -585,9 +582,8 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     a resumed run -- skips preflight and the merge itself: `merge_landing` never runs twice.
     What judges the lane is checked here, before that fresh/rerun split, since a rerun skips
     `_land_preflight` and a check placed only there left it free to delete the branch and close
-    the item: `--record`'s verdict and risk class at entry,
-    then the stored runs of the claims on the pull request's head branch, once that branch is
-    read; the lane record every other landing needs is judged in `_land_preflight`, which a rerun
+    the item: the stored runs of the claims on the pull request's head branch, once that branch
+    is read. That a claim stores a run at all is judged in `_land_preflight`, which a rerun
     skips. A refusal after a signal reached the door exits 130 instead of 2."""
     try:
         return _land(parsed, context)
@@ -611,12 +607,11 @@ def _land(parsed: argparse.Namespace, context: RunContext) -> int:
         raise protocol.ClaimUnavailableError(_LAND_HEAD_REQUIRED_REFUSAL)
     if context.config.storage is not body.Storage.GITHUB:
         raise protocol.ClaimUnavailableError(_LAND_GITHUB_ONLY_REFUSAL)
-    lane_record_file.require_landable_record(parsed.record, parsed.head)
     client = cast(github.GitHubForge, context.forge)
     detail = _land_read_head_checked(client, parsed.pull_request, client.repository.path)
     observed = _land_peek_claims(context)
     release_record.require_landable_runs(
-        context.toplevel, observed, detail.source_branch, parsed.record, parsed.head
+        context.toplevel, observed, detail.source_branch, parsed.head
     )
     if detail.merge_commit is not None:
         checkout.refuse_unlandable_checkout(detail.default_branch, directory=context.toplevel)

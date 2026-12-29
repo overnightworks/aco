@@ -168,10 +168,19 @@ def test_a_body_equal_to_the_stored_one_writes_nothing(
     assert client.body_writes == []
 
 
+def _check_row(
+    check_answer: Callable[[int], tuple[forge.ForgeBodyWrittenError, str]],
+    reason: dict[str, object],
+    *,
+    id: str,
+):
+    return pytest.param(check_answer, reason, id=id)
+
+
 @pytest.mark.parametrize(
     ("check_answer", "reason"),
     [
-        pytest.param(
+        _check_row(
             lambda number: (
                 forge.ForgeBodyOverwrittenError(
                     number, "2026-11-08T10:05:00Z", "ghost", kept=False
@@ -182,7 +191,7 @@ def test_a_body_equal_to_the_stored_one_writes_nothing(
             {"reason": "overwritten", "kept": False},
             id="overwritten",
         ),
-        pytest.param(
+        _check_row(
             lambda number: (
                 forge.ForgeBodyNotVerifiedError(number, "timeout"),
                 f"#{number} body written, not verified (timeout)",

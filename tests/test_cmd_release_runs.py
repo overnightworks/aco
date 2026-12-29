@@ -1,5 +1,5 @@
 """`aco release` of a claim that holds stored runs, through the CLI on real git under both
-storages: the trailers come from the runs, `--record` beside them refuses, and a runs file that
+storages: the trailers come from the runs, the claim is judged first, and a runs file that
 changed after the release read it refuses (`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import json
@@ -12,7 +12,7 @@ from board_fixtures import REPOSITORY
 from claim_worktrees import assert_json_refusal_object
 from cli_fixtures import real_git, run_cli, set_agent_identity_env
 from github_fixtures import WORK_ITEM_ISSUE
-from lane_record_fixtures import LANE_BRANCH, LANE_RECORD_TRAILERS, ROUTING
+from lane_record_fixtures import LANE_BRANCH, LANE_RECORD_TRAILERS, ROUTING, stated_verdict
 from lane_record_runs_world import (
     FIRST_RUN,
     LANDING_CLAIM_ID,
@@ -32,7 +32,7 @@ from lane_record_runs_world import (
 )
 from lane_run_entries import commit_runs_file
 from merged_release import adopt_state_ref_storage, arrange_merged_pull_request, seed_open_item
-from store_fixtures import state_ref_tip
+from store_fixtures import release_commit_message, state_ref_tip
 
 from aco import agent_identity, lane_runs, protocol, store
 from aco.routing_stage import RoutingStage
@@ -92,13 +92,26 @@ def abandon(
 def test_two_stored_runs_write_the_summed_trailers_and_the_runs_file_goes(
     world: World, capsys: pytest.CaptureFixture[str], reason: str
 ) -> None:
-    """Spec: LANREC-11, LANREC-12, LANREC-90, REL-67. Example: E-LANREC-17."""
+    """Spec: LANREC-05, LANREC-11, LANREC-12, LANREC-43, LANREC-90. Example: E-LANREC-17."""
     store_two_runs(world, capsys)
 
     status, _stdout, stderr = abandon(world, capsys, reason)
 
     assert (status, stderr) == (0, "")
     assert routing_trailers_of(world.remote) == abandoned(SUMMED_TRAILERS)
+    assert "a red check" not in release_commit_message(world.remote)
+    assert world.runs_files() == []
+
+
+def test_an_abandoned_lane_whose_last_stored_verdict_asks_for_revision_is_released(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec: LANREC-44 -- an abandoned lane rarely ends approved."""
+    store_one_run(world, capsys, verdicts=[stated_verdict("revise", "c" * 40)])
+
+    status, _stdout, stderr = abandon(world, capsys, "stopped")
+
+    assert (status, stderr) == (0, "")
     assert world.runs_files() == []
 
 
@@ -118,32 +131,20 @@ def test_two_stored_runs_write_the_sample_and_the_recut_their_records_state(
     )
 
 
-@pytest.mark.parametrize(
-    ("record", "expected"),
-    [
-        pytest.param(None, (), id="the-routing-line"),
-        pytest.param("file", LANE_RECORD_TRAILERS, id="the-record-file"),
-    ],
-)
-def test_a_release_without_a_runs_file_writes_the_record_files_trailers_else_no_routing_figure(
-    world: World,
-    capsys: pytest.CaptureFixture[str],
-    record: str | None,
-    expected: tuple[str, ...],
+def test_a_release_without_a_runs_file_writes_no_routing_figure(
+    world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-42, LANREC-50, LANREC-119."""
-    flags = () if record is None else ("--record", str(world.record_file()))
-
-    status, _stdout, stderr = abandon(world, capsys, ROUTING, *flags)
+    """Spec: LANREC-90, LANREC-119."""
+    status, _stdout, stderr = abandon(world, capsys, ROUTING)
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == expected
+    assert routing_trailers_of(world.remote) == ()
 
 
 def test_one_run_that_ran_the_stages_its_record_states_writes_the_trailers_of_that_file(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-90, REL-67."""
+    """Spec: LANREC-90."""
     ran = (RoutingStage.BUILD, RoutingStage.REVIEW, RoutingStage.TEST)
     world.run(capsys, *begin_arguments(world, FIRST_RUN))
     world.run(capsys, *add_arguments(world, FIRST_RUN, stages=ran))
@@ -168,39 +169,6 @@ def test_an_abandoned_lane_whose_run_ran_only_build_writes_review_none_and_no_la
     trailers = routing_trailers_of(world.remote)
     assert "lane_review: none" in trailers
     assert [line for line in trailers if line.startswith("lane_land:")] == []
-
-
-def store_unreadable_runs(world: World, _capsys: pytest.CaptureFixture[str]) -> None:
-    world.store_runs_file(b"not json")
-
-
-@pytest.mark.parametrize(
-    "arrange",
-    [
-        pytest.param(store_one_run, id="runs"),
-        pytest.param(store_unreadable_runs, id="a-runs-file-that-is-not-the-stored-shape"),
-    ],
-)
-def test_stored_runs_beside_a_record_file_refuse_before_anything_is_written(
-    world: World,
-    capsys: pytest.CaptureFixture[str],
-    arrange: Callable[[World, pytest.CaptureFixture[str]], object],
-) -> None:
-    """Spec: LANREC-91, LANREC-93. Example: E-LANREC-18."""
-    arrange(world, capsys)
-    tip = world.state_tip()
-    flags = ("--record", str(world.record_file()), "--json")
-
-    status, stdout, stderr = abandon(world, capsys, "stopped", *flags)
-
-    assert status == 2
-    assert_json_refusal_object(stderr, stdout, reason="precondition_failed")
-    assert stderr.splitlines()[0] == (
-        f"ERROR: {world.label} has stored runs, so aco computes its record from them; drop --record"
-    )
-    assert world.state_tip() == tip
-    assert len(standing_claims_of(world)) == 1
-    assert len(world.runs_files()) == 1
 
 
 def store_a_begun_run(world: World, capsys: pytest.CaptureFixture[str]) -> None:
@@ -274,25 +242,67 @@ def test_a_runs_file_that_is_not_the_stored_shape_releases_with_every_routing_fi
     assert world.runs_files() == []
 
 
-def test_a_runs_file_with_no_entry_leaves_the_record_files_figures_and_goes(
+def test_a_runs_file_with_no_entry_writes_no_routing_figure_and_goes(
     world: World, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Spec: LANREC-90."""
     world.store_runs_file(lane_runs.serialize_runs(lane_runs.RunsFile()))
 
-    status, _stdout, stderr = abandon(
-        world, capsys, "stopped", "--record", str(world.record_file())
-    )
+    status, _stdout, stderr = abandon(world, capsys, "stopped")
 
     assert (status, stderr) == (0, "")
-    assert routing_trailers_of(world.remote) == LANE_RECORD_TRAILERS
+    assert routing_trailers_of(world.remote) == ()
     assert world.runs_files() == []
+
+
+def the_claim_is_released(
+    world: World, capsys: pytest.CaptureFixture[str], _monkeypatch: pytest.MonkeyPatch
+) -> str:
+    """The item holds no claim; how its release is refused."""
+    abandon(world, capsys, "stopped")
+    return f"ERROR: issue {world.label} has no active build claim"
+
+
+def another_agent_releases_while_the_runs_change(
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> str:
+    """The claim is another agent's and a run lands before any push; how the release is
+    refused."""
+    store_one_run(world, capsys)
+    race_before_the_push(
+        monkeypatch,
+        a_run_stored_late(world.directory, "origin", world.claim().claim_id, SECOND_RUN),
+    )
+    set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: OTHER_AGENT})
+    return "ERROR: only the original claimant may release"
+
+
+@pytest.mark.parametrize(
+    "arrange",
+    [
+        pytest.param(the_claim_is_released, id="no-claim"),
+        pytest.param(another_agent_releases_while_the_runs_change, id="another-agents-claim"),
+    ],
+)
+def test_a_release_refuses_for_its_claim_before_the_stored_runs_can_refuse_it(
+    world: World,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    arrange: Callable[[World, pytest.CaptureFixture[str], pytest.MonkeyPatch], str],
+) -> None:
+    """Spec: LANREC-96, REL-09."""
+    refused_with = arrange(world, capsys, monkeypatch)
+    tip = world.state_tip()
+
+    status, _stdout, stderr = abandon(world, capsys, "stopped")
+
+    assert (status, stderr.startswith(refused_with), world.state_tip()) == (2, True, tip)
 
 
 def test_a_run_added_between_the_read_and_the_push_refuses_and_the_rerun_sums_it(
     world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Spec: LANREC-92."""
+    """Spec: LANREC-92, LANREC-96."""
     store_one_run(world, capsys)
     race_before_the_push(
         monkeypatch,

@@ -88,9 +88,13 @@ class CutCase:
     envelope: Mapping[str, object]
     linked_children: tuple[tuple[int, int], ...] = ()
     closed_issue_cutoffs: tuple[datetime, ...] = ()
-    parents: Mapping[int, ParentIssue] = field(default_factory=dict)
-    children: Mapping[int, forge_records.ChildList] = field(default_factory=dict)
-    references: Mapping[int, forge.ItemReference] = field(default_factory=dict)
+    parents: Mapping[int, ParentIssue] = field(default_factory=dict[int, ParentIssue])
+    children: Mapping[int, forge_records.ChildList] = field(
+        default_factory=dict[int, forge_records.ChildList]
+    )
+    references: Mapping[int, forge.ItemReference] = field(
+        default_factory=dict[int, forge.ItemReference]
+    )
     recently_closed: tuple[forge.ClosedIssue, ...] = ()
     events: tuple[ForgeEvent, ...] = ()
     rerun: CutCase | None = None

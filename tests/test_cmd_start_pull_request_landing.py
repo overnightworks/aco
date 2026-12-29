@@ -28,6 +28,7 @@ from cli_fixtures import (
     real_git,
     run_cli,
 )
+from lane_run_entries import seed_approving_runs
 from store_fixtures import claim_intent, state_ref_tip
 
 from aco import checkout, forge, protocol, store
@@ -63,6 +64,7 @@ def _adopt_and_re_push(world: AdoptionWorld, capsys: pytest.CaptureFixture[str])
 
 
 def _land_the_new_head(world: AdoptionWorld, capsys: pytest.CaptureFixture[str], *flags: str):
+    seed_approving_runs(world.clone, world.remote, claims_on_the_branch(world), world.head)
     return run_cli(["land", *world.land_arguments(), *flags], capsys)
 
 
@@ -504,6 +506,7 @@ def test_an_adopted_lane_lands_or_is_refused_by_the_head_it_is_given(
     current_head = world.head
     reviewed_head = first_head if reviews_the_first_head else current_head
     trunk_before = remote_tip(world, "main")
+    seed_approving_runs(world.clone, world.remote, claims_on_the_branch(world), reviewed_head)
     state_before = state_ref_tip(world.remote)
 
     landed = run_cli(["land", *world.land_arguments(reviewed_head)], capsys)

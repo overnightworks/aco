@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 import pytest
 from board_fixtures import REPOSITORY
+from fixed_answers import FixedAnswer, FixedError
 from github_fixtures import MERGE_COMMIT_SHA
 from github_pages import api_head, api_pull_request, listing_pages
 
@@ -208,7 +209,7 @@ def base_of(**repository: object) -> dict[str, object]:
 def landing_client(answer: object) -> github.GitHubForge:
     return github.GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: json.dumps(answer),
+        run=FixedAnswer(json.dumps(answer)),
     )
 
 
@@ -321,10 +322,10 @@ def test_the_landing_refuses_a_pull_request_it_cannot_read(row: dict[str, object
 
 
 def test_a_number_that_is_no_pull_request_refuses_as_a_plain_forge_error() -> None:
-    def run(arguments: list[str], *, input_data: bytes | None = None) -> str:
-        raise forge.ForgeNotFoundError("gh: Not Found (HTTP 404)")
-
-    client = github.GitHubForge(github.repository_id(REPOSITORY), run=run)
+    client = github.GitHubForge(
+        github.repository_id(REPOSITORY),
+        run=FixedError(forge.ForgeNotFoundError("gh: Not Found (HTTP 404)")),
+    )
 
     with pytest.raises(forge.ForgeError) as refusal:
         client.landing(12)

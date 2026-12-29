@@ -32,6 +32,9 @@ def until_on(day: date) -> item_wait.UntilWait:
     return item_wait.UntilWait(day, TODAY)
 
 
+NOTHING_WAITS = frozenset[tuple[int, int]]()
+
+
 def ended(end: board_wait.BoardEnd | None) -> tuple[int | None, list[tuple[int, int, str]]] | None:
     """The action and the changed lines' item, index and state of an end, `None` for none."""
     if end is None:
@@ -42,14 +45,19 @@ def ended(end: board_wait.BoardEnd | None) -> tuple[int | None, list[tuple[int, 
 @pytest.mark.parametrize(
     ("waiting_before", "found", "expected"),
     [
-        pytest.param(frozenset(), reading(), None, id="nothing-waits-and-nothing-to-do"),
+        pytest.param(NOTHING_WAITS, reading(), None, id="nothing-waits-and-nothing-to-do"),
         pytest.param(
             frozenset({(7, 2)}),
             reading(line(7, 2, "open", waiting=True)),
             None,
             id="a-line-still-waiting",
         ),
-        pytest.param(frozenset(), reading(actionable_item=5), (5, []), id="an-action-at-the-start"),
+        pytest.param(
+            NOTHING_WAITS,
+            reading(actionable_item=5),
+            (5, list[tuple[int, int, str]]()),
+            id="an-action-at-the-start",
+        ),
         pytest.param(
             frozenset({(7, 2), (8, 1)}),
             reading(

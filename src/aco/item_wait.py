@@ -8,6 +8,7 @@ from typing import TypeIs, cast
 from .card_rules import is_non_blank_text
 from .expectation_grammar import NOT_A_LOCAL_DATE
 from .toml_text import toml_string
+from .untyped_data import is_table
 
 WAIT_KEY = "wait"
 SINCE_KEY = "since"
@@ -49,10 +50,9 @@ def wait_defects(data: Mapping[str, object]) -> list[tuple[str, str]]:
     """The `(field, message)` refusals of the block's `wait`, none when it is absent."""
     if WAIT_KEY not in data:
         return []
-    value = data[WAIT_KEY]
-    if not isinstance(value, dict):
+    table = data[WAIT_KEY]
+    if not is_table(table):
         return [(WAIT_KEY, f"{WAIT_KEY} must be a table")]
-    table = cast("dict[str, object]", value)
     named = [key for key in _KIND_KEYS if key in table]
     defects: list[tuple[str, str]] = []
     if len(named) != 1:

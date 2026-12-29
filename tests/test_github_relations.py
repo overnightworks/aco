@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 from fake_gh import FakeGh, Resource
+from fixed_answers import FixedAnswer
 from github_pages import head_block, relation_connection, relation_node, relations_answer
 from rate_limit_fixtures import GRAPHQL_REFUSAL
 
@@ -30,7 +31,7 @@ class ScriptedGraphql:
     queries."""
 
     nodes: Callable[[list[str]], dict[str, object]] | None = None
-    queries: list[str] = field(default_factory=list)
+    queries: list[str] = field(default_factory=list[str])
 
     def __call__(self, arguments: list[str], *, input_data: bytes | None = None) -> str:
         if arguments[-2:] == ["--jq", ".full_name"]:
@@ -50,7 +51,7 @@ def forge_over(gh: ScriptedGraphql) -> github.GitHubForge:
 
 
 def relations_of_one(node: object) -> ScriptedGraphql:
-    return ScriptedGraphql(lambda _aliases: {"n0": node})
+    return ScriptedGraphql(FixedAnswer({"n0": node}))
 
 
 def answered(blocked_by: dict[str, object], sub_issues: dict[str, object]) -> object:
@@ -142,7 +143,7 @@ def test_an_answer_that_is_no_complete_relation_is_refused(node: object) -> None
 
 
 def test_an_omitted_alias_is_refused_rather_than_read_as_no_relations() -> None:
-    client = forge_over(ScriptedGraphql(lambda _aliases: {}))
+    client = forge_over(ScriptedGraphql(FixedAnswer(dict[str, object]())))
 
     with pytest.raises(forge.ForgeMalformedResponseError, match="malformed batched relations read"):
         client.board_relations([NUMBER])

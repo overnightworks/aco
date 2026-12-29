@@ -547,14 +547,16 @@ class BoardBuildInputs:
     # source of `landing_rows` and of the items trunk already lands, while
     # `trunk_landings` carries only timestamps, for ruling-freshness.
     trunk_landing_items: tuple[TrunkLandingItem, ...] = ()
-    children: Mapping[int, ChildList] = field(default_factory=dict)
-    dependencies: Mapping[int, tuple[IssueDependency, ...]] = field(default_factory=dict)
+    children: Mapping[int, ChildList] = field(default_factory=dict[int, ChildList])
+    dependencies: Mapping[int, tuple[IssueDependency, ...]] = field(
+        default_factory=dict[int, tuple[IssueDependency, ...]]
+    )
     requests: int = 0
     # Each declared open item's last reopen, `None` when never reopened.
-    reopened_at: Mapping[int, datetime | None] = field(default_factory=dict)
+    reopened_at: Mapping[int, datetime | None] = field(default_factory=dict[int, datetime | None])
     # Each live claim's age, a committer date the caller read from the store's
     # git history because this build stays pure. Keyed by claim_id.
-    claim_ages: Mapping[str, datetime] = field(default_factory=dict)
+    claim_ages: Mapping[str, datetime] = field(default_factory=dict[str, datetime])
     # The board source's own fact (`BoardSource.lists_pull_requests`), never the storage
     # pin: a source that cannot list pull requests at all (as `state-ref`
     # cannot) still has an in-flight signal (a live

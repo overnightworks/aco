@@ -52,7 +52,7 @@ _RECORD_TOML = (
             (
                 (),
                 False,
-                [],
+                list[str](),
                 ".aco/board.toml was removed on this branch; restore it with "
                 "git checkout origin/main -- :/.aco/board.toml",
             ),
@@ -556,7 +556,12 @@ class TestBodyCheck:
         for name in ("run_captured", "run_bounded"):
             launch = getattr(process, name)
 
-            def without_gh(arguments, *, _launch=launch, **kwargs):
+            def without_gh(
+                arguments: list[str],
+                *,
+                _launch: Callable[..., object] = launch,
+                **kwargs: object,
+            ):
                 assert arguments[0] != "gh", "check - must not launch gh"
                 return _launch(arguments, **kwargs)
 

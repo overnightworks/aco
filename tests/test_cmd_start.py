@@ -12,6 +12,7 @@ from cli_fixtures import (
     real_repository_with_bare_remote,
     set_agent_identity_env,
 )
+from fixed_answers import FixedAnswer
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import refuse_every_state_write
 
@@ -38,9 +39,7 @@ def _start_scenario(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Pa
     client = FakeForge(board_issues=(item,))
     client.issue_references[314] = forge.ItemReference(forge.ItemState.OPEN, item.title, item.body)
     serve_forge(monkeypatch, client)
-    monkeypatch.setattr(
-        checkout, "remote_url", lambda _remote, **_kwargs: f"git@github.com:{REPOSITORY}.git"
-    )
+    monkeypatch.setattr(checkout, "remote_url", FixedAnswer(f"git@github.com:{REPOSITORY}.git"))
     set_agent_identity_env(monkeypatch, {agent_identity.ACO_AGENT_ENV: "Codex Sol"})
     monkeypatch.chdir(repo)
     return repo, remote

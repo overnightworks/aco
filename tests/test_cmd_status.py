@@ -361,29 +361,25 @@ CONFLICT_ROWS = {
 }
 
 SEVERED_WORLD = StatusWorld(claims=(PRODUCT,), severed=True)
-SEVERED_ROWS = {
-    "status-refuses": StatusCase(
-        SEVERED_WORLD,
-        ("status",),
-        2,
-        "",
-        {"ok": False, "reason": "unavailable", "message": BROKEN_CLAIM_AGE},
-        f"ERROR: {BROKEN_CLAIM_AGE}\n",
-    ),
-}
+SEVERED_REFUSAL = StatusCase(
+    SEVERED_WORLD,
+    ("status",),
+    2,
+    "",
+    {"ok": False, "reason": "unavailable", "message": BROKEN_CLAIM_AGE},
+    f"ERROR: {BROKEN_CLAIM_AGE}\n",
+)
 MOVED_STATE_REF = (
     "refs/aco/state moved from <base> to <tip> without <base> as an ancestor of the new tip; "
     "the ref may have been rewritten"
 )
 STALE_ROW = replace(
-    SEVERED_ROWS["status-refuses"],
+    SEVERED_REFUSAL,
     world=replace(SEVERED_WORLD, severed=False, stale_observation=True),
     envelope={"ok": False, "reason": "unavailable", "message": MOVED_STATE_REF},
     stderr=f"ERROR: {MOVED_STATE_REF}\n",
 )
-SEVERED_ROWS |= {
-    "stale-observation-refuses": STALE_ROW,
-}
+SEVERED_ROWS = {"status-refuses": SEVERED_REFUSAL, "stale-observation-refuses": STALE_ROW}
 STATE_REF_WORLD = replace(
     OVERLAPPING_ROWS["overlapping-claims"].world, board_configuration=STATE_REF_PIN
 )

@@ -406,7 +406,7 @@ def test_lookup_identity_resolves_a_lane_by_prefix_claim_or_merged_rerun(case: s
     if case == "U8":
         assert protocol.claims_on_branch(claims, branch) == (issue_holder, lane_holder)
         return
-    calls = []
+    calls: list[str] = []
 
     def holders() -> tuple[protocol.ActiveClaim, ...]:
         assert case not in {"U1", "U2", "U3"}, "issue/prefix lookup must not read holders"

@@ -5,6 +5,7 @@ import json
 
 import pytest
 from board_fixtures import REPOSITORY
+from fixed_answers import FixedAnswer
 from github_pages import (
     api_head,
     api_pull_request,
@@ -25,7 +26,7 @@ pytestmark = pytest.mark.imports_adapter
 def _item_reference_client(**fields: object) -> github.GitHubForge:
     payload = filtered_issue_row(**fields)
     return github.GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda _arguments: json.dumps(payload)
+        github.repository_id(REPOSITORY), run=FixedAnswer(json.dumps(payload))
     )
 
 
@@ -102,7 +103,7 @@ def _landing_client(login: str, body: object = "", user_type: str = "Bot") -> gi
         merged_at=None,
     )
     return github.GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda _arguments: json.dumps(payload)
+        github.repository_id(REPOSITORY), run=FixedAnswer(json.dumps(payload))
     )
 
 
@@ -254,10 +255,12 @@ def test_the_single_item_read_takes_the_parent_from_the_same_answer(
     fields: dict[str, object], parent: forge_records.IssueReference | None
 ) -> None:
     """ITEM-82."""
-    row = {"state": "open", "title": "Work", "body": "", "labels": [], **fields}
-    client = github.GitHubForge(
-        github.repository_id(REPOSITORY), run=lambda arguments: gh_api_prints(arguments, row)
-    )
+    row: dict[str, object] = {"state": "open", "title": "Work", "body": "", "labels": [], **fields}
+
+    def print_the_row(arguments: list[str]) -> str:
+        return gh_api_prints(arguments, row)
+
+    client = github.GitHubForge(github.repository_id(REPOSITORY), run=print_the_row)
 
     reference = client.item_reference(10)
 

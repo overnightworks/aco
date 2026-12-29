@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from . import forge, github_issue_payload
 from .protocol import REPOSITORY_PATTERN
+from .untyped_data import is_array, is_table
 
 type CommandRunner = Callable[..., str]
 """Runs the `gh` command line it is given for the stated `purpose` and answers
@@ -36,7 +37,7 @@ def _body(value: object) -> str:
 
 
 def _ruling_item(hit: object) -> forge.RulingItem:
-    if not isinstance(hit, dict):
+    if not is_table(hit):
         raise _malformed()
     number, title = hit.get("number"), hit.get("title")
     if not isinstance(number, int) or isinstance(number, bool) or not isinstance(title, str):
@@ -58,18 +59,14 @@ class _Page:
             answer = json.loads(text)
         except json.JSONDecodeError as error:
             raise _malformed() from error
-        if not isinstance(answer, dict):
+        if not is_table(answer):
             raise _malformed()
         total, incomplete, hits = (
             answer.get("total_count"),
             answer.get("incomplete_results"),
             answer.get("items"),
         )
-        if (
-            not isinstance(total, int)
-            or not isinstance(incomplete, bool)
-            or not isinstance(hits, list)
-        ):
+        if not isinstance(total, int) or not isinstance(incomplete, bool) or not is_array(hits):
             raise _malformed()
         self.total = total
         self.incomplete = incomplete

@@ -1,7 +1,6 @@
-"""`aco land` of a lane whose claim holds stored runs: it judges their verdicts and refuses
-`--record FILE` beside them before any merge, on every path of the command, then writes the
-trailers from the runs, and refuses when the runs changed after it read them
-(`docs/specs/lane-record.spec.md`, "Stored runs")."""
+"""`aco land` of a lane whose claim holds stored runs: it judges their verdicts before any merge,
+on every path of the command, then writes the trailers from the runs, and refuses when the runs
+changed after it read them (`docs/specs/lane-record.spec.md`, "Stored runs")."""
 
 import re
 from collections.abc import Mapping
@@ -25,10 +24,9 @@ from lane_record_fixtures import (
     ROUTING,
     VERDICTS_THAT_LAND,
     VERDICTS_THAT_REFUSE,
-    lane_record_object,
+    no_stored_run,
     stated_verdict,
     verdicts_on,
-    write_lane_record_file,
 )
 from lane_record_runs_world import (
     LANDING_CLAIM_ID,
@@ -57,7 +55,6 @@ RELEASE_AGAIN = ["release", "72", "--merged", "12", "--branch", BRANCH]
 WAITING = "waiting for pull request #12 in the merge queue\n"
 QUEUED = forge.QueuedPullRequest()
 NOT_QUEUED = forge.UnqueuedPullRequest(None)
-SENTENCE_OF_BOTH = "#72 has stored runs, so aco computes its record from them; drop --record"
 # The body the landing message already holds once the pull request was queued.
 COMPOSED_BODY = "Closes #72\n\nWork-Item: #72\n"
 NO_RISK = "the lane record states no risk class; record risk as material or normal"
@@ -139,7 +136,7 @@ def arranged(
         lane.unchanged = landing_effects(lane)
     if path not in QUEUE_READS:
         return Arranged(lane, None)
-    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", [].append)
+    monkeypatch.setattr(cmd_land_queue, "pause_between_queue_reads", list[float]().append)
     queue = forge_over(QueueForge, lane.forge)
     queue.closes_on_merge = True
     queue.queue_branches = {"main"}
@@ -233,7 +230,7 @@ def test_a_landing_whose_last_stored_verdict_approves_the_head_writes_the_traile
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-97, LANREC-98, LANREC-90, LANREC-122 -- on every path the runs of the claim
+    """Spec: LANREC-97, LANREC-90, LANREC-122 -- on every path the runs of the claim
     are the record, the merge pins `--head` and the release drops the runs."""
     standing = arranged(landing, path, monkeypatch, capsys)
     records = [record_stating(verdicts=verdicts_on(landing.head, stated)) for stated in runs]
@@ -258,8 +255,8 @@ def test_a_landing_whose_last_stored_verdict_is_no_approval_of_the_head_refuses_
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-38, LANREC-39, LANREC-44, LANREC-97, LANREC-98, LANREC-122 -- no write, and
-    a pull request already queued stays queued."""
+    """Spec: LANREC-38, LANREC-39, LANREC-40, LANREC-44, LANREC-97, LANREC-122, LANDCMD-77 --
+    no write, and a pull request already queued stays queued."""
     standing = arranged(landing, path, monkeypatch, capsys)
     verdicts = verdicts_on(landing.head, stated)
     store_runs(landing, chained_runs(record_stating(verdicts=verdicts)))
@@ -292,7 +289,7 @@ def test_a_routing_line_pasted_into_the_pull_request_body_changes_no_figure_of_t
     assert ROUTING in merge_message
 
 
-def test_an_issue_less_lane_lands_from_its_stored_runs_without_a_record_file(
+def test_an_issue_less_lane_lands_from_its_stored_runs(
     github_clone: Path,
     bare_remote: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -363,44 +360,16 @@ def test_a_landing_whose_newest_run_has_no_record_refuses_on_the_last_stored_rev
     assert observed == expected
 
 
-@pytest.mark.parametrize("path", ALL_PATHS)
-def test_a_landing_with_stored_runs_and_a_record_file_refuses_before_any_merge(
-    landing: LaneLandingWorld,
-    path: LandPath,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+def test_a_landing_whose_stored_runs_file_holds_no_run_refuses_as_one_without_a_stored_run(
+    landing: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-98, LANREC-91 -- the runs file stays, the claim is kept and the
-    branch is not deleted. Example: E-LANREC-20."""
-    standing = arranged(landing, path, monkeypatch, capsys)
-    store_runs(landing, two_chained_runs([stated_verdict("approve", landing.head)]))
-    record = write_lane_record_file(
-        tmp_path, lane_record_object(verdicts=[stated_verdict("approve", landing.head, "gate")])
-    )
-    queue_before = standing.queue_standing()
-
-    result = run_cli(["land", "12", "--head", landing.head, "--record", str(record)], capsys)
-
-    observed, expected = refused_observations(standing, result, SENTENCE_OF_BOTH, queue_before)
-    assert observed == expected
-    assert runs_files_in_state(landing) == 1
-
-
-def test_a_landing_whose_stored_runs_file_holds_no_run_takes_the_record_file_as_today(
-    landing: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Spec: LANREC-98 -- a claim whose runs file holds no run stores no runs, so it is judged
-    by the record file."""
+    """Spec: LANREC-100 -- a claim whose runs file holds no run stores no runs."""
     store_runs(landing, b'{"version": 1, "runs": []}')
-    record = write_lane_record_file(
-        tmp_path, lane_record_object(verdicts=[stated_verdict("approve", landing.head, "gate")])
-    )
 
-    result = run_cli(["land", "12", "--head", landing.head, "--record", str(record)], capsys)
+    result = run_cli(["land", "12", "--head", landing.head], capsys)
 
-    assert (result.status, result.stderr) == (0, "")
-    assert "lane_test: sonnet-5.5/medium" in routing_trailers_of(landing.remote)
+    observed, expected = refusal_observations(landing, result, no_stored_run("#72", landing.head))
+    assert observed == expected
 
 
 @pytest.mark.parametrize(
@@ -410,16 +379,25 @@ def test_a_landing_whose_stored_runs_file_holds_no_run_takes_the_record_file_as_
         pytest.param(b'{"version": 2, "runs": []}', "version must be the whole number 1", id="v2"),
     ],
 )
+@pytest.mark.parametrize("path", ALL_PATHS)
 def test_a_landing_whose_stored_runs_cannot_be_read_refuses_before_any_merge(
-    landing: LaneLandingWorld, content: bytes, defect: str, capsys: pytest.CaptureFixture[str]
+    landing: LaneLandingWorld,
+    path: LandPath,
+    content: bytes,
+    defect: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-97, LANREC-62 -- the evidence of the review cannot be judged."""
+    """Spec: LANREC-97, LANREC-62, LANREC-40, LANDCMD-77 -- the evidence of the review cannot be
+    judged."""
+    standing = arranged(landing, path, monkeypatch, capsys)
     store_runs(landing, content)
+    queue_before = standing.queue_standing()
 
     result = run_cli(["land", "12", "--head", landing.head], capsys)
 
-    observed, expected = refusal_observations(
-        landing, result, f"the stored runs of #72 cannot be used: {defect}"
+    observed, expected = refused_observations(
+        standing, result, f"the stored runs of #72 cannot be used: {defect}", queue_before
     )
     assert observed == expected
     assert runs_files_in_state(landing) == 1
@@ -428,7 +406,7 @@ def test_a_landing_whose_stored_runs_cannot_be_read_refuses_before_any_merge(
 def test_a_refused_rerun_after_a_merge_is_released_by_hand_and_the_land_again_deletes_the_branch(
     landing: LaneLandingWorld, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-98 -- with no live claim left the guard judges nothing."""
+    """Spec: LANREC-97 -- with no live claim left the guard judges nothing. Example: E-LANREC-08."""
     arranged(landing, LandPath.RERUN_AFTER_MERGE, monkeypatch, capsys)
     store_runs(
         landing, chained_runs(record_stating(verdicts=[stated_verdict("revise", landing.head)]))
@@ -443,10 +421,10 @@ def test_a_refused_rerun_after_a_merge_is_released_by_hand_and_the_land_again_de
     assert (landed.status, landed.stderr, landing.forge.deleted_branches) == (0, "", [BRANCH])
 
 
-def test_a_landing_whose_stored_runs_stand_on_another_branch_takes_the_record_file_as_today(
-    landing_without_runs: LaneLandingWorld, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+def test_a_landing_whose_stored_runs_stand_on_another_branch_refuses_as_one_without_a_stored_run(
+    landing_without_runs: LaneLandingWorld, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Spec: LANREC-98 -- only the runs of the claims on the pull request's head branch count."""
+    """Spec: LANREC-100 -- only the runs of the claims on the pull request's head branch count."""
     landing = landing_without_runs
     base = protocol.ObjectId(real_git(landing.clone, "rev-parse", "main").stdout.strip())
     observed = store.fetch_state(worktree=landing.clone, remote=str(landing.remote))
@@ -468,14 +446,12 @@ def test_a_landing_whose_stored_runs_stand_on_another_branch_takes_the_record_fi
         protocol.ClaimId("other"),
         lane_runs.serialize_runs(two_chained_runs()),
     )
-    record = write_lane_record_file(
-        tmp_path, lane_record_object(verdicts=[stated_verdict("approve", landing.head, "gate")])
-    )
+    landing.unchanged = landing_effects(landing)
 
-    result = run_cli(["land", "12", "--head", landing.head, "--record", str(record)], capsys)
+    result = run_cli(["land", "12", "--head", landing.head], capsys)
 
-    assert (result.status, result.stderr) == (0, "")
-    assert "lane_test: sonnet-5.5/medium" in routing_trailers_of(landing.remote)
+    observed, expected = refusal_observations(landing, result, no_stored_run("#72", landing.head))
+    assert observed == expected
 
 
 def test_a_run_added_between_the_releases_read_and_its_push_ends_the_landing_and_the_rerun_sums_it(
@@ -516,8 +492,8 @@ def test_a_landing_whose_newest_stored_record_names_no_risk_class_refuses_before
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Spec: LANREC-99, LANREC-98 -- nothing is merged, enqueued, deleted or written, and a pull
-    request already queued stays queued."""
+    """Spec: LANREC-99, LANREC-40, LANREC-97, LANDCMD-77 -- nothing is merged, enqueued, deleted
+    or written, and a pull request already queued stays queued. Example: E-LANREC-21."""
     standing = arranged(landing, path, monkeypatch, capsys)
     approval = [stated_verdict("approve", landing.head)]
     store_runs(

@@ -47,7 +47,6 @@ Usage:
     uv run scripts/spec_lint.py --json      # machine-readable
     uv run scripts/spec_lint.py --ci        # exit non-zero on any finding
 """
-# ruff: noqa: T201 - the spec lint writes its findings to stdout
 
 import argparse
 import json
@@ -152,7 +151,7 @@ class SpecFile:
 
 
 def _extract_criteria(name: str, lines: list[str]) -> list[Criterion]:
-    criteria = []
+    criteria: list[Criterion] = []
     for lineno, line in enumerate(lines, 1):
         match = CRITERION_PATTERN.match(line)
         if match is not None:

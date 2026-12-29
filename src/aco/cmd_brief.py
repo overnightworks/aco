@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import cast
 
 from . import (
-    board_config,
     checkout,
     claim_json,
     claim_names,
@@ -28,6 +27,7 @@ from .session import (
     RunContext,
     trunk_lane_shared_reading,
 )
+from .untyped_data import is_strings, is_table
 
 # The repository-owned rules a lane step's dispatch brief prints:
 # a repository would otherwise carry these ~25 lines by hand in every
@@ -91,9 +91,7 @@ def _validated_brief_string_list(
     values = raw.get(key)
     if values is None:
         return ()
-    if not isinstance(values, list) or not all(
-        isinstance(value, str) and value.strip() == value and value for value in values
-    ):
+    if not is_strings(values) or not all(value.strip() == value and value for value in values):
         raise protocol.ClaimError(
             f"brief configuration {path} [{section}] {key} must be a list of non-empty strings"
         )
@@ -107,7 +105,7 @@ def _validated_brief_step_rules(
     section_raw = raw.get(section)
     if section_raw is None:
         return BriefStepRules()
-    if not isinstance(section_raw, dict):
+    if not is_table(section_raw):
         raise protocol.ClaimError(f"brief configuration {path} [{section}] must be a table")
     unknown = sorted(set(section_raw) - BRIEF_STEP_KEYS)
     if unknown:
@@ -283,14 +281,6 @@ def _brief_claim_json(
     }
 
 
-def _touched_surfaces(touched: tuple[str, ...], surface_paths: tuple[str, ...]) -> tuple[str, ...]:
-    return tuple(
-        path
-        for path in touched
-        if any(board_config.repository_path_entry_covers(entry, path) for entry in surface_paths)
-    )
-
-
 def _brief_json(composition: _BriefComposition) -> int:
     live = composition.live
     payload: dict[str, object] = {
@@ -380,7 +370,7 @@ def _brief_report(parsed: argparse.Namespace, context: RunContext) -> int:
         observed_at,
         tip,
         touched,
-        _touched_surfaces(touched, context.config.surface_paths),
+        tuple(path for path in touched if context.config.is_surface(path)),
         step_rules,
         trunk_lane_shared_reading(context.configured_canonical_remote, context.toplevel),
     )

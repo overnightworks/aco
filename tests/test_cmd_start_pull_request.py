@@ -36,6 +36,7 @@ from cli_fixtures import (
     track_board_config,
     worktrees_and_branches,
 )
+from fixed_answers import FixedAnswer
 from store_fixtures import RaceOnceTransport, fail_every_state_ref_push, state_ref_tip
 
 from aco import agent_identity, checkout, cmd_start_claim, forge, github, protocol, store
@@ -54,16 +55,20 @@ def _fail_on_claim_state_read(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(store, "fetch_state", fetch_state)
 
 
+def _world_case(arrange: Callable[[AdoptionWorld], object], *values: object, id: str):
+    return pytest.param(arrange, *values, id=id)
+
+
 @pytest.mark.parametrize(
     ("arrange", "refusal", "reads_the_forge"),
     [
-        pytest.param(
+        _world_case(
             lambda world: track_board_config(world.clone, 'storage = "state-ref"\n'),
             "aco start --pr is a github command; storage = state-ref has no pull requests to adopt",
             False,
             id="cell-1-state-ref",
         ),
-        pytest.param(
+        _world_case(
             lambda world: (
                 world.serve(lambda landing: replace(landing, merge_commit=world.head)),
                 world.forge.closed_issues.add(ADOPTED_PULL_REQUEST),
@@ -105,6 +110,13 @@ def _no_agent_identity_and_a_state_ref_pin(
     track_board_config(world.clone, 'storage = "state-ref"\n')
 
 
+def _invalid_agent_identity_and_a_state_ref_pin(
+    world: AdoptionWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Ada\x1b")
+    track_board_config(world.clone, 'storage = "state-ref"\n')
+
+
 def _assert_start_identity_required(message: str) -> None:
     assert (
         message
@@ -133,10 +145,7 @@ def _assert_invalid_agent_message(message: str) -> None:
             id="missing-beside-a-state-ref-pin",
         ),
         pytest.param(
-            lambda world, monkeypatch: (
-                monkeypatch.setenv(agent_identity.ACO_AGENT_ENV, "Ada\x1b"),
-                track_board_config(world.clone, 'storage = "state-ref"\n'),
-            ),
+            _invalid_agent_identity_and_a_state_ref_pin,
             adopt,
             _assert_invalid_agent_message,
             id="invalid-environment-identity-beside-a-state-ref-pin",
@@ -178,91 +187,91 @@ def _list_files_named(count: int) -> Callable[[AdoptionWorld], None]:
 @pytest.mark.parametrize(
     ("arrange", "kind", "refusal"),
     [
-        pytest.param(
+        _world_case(
             lambda world: world.serve(lambda landing: replace(landing, body="Work-Item: #5")),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} already carries Work-Item: #5; "
             "adopt never changes a classification line",
             id="cell-6-classification-line",
         ),
-        pytest.param(
+        _world_case(
             lambda world: world.serve(lambda landing: replace(landing, body=ADOPTED_BODY)),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} already carries No-Item: deps; "
             "adopt never changes a classification line",
             id="cell-6-own-line-without-a-claim",
         ),
-        pytest.param(
+        _world_case(
             lambda world: world.list_files("uv.lock", "pyproject.toml", "src/x.py"),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} changes src/x.py, which dependency_paths in "
             ".aco/board.toml does not name; a bump that needs a code edit lands as No-Item: fix",
             id="cell-7-path-outside-the-dependency-paths",
         ),
-        pytest.param(
+        _world_case(
             claim_the_branch_as("Bob"),
             "deps",
             f"lane '{ADOPTED_BRANCH}' is claimed by Bob (builder) "
             f"on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}",
             id="cell-8-claimed-by-bob",
         ),
-        pytest.param(
+        _world_case(
             claim_the_branch_as("Ada", role="reviewer"),
             "deps",
             f"lane '{ADOPTED_BRANCH}' is claimed by Ada (reviewer) "
             f"on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}",
             id="cell-9-the-same-agents-claim-under-another-role",
         ),
-        pytest.param(
+        _world_case(
             claim_the_branch_as("Bob\u202e"),
             "deps",
             f"lane '{ADOPTED_BRANCH}' is claimed by Bob\\u202e (builder) "
             f"on lane '{ADOPTED_BRANCH}' branch {ADOPTED_BRANCH}",
             id="cell-21-holder-name-with-a-display-control",
         ),
-        pytest.param(
+        _world_case(
             lambda world: world.pull_request_directory.mkdir(parents=True),
             "deps",
             "{pull_request_directory} already exists; remove it, then run start again",
             id="cell-10-directory-in-the-way",
         ),
-        pytest.param(
+        _world_case(
             _occupy_the_pull_request_path_with_a_dangling_symlink,
             "deps",
             "{pull_request_directory} already exists; remove it, then run start again",
             id="cell-22-dangling-symlink-in-the-way",
         ),
-        pytest.param(
+        _world_case(
             lambda world: real_git(world.clone, "branch", ADOPTED_BRANCH),
             "deps",
             f"branch '{ADOPTED_BRANCH}' already exists here; remove it, then run start again",
             id="cell-11-local-branch",
         ),
-        pytest.param(
+        _world_case(
             lambda world: world.serve(lambda landing: replace(landing, source_branch="bad..name")),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} head branch 'bad..name' is no safe branch name",
             id="cell-12-unsafe-branch-name",
         ),
-        pytest.param(
+        _world_case(
             lambda world: publish_branch_tip(world.clone, "moved"),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again",
             id="cell-13-tip-moved",
         ),
-        pytest.param(
+        _world_case(
             lambda world: real_git(world.clone, "push", "-q", "origin", f":{ADOPTED_BRANCH}"),
             "deps",
             f"pull request #{ADOPTED_PULL_REQUEST} moved while adopt read it; run start again",
             id="cell-23-head-branch-gone-from-the-remote",
         ),
-        pytest.param(
+        _world_case(
             _list_files_named(4),
             "fix",
             "scope is wide: 4 paths exceeds three; pass --whole REASON",
             id="cell-14-wide-scope",
         ),
-        pytest.param(
+        _world_case(
             _list_files_named(257),
             "fix",
             "claim marker scope exceeds 256 entries",
@@ -373,14 +382,14 @@ def test_adopt_refuses_in_a_linked_worktree_whose_git_directory_names_no_checkou
 @pytest.mark.parametrize(
     ("arrange", "refusal_start"),
     [
-        pytest.param(
+        _world_case(
             lambda world: world.serve(
                 lambda landing: replace(landing, body=f"No-Item: {'x' * 400}")
             ),
             f"ERROR: pull request #{ADOPTED_PULL_REQUEST} already carries ",
             id="cell-24-overlong-classification-line",
         ),
-        pytest.param(
+        _world_case(
             lambda world: world.serve(
                 lambda landing: replace(landing, body=f"Work-Item: #{OVERLONG_ISSUE_NUMBER}")
             ),
@@ -416,7 +425,7 @@ BRANCHES_TO_A_MIRROR = "+refs/heads/*:refs/heads/mirror/*"
 EVERYTHING_TO_ITSELF = "+refs/*:refs/*"
 STATE_REF_TO_A_LOCAL_BRANCH = f"+{store.STATE_REF}:refs/heads/mirror/state"
 ADOPTED_OUTCOME = (
-    lambda _world: None,
+    FixedAnswer(None),
     "deps",
     0,
     ("refs/heads", "refs/tags"),
@@ -427,7 +436,7 @@ REFUSED_AFTER_BOTH_FETCHES = (
     "fix",
     2,
     ("refs/heads", "refs/tags", store.STATE_REF),
-    set(),
+    set[str](),
 )
 
 
@@ -573,6 +582,12 @@ def _run_from_a_linked_worktree(world: AdoptionWorld, monkeypatch: pytest.Monkey
     monkeypatch.chdir(lane)
 
 
+def _list_four_files_for_a_whole_reason(
+    world: AdoptionWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _list_files_named(4)(world)
+
+
 @pytest.mark.parametrize(
     ("arrange", "arguments", "kind", "bodies", "declaration", "whole_reason"),
     [
@@ -586,7 +601,7 @@ def _run_from_a_linked_worktree(world: AdoptionWorld, monkeypatch: pytest.Monkey
             id="cell-19-human-author-fix",
         ),
         pytest.param(
-            lambda world, _monkeypatch: _list_files_named(4)(world),
+            _list_four_files_for_a_whole_reason,
             ["--whole", "one pull request"],
             "fix",
             ("Bump x", "Bump x\n\nNo-Item: fix"),
@@ -683,7 +698,7 @@ def test_adopt_writes_the_line_alone_when_github_answers_a_null_body(
         item_reference = over_gh.item_reference
         update_item_body = over_gh.update_item_body
 
-    monkeypatch.setattr(github, "GitHubForge", lambda _repository: ForgeWhoseBodiesAreGitHubs())
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(ForgeWhoseBodiesAreGitHubs()))
 
     adopt(capsys).expect_success()
 
@@ -1123,7 +1138,7 @@ def test_adopt_stops_with_the_status_of_the_claim_check_phase_and_builds_nothing
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: ADOPT-14 -- a claim check that refuses ends adopt before the build."""
-    monkeypatch.setattr(cmd_start_claim, "checked_lane_claim", lambda *_arguments, **_keywords: 2)
+    monkeypatch.setattr(cmd_start_claim, "checked_lane_claim", FixedAnswer(2))
     before = world.effects()
 
     result = adopt(capsys)
@@ -1279,7 +1294,7 @@ def _start_the_item_on_the_pull_request(
 @pytest.mark.parametrize(
     ("declare", "start"),
     [
-        pytest.param(lambda _world: None, _start_on_the_pull_request_without_an_item, id="no-item"),
+        pytest.param(FixedAnswer(None), _start_on_the_pull_request_without_an_item, id="no-item"),
         pytest.param(serve_work_item, _start_the_item_on_the_pull_request, id="item"),
     ],
 )

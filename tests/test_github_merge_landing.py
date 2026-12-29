@@ -3,6 +3,7 @@
 import pytest
 from board_fixtures import REPOSITORY
 from fake_gh import CUT_SHORT, FakeGh
+from fixed_answers import FixedError
 from github_fixtures import MERGE_COMMIT_SHA
 
 from aco import board_config, forge, github
@@ -41,7 +42,7 @@ def test_github_adapter_tells_a_moved_head_from_a_refused_or_pending_merge(
     (`ForgeMergeUnansweredError`) leave the merge pending."""
     client = github.GitHubForge(
         github.repository_id(REPOSITORY),
-        run=lambda arguments, input_data=None: (_ for _ in ()).throw(forge.ForgeError(message)),
+        run=FixedError(forge.ForgeError(message)),
     )
 
     with pytest.raises(refusal) as raised:

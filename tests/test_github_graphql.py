@@ -4,6 +4,7 @@ value or as "nothing to report". The edit-history read stands for every batched 
 import json
 
 import pytest
+from fixed_answers import FixedError
 
 from aco import forge, github_graphql
 
@@ -55,11 +56,13 @@ def test_nothing_requested_costs_no_round_trip() -> None:
     "repository",
     [
         pytest.param({"n0": None}, id="item-gone"),
-        pytest.param({}, id="alias-omitted"),
+        pytest.param(dict[str, object](), id="alias-omitted"),
         pytest.param({"n0": history_node("yesterday")}, id="time-not-rfc3339"),
         pytest.param({"n0": history_node(5)}, id="time-not-text"),
         pytest.param({"n0": {"userContentEdits": {"nodes": "none"}}}, id="nodes-not-a-list"),
-        pytest.param({"n0": {"userContentEdits": {"nodes": [{}]}}}, id="edit-without-time"),
+        pytest.param(
+            {"n0": {"userContentEdits": {"nodes": [dict[str, object]()]}}}, id="edit-without-time"
+        ),
         pytest.param(None, id="no-repository"),
     ],
 )
@@ -71,8 +74,8 @@ def test_an_answer_it_cannot_read_is_refused(repository: object) -> None:
 
 
 def test_a_null_item_gh_reports_as_not_found_is_refused() -> None:
-    def fetch(_query: str, _description: str) -> tuple[object, ...]:
-        raise forge.ForgeError(
+    fetch = FixedError(
+        forge.ForgeError(
             json.dumps(
                 {
                     "data": {"repository": {"n0": None}},
@@ -80,6 +83,7 @@ def test_a_null_item_gh_reports_as_not_found_is_refused() -> None:
                 }
             )
         )
+    )
 
     with pytest.raises(forge.ForgeMalformedResponseError, match="malformed batched edit history"):
         read((323,), fetch)
@@ -166,10 +170,7 @@ def test_more_numbers_than_one_block_are_split_over_several_round_trips() -> Non
     ],
 )
 def test_a_graphql_error_it_cannot_recover_is_reraised(message: str) -> None:
-    def fetch(_query: str, _description: str) -> tuple[object, ...]:
-        raise forge.ForgeError(message)
-
     with pytest.raises(forge.ForgeError) as raised:
-        read((323,), fetch)
+        read((323,), FixedError(forge.ForgeError(message)))
 
     assert str(raised.value) == message

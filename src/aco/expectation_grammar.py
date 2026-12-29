@@ -155,7 +155,7 @@ def _yes_no_ruling_defects(prefix: str, entry: dict[str, object]) -> list[FieldD
     `ruled_on` is an open line no writer adds."""
     if "ruling" not in entry and "ruled_on" not in entry:
         return [FieldDefect(prefix, f"{prefix} is an open yes/no line; write an option card")]
-    defects = []
+    defects: list[FieldDefect] = []
     if entry.get("ruling") not in BLOCK_EXPECTATION_RULINGS:
         defects.append(
             FieldDefect(f"{prefix}.ruling", f"{prefix}.ruling must be yes, no, or later")
@@ -259,10 +259,14 @@ def is_board_ruled_line(data: Mapping[str, object], line: int) -> bool:
     rulings` prints, carries `via = "board"`: he ruled it on the board. Only a ruled option
     line carries `via`, so every other line and an index past the end answer no."""
     entries = data.get("expectation", [])
-    if not isinstance(entries, list) or not 1 <= line <= len(entries):
+    listed = cast(list[object], entries) if isinstance(entries, list) else []
+    if not 1 <= line <= len(listed):
         return False
-    entry = entries[line - 1]
-    return isinstance(entry, Mapping) and entry.get("via") == RulingVia.BOARD
+    entry = listed[line - 1]
+    return (
+        isinstance(entry, Mapping)
+        and cast("Mapping[str, object]", entry).get("via") == RulingVia.BOARD
+    )
 
 
 def _field_defect(path: str, reason: str | None) -> list[FieldDefect]:
@@ -481,13 +485,14 @@ def _options_defects(prefix: str, options: object) -> list[FieldDefect]:
     path = f"{prefix}.{_OPTION_TABLES}"
     if not isinstance(options, list):
         return [FieldDefect(path, f"{path} must be an array of tables")]
+    tables = cast(list[object], options)
     defects: list[FieldDefect] = []
-    if not _present_letters(options):
+    if not _present_letters(tables):
         maximum = len(OPTION_LETTERS)
         defects.append(
             FieldDefect(path, f"{prefix} must carry {OPTION_COUNT_MINIMUM} to {maximum} options")
         )
-    for position, option in enumerate(cast(list[object], options)):
+    for position, option in enumerate(tables):
         option_path = f"{path}[{position}]"
         if isinstance(option, dict):
             defects.extend(_option_defects(option_path, cast(dict[str, object], option)))
@@ -737,7 +742,7 @@ def _rendered_value(key: str, value: object) -> str:
     if isinstance(value, date):
         return f"{key} = {value.isoformat()}"
     if isinstance(value, list):
-        return f"{key} = {toml_string_array(value)}"
+        return f"{key} = {toml_string_array(cast(list[object], value))}"
     if value is True:
         return f"{key} = true"
     return f"{key} = {toml_string(value)}"

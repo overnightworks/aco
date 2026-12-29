@@ -20,7 +20,6 @@ from . import (
     items,
     landed_worktree,
     landing_grammar,
-    lane_record_file,
     next_actions,
     protocol,
     release_record,
@@ -53,13 +52,12 @@ class Abandoned:
 class ReleaseRequest:
     """What one release asks for: the releasing session, the item and branch it names
     (`explicit_branch` is the `--branch` flag, `None` when the release names none), how
-    the claim ends, the lane record an abandoned lane stores, and how to report."""
+    the claim ends, and how to report."""
 
     agent: str
     issue: int | None
     explicit_branch: str | None
     requested: Merged | Abandoned
-    record: lane_record_file.LaneRecordFile | None
     keep_worktree: bool
     as_json: bool
 
@@ -462,7 +460,7 @@ def _commit_release_transition(
         operation_id=uuid.uuid4().hex,
     )
     merge_commit, item = (None, None) if lane is None else (lane.merge_commit, lane.item)
-    evidence = release_record.ReleaseEvidence(merge_commit, item, request.record)
+    evidence = release_record.ReleaseEvidence(merge_commit, item)
     return context.transition(
         *release_record.release_write(context, selected, outcome, evidence, intent)
     )

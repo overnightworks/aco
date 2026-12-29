@@ -52,7 +52,7 @@ class JsonOutput:
     worktree_text: str
 
     def format(self, **values: str) -> str:
-        envelope = {
+        envelope: dict[str, object] = {
             "ok": True,
             "reason": "merged",
             "outcome": "merged #12",
@@ -185,11 +185,11 @@ class CleanupCase:
 
 @dataclass
 class InterventionRecord:
-    launches: list[list[str]] = field(default_factory=list)
+    launches: list[list[str]] = field(default_factory=list[list[str]])
     raced: str = ""
     bystander: str = ""
     applications: int = 0
-    snapshot: dict[str, object] = field(default_factory=dict)
+    snapshot: dict[str, object] = field(default_factory=dict[str, object])
 
 
 def branch_tip(clone: Path, branch: str) -> Observation:

@@ -36,8 +36,6 @@ def run(parsed: argparse.Namespace, _context: RunContext) -> int:
     read and write of each repository it serves, so this one stays unused."""
     if parsed.repo is not None:
         return report.render_error(protocol.ClaimError(_GLOBAL_REPO_MESSAGE))
-    # Imported here: only `serve` needs the board package, and loading it for
-    # every `aco` call costs startup time.
-    from .board import cli as board_cli  # noqa: PLC0415
+    from .board import cli as board_cli
 
     return board_cli.serve(parsed.port)

@@ -55,7 +55,6 @@ in quoting the lane's branch: `issue <label>` or `lane '<branch>'`. A refusal re
 | no landing to report | — | — | REL-21 |
 | any refusal past the parser, with `--json` | REL-24 | REL-24 | REL-24 |
 | the lane record on the release commit | REL-64 | REL-64 | REL-64 |
-| `--record <file>` | REL-67 | REL-67 | REL-67 |
 | the released claim has stored runs | REL-68 | REL-68 | REL-68 |
 | a successful outcome's own worktree/branch cleanup | — | REL-25..REL-32, REL-34, REL-42..REL-46, REL-52, REL-55, REL-59, REL-61..REL-63, REL-69..REL-74 | REL-33 |
 
@@ -162,7 +161,7 @@ instead.
 - REL-75: A `--merged` release whose work item's parent sits in another repository still prints `freed:` and `next:` and names no `parent_closable`; that repository closes the parent.
 - REL-24: A release refusal past the parser (every ID but REL-01) prints `docs/specs/output.spec.md`'s envelope, `reason` `precondition_failed`, exit `2`; REL-06..08 through OUT-05 (see E-REL-07).
 - REL-64: A release writes `docs/specs/lane-record.spec.md`'s record on its own release commit, from the claim's stored runs when it has any (LANREC-90); a figure it cannot compute is left out (LANREC-21).
-- REL-67: Without stored runs, `--abandoned REASON --record <file>` writes the file's record; with stored runs it refuses (LANREC-91); with `--merged` it refuses (LANREC-41).
+- REL-67 (retired).
 - REL-68: A release or a landing of a claim with stored runs (LANREC-52) removes the claim's runs file in the release's own commit, and `runs/` with the last file (LANREC-67, CAS-84).
 
 ## `--merged`'s own worktree/branch cleanup

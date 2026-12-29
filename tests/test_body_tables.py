@@ -86,8 +86,14 @@ HEADERS_IN_ORDER = (
 def _with_every_table(key: str, table: dict[str, object]) -> str:
     """A body whose block holds a `[caller]`, a `[step]`, an `[attempt]`, a `[said_twice]` and
     one open option line, `table` standing as `key`."""
+    tables = {**OTHER_TABLES, key: table}
     return complete_contract(
-        "Next.", **{**OTHER_TABLES, key: table}, expectation=[open_option_entry()]
+        "Next.",
+        caller=tables["caller"],
+        step=tables["step"],
+        attempt=tables["attempt"],
+        said_twice=tables["said_twice"],
+        expectation=[open_option_entry()],
     )
 
 

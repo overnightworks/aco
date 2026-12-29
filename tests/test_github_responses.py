@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from fake_gh import FakeGh, Resource, conditions_of
+from fixed_answers import FixedError
 from github_pages import head_block, open_issues
 from rate_limit_fixtures import REST_REFUSAL
 
@@ -144,6 +145,13 @@ def test_a_304_is_recorded_as_not_modified(gh_server: FakeGh, store: Path, tmp_p
     assert outcomes == [github_calls.Outcome.ANSWERED, github_calls.Outcome.NOT_MODIFIED]
 
 
+def _overwritten(content: str) -> Callable[[Path], None]:
+    def damage(entry: Path) -> None:
+        entry.write_text(content)
+
+    return damage
+
+
 def rewritten(**changes: object) -> Callable[[Path], None]:
     def damage(entry: Path) -> None:
         fields = json.loads(entry.read_text())
@@ -155,8 +163,8 @@ def rewritten(**changes: object) -> Callable[[Path], None]:
 @pytest.mark.parametrize(
     "damage",
     [
-        pytest.param(lambda entry: entry.write_text("{"), id="cut-short"),
-        pytest.param(lambda entry: entry.write_text("[]"), id="not-an-object"),
+        pytest.param(_overwritten("{"), id="cut-short"),
+        pytest.param(_overwritten("[]"), id="not-an-object"),
         pytest.param(rewritten(key="another/key"), id="foreign-key"),
         pytest.param(rewritten(version=1), id="format-that-kept-standard-error"),
         pytest.param(rewritten(digest="0" * 64), id="wrong-digest"),
@@ -308,10 +316,7 @@ def test_a_failed_renewal_never_changes_the_answer(
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
     default_branch()
 
-    def fail(*_arguments: object) -> None:
-        raise failure
-
-    monkeypatch.setattr(os, "utime", fail)
+    monkeypatch.setattr(os, "utime", FixedError(failure()))
 
     branches = [default_branch(), default_branch()]
 
@@ -345,10 +350,7 @@ def test_an_answer_that_cannot_be_kept_leaves_the_store_unusable_and_the_answer_
     """Spec: RESPONSES-07."""
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
 
-    def fail(*_arguments: object) -> None:
-        raise OSError("disk full")
-
-    monkeypatch.setattr(os, "replace", fail)
+    monkeypatch.setattr(os, "replace", FixedError(OSError("disk full")))
 
     branches = [default_branch(), default_branch()]
 
@@ -455,12 +457,16 @@ def test_an_answer_asked_with_its_head_but_without_a_status_line_fails_loud(
         exchange.finish(0, b'{"default_branch":"main"}')
 
 
+def _read_default_branch(_reader: int) -> str:
+    return default_branch()
+
+
 def test_two_readers_of_one_key_leave_one_whole_entry(gh_server: FakeGh, store: Path) -> None:
     """Spec: RESPONSES-08."""
     gh_server.serve(DEFAULT_BRANCH_READ, main_branch())
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        branches = list(pool.map(lambda _: default_branch(), range(8)))
+        branches = list(pool.map(_read_default_branch, range(8)))
 
     kept_again = default_branch()
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Protocol
 
 from . import protocol
+from .untyped_data import is_records
 
 ANCHOR_PHRASE = "audited through"
 # The depth of the trunk walk an anchor is searched in.
@@ -146,7 +147,7 @@ def parse_entries(raw: object, path: Path) -> tuple[RecurringAudit, ...]:
     the first malformed one refuses by its position, counted from 1."""
     if raw is None:
         return ()
-    if not isinstance(raw, list) or not all(isinstance(table, dict) for table in raw):
+    if not is_records(raw):
         raise protocol.ClaimError(f"board configuration {path} audit must be an array of tables")
     entries: list[RecurringAudit] = []
     for index, table in enumerate(raw, start=1):

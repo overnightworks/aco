@@ -27,6 +27,7 @@ from cli_fixtures import (
     set_git_identity,
     stub_board_config_tracked,
 )
+from fixed_answers import FixedAnswer, FixedError
 from github_fixtures import FakeForge
 from process_fixtures import UnstoppableProcess, reap
 from store_fixtures import (
@@ -1106,10 +1107,7 @@ def _fail_every_read_after_the_first(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _fail_the_lineage_stamp(monkeypatch: pytest.MonkeyPatch) -> None:
-    def failing_stamp(*_args: object, **_kwargs: object) -> None:
-        raise OSError("disk full")
-
-    monkeypatch.setattr(lineage_stamp, "advance", failing_stamp)
+    monkeypatch.setattr(lineage_stamp, "advance", FixedError(OSError("disk full")))
 
 
 @pytest.mark.parametrize(
@@ -1123,7 +1121,7 @@ def _fail_the_lineage_stamp(monkeypatch: pytest.MonkeyPatch) -> None:
             _fail_every_read_after_the_first,
             id="rejection-reread",
         ),
-        pytest.param(_TimedOutPushTransport, lambda _monkeypatch: None, id="push-timeout"),
+        pytest.param(_TimedOutPushTransport, FixedAnswer(None), id="push-timeout"),
         pytest.param(store.GitPushTransport, _fail_the_lineage_stamp, id="lineage-stamp"),
     ],
 )
@@ -1326,10 +1324,7 @@ def test_git_push_transport_names_the_cause_of_a_subclass_of_a_known_process_err
     class ProcessTimedOutLater(process.ProcessTimedOutError):
         pass
 
-    def timing_out(command: list[str]) -> process.CapturedResult:
-        raise ProcessTimedOutLater
-
-    monkeypatch.setattr(process, "run_bounded", timing_out)
+    monkeypatch.setattr(process, "run_bounded", FixedError(ProcessTimedOutLater()))
 
     transport = store.GitPushTransport()
 
@@ -1378,12 +1373,9 @@ def test_cli_bootstrap_creates_the_empty_state_ref_without_a_ledger(
 ) -> None:
     """Without `--ledger`, bootstrap only creates `refs/aco/state`."""
     client = FakeForge()
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(
-        git_checkout,
-        "remote_url",
-        lambda remote: "git@github.com:example/agent-coordination.git",
-    )
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
+    remote_url = FixedAnswer("git@github.com:example/agent-coordination.git")
+    monkeypatch.setattr(git_checkout, "remote_url", remote_url)
     real_git(worktree, "remote", "add", "origin", str(bare_remote))
     monkeypatch.chdir(worktree)
 
@@ -1400,12 +1392,9 @@ def test_cli_bootstrap_is_idempotent_on_a_second_run(
     worktree: Path,
 ) -> None:
     client = FakeForge()
-    monkeypatch.setattr(github, "GitHubForge", lambda repository: client)
-    monkeypatch.setattr(
-        git_checkout,
-        "remote_url",
-        lambda remote: "git@github.com:example/agent-coordination.git",
-    )
+    monkeypatch.setattr(github, "GitHubForge", FixedAnswer(client))
+    remote_url = FixedAnswer("git@github.com:example/agent-coordination.git")
+    monkeypatch.setattr(git_checkout, "remote_url", remote_url)
     real_git(worktree, "remote", "add", "origin", str(bare_remote))
     monkeypatch.chdir(worktree)
     issue_claim.main(["--repo", "example/agent-coordination", "bootstrap"])
@@ -2295,20 +2284,18 @@ def _the_push_times_out(
 def _the_answer_and_its_re_read_are_lost(
     monkeypatch: pytest.MonkeyPatch, _bare_remote: Path, _worktree: Path
 ) -> store.PushTransport:
-    def unreachable(*, worktree: Path, remote: str) -> protocol.ClaimState:
-        raise protocol.ClaimError("fatal: the remote end hung up unexpectedly")
-
-    monkeypatch.setattr(store, "fetch_state", unreachable)
+    monkeypatch.setattr(
+        store,
+        "fetch_state",
+        FixedError(protocol.ClaimError("fatal: the remote end hung up unexpectedly")),
+    )
     return _AcceptThenRaiseTransport()
 
 
 def _the_landed_push_cannot_stamp_its_lineage(
     monkeypatch: pytest.MonkeyPatch, _bare_remote: Path, _worktree: Path
 ) -> None:
-    def disk_full(*_arguments: object, **_keywords: object) -> None:
-        raise OSError(28, "No space left on device")
-
-    monkeypatch.setattr(store.os, "replace", disk_full)
+    monkeypatch.setattr(store.os, "replace", FixedError(OSError(28, "No space left on device")))
 
 
 def _every_push_is_rejected(

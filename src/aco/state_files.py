@@ -17,6 +17,7 @@ from .protocol import (
     valid_scope,
 )
 from .toml_text import toml_string, toml_string_array
+from .untyped_data import is_strings
 
 
 def serialize_claim_toml(claim: ActiveClaim) -> str:
@@ -61,7 +62,7 @@ def _claim_toml_scope(data: Mapping[str, object], *, key: str, tip: ObjectId) ->
     refuses only content `valid_scope` refuses from a fresh request, such as a
     non-repository-relative or duplicated path."""
     raw = data.get("scope")
-    if not isinstance(raw, list) or not raw or any(not isinstance(entry, str) for entry in raw):
+    if not is_strings(raw) or not raw:
         raise MalformedStateTreeError(
             f"claim file {key}.toml at {tip} field 'scope' must be a non-empty list of text"
         )

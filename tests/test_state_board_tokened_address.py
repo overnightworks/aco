@@ -23,10 +23,14 @@ pytestmark = pytest.mark.integration
 LEAKED = f"Open http://127.0.0.1:8765/#t={'t' * 43} now."
 
 
+def _write_row(write: Callable[[pytest.CaptureFixture[str]], CliRun], *, id: str):
+    return pytest.param(write, id=id)
+
+
 @pytest.mark.parametrize(
     "write",
     [
-        pytest.param(
+        _write_row(
             lambda capsys: run_cli(
                 ["item", "new", "--title", "Slice", "--kind", "task"],
                 capsys,
@@ -34,7 +38,7 @@ LEAKED = f"Open http://127.0.0.1:8765/#t={'t' * 43} now."
             ),
             id="a-new-body",
         ),
-        pytest.param(
+        _write_row(
             lambda capsys: run_cli(
                 ["item", "new", "--title", "Slice", "--kind", "task", "--parent", SEEDED_ITEM_ID],
                 capsys,
@@ -42,7 +46,7 @@ LEAKED = f"Open http://127.0.0.1:8765/#t={'t' * 43} now."
             ),
             id="a-new-child-of-a-task",
         ),
-        pytest.param(
+        _write_row(
             lambda capsys: run_cli(
                 edit_with_base(SEEDED_ITEM_ID, capsys), capsys, stdin=state_ref_body(LEAKED)
             ),

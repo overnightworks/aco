@@ -20,6 +20,7 @@ from adoption_world import (
 )
 from board_fixtures import REPOSITORY, board_issue, complete_contract
 from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, run_cli, track_board_config
+from lane_run_entries import seed_approving_runs
 from store_fixtures import fail_every_state_ref_push
 
 from aco import cmd_start_claim, forge, github, protocol
@@ -310,6 +311,7 @@ def test_land_lands_the_pull_request_releases_the_item_claim_and_removes_the_wor
     the_forge_reads_the_branch_ready(world)
     start_work_item(capsys).expect_success()
 
+    seed_approving_runs(world.clone, world.remote, claims_on_the_branch(world), world.head)
     landed = run_cli(["land", *world.land_arguments()], capsys)
 
     assert (landed.status, landed.stderr) == (0, "")

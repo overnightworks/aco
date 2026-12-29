@@ -55,6 +55,7 @@ from .mcp_tools import (
     TITLE,
     TOOLS,
 )
+from .untyped_data import is_table
 
 SUPPORTED_PROTOCOL_VERSIONS: Final = ("2025-11-25", "2025-06-18")
 """Newest first: the first is the answer to a client that asks for another."""
@@ -199,7 +200,7 @@ def unparsable_reply() -> str:
 
 def _invalid_request(message: object) -> str | None:
     """Why `message` is no JSON-RPC 2.0 request, or None when it is one."""
-    if not isinstance(message, dict):
+    if not is_table(message):
         return "a request is one JSON object"
     if message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
         return "not a JSON-RPC 2.0 request"
@@ -210,7 +211,7 @@ def _invalid_request(message: object) -> str | None:
 
 
 def _answer(request_id: int | str, method: str, params: object, tools: Tools) -> str:
-    arguments = params if isinstance(params, dict) else {}
+    arguments = params if is_table(params) else {}
     match method:
         case "initialize":
             return _result(request_id, _initialized(arguments))
@@ -283,7 +284,7 @@ def _call(request_id: int | str, params: Mapping[str, object], tools: Tools) -> 
     handler = _handlers(tools).get(name) if isinstance(name, str) else None
     if handler is None:
         return _error(request_id, _INVALID_PARAMS, f"unknown tool: {name}")
-    if not isinstance(arguments, dict):
+    if not is_table(arguments):
         return _error(request_id, _INVALID_PARAMS, f"{name} takes its arguments as an object")
     defects = handler.defects(arguments)
     if defects:

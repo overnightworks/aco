@@ -36,8 +36,8 @@ SIGNAL_POLL_SECONDS = 2.0
 ITEM_READ_SECONDS = 600.0
 
 # The pause and the clock `run` hands to the wait; a test replaces them.
-pause_between_checks = time.sleep
-clock = time.monotonic
+pause_between_checks: Callable[[float], None] = time.sleep
+clock: Callable[[], float] = time.monotonic
 
 
 def add_parser(commands: usage.Subcommands, name: str) -> None:
@@ -272,7 +272,7 @@ def _emit_board_end_json(
 
 
 def _emit_board_end(end: board_wait.BoardEnd, storage: body.Storage, *, as_json: bool) -> None:
-    changed = [
+    changed: list[dict[str, object]] = [
         {
             "item": items.item_json_reference(line.item, storage),
             "index": line.index,

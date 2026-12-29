@@ -6,7 +6,7 @@ import os
 import stat
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -78,7 +78,7 @@ def mailbox_files(directory: Path) -> list[str]:
 
 
 @contextmanager
-def read_only(directory: Path) -> Iterator[None]:
+def read_only(directory: Path) -> Generator[None]:
     directory.chmod(stat.S_IRUSR | stat.S_IXUSR)
     try:
         yield
@@ -707,7 +707,7 @@ class TestReading:
         monkeypatch.setenv("ACO_AGENT", "probe-reader")
         monkeypatch.setenv("PYTHONPATH", str(Path(aco.__file__).parent.parent))
 
-        result = subprocess.run(  # noqa: S603 - a fixed argument list, the redirection is the case
+        result = subprocess.run(
             ["sh", "-c", f'"$@" {redirection}', "sh", sys.executable, "-m", "aco", "peer", "read"],
             cwd=tmp_path,
             capture_output=True,

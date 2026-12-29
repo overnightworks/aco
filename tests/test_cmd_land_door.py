@@ -21,6 +21,7 @@ from fake_quality import (
 )
 from forge_over import forge_over
 from github_fixtures import FakeForge, LandedWorld, landed_world, landing_readiness, serve_forge
+from lane_record_fixtures import no_stored_run
 from queue_forge import QueueForge
 
 from aco import cmd_land_door, forge, store
@@ -421,10 +422,7 @@ class TestLandThroughTheDoor:
                 DoorCase(
                     stored_run=False,
                     status=2,
-                    refusal=(
-                        "ERROR: #72 has no lane record (no stored runs, no --record), "
-                        f"so no review is known to have judged {HEAD}\n"
-                    ),
+                    refusal=f"ERROR: {no_stored_run('#72', HEAD)}\n",
                     released=False,
                     door_runs=0,
                 ),

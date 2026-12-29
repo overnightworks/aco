@@ -68,7 +68,7 @@ class TimedProbe(FakeBoardProbe):
 
     clock: Callable[[], float] = lambda: 0.0
     failing: Failing = never_failing
-    asked_at: list[float] = field(default_factory=list)
+    asked_at: list[float] = field(default_factory=list[float])
 
     def changed_since(self, target: forge.ProbeTarget, token: str | None) -> forge.ProbeAnswer:
         now = self.clock()
@@ -85,7 +85,7 @@ class TimedBoardForge(FakeForge):
 
     clock: Callable[[], float] = lambda: 0.0
     failing: Failing = never_failing
-    read_at: list[float] = field(default_factory=list)
+    read_at: list[float] = field(default_factory=list[float])
 
     def list_open_board_issues(self) -> tuple[forge_records.Issue, ...]:
         now = self.clock()

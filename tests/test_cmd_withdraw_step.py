@@ -386,7 +386,10 @@ class TestStateRef:
     @pytest.fixture
     def seeded(self, seed_item: SeedItem) -> None:
         """A state-ref checkout whose item `STATE_REF_ITEM` holds a step."""
-        tables = {"wait": {"operator": "Decide.", "since": date(2026, 8, 31)}, "step": PASTE_STEP}
+        tables: dict[str, object] = {
+            "wait": {"operator": "Decide.", "since": date(2026, 8, 31)},
+            "step": PASTE_STEP,
+        }
         seed_item(state_ref_body("Prose before.", tables=tables).encode())
 
     def test_the_step_goes_and_no_label_is_called(

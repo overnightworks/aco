@@ -70,16 +70,10 @@ _REFUSAL_REASONS: report.RefusalReasons[_RunsReason] = (
 _RAN_STAGE_NAMES = [str(stage) for stage in lane_runs.RAN_STAGES]
 
 
-def read_whole_run_file(path_text: str) -> lane_record_file.LaneRecordFile:
-    """The lane record file at `path_text` that states a whole run, so its misses stay within
-    its blocking findings; otherwise as `read_record_file`."""
-    return read_record_file(path_text, whole_run=True)
-
-
-def read_record_file(path_text: str, *, whole_run: bool = False) -> lane_record_file.LaneRecordFile:
+def read_record_file(path_text: str) -> lane_record_file.LaneRecordFile:
     """The lane record file at `path_text`, read once and validated whole; one that is not
-    exactly what the spec states refuses, naming the first thing wrong with it. A file that may
-    be one segment of a run (`whole_run` false) is not judged on its misses."""
+    exactly what the spec states refuses, naming the first thing wrong with it. A file may be
+    one segment of a run, so it is not judged on its misses."""
     try:
         with Path(path_text).open("rb") as record_file:
             content = record_file.read(lane_record_file.RECORD_FILE_BYTES_LIMIT + 1)
@@ -88,10 +82,7 @@ def read_record_file(path_text: str, *, whole_run: bool = False) -> lane_record_
                 f"cannot be read (larger than {lane_record_file.RECORD_FILE_BYTES_LIMIT} bytes)"
             )
         else:
-            record = lane_record_file.parse_record_file(content)
-            if whole_run:
-                lane_record_file.require_misses_within_blocking(record.stage_counts())
-            return record
+            return lane_record_file.parse_record_file(content)
     except OSError as error:
         defect = f"cannot be read ({error.strerror})"
     except lane_record_file.RecordFileError as error:
@@ -99,17 +90,6 @@ def read_record_file(path_text: str, *, whole_run: bool = False) -> lane_record_
         defect = error.before + stated
     raise protocol.ClaimUnavailableError(
         report.refusal_around_foreign_path(_INVALID, path_text, defect=defect)
-    )
-
-
-def add_record_argument(command: argparse.ArgumentParser, *, writes: str) -> None:
-    """`--record FILE` of a command that `writes` a release: the file is read and validated by
-    the argument parse, so a malformed one refuses before the command reads or writes anything."""
-    command.add_argument(
-        "--record",
-        metavar="FILE",
-        type=read_whole_run_file,
-        help=f"the lane record file whose figures {writes}; a malformed file refuses",
     )
 
 

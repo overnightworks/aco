@@ -184,7 +184,7 @@ class ClaimHistory:
     `ClaimState`, never from a second observation; `trunk_landings` is the trunk
     walk a caller that counts landings itself already made (`None`: the build walks)."""
 
-    ages: Mapping[str, datetime] = field(default_factory=dict)
+    ages: Mapping[str, datetime] = field(default_factory=dict[str, datetime])
     trunk_landings: tuple[trunk_history.TrunkLanding, ...] | None = None
 
 

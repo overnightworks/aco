@@ -4,7 +4,7 @@ startable and rulings reads and the card, answer, step and said-twice writes it 
 import argparse
 import os
 import sys
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -156,7 +156,7 @@ def read_rulings(question: str) -> dict[str, object]:
 
 
 @contextmanager
-def _pointing_at_read_inbox() -> Iterator[None]:
+def _pointing_at_read_inbox() -> Generator[None]:
     """Refuses a repository the scan did not find with the sentence that names
     `read_inbox` as the list of them."""
     try:

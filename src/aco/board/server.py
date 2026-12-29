@@ -38,7 +38,7 @@ from . import api, static
 from .board import Boards, RepositoriesUnavailableError, all_repos_unavailable
 from .ports import DecisionResult
 
-TOKEN_HEADER = "X-Board-Token"  # noqa: S105 - names the header that carries the token and holds no secret
+TOKEN_HEADER = "X-Board-Token"
 API_PREFIX = "/api/"
 API_BOARD_PATH = "/api/board"
 API_RULE_PATH = "/api/rule"
@@ -209,6 +209,8 @@ def _content_length(header: str) -> int | None:
 class BoardRequestHandler(BaseHTTPRequestHandler):
     _request_scope: ExitStack
     _line: RequestLine | None = None
+    close_connection: bool
+    request_version: str
 
     def _server(self) -> BoardServer:
         # `BoardServer.__init__` is this handler's only constructor.

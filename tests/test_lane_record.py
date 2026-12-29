@@ -3,7 +3,6 @@
 The figures come from real git history in a temporary repository; releases run through the
 real CLI against the real state ref, with the forge as the only fake."""
 
-import dataclasses
 import json
 from pathlib import Path
 
@@ -33,8 +32,8 @@ from store_fixtures import claim_intent, lane_trailers, release_commit_message
 
 from aco import board_config, body, protocol, store
 from aco.lane_record import (
-    UNKNOWN_FIGURES,
     FindingStage,
+    LaneFigures,
     LaneOutcome,
     LaneRecord,
     ProductionSize,
@@ -748,7 +747,15 @@ def test_a_total_is_unknown_where_a_per_stage_figure_is(
         stage: StageCounts(None, None) if stage is unknown_stage else StageCounts(2, 2)
         for stage in FindingStage
     }
-    figures = dataclasses.replace(UNKNOWN_FIGURES, counts=counts)
+    figures = LaneFigures(
+        stages=dict.fromkeys(RoutingStage),
+        risk=None,
+        experiment=None,
+        counts=counts,
+        verdicts=(),
+        sample=None,
+        recut=None,
+    )
 
     line = figures.routing_figures()
 
