@@ -4,7 +4,7 @@ from the real record file with a fake `gh` on `PATH`."""
 import contextlib
 import json
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from pathlib import Path
 
 import pytest
@@ -563,7 +563,7 @@ def full_record_changed_under_the_lock(
 
     def arrange(action: Callable[[Path], object]) -> None:
         @contextlib.contextmanager
-        def held_after_another_process_acted(path: Path) -> Iterator[None]:
+        def held_after_another_process_acted(path: Path) -> Generator[None]:
             with held(path):
                 action(record)
                 yield

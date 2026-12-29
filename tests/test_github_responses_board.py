@@ -16,7 +16,7 @@ from aco import github_calls, github_failure
 pytestmark = pytest.mark.imports_adapter
 
 
-OPEN_ITEM = {
+OPEN_ITEM: dict[str, object] = {
     "number": 90,
     "title": "Open item",
     "body": complete_contract("Do it."),

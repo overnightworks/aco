@@ -16,25 +16,37 @@ pytestmark = pytest.mark.integration
 LEAKED = f"Open http://127.0.0.1:8765/#t={'t' * 43} now."
 
 
+def _create_the_issue(client: github.GitHubForge) -> object:
+    return client.create_issue(title="Slice", body=LEAKED, kind=ItemKind.TASK)
+
+
+def _update_the_body(client: github.GitHubForge) -> object:
+    return client.update_item_body(72, LEAKED, replacing="Stored.")
+
+
+def _merge_the_message(client: github.GitHubForge) -> object:
+    return client.merge_landing(
+        72,
+        head_sha="0" * 40,
+        method=board_config.MergeMethod.SQUASH,
+        title="Land",
+        body=LEAKED,
+    )
+
+
 @pytest.mark.parametrize(
     "write",
     [
         pytest.param(
-            lambda client: client.create_issue(title="Slice", body=LEAKED, kind=ItemKind.TASK),
+            _create_the_issue,
             id="a-new-issue",
         ),
         pytest.param(
-            lambda client: client.update_item_body(72, LEAKED, replacing="Stored."),
+            _update_the_body,
             id="a-pull-request-or-issue-body",
         ),
         pytest.param(
-            lambda client: client.merge_landing(
-                72,
-                head_sha="0" * 40,
-                method=board_config.MergeMethod.SQUASH,
-                title="Land",
-                body=LEAKED,
-            ),
+            _merge_the_message,
             id="a-merge-message",
         ),
     ],
