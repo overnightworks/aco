@@ -1,8 +1,0 @@
-claim_id = "d72b6f83ff1b44cebc494d9cab1032bf"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "bae2faedeccfec266902583241917c912cc07c89"
-branch = "claude/issue-1579-src-and-scripts-strict"
-scope = ["pyproject.toml", "quality/baseline.toml", "scripts/spec_lint.py", "src/aco/ahead_of_caller.py", "src/aco/board/api.py", "src/aco/board_config.py", "src/aco/board_read.py", "src/aco/body.py", "src/aco/card_contract.py", "src/aco/cmd_board.py", "src/aco/cmd_brief.py", "src/aco/cmd_land.py", "src/aco/cmd_mcp.py", "src/aco/cmd_rescope.py", "src/aco/cmd_rule.py", "src/aco/cmd_wait.py", "src/aco/decide.py", "src/aco/earlier_rulings.py", "src/aco/expectation_grammar.py", "src/aco/file_lock.py", "src/aco/github_relations.py", "src/aco/installed_code.py", "src/aco/item_attempt.py", "src/aco/item_said_twice.py", "src/aco/lane_runs.py", "src/aco/lineage_stamp.py", "src/aco/mcp_server.py", "src/aco/mcp_tools.py", "src/aco/peer_mailbox.py", "src/aco/policy.py", "src/aco/process.py", "src/aco/protocol.py", "src/aco/recurring_audit.py", "src/aco/session.py", "src/aco/state_files.py", "src/aco/store.py", "src/aco/untyped_data.py", "src/aco/usage.py", "src/aco/workboard.py"]
-opened_commit = "2783a7c0cb092d0f153f6bc36dce04b24c566376"
-whole_reason = "One folder becomes strict at once, so a new file is covered without an entry of its own."
