@@ -43,10 +43,10 @@ KINDS: dict[str, tuple[Callable[[str, str], list[str]], Callable[[str], list[str
         lambda letter, shown: ["--card-hash", shown],
         lambda via: [f"--other={ANSWER}", "--via", via],
     ),
-    "unclear": (lambda letter, shown: ["--card-hash", shown], lambda via: ["--unclear"]),
+    "unclear": (lambda letter, shown: ["--card-hash", shown], FixedAnswer(["--unclear"])),
     "unclear-note": (
         lambda letter, shown: ["--card-hash", shown],
-        lambda via: ["--unclear", "--note", NOTE],
+        FixedAnswer(["--unclear", "--note", NOTE]),
     ),
 }
 
