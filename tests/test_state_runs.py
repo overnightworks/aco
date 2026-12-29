@@ -3,20 +3,14 @@
 from pathlib import Path
 
 import pytest
-from cli_fixtures import set_git_identity
 
 from aco import protocol, state_runs
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 # A syntactically valid but locally unresolvable object id.
 _UNRESOLVABLE_OBJECT_ID = protocol.ObjectId("0" * 40)
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def test_a_runs_file_blob_git_cannot_read_refuses_naming_it(worktree: Path) -> None:

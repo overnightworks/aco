@@ -14,7 +14,7 @@ from board_fixtures import (
     holding_for_the_operator,
 )
 from board_forge import item_signals
-from cli_fixtures import FROZEN_CLI_NOW, run_cli, set_git_identity
+from cli_fixtures import FROZEN_CLI_NOW, run_cli
 from github_fixtures import FakeForge, serve_forge
 from option_cards import card, item_body
 from store_fixtures import SeedItem, state_ref_body
@@ -378,11 +378,8 @@ def test_an_unwritable_lock_directory_refuses_unavailable_and_writes_nothing(
     assert (client.body_writes, client.issue_reference_lookups) == ([], [])
 
 
+@pytest.mark.usefixtures("git_identity")
 class TestStateRef:
-    @pytest.fixture(autouse=True)
-    def commit_identity(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        set_git_identity(monkeypatch)
-
     @pytest.fixture
     def seeded(self, seed_item: SeedItem) -> None:
         """A state-ref checkout whose item `STATE_REF_ITEM` holds a step."""

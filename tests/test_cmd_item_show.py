@@ -6,23 +6,18 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import block_body
-from cli_fixtures import run_cli, set_git_identity
+from cli_fixtures import run_cli
 from github_fixtures import FakeForge, serve_forge
 from store_fixtures import seed_state_ref_checkout, state_ref_body
 
 from aco import forge
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 PARENT_ID = "aco-000001"
 CHILD_ID = "aco-000002"
 MISSING_ID = "aco-ffffff"
-
-
-@pytest.fixture(autouse=True)
-def commit_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def _item_file(parent: str | None) -> bytes:

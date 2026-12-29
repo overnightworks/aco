@@ -11,23 +11,16 @@ from pathlib import Path
 from typing import NamedTuple
 
 import pytest
-from cli_fixtures import real_git, set_git_identity
+from cli_fixtures import real_git
 from fixed_answers import FixedAnswer, FixedError
 from store_fixtures import fail_git_subprocesses_carrying, push_custom_tree
 
 from aco import process, protocol, state_export, store
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 _PLACEHOLDER_TIP = protocol.ObjectId("1" * 40)
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A commit identity for every git subprocess this test file spawns -- this
-    machine may carry no git `user.name`/`user.email` at all."""
-    set_git_identity(monkeypatch)
 
 
 @pytest.mark.parametrize(

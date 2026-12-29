@@ -309,11 +309,16 @@ def bare_remote_repository_with_one_commit(tmp_path: Path) -> Path:
     return repo
 
 
+@pytest.fixture
+def git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    set_git_identity(monkeypatch)
+
+
 def set_git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
     """A commit identity for every git subprocess a test spawns, including
     the ones the code under test runs (they inherit the process environment,
     never overriding it) -- this machine may carry no git `user.name` or
-    `user.email` at all. Modules may wrap this in an autouse fixture;
+    `user.email` at all. A test asks for it as the `git_identity` fixture;
     `clone` calls it directly before creating any commit."""
     monkeypatch.setenv("GIT_AUTHOR_NAME", "Test")
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", "test@example.com")

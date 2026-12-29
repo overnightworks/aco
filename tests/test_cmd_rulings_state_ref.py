@@ -5,24 +5,19 @@ from pathlib import Path
 
 import pytest
 from board_fixtures import block_body, slice_entries
-from cli_fixtures import run_cli, set_git_identity
+from cli_fixtures import run_cli
 from option_cards import open_option_entry
 from store_fixtures import item_record, seed_state_ref_checkout
 
 from aco import items
 from aco.body import render_block
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 LISTED_ID = "aco-000004"
 EXISTING_BLOCKER_ID = "aco-000005"
 MISSING_ID = "aco-ffffff"
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def _item_file(

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 import pytest
-from cli_fixtures import fresh_observation, real_git, set_git_identity
+from cli_fixtures import fresh_observation, real_git
 from store_fixtures import (
     blob,
     claim_intent,
@@ -19,18 +19,13 @@ from store_fixtures import (
 
 from aco import protocol, store
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures("git_identity")]
 
 
 CLAIM_ID = "a1"
 OTHER_CLAIM_ID = "orphaned"
 RUNS_FILE = b'{"version": 1, "runs": []}\n'
 ITEM_ID = "aco-000001"
-
-
-@pytest.fixture(autouse=True)
-def _git_identity(monkeypatch: pytest.MonkeyPatch) -> None:
-    set_git_identity(monkeypatch)
 
 
 def holder_sentence(holder: str) -> str:
