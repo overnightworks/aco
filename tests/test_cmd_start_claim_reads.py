@@ -1,11 +1,9 @@
 """What the claim `aco start` makes reads of the repository and of the state ref, counted on a
 real checkout and the real state ref. The forge is the only fake."""
 
-from pathlib import Path
-
 import pytest
 from board_fixtures import complete_contract
-from claim_worktrees import StandIn, Standing, make_stand_in, serve_body, serve_item, start
+from claim_worktrees import StandIn, Standing, serve_body, serve_item, start
 from cli_fixtures import count_context_reads
 
 pytestmark = pytest.mark.integration
@@ -13,13 +11,6 @@ pytestmark = pytest.mark.integration
 
 TRUNK_FILES = ("src/widget.py",)
 COMMA_REFUSAL_OPENING = "ERROR: 'a,b' matches no versioned file; "
-
-
-@pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
 
 
 def test_a_start_beside_a_touched_peer_reads_the_same_as_one_beside_none(

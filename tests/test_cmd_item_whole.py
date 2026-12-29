@@ -11,7 +11,6 @@ from claim_worktrees import (
     ISSUE,
     StandIn,
     assert_no_item_body_written,
-    make_stand_in,
     serve_body,
 )
 from cli_fixtures import run_cli
@@ -25,10 +24,8 @@ LONG_WHOLE = "x" * 513
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, ())
+def trunk_files() -> tuple[str, ...]:
+    return ()
 
 
 @pytest.mark.parametrize(

@@ -1,11 +1,9 @@
 """What a claim `aco start` makes leaves behind, on real temporary git worktrees and the real
 state ref: a lane opened by start and released again. The forge is the only fake."""
 
-from pathlib import Path
-
 import pytest
 from board_fixtures import REPOSITORY
-from claim_worktrees import LANE_MODE_BRANCH, StandIn, make_stand_in, standing_claims
+from claim_worktrees import LANE_MODE_BRANCH, StandIn, standing_claims
 from cli_fixtures import set_agent_identity_env
 
 from aco import cli as issue_claim
@@ -18,10 +16,8 @@ TRUNK_FILES = ("src/widget.py", "docs/guide.md", "tests/c.py", "scripts/d.py")
 
 
 @pytest.fixture
-def stand_in(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, github_clone: Path, bare_remote: Path
-) -> StandIn:
-    return make_stand_in(monkeypatch, tmp_path, github_clone, bare_remote, TRUNK_FILES)
+def trunk_files() -> tuple[str, ...]:
+    return TRUNK_FILES
 
 
 def test_a_lane_claim_and_its_release_never_name_an_issue_number(
