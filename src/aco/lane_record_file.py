@@ -5,6 +5,7 @@ import json
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import cast
 
 from . import protocol
 from .lane_record import (
@@ -145,9 +146,9 @@ def _require_known_version(raw: object) -> None:
 def _members(
     value: object, where: str, required: Collection[str], optional: Collection[str] = ()
 ) -> dict[str, object]:
-    if not is_table(value):
+    if not isinstance(value, dict):
         raise RecordFileError(f"{where} must be an object")
-    members = value
+    members = cast(dict[str, object], value)
     for name in members:
         if name not in required and name not in optional:
             raise RecordFileError(f"{where} has an unknown key ", repr(name))
