@@ -11,6 +11,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from . import board_config, forge, protocol
+from .untyped_data import is_array, is_table
 
 MERGE_QUEUE_RULE = "merge_queue"
 
@@ -95,7 +96,7 @@ def rule_merge_methods(rule: object) -> frozenset[board_config.MergeMethod] | No
     if methods is None:
         return None
     known = {method.value for method in board_config.MergeMethod}
-    if not isinstance(methods, list) or not all(
+    if not is_array(methods) or not all(
         isinstance(method, str) and method in known for method in methods
     ):
         raise _malformed(_RULE_SUBJECT)
@@ -109,7 +110,7 @@ def _commit(value: object, subject: str) -> str:
 
 
 def _object(value: object, subject: str) -> Mapping[str, object]:
-    if not isinstance(value, dict):
+    if not is_table(value):
         raise _malformed(subject)
     return value
 
@@ -117,7 +118,7 @@ def _object(value: object, subject: str) -> Mapping[str, object]:
 def _latest_event(pull_request: Mapping[str, object], alias: str) -> Mapping[str, object] | None:
     """The one event the timeline read `alias` answers, `None` where it records none."""
     nodes = _object(pull_request.get(alias), _REMOVAL_SUBJECT).get("nodes")
-    if not isinstance(nodes, list) or len(nodes) > 1:
+    if not is_array(nodes) or len(nodes) > 1:
         raise _malformed(_REMOVAL_SUBJECT)
     return _object(nodes[0], _REMOVAL_SUBJECT) if nodes else None
 

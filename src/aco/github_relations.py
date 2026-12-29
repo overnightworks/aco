@@ -7,8 +7,10 @@ a connection that says otherwise, or whose count differs from the nodes it holds
 
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
+from typing import TypeIs
 
 from . import forge, forge_records, github_graphql, protocol
+from .untyped_data import is_array, is_table
 
 SUBJECT = "relations read"
 PAGE_SIZE = 100
@@ -30,18 +32,21 @@ def _malformed() -> forge.ForgeMalformedResponseError:
     return github_graphql.malformed_response(SUBJECT)
 
 
+def _is_records(value: object) -> TypeIs[list[dict[str, object]]]:
+    return is_array(value) and all(is_table(item) for item in value)
+
+
 def _nodes(connection: object) -> list[dict[str, object]]:
     """The one complete page of `connection`, each node a record."""
-    if not isinstance(connection, dict):
+    if not is_table(connection):
         raise _malformed()
     nodes, total = connection.get("nodes"), connection.get("totalCount")
     page = connection.get("pageInfo")
     if (
-        not isinstance(nodes, list)
-        or not all(isinstance(node, dict) for node in nodes)
+        not _is_records(nodes)
         or isinstance(total, bool)
         or total != len(nodes)
-        or not isinstance(page, dict)
+        or not is_table(page)
         or page.get("hasNextPage") is not False
     ):
         raise _malformed()
@@ -50,7 +55,7 @@ def _nodes(connection: object) -> list[dict[str, object]]:
 
 def _reference_and_state(node: dict[str, object]) -> tuple[forge_records.IssueReference, str]:
     number, state, repository = node.get("number"), node.get("state"), node.get("repository")
-    path = repository.get("nameWithOwner") if isinstance(repository, dict) else None
+    path = repository.get("nameWithOwner") if is_table(repository) else None
     if (
         isinstance(number, bool)
         or not isinstance(number, int)
@@ -99,7 +104,7 @@ def _relations_of(repository: str) -> Callable[[object], forge.ItemRelations | N
     def parse(node: object) -> forge.ItemRelations | None:
         if node is None:
             return None
-        if not isinstance(node, dict):
+        if not is_table(node):
             raise _malformed()
         return forge.ItemRelations(
             tuple(_blocker(blocker) for blocker in _nodes(node.get("blockedBy"))),

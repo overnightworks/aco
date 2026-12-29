@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from . import forge, protocol
+from .untyped_data import is_array, is_table
 
 # GraphQL aliases every number into one query field, so a block this size
 # stays one round trip; GitHub's own guidance keeps a query's alias count in
@@ -73,10 +74,10 @@ def _is_recovered_not_found_error(
 ) -> bool:
     """Whether `error` is `NOT_FOUND` on one of this call's own aliases, at the
     alias `repository` already answers `null` for."""
-    if not isinstance(error, dict) or error.get("type") != "NOT_FOUND":
+    if not is_table(error) or error.get("type") != "NOT_FOUND":
         return False
     path = error.get("path")
-    if not isinstance(path, list) or len(path) != _ERROR_PATH_LENGTH:
+    if not is_array(path) or len(path) != _ERROR_PATH_LENGTH:
         return False
     section, alias = path
     if not isinstance(section, str) or not isinstance(alias, str):
@@ -100,12 +101,12 @@ def not_found_batch_nodes(message: str, numbers: Sequence[int]) -> Mapping[str, 
         decoded, _ = json.JSONDecoder().raw_decode(message)
     except json.JSONDecodeError:
         return None
-    if not isinstance(decoded, dict):
+    if not is_table(decoded):
         return None
     data = decoded.get("data")
-    repository = data.get("repository") if isinstance(data, dict) else None
+    repository = data.get("repository") if is_table(data) else None
     errors = decoded.get("errors")
-    if not isinstance(repository, dict) or not isinstance(errors, list) or not errors:
+    if not is_table(repository) or not is_array(errors) or not errors:
         return None
     aliases = frozenset(f"n{index}" for index in range(len(numbers)))
     if not aliases.issubset(repository):
@@ -125,7 +126,7 @@ def _read_block[Value](
         if nodes is None:
             raise
         return _values_from_nodes(read, nodes, numbers)
-    if len(values) != 1 or not isinstance(values[0], dict):
+    if len(values) != 1 or not is_table(values[0]):
         raise malformed_response(read.subject)
     return _values_from_nodes(read, values[0], numbers)
 
@@ -143,8 +144,12 @@ def read_batched[Value](
         ordered[start : start + GRAPHQL_BATCH_SIZE]
         for start in range(0, len(ordered), GRAPHQL_BATCH_SIZE)
     )
+
+    def read_one(block: tuple[int, ...]) -> dict[int, Value]:
+        return _read_block(read, block, fetch)
+
     with ThreadPoolExecutor(max_workers=min(len(blocks), concurrency)) as pool:
-        results = list(pool.map(lambda block: _read_block(read, block, fetch), blocks))
+        results = list(pool.map(read_one, blocks))
     merged: dict[int, Value] = {}
     for result in results:
         merged.update(result)
@@ -174,11 +179,11 @@ def is_instant(text: str) -> bool:
 
 
 def _parsed_revision(node: object) -> BodyRevision:
-    if not isinstance(node, dict):
+    if not is_table(node):
         raise malformed_response(_EDIT_HISTORY_SUBJECT)
     text, edited_at = node.get("diff"), node.get("editedAt")
     editor = node.get("editor")
-    login = editor.get("login") if isinstance(editor, dict) else None
+    login = editor.get("login") if is_table(editor) else None
     if (
         not isinstance(text, str | None)
         or not isinstance(edited_at, str)
@@ -192,9 +197,9 @@ def _parsed_revision(node: object) -> BodyRevision:
 def _parsed_edit_history(node: object) -> tuple[BodyRevision, ...]:
     """An item's newest revisions, newest first (`null` text read as empty).
     A missing item or a revision that is no valid record raises loud."""
-    edits = node.get("userContentEdits") if isinstance(node, dict) else None
-    nodes = edits.get("nodes") if isinstance(edits, dict) else None
-    if not isinstance(nodes, list):
+    edits = node.get("userContentEdits") if is_table(node) else None
+    nodes = edits.get("nodes") if is_table(edits) else None
+    if not is_array(nodes):
         raise malformed_response(_EDIT_HISTORY_SUBJECT)
     return tuple(_parsed_revision(revision) for revision in nodes)
 
@@ -235,23 +240,23 @@ _ISSUE_TYPE = "Issue"
 def _parsed_transfer(node: object) -> str | None:
     """The time of the last transfer in an issue's `timelineItems` answer, none when it has
     none."""
-    items = node.get("timelineItems") if isinstance(node, dict) else None
-    transfers = items.get("nodes") if isinstance(items, dict) else None
-    if not isinstance(transfers, list):
+    items = node.get("timelineItems") if is_table(node) else None
+    transfers = items.get("nodes") if is_table(items) else None
+    if not is_array(transfers):
         raise malformed_response(_ITEM_BODY_SUBJECT)
     if not transfers:
         return None
-    created_at = transfers[-1].get("createdAt") if isinstance(transfers[-1], dict) else None
+    created_at = transfers[-1].get("createdAt") if is_table(transfers[-1]) else None
     if not isinstance(created_at, str) or not is_instant(created_at):
         raise malformed_response(_ITEM_BODY_SUBJECT)
     return created_at
 
 
 def _parsed_item_body(node: object) -> ItemBodyRead:
-    kind = node.get("__typename") if isinstance(node, dict) else None
+    kind = node.get("__typename") if is_table(node) else None
     if kind == _PULL_REQUEST_TYPE:
         return ItemBodyRead(False, "", None, None)
-    body = node.get("body") if isinstance(node, dict) else None
+    body = node.get("body") if is_table(node) else None
     if kind != _ISSUE_TYPE or not isinstance(body, str | None):
         raise malformed_response(_ITEM_BODY_SUBJECT)
     revisions = _parsed_edit_history(node)

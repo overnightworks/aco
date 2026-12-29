@@ -162,6 +162,7 @@ layers = [
     "protocol | process | routing_stage | wide_scope | installed_code | worktree_list",
     "toml_text",
     "terminal | presence",
+    "untyped_data",
 ]
 # `items` may import `body`, never the reverse.
 # `aco start` and the adoption call the lane-claim rules in `cmd_claim`; moving those rules
@@ -385,6 +386,7 @@ source_modules = [
     "aco.terminal",
     "aco.toml_text",
     "aco.trunk_message",
+    "aco.untyped_data",
     "aco.usage",
     "aco.whole_file",
     "aco.wide_scope",
@@ -402,6 +404,7 @@ forbidden_modules = [
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
+strict = ["src/aco/github*.py", "src/aco/untyped_data.py"]
 extraPaths = ["src", "scripts", "tests/support"]
 venvPath = "."
 venv = ".venv"

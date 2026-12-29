@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 
 from . import forge, forge_records, github_issue_payload, protocol
+from .untyped_data import is_table
 
 MALFORMED_PULL_REQUEST = "GitHub returned a malformed pull request"
 _MALFORMED_BOARD_PULL_REQUEST = "GitHub returned a malformed board pull request"
@@ -54,7 +55,7 @@ def _malformed(message: str) -> forge.ForgeMalformedResponseError:
 
 
 def _object(value: object, message: str) -> dict[str, object]:
-    if not isinstance(value, dict):
+    if not is_table(value):
         raise _malformed(message)
     return value
 
@@ -90,7 +91,7 @@ def open_pull_request(value: object) -> forge_records.PullRequest:
     row = _object(value, _MALFORMED_BOARD_PULL_REQUEST)
     number, title, body = _number_title_body(row, _MALFORMED_BOARD_PULL_REQUEST)
     head = row.get("head")
-    branch = head.get("ref") if isinstance(head, dict) else None
+    branch = head.get("ref") if is_table(head) else None
     if not isinstance(branch, str):
         raise _malformed(_MALFORMED_BOARD_PULL_REQUEST)
     return forge_records.PullRequest(number, title, body, branch)
@@ -107,7 +108,7 @@ def _merge_time_of_issue_row(row: dict[str, object]) -> str | None:
     if "pull_request" not in row:
         return None
     pull_request = row["pull_request"]
-    if not isinstance(pull_request, dict) or "merged_at" not in pull_request:
+    if not is_table(pull_request) or "merged_at" not in pull_request:
         raise _malformed(_MALFORMED_BOARD_PULL_REQUEST)
     merged_at = pull_request["merged_at"]
     if merged_at is None:
@@ -152,9 +153,9 @@ def _author_login(pull: dict[str, object]) -> str:
 
 def _head_repository_path(head: dict[str, object]) -> str | None:
     repository = head.get("repo")
-    name = repository.get("name") if isinstance(repository, dict) else None
-    owner = repository.get("owner") if isinstance(repository, dict) else None
-    login = owner.get("login") if isinstance(owner, dict) else None
+    name = repository.get("name") if is_table(repository) else None
+    owner = repository.get("owner") if is_table(repository) else None
+    login = owner.get("login") if is_table(owner) else None
     if not isinstance(name, str) or not isinstance(login, str):
         return None
     return f"{login}/{name}"

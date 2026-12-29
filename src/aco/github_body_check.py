@@ -7,6 +7,7 @@ from datetime import datetime
 
 from . import forge, github_body_write, github_graphql, protocol
 from .protocol import ClaimError
+from .untyped_data import is_table
 
 _FEWER_THAN_TWO = "the edit history holds fewer than two revisions"
 _DELETED = "a revision in the edit history was deleted"
@@ -140,7 +141,7 @@ def _written_body(answer: str) -> str:
         raise forge.ForgeMalformedResponseError(
             "GitHub returned invalid body write answer JSON"
         ) from error
-    if not isinstance(value, dict) or "body" not in value:
+    if not is_table(value) or "body" not in value:
         raise forge.ForgeMalformedResponseError("GitHub returned a malformed body write answer")
     body = value["body"]
     if not isinstance(body, str | None):
