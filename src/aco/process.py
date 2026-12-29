@@ -131,7 +131,7 @@ def _start_bounded_process(
     input_data: bytes | None,
 ) -> subprocess.Popen[bytes]:
     with _spawn_failures(command):
-        return subprocess.Popen(  # noqa: S603 - every caller passes an argv list and never a shell string
+        return subprocess.Popen(
             command,
             stdin=subprocess.PIPE if input_data is not None else subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -306,7 +306,7 @@ def run_captured(
     the bounded I/O machinery `run_bounded` needs for streamed input.
     """
     try:
-        completed = subprocess.run(  # noqa: S603 - every caller passes an argv list and never a shell string
+        completed = subprocess.run(
             command,
             check=False,
             stdin=subprocess.DEVNULL,
@@ -393,7 +393,7 @@ def run_attached(
     `ProcessStartFailedError`; a nonzero exit status is an ordinary result."""
     with _SignalsReceived() as watch:
         with _spawn_failures(command):
-            process_handle = subprocess.Popen(  # noqa: S603 - every caller passes an argv list and never a shell string
+            process_handle = subprocess.Popen(
                 command, stdin=subprocess.DEVNULL, start_new_session=True
             )
         return _await_attached_process(

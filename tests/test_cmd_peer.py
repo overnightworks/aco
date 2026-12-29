@@ -707,7 +707,7 @@ class TestReading:
         monkeypatch.setenv("ACO_AGENT", "probe-reader")
         monkeypatch.setenv("PYTHONPATH", str(Path(aco.__file__).parent.parent))
 
-        result = subprocess.run(  # noqa: S603 - a fixed argument list, the redirection is the case
+        result = subprocess.run(
             ["sh", "-c", f'"$@" {redirection}', "sh", sys.executable, "-m", "aco", "peer", "read"],
             cwd=tmp_path,
             capture_output=True,

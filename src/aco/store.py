@@ -24,7 +24,8 @@ import tarfile
 import uuid
 from collections.abc import Generator, Iterable, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from copy import replace
+from dataclasses import dataclass
 from enum import StrEnum
 from io import BytesIO
 from pathlib import Path
@@ -1284,7 +1285,7 @@ def commit_transition(
         )
         rejection = _pushed(observed, transport, new_commit, intent.operation_id)
         if rejection is None:
-            return replace(new_state, tip=new_commit)  # NOSONAR(S5886) pyright types replace()
+            return replace(new_state, tip=new_commit)
         if rejection.already_applied:
             return rejection.refreshed
         moves, stationary_since_last_move = _advance_tip_retry(

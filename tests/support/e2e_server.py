@@ -25,7 +25,6 @@ One line of JSON on stdout once both servers listen:
 follow it, logline unconfigured, and the launcher reads only the first line. Stops on
 SIGTERM or SIGINT, which the launcher sends on teardown.
 """
-# ruff: noqa: T201 - the server announces its address to the test that starts it
 
 import json
 import os
@@ -296,7 +295,8 @@ def main() -> None:
         "control_url": f"http://{control_host!s}:{control_port}",
         "repository": str(repository.repository),
     }
-    print(json.dumps(ready), flush=True)
+    sys.stdout.write(f"{json.dumps(ready)}\n")
+    sys.stdout.flush()
     _wait_for_stop_signal()
 
     for httpd in (running.httpd, control):

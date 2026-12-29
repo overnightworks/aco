@@ -1,7 +1,6 @@
 """The one writer of the aco program's standard output and standard error. A command that
 writes while it waits, or before an attached child process runs, reaches the terminal
 through here; the streams are read at call time so a redirected stream is honoured."""
-# ruff: noqa: T201 - the one writer of the aco program's standard output and standard error
 
 import os
 import sys
