@@ -39,7 +39,7 @@ from cli_fixtures import (
 from fixed_answers import FixedAnswer
 from store_fixtures import RaceOnceTransport, fail_every_state_ref_push, state_ref_tip
 
-from aco import agent_identity, checkout, cmd_claim, forge, github, protocol, store
+from aco import agent_identity, checkout, cmd_start_claim, forge, github, protocol, store
 from aco.github import GitHubForge
 
 pytestmark = pytest.mark.integration
@@ -129,18 +129,24 @@ def _assert_invalid_agent_message(message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("arrange", "arguments", "assert_message"),
+    ("arrange", "start", "assert_message"),
     [
-        pytest.param(_no_agent_identity, (), _assert_start_identity_required, id="missing"),
+        pytest.param(_no_agent_identity, adopt, _assert_start_identity_required, id="missing"),
         pytest.param(
             _no_agent_identity_and_a_state_ref_pin,
-            (),
+            start_work_item,
+            _assert_start_identity_required,
+            id="missing-for-an-item-beside-a-state-ref-pin",
+        ),
+        pytest.param(
+            _no_agent_identity_and_a_state_ref_pin,
+            adopt,
             _assert_start_identity_required,
             id="missing-beside-a-state-ref-pin",
         ),
         pytest.param(
             _invalid_agent_identity_and_a_state_ref_pin,
-            (),
+            adopt,
             _assert_invalid_agent_message,
             id="invalid-environment-identity-beside-a-state-ref-pin",
         ),
@@ -151,7 +157,7 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     arrange: Callable[[AdoptionWorld, pytest.MonkeyPatch], object],
-    arguments: tuple[str, ...],
+    start: Callable[[pytest.CaptureFixture[str]], CliRun],
     assert_message: Callable[[str], None],
 ) -> None:
     """Spec: OUT-05 (checks, in order) -- a missing or invalid identity from the
@@ -160,7 +166,7 @@ def test_start_pr_refuses_an_unusable_agent_identity_before_it_reads_the_pin_or_
     arrange(world, monkeypatch)
     before = world.effects()
 
-    result = adopt(capsys, *arguments)
+    result = start(capsys)
 
     assert (result.status, result.stdout) == (2, "")
     assert_message(result.stderr)
@@ -1132,7 +1138,7 @@ def test_adopt_stops_with_the_status_of_the_claim_check_phase_and_builds_nothing
     world: AdoptionWorld, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Spec: ADOPT-14 -- a claim check that refuses ends adopt before the build."""
-    monkeypatch.setattr(cmd_claim, "checked_lane_claim", FixedAnswer(2))
+    monkeypatch.setattr(cmd_start_claim, "checked_lane_claim", FixedAnswer(2))
     before = world.effects()
 
     result = adopt(capsys)

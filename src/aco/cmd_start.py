@@ -10,7 +10,8 @@ from . import (
     checkout,
     claim_names,
     claim_overlap,
-    cmd_claim,
+    cmd_start_claim,
+    cmd_start_pull_request,
     forge,
     items,
     landing_grammar,
@@ -131,7 +132,7 @@ class _Lane:
     """What `start` opens: the identity its claim carries and the worktree and branch it builds."""
 
     identity: protocol.ClaimIdentity
-    target: cmd_claim.LaneWorktree
+    target: cmd_start_claim.LaneWorktree
     naming: checkout.StartNaming
 
 
@@ -152,7 +153,9 @@ def _is_own_claim(live: protocol.ActiveClaim) -> bool:
     `start` resumes, on the lane's computed branch or from inside its own worktree.
     `protocol.claim_key` is an issue-only key for a `protocol.IssueIdentity`, so a claim
     found under it may belong to another agent, another role or another branch."""
-    return protocol.held_by(live, agent_identity.resolved_agent(None), cmd_claim.DEFAULT_CLAIM_ROLE)
+    return protocol.held_by(
+        live, agent_identity.resolved_agent(), cmd_start_claim.DEFAULT_CLAIM_ROLE
+    )
 
 
 RESUME_SCOPE_MISMATCH = "live claim scope differs; release it first"
@@ -169,7 +172,7 @@ def _checked_start_resume(
     *,
     context: RunContext,
     revision: str | None = None,
-) -> cmd_claim.ScopeVersioning:
+) -> cmd_start_claim.ScopeVersioning:
     """Every refusal `start`'s resume of `live` can meet, run before anything
     is printed or built: an explicit `--scope` that disagrees
     with the live claim's own stored scope (resume must
@@ -182,7 +185,7 @@ def _checked_start_resume(
     whole_reason = (
         live.whole_reason if parsed.whole is None else body.bounded_whole_reason(parsed.whole)
     )
-    versioning, _effective_whole = cmd_claim.scope_versioning(
+    versioning, _effective_whole = cmd_start_claim.scope_versioning(
         live.scope,
         whole_reason,
         context=context,
@@ -195,7 +198,7 @@ def _print_start_resume(
     live: protocol.ActiveClaim,
     observed: protocol.ClaimState,
     context: RunContext,
-    versioning: cmd_claim.ScopeVersioning,
+    versioning: cmd_start_claim.ScopeVersioning,
 ) -> None:
     """`start`'s own resume path: prints the
     same `CLAIMED ...`/cost-line grammar a fresh claim prints, for the live
@@ -203,7 +206,7 @@ def _print_start_resume(
     `observed.claims` lookup `status`/`release` use -- rather than minting a
     second, fresh id for an item that already has one."""
     overlap = claim_overlap.claim_overlap(live, tuple(observed.claims.values()), context)
-    cmd_claim.print_claimed(live, versioning=versioning, overlap=overlap, context=context)
+    cmd_start_claim.print_claimed(live, versioning=versioning, overlap=overlap, context=context)
 
 
 def _start_branch_and_slug(parsed: argparse.Namespace, context: RunContext) -> tuple[str, str]:
@@ -233,7 +236,7 @@ def _item_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
     path = checkout.sibling_worktree_path(context.toplevel, f"issue-{parsed.item}-{slug}")
     return _Lane(
         protocol.resolved_identity(parsed.item, branch),
-        cmd_claim.LaneWorktree(path, branch),
+        cmd_start_claim.LaneWorktree(path, branch),
         checkout.ITEM_NAMING,
     )
 
@@ -248,15 +251,26 @@ def _branch_lane(parsed: argparse.Namespace, context: RunContext) -> _Lane:
     prefix, _separator, slug = branch.partition("/")
     agent_identity.validate_slug(slug, subject="--branch slug")
     if parsed.scope is None:
-        raise protocol.ClaimUnavailableError(cmd_claim.LANE_CLAIM_SCOPE_REQUIRED)
+        raise protocol.ClaimUnavailableError(cmd_start_claim.LANE_CLAIM_SCOPE_REQUIRED)
     agent_identity.required_session_agent()
     path = checkout.sibling_worktree_path(context.toplevel, f"{prefix}-{slug}")
     return _Lane(
-        protocol.LaneIdentity(), cmd_claim.LaneWorktree(path, branch), checkout.BRANCH_NAMING
+        protocol.LaneIdentity(), cmd_start_claim.LaneWorktree(path, branch), checkout.BRANCH_NAMING
     )
 
 
 def run(parsed: argparse.Namespace, context: RunContext) -> int:
+    """Opens the lane of the form the command line names."""
+    match form(parsed):
+        case Form.PULL_REQUEST:
+            return cmd_start_pull_request.run(parsed, context)
+        case Form.ITEM_ON_PULL_REQUEST:
+            return cmd_start_pull_request.run_work_item(parsed, context)
+        case _:
+            return _open_own_lane(parsed, context)
+
+
+def _open_own_lane(parsed: argparse.Namespace, context: RunContext) -> int:
     """Checks, then builds: a worktree already standing -- the
     caller's own lane, or a prior `start`'s at the computed path -- is
     claimed in place; otherwise the claim is checked against the freshly
@@ -283,10 +297,10 @@ def run(parsed: argparse.Namespace, context: RunContext) -> int:
     if live is not None and not (_is_own_claim(live) and (inside or live.branch == branch)):
         # Before the worktree is judged or a scope derived: whatever this session would
         # find there is the holder's to commit, remove or correct (START-16).
-        refusal = cmd_claim.held_refusal(live, lane.identity, branch)
+        refusal = cmd_start_claim.held_refusal(live, lane.identity, branch)
         raise claim_names.named_refusal(refusal, main_context.config.storage)
     if live is not None and inside:
-        own_lane = cmd_claim.LaneWorktree(caller.toplevel, live.branch)
+        own_lane = cmd_start_claim.LaneWorktree(caller.toplevel, live.branch)
         return _claim_in_start_worktree(parsed, main_context, own_lane, observed, live)
     if checkout.existing_start_worktree(target.path, branch, lane.naming):
         return _claim_in_start_worktree(parsed, main_context, target, observed, live)
@@ -299,8 +313,8 @@ def _start_claim_request(
     parsed: argparse.Namespace, *, base: str, branch: str
 ) -> protocol.ClaimRequest:
     """The claim `start` asks for: this session's own agent as the builder."""
-    return cmd_claim.claim_request(
-        cmd_claim.ClaimArguments(
+    return cmd_start_claim.claim_request(
+        cmd_start_claim.ClaimArguments(
             issue=parsed.item,
             base=base,
             branch=branch,
@@ -314,7 +328,7 @@ def _start_claim_request(
 def _claim_in_start_worktree(
     parsed: argparse.Namespace,
     context: RunContext,
-    target: cmd_claim.LaneWorktree,
+    target: cmd_start_claim.LaneWorktree,
     observed: protocol.ClaimState,
     live: protocol.ActiveClaim | None,
 ) -> int:
@@ -326,35 +340,33 @@ def _claim_in_start_worktree(
     once every check of the claim itself has passed."""
     if live is not None:
         versioning = _checked_start_resume(live, parsed, context=context.for_directory(target.path))
-        cmd_claim.print_lane_worktree(target)
+        cmd_start_claim.print_lane_worktree(target)
         _print_start_resume(live, observed, context, versioning)
         return 0
-    cmd_claim.print_lane_worktree(target)
+    cmd_start_claim.print_lane_worktree(target)
     base = checkout.git_output(["rev-parse", "HEAD"], directory=target.path)
     requested = _start_claim_request(parsed, base=base, branch=target.branch)
     # The main checkout's one observation, the same snapshot the lookup above
     # read (CAS-53): nothing fetched since.
-    plan = cmd_claim.checked_lane_claim(requested, context, revision=base)
+    plan = cmd_start_claim.checked_lane_claim(requested, context, revision=base)
     if isinstance(plan, int):
         return plan
-    checkout.validate_checkout(
-        requested,
-        default_branch=lambda: context.recorded_default_branch,
-        directory=target.path,
-    )
-    cmd_claim.print_claim_checks(plan)
+    checkout.validate_checkout(base, directory=target.path)
+    cmd_start_claim.print_claim_checks(plan)
     try:
-        claimed, claims = cmd_claim.committed_claim(plan, context.for_lane_worktree(target.path))
+        claimed, claims = cmd_start_claim.committed_claim(
+            plan, context.for_lane_worktree(target.path)
+        )
     except protocol.UncertainWriteError as error:
-        return cmd_claim.report_uncertain_worktree_claim(
+        return cmd_start_claim.report_uncertain_worktree_claim(
             claim_names.named_refusal(error, context.config.storage), target
         )
     except protocol.ClaimConflictError as error:
         raise claim_names.named_refusal(error, context.config.storage) from error
-    return cmd_claim.report_claim(plan, claimed, claims, context)
+    return cmd_start_claim.report_claim(plan, claimed, claims, context)
 
 
-def _track_own_branch(target: cmd_claim.LaneWorktree, context: RunContext) -> None:
+def _track_own_branch(target: cmd_start_claim.LaneWorktree, context: RunContext) -> None:
     """Point the lane branch's upstream at its own branch on the canonical
     remote, which need not exist yet. The build tracks the trunk only so a
     refused start can delete the fresh branch as merged (START-18); once the
@@ -373,7 +385,7 @@ def _track_own_branch(target: cmd_claim.LaneWorktree, context: RunContext) -> No
 def _rebuild_and_resume(
     parsed: argparse.Namespace,
     context: RunContext,
-    target: cmd_claim.LaneWorktree,
+    target: cmd_start_claim.LaneWorktree,
     observed: protocol.ClaimState,
     resumed: protocol.ActiveClaim,
 ) -> int:
@@ -386,22 +398,21 @@ def _rebuild_and_resume(
     trunk_ref = context.fetched_trunk_ref()
     trunk = checkout.commit_at(trunk_ref, directory=context.toplevel)
     versioning = _checked_start_resume(resumed, parsed, context=context, revision=trunk)
-    checked = _start_claim_request(parsed, base=trunk, branch=target.branch)
     checkout.create_linked_worktree(
         target.path, branch=target.branch, start_point=trunk_ref, directory=context.toplevel
     )
-    cmd_claim.print_lane_worktree(target)
+    cmd_start_claim.print_lane_worktree(target)
     try:
-        cmd_claim.validate_built_worktree(checked, target, context, moved_refusal=_MOVED_REFUSAL)
+        cmd_start_claim.validate_built_worktree(trunk, target, moved_refusal=_MOVED_REFUSAL)
     except protocol.ClaimError as error:
-        return cmd_claim.refuse_built_worktree(error, target)
+        return cmd_start_claim.refuse_built_worktree(error, target)
     _track_own_branch(target, context)
     _print_start_resume(resumed, observed, context, versioning)
     return 0
 
 
 def _check_build_and_claim(
-    parsed: argparse.Namespace, context: RunContext, target: cmd_claim.LaneWorktree
+    parsed: argparse.Namespace, context: RunContext, target: cmd_start_claim.LaneWorktree
 ) -> int:
     """Fetch the trunk, run the claim's check phase against that one commit,
     then build the worktree from the trunk and run the commit phase. A refusal after the build
@@ -421,14 +432,13 @@ def _check_build_and_claim(
     # not the snapshot that read took (CAS-55).
     check_context = context.observed_afresh()
     requested = _start_claim_request(parsed, base=trunk, branch=target.branch)
-    plan = cmd_claim.checked_lane_claim(requested, check_context, revision=trunk)
+    plan = cmd_start_claim.checked_lane_claim(requested, check_context, revision=trunk)
     if isinstance(plan, int):
         return plan
-    result = cmd_claim.claim_in_new_worktree(
+    result = cmd_start_claim.claim_in_new_worktree(
         plan,
-        requested,
         check_context,
-        cmd_claim.LaneBuild(
+        cmd_start_claim.LaneBuild(
             worktree=target,
             start_point=trunk_ref,
             moved_refusal=_MOVED_REFUSAL,
@@ -438,4 +448,4 @@ def _check_build_and_claim(
         return result
     _track_own_branch(target, check_context)
     claimed, claims = result
-    return cmd_claim.report_claim(plan, claimed, claims, check_context)
+    return cmd_start_claim.report_claim(plan, claimed, claims, check_context)

@@ -2,12 +2,12 @@
 
 `refs/aco/state`: the one compare-and-swap git ref every claim, rescope,
 release, and item write lands on, and every read (`status`, `board`,
-`next`, `claim`'s own body check) fetches fresh. This file owns the ref's
+`next`, `start`'s own body check) fetches fresh. This file owns the ref's
 own transport contract -- its empty tree, bootstrap's idempotency, one
 compare-and-swap transition per write, the per-worktree fetch anchor and
 lineage stamp, a rewritten or deleted ref, and the malformed-tree shapes a
 fetch can meet. `docs/specs/claim-record.spec.md` owns one claim's own record,
-key, and the printed lines `status`/`claim`/`rescope`/`release` build from
+key, and the printed lines `status`/`start`/`rescope`/`release` build from
 what this ref holds; this file cites those IDs rather than restating them.
 `<sha>`/`<tip>`/`<oid>` are the runner's own git object ids; a refusal
 reaching the shared collection point prints `ERROR: <sentence>` on stderr,
@@ -15,7 +15,7 @@ exit `2`, exactly as `docs/specs/claim-record.spec.md` already documents.
 
 ## Behavior table
 
-| state \ trigger | `aco bootstrap` | a transition (claim/rescope/release/item write) | a fetch (`status`/`board`/`claim`/...) |
+| state \ trigger | `aco bootstrap` | a transition (claim/rescope/release/item write) | a fetch (`status`/`board`/`start`/...) |
 |---|---|---|---|
 | ref absent, proven (`ls-remote` exit 2) | CAS-02 | CAS-03 | — |
 | ref present, valid schema | CAS-01 | CAS-06 | CAS-18 |

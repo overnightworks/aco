@@ -23,7 +23,7 @@ from cli_fixtures import ADOPTED_BRANCH, ADOPTED_PULL_REQUEST, real_git, run_cli
 from lane_run_entries import seed_approving_runs
 from store_fixtures import fail_every_state_ref_push
 
-from aco import cmd_claim, forge, github, protocol
+from aco import cmd_start_claim, forge, github, protocol
 
 pytestmark = pytest.mark.integration
 
@@ -255,7 +255,7 @@ def test_start_refuses_a_scope_that_differs_from_the_items_own(
     assert (result.status, result.stdout, result.stderr) == (
         2,
         "",
-        f"ERROR: {cmd_claim.CLAIM_SCOPE_MISMATCH}\n",
+        f"ERROR: {cmd_start_claim.CLAIM_SCOPE_MISMATCH}\n",
     )
     assert world.effects() == before
 

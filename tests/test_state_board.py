@@ -2228,7 +2228,7 @@ class TestCliStateRefForge:
         assert f"CLAIMED issue {RULABLE_ID}" in status_out
         assert f"issue #{RULABLE_NUMBER}" not in status_out
 
-    def test_claim_passes_slice_rules_against_a_state_ref_item_and_check_reads_it_back(
+    def test_start_passes_slice_rules_against_a_state_ref_item_and_check_reads_it_back(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -3424,7 +3424,7 @@ class TestCliStateRefForge:
         """ITEM-19, PIN-20: `--origin gitlab#42` writes `record.origin`
         straight into `items/<id>.md` over a real `file://` remote through
         `main`, and a fresh `item show` (its own fetch, standing in for a
-        second process) prints it in the header; `claim` then runs on that
+        second process) prints it in the header; `start` then runs on that
         same item exactly as on any other (proof: `aco-xxxxxx` form, a live
         claim record)."""
         self._live_state_ref_checkout(monkeypatch, tmp_path, bare_remote, worktree, _item_files())
@@ -3993,7 +3993,7 @@ class TestCliStateRefForge:
         assert status == 2
         assert "does not exist" in capsys.readouterr().err
 
-    def test_claim_rule_and_check_accept_the_aco_id_form_under_the_pin(
+    def test_start_rule_and_check_accept_the_aco_id_form_under_the_pin(
         self,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
@@ -4001,7 +4001,7 @@ class TestCliStateRefForge:
         bare_remote: Path,
         worktree: Path,
     ) -> None:
-        """`claim`, `rule`, and `check` all run straight
+        """`start`, `rule`, and `check` all run straight
         through to the same state-ref item when given the `aco-xxxxxx`
         reference form, not only the bare number `#n`/`n` every other test
         in this class already exercises."""

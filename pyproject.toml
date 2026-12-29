@@ -99,9 +99,9 @@ exhaustive = true
 layers = [
     "__main__",
     "cli",
-    "cmd_adopt | cmd_board | cmd_bootstrap | cmd_brief | cmd_check | cmd_claim | cmd_cut | cmd_fleet_plans | cmd_handover | cmd_item | cmd_land | cmd_lane_record | cmd_mcp | cmd_next | cmd_outcome | cmd_peer | cmd_release | cmd_rescope | cmd_reset | cmd_rule | cmd_recording | cmd_rulings | cmd_serve | cmd_start | cmd_stats | cmd_status | cmd_wait | cmd_withdraw",
-    "claim_release",
-    "next_digest",
+    "cmd_board | cmd_bootstrap | cmd_brief | cmd_check | cmd_cut | cmd_fleet_plans | cmd_handover | cmd_item | cmd_land | cmd_lane_record | cmd_mcp | cmd_next | cmd_outcome | cmd_peer | cmd_release | cmd_rescope | cmd_reset | cmd_rule | cmd_recording | cmd_rulings | cmd_serve | cmd_start | cmd_stats | cmd_status | cmd_wait | cmd_withdraw",
+    "claim_release | cmd_start_pull_request",
+    "cmd_start_claim | next_digest",
     "cmd_land_door | cmd_land_checks",
     "cmd_land_merge | cmd_land_queue | landed_worktree",
     "cmd_item_edit",
@@ -170,12 +170,6 @@ layers = [
     "untyped_data",
 ]
 # `items` may import `body`, never the reverse.
-# `aco start` and the adoption call the lane-claim rules in `cmd_claim`; moving those rules
-# below the command row deletes both entries.
-ignore_imports = [
-    "aco.cmd_adopt -> aco.cmd_claim",
-    "aco.cmd_start -> aco.cmd_claim",
-]
 
 [[tool.importlinter.contracts]]
 name = "Decision board layers"

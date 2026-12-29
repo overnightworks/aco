@@ -114,8 +114,8 @@ from aco import (
     claim_names,
     claim_overlap,
     cmd_brief,
-    cmd_claim,
     cmd_start,
+    cmd_start_claim,
     cmd_status,
     forge,
     forge_records,
@@ -728,7 +728,7 @@ def _fake_every_git_read_as_tmp_path(monkeypatch: pytest.MonkeyPatch, tmp_path: 
 
 def _fake_lane_worktree_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Every git read answers `tmp_path`, and the run stands in a linked lane
-    worktree, where `next` advises `claim`; its advice from the default
+    worktree, where `next` advises `start`; its advice from the default
     branch's checkout is driven against real git in
     `test_next_advises_a_pull_that_runs_as_printed_where_it_stands`."""
     _fake_every_git_read_as_tmp_path(monkeypatch, tmp_path)
@@ -806,7 +806,7 @@ _OPERATOR_HELD_CONTAINERS = (
 
 # Every `next` golden below a scopeless `WorkItemAction` needs
 # this note right after its `Run:` line -- the item's own body names no
-# scope, so `claim` cannot derive one either -- and this tail once the
+# scope, so `start` cannot derive one either -- and this tail once the
 # action's own lines end: a scopeless first action leaves `parallel_set`
 # nothing to found a set on, so `parallel:`/`scope unknown:` collapse into
 # the one `unknown` sentence, and `close:` still prints `none`.
@@ -2263,7 +2263,7 @@ def test_start_refuses_a_malformed_body_before_no_scope(
 ) -> None:
     """A target
     whose `aco` block is malformed refuses by naming that defect --
-    the same block-defect reader `claim` shares -- before `start`'s own
+    the same block-defect reader `start` shares -- before `start`'s own
     claim delegation ever gets to name the less specific "item names no
     scope"."""
     repo = _start_scenario(monkeypatch, tmp_path)
@@ -3133,7 +3133,7 @@ def test_start_under_state_ref_checks_the_item_as_it_stands_after_the_fetch(
     status = issue_claim.main(["start", "314", "--scope", "src/x.py"])
 
     assert status == 2
-    assert capsys.readouterr().err == f"ERROR: {cmd_claim.CLAIM_SCOPE_MISMATCH}\n"
+    assert capsys.readouterr().err == f"ERROR: {cmd_start_claim.CLAIM_SCOPE_MISMATCH}\n"
     live = store.fetch_state(worktree=repo, remote="origin").claims
     assert protocol.claim_key(protocol.IssueIdentity(314), _START_BRANCH) not in live
 
@@ -3578,7 +3578,7 @@ def test_start_refuses_a_freshly_cut_childs_incomplete_skeleton(
     assert "ERROR: #101 body incomplete: Done when" in captured.err
 
 
-def test_claim_names_an_incomplete_body_even_when_the_item_is_also_blocked(
+def test_start_names_an_incomplete_body_even_when_the_item_is_also_blocked(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
@@ -4714,7 +4714,7 @@ def test_one_line_printers_show_foreign_text_as_next_escapes_it(
     """Spec: RUL-02, RUL-11 -- text controls and folded summaries.
 
     `release`'s `next:` line, the `rulings`
-    text, `claim`'s out-of-order warning and the board configuration's
+    text, `start`'s out-of-order warning and the board configuration's
     unknown-key refusal show RLO, U+061C, U+2060 and a tag character as
     their printable escapes, while TAB and the Umlaut stay as they are;
     the `rulings` line summary (RUL-11) escapes the same controls after
@@ -4910,11 +4910,11 @@ def test_foreign_text_printers_json_keep_the_foreign_lines_as_stored(
     assert _FOREIGN_MULTI_LINE_TEXT in json.loads(capsys.readouterr().out)[key]
 
 
-def test_state_ref_next_pulls_past_an_item_waiting_on_the_operator_and_claim_does_not_warn(
+def test_state_ref_next_pulls_past_an_item_waiting_on_the_operator_and_start_does_not_warn(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     """The item's operator `wait` keeps the
-    top-ranked item out of `next`'s pull and `claim`'s precedence check;
+    top-ranked item out of `next`'s pull and `start`'s precedence check;
     `next` names it on its own line, and the pullable item claims as
     printed, without `--out-of-order`."""
     repo, _remote, _seeded = _real_state_ref_repository(
@@ -5470,7 +5470,7 @@ def test_board_shows_freed_from_a_sole_closed_local_dependency_and_start_reaches
 def test_start_reports_a_foreign_dependency_and_the_out_of_order_warning(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """START-04: `--scope` and `--out-of-order` reach the claim exactly as `claim` reads them."""
+    """START-04: `--scope` and `--out-of-order` reach the claim exactly as `start` reads them."""
     issue, blocked_by = blocked_issue(
         304, "Foreign blocked", block_dependency(9, repository="overnightworks/other-repo")
     )

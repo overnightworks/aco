@@ -244,7 +244,7 @@ class ParsedBody:
     cards_wait_on_operator: bool = False
     # The block's own top-level `size`; absent means "no estimate", never a default class.
     size: Size | None = None
-    # The block's own top-level `whole` reason, `claim`/`start`'s fallback for
+    # The block's own top-level `whole` reason, `start`'s fallback for
     # `--whole`; `None` when the item names none.
     whole: str | None = None
     # The validated `[record]` table; `None` under `Storage.GITHUB` and for a
@@ -319,7 +319,7 @@ def _scope_value_defect(field_name: str, value: object) -> ContractDefect | None
     (`field_name="slice[N].scope"`). Called only once the
     caller already knows the key is present; a present value must be a
     non-empty list, refused with this module's own sentence, and every
-    entry must pass `protocol.valid_scope` -- the one path grammar `claim`
+    entry must pass `protocol.valid_scope` -- the one path grammar `start`
     already owns, whose own refusal becomes the defect sentence verbatim
     rather than a second grammar invented here."""
     if not is_array(value) or not value:
