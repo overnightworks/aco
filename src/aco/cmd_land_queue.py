@@ -10,7 +10,7 @@ from . import forge, github, protocol, report, terminal
 # The queue merges after its checks ran, which takes minutes: a read every minute is plenty.
 QUEUE_READ_PAUSE_SECONDS = 60.0
 # Looked up at each call, so a test replaces it and never really waits.
-pause_between_queue_reads = time.sleep
+pause_between_queue_reads: Callable[[float], None] = time.sleep
 
 # GitHub drops an entry without an event when a ruleset changes under it, and may answer
 # a read just after an enqueue without the entry: only a second read in a row settles that

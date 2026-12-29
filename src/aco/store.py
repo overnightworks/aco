@@ -22,7 +22,7 @@ transition's already-committed parent tree still carries unchanged
 import os
 import tarfile
 import uuid
-from collections.abc import Generator, Iterable, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping
 from contextlib import contextmanager
 from copy import replace
 from dataclasses import dataclass
@@ -247,8 +247,10 @@ class GitPushTransport:
             raise PushRejectedError(git_failure_detail(result))
 
 
-git_failure_detail = process.git_failure_detail
-git_failure_detail_from_stderr = process.git_failure_detail_from_stderr
+git_failure_detail: Callable[[process.CapturedResult], str] = process.git_failure_detail
+git_failure_detail_from_stderr: Callable[[process.CapturedResult], str] = (
+    process.git_failure_detail_from_stderr
+)
 
 
 def run_git(
