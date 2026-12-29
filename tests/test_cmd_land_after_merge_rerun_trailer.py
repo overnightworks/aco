@@ -149,7 +149,7 @@ def verify_merge(world: LandedWorld, case: RerunCase, merge: str) -> None:
         "landing.merged": True,
         "merge.commit": client.landings[12].merge_commit,
         "merge.calls": 1,
-        "closed.items": set(),
+        "closed.items": set[int](),
         "claims": ((case.identity, case.branch, "landing"),),
         "close-error": None,
         "delete-error": None,

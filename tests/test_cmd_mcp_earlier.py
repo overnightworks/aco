@@ -3,6 +3,7 @@
 
 from collections.abc import Callable
 from datetime import date
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,7 @@ import board_forge
 import pytest
 from aco_board_fixtures import board_checkout
 from discovery_fixtures import non_members_item, repository_with_card, untracked_repository
+from fixed_answers import FixedAnswer
 from mcp_lines import call_line, serve_mcp
 from option_cards import ask_card, ruled_line, ruled_option_entry
 
@@ -212,11 +214,14 @@ def test_the_same_card_asked_again_shows_the_same_earlier_lines(
     ("arrange", "card_words", "sentence"),
     [
         pytest.param(
-            lambda index: index.fail("the forge is down"), {}, "the forge is down", id="forge-error"
+            partial(board_forge.SearchIndex.fail, message="the forge is down"),
+            {},
+            "the forge is down",
+            id="forge-error",
         ),
         pytest.param(board_forge.SearchIndex.mark_incomplete, {}, "incomplete", id="incomplete"),
         pytest.param(
-            lambda index: None,
+            FixedAnswer(None),
             {"question": "Ja?", "area": "Ab", "topic": "Cd"},
             "no word of 4 characters",
             id="no-searchable-word",

@@ -37,6 +37,7 @@ from lane_record_runs_world import (
 
 from aco import items, lane_runs, protocol, store
 from aco.routing_stage import RoutingStage
+from aco.untyped_data import is_table
 
 pytestmark = pytest.mark.integration
 
@@ -61,7 +62,7 @@ class Step:
     run: str
     start: Start = Start.NOWHERE
     ran: tuple[RoutingStage, ...] | None = STAGES_RAN
-    changes: dict[str, object] = field(default_factory=dict)
+    changes: dict[str, object] = field(default_factory=dict[str, object])
 
 
 def head_of(lane_record_runs_world: World) -> str:
@@ -117,7 +118,8 @@ def pick(shown: Mapping[str, object], path: str) -> object:
     """The value at the dotted `path` of the shown object."""
     value: object = shown
     for key in path.split("."):
-        value = cast(Mapping[str, object], value)[key]
+        assert is_table(value)
+        value = value[key]
     return value
 
 

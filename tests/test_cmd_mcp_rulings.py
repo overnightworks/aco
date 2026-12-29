@@ -3,6 +3,7 @@
 
 from collections.abc import Callable
 from datetime import date
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -324,15 +325,11 @@ def test_a_line_that_is_not_ruled_or_not_found_in_a_tracked_member_item_is_left_
     assert (structured["rulings"], structured["more"]) == ([], 0)
 
 
-def _fail_the_forge(index: board_forge.SearchIndex) -> None:
-    index.fail("the forge is down")
-
-
 @pytest.mark.parametrize(
     ("arrange", "question", "sentence"),
     [
         pytest.param(
-            _fail_the_forge,
+            partial(board_forge.SearchIndex.fail, message="the forge is down"),
             _QUESTION,
             "the forge is down",
             id="forge-error",

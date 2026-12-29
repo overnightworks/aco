@@ -51,7 +51,7 @@ def unknown_risk_block(
     """The `(none)` block of `lanes` landed lanes that state no per-stage figure, sample or
     re-cut. A routed stage prints its `choice_lines` when given, else the one line that counts
     every lane as stating no choice."""
-    given = {} if choice_lines is None else choice_lines
+    given: Mapping[str, list[str]] = {} if choice_lines is None else choice_lines
     unknown = f"total unknown, n 0, unknown {lanes}"
     lines = [f"  risk (none): lanes {lanes} (landed {lanes}, abandoned 0)"]
     for stage in ("build", "fix"):

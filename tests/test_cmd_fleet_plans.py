@@ -12,6 +12,7 @@ from cli_fixtures import CliRun, run_cli
 from option_cards import open_option_entry
 
 from aco import board_config, session, workboard
+from aco.untyped_data import is_records
 
 _MARK = workboard.FLEET_PLAN_LABEL
 
@@ -102,7 +103,7 @@ def test_plans_are_ordered_by_repository_then_number(
     answer = _answer(run_cli(command, capsys))
 
     plans = answer["plans"]
-    assert isinstance(plans, list)
+    assert is_records(plans)
     assert [(plan["repository"], plan["number"]) for plan in plans] == [
         ("board-forge/first", 3),
         ("board-forge/first", 9),
@@ -151,7 +152,7 @@ def test_a_title_with_a_display_control_is_escaped_in_text_and_kept_in_json(
     assert text.stdout.startswith("board-forge/here#1 2026-08-20: Rename\\x1b[2J ")
     assert text.stdout.splitlines()[-1] == "unavailable board-forge/broken: limited\\x1b[2J"
     plans = as_json["plans"]
-    assert isinstance(plans, list)
+    assert is_records(plans)
     assert plans[0]["title"] == "Rename\x1b[2J"
     assert as_json["unavailable"] == [
         {"repository": "board-forge/broken", "reason": "limited\x1b[2J"}
@@ -174,7 +175,7 @@ def test_an_unreadable_repository_is_listed_while_the_others_answer(
     assert as_json.status == 0
     answer = _answer(as_json)
     plans = answer["plans"]
-    assert isinstance(plans, list)
+    assert is_records(plans)
     assert [plan["repository"] for plan in plans] == [str(elsewhere.repository)]
     assert answer["unavailable"] == [{"repository": "board-forge/broken", "reason": "rate limited"}]
     assert as_text.status == 0
@@ -195,10 +196,10 @@ def test_a_checkout_discovery_cannot_read_is_listed_beside_a_readable_repository
     assert as_json.status == 0
     answer = _answer(as_json)
     plans = answer["plans"]
-    assert isinstance(plans, list)
+    assert is_records(plans)
     assert [plan["repository"] for plan in plans] == [str(elsewhere.repository)]
     unavailable = answer["unavailable"]
-    assert isinstance(unavailable, list)
+    assert is_records(unavailable)
     assert [entry["repository"] for entry in unavailable] == [str(root / "broken")]
     assert as_text.status == 0
     assert as_text.stdout.splitlines()[-1].startswith(f"unavailable {root / 'broken'}: ")
@@ -258,7 +259,7 @@ def test_a_state_ref_plan_carries_no_link(root: Path, capsys: pytest.CaptureFixt
     answer = _answer(run_cli(command, capsys))
 
     plans = answer["plans"]
-    assert isinstance(plans, list)
+    assert is_records(plans)
     assert plans[0]["url"] is None
 
 

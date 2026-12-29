@@ -139,6 +139,10 @@ def _dirty(world: HeldWorld, directory: str) -> None:
     (world.worktree(directory) / "unsaved.txt").write_text("mid-edit\n")
 
 
+def _dirty_the_lane(world: HeldWorld, _monkeypatch: pytest.MonkeyPatch, directory: str) -> None:
+    _dirty(world, directory)
+
+
 def _stand_in_the_holders_dirty_lane(
     world: HeldWorld, monkeypatch: pytest.MonkeyPatch, directory: str
 ) -> None:
@@ -163,7 +167,7 @@ def _remove_the_holders_worktree(
     "arrange",
     [
         pytest.param(
-            lambda world, _monkeypatch, directory: _dirty(world, directory),
+            _dirty_the_lane,
             id="from-the-main-checkout-beside-a-dirty-lane",
         ),
         pytest.param(_stand_in_the_holders_dirty_lane, id="from-inside-the-dirty-lane"),
