@@ -1,8 +1,0 @@
-claim_id = "d2fb4bb6b53d4312b1bcd6df0824bb58"
-agent = "Claude 1d0704b0-398c-49a5-9820-0946763f4412"
-role = "builder"
-base = "19be32983a07f7be17596f03c188c7acd0d6dbcd"
-branch = "claude/issue-1583-public-symbols-typed"
-scope = [".github/workflows/ci.yml", "AGENTS.md", "src/aco/__main__.py", "src/aco/board/server.py", "src/aco/checkout.py", "src/aco/cmd_land.py", "src/aco/cmd_land_queue.py", "src/aco/cmd_wait.py", "src/aco/forge.py", "src/aco/github.py", "src/aco/store.py"]
-opened_commit = "c84d40bea2739ea643b9b23d10a4fd3ff1929d8d"
-whole_reason = "The check fails while one public symbol is untyped, so the annotations and the step land together."
